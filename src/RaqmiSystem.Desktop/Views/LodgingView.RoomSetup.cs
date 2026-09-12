@@ -201,8 +201,8 @@ public partial class LodgingView
     /// </summary>
     private void RefreshBedSummaries()
     {
-        TypeBedsDataGrid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: false);
-        RoomBedsDataGrid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: false);
+        CommitPendingEdit(TypeBedsDataGrid);
+        CommitPendingEdit(RoomBedsDataGrid);
 
         TypeBedsSummaryTextBlock.Text = DescribeComposition(
             typeBedRows,
@@ -216,6 +216,30 @@ public partial class LodgingView
         RoomBedsSummaryTextBlock.Text = roomBedRows.Count == 0
             ? "Cette chambre suit le couchage de son type."
             : DescribeComposition(roomBedRows, roomCapacity, string.Empty);
+    }
+
+    /// <summary>
+    /// Valide la cellule en cours de saisie AVANT de relire les lignes - sans quoi le chiffre que
+    /// l'utilisateur vient de taper ne serait pas encore dans la ligne liee, et le recapitulatif
+    /// annoncerait l'ancienne composition.
+    ///
+    /// LE GARDE SUR <see cref="DataGridCellInfo.IsValid"/> N'EST PAS DEFENSIF, IL EST EXACT.
+    /// <c>CommitEdit</c> exige une cellule courante REELLE : sans elle, WPF dereference null dans
+    /// <c>DataGrid.EndEdit</c> et leve <see cref="NullReferenceException"/> au lieu de ne rien
+    /// faire. C'est ce qui faisait planter le module Hebergement A SA PREMIERE OUVERTURE, et le
+    /// plantage interrompait TOUT le chargement : les indicateurs du jour restaient a « — ».
+    ///
+    /// Etat mesure au moment de la panne, grille par grille :
+    /// <c>IsLoaded=True CurrentCell.IsValid=False CurrentItem=null CurrentColumn=null Items=0</c>.
+    /// La grille est donc bien chargee - un garde sur <c>IsLoaded</c> ne suffit pas - mais elle
+    /// n'a ni cellule courante ni ligne : par construction, aucune saisie a valider.
+    /// </summary>
+    private static void CommitPendingEdit(DataGrid grid)
+    {
+        if (grid.CurrentCell.IsValid)
+        {
+            grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: false);
+        }
     }
 
     private static string DescribeComposition(

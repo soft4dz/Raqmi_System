@@ -25,7 +25,14 @@ public partial class DocumentPreviewWindow : Window
 
     private string? temporaryPath;
 
-    public DocumentPreviewWindow(DownloadedDocument document)
+    /// <param name="safeToOpen">
+    /// Le poste a-t-il le droit d'OUVRIR ce fichier, ou seulement de l'enregistrer ? Vaut vrai pour
+    /// les pieces emises par le produit - ce sont toujours des PDF qu'il a lui-meme fabriques. Pour
+    /// la gestion documentaire, la reponse vient du SERVEUR : le stockage accepte tous les formats,
+    /// et remettre un executable aux verbes « open » / « print » du shell Windows reviendrait a
+    /// l'executer. Le nom du fichier ne decide rien - il est choisi par celui qui depose.
+    /// </param>
+    public DocumentPreviewWindow(DownloadedDocument document, bool safeToOpen = true)
     {
         this.document = document ?? throw new ArgumentNullException(nameof(document));
 
@@ -58,6 +65,14 @@ public partial class DocumentPreviewWindow : Window
             default:
                 IntegrityText.Text = "Le serveur n'a pas transmis d'empreinte : intégrité non vérifiée.";
                 break;
+        }
+
+        if (!safeToOpen)
+        {
+            OpenButton.IsEnabled = false;
+            PrintButton.IsEnabled = false;
+            IntegrityText.Text += " Ce format ne s'ouvre pas depuis l'application : enregistrez le fichier, "
+                + "puis ouvrez-le avec le logiciel de votre choix.";
         }
     }
 

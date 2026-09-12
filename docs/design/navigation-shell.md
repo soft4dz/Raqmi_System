@@ -72,7 +72,7 @@ sous la barre. Le fil d'Ariane occupe une ligne **réservée** de 24 px, `Hidden
 > Espace compris (§ 5.2) ; (2) `01 Mon Espace` est une **strate fixe en tête** avec ses écrans réels
 > dessous (« Workflows & validations » si `approvals.read`), et **n'est plus répété** comme domaine
 > repliable dans la liste (§ 2.1) ; (3) **deux niveaux, Domaine › Écran** : le libellé de module ne
-> survit que comme séparateur d'un module qui retient au moins deux écrans (§ 2.3) ; (4) un **libellé
+> paraît plus dans la barre, il vit dans le fil d'Ariane (§ 2.3) ; (4) un **libellé
 > court** par domaine porté par le catalogue (`ShortLabel`, § 2.2) ; (5) le **numéro de domaine reste
 > hors de la rangée** (§ 2.2, § 11.6). Rien n'est retiré (annexe A.5 de la refonte).
 
@@ -118,10 +118,10 @@ carte de l'accueil, un seul vocabulaire). État actif `Tag="Active"` (filet 3 px
 semi-gras). Info-bulle **seulement** si l'écran est verrouillé ou son libellé tronqué (08/09/2026 :
 la description du module ne s'affiche plus au survol de chaque ligne).
 
-**Aplatissement (08/09/2026)** : la barre montre **deux niveaux, Domaine › Écran**. Un module visible à
-un seul écran donne une rangée d'écran sans libellé de module ; un module visible à deux écrans ou plus
-donne un **séparateur** de 24 px (11 px majuscules, non cliquable, non focusable) puis ses écrans. Le
-sous-module n'est jamais affiché : il vit dans le fil d'Ariane, qui garde ses quatre segments. Cette
+**Aplatissement (08/09/2026 ; intertitres de module retirés le 11/09/2026)** : la barre montre **deux
+niveaux, Domaine › Écran**. Les écrans d'un module sont rendus à plat, sans libellé au-dessus, quel que
+soit leur nombre. Ni le module ni le sous-module ne sont affichés : ils vivent dans le fil d'Ariane,
+qui garde ses quatre segments. Cette
 projection est calculée dans `Apply` à partir de l'arbre déjà élagué par `NavigationTreeBuilder` —
 aucune règle métier côté WPF.
 
@@ -131,7 +131,6 @@ aucune règle métier côté WPF.
 |---|---|---|
 | En-tête de domaine (`SidebarDomainRowHeight`) | 36 px | 32 px |
 | Ligne d'écran (`SidebarScreenRowHeight`) | 34 px | 32 px |
-| Séparateur de module (`SidebarSectionRowHeight`) | 24 px | 22 px |
 | Marge entre sections | 2 px | 2 px |
 
 La densité suit le réglage **Poste de travail → Densité** déjà en place pour les grilles (charte
@@ -519,7 +518,6 @@ Ce que le shell fait déjà et qui doit survivre à l'intégration, puis ce qu'i
 |---|---|---|
 | En-tête de domaine | « Domaine 06 PMS / Hébergement, 3 écrans » (nom **complet** avec son numéro, jamais le libellé court ; compteur inclus, « 2 résultats » en recherche — `DomainAutomationNameConverter`, 08/09/2026) | `HelpText` : aucun — le domaine n'a pas de description dans le catalogue (`DomainNode` / `FunctionalDomainDefinition`, seul `ScreenNode` en porte une) ; à poser le jour où il en aura une. État déplié/replié exposé par le pattern ExpandCollapse du `ToggleButton` |
 | Ligne d'écran | libellé complet de l'écran | l'écran actif porte `ItemStatus` « écran affiché » ; une ligne désactivée (permission retirée en cours de session) porte en `HelpText` le texte de son info-bulle |
-| Séparateur de module (08/09/2026) | libellé du module | `AutomationProperties.HeadingLevel=Level3`, non focusable, `IsHitTestVisible=False` |
 | Panneau / liste (08/09/2026) | « Navigation des modules » / « Domaines » | |
 | Segment de fil d'Ariane | « Remonter à Front Office » | le segment courant est un `TextBlock`, pas un bouton |
 | Badge de maturité | libellé du badge | `HelpText` = définition du niveau (`07-plan-migration.md`, modèle de readiness) |
@@ -529,7 +527,7 @@ Ce que le shell fait déjà et qui doit survivre à l'intégration, puis ce qu'i
 Ordre de tabulation (révisé le 08/09/2026) : en-tête de fenêtre → barre latérale, **un arrêt par
 strate** — Mon Espace → ses écrans → recherche → liste des domaines (un seul arrêt,
 `KeyboardNavigation.TabNavigation=Once`) → pied épinglé — → fil d'Ariane → vue → bandeau de session.
-Dans la liste : ↑ / ↓ passent d'une rangée à la suivante en sautant les séparateurs, Origine / Fin vont
+Dans la liste : ↑ / ↓ passent d'une rangée à la suivante, Origine / Fin vont
 à la première / dernière rangée, → déplie un domaine (puis descend sur son premier écran), ← replie
 ou remonte au domaine, Échap ramène le focus au champ de recherche, Entrée dans le champ ouvre le
 premier résultat ouvrable. Les en-têtes repliés ne donnent pas accès à leurs écrans au clavier (ils

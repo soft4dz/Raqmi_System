@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Lodging;
 using RaqmiSystem.Domain.Lodging;
@@ -268,8 +268,7 @@ public sealed partial class LodgingService
                 reservation.GuestCount,
                 reservation.TotalStayAmount,
                 balances.GetValueOrDefault(reservation.Id),
-                reservation.IsOverbooking,
-                StatusColour(reservation.Status, reservation.IsOverbooking));
+                reservation.IsOverbooking);
         }
 
         var rows = rooms.Select(room => new TapeChartRowResponse(
@@ -304,8 +303,7 @@ public sealed partial class LodgingService
                         0,
                         null,
                         null,
-                        false,
-                        block.Kind == RoomBlockKind.OutOfOrder ? "#B00020" : "#8A6D3B")))
+                        false)))
                 .OrderBy(bar => bar.From)
                 .ToArray()))
             .ToArray();
@@ -393,25 +391,4 @@ public sealed partial class LodgingService
             inventory.OrderBy(entry => entry.Night).ToArray()));
     }
 
-    /// <summary>
-    /// La couleur d'un bloc du planning. Elle n'est pas decorative : au comptoir, le plan se lit de
-    /// loin, et une surreservation ou un dossier non garanti doit sauter aux yeux.
-    /// </summary>
-    private static string StatusColour(ReservationStatus status, bool isOverbooking)
-    {
-        if (isOverbooking)
-        {
-            return "#C2410C";
-        }
-
-        return status switch
-        {
-            ReservationStatus.Option => "#A16207",
-            ReservationStatus.Confirmed => "#1D4ED8",
-            ReservationStatus.Guaranteed => "#15803D",
-            ReservationStatus.CheckedIn => "#0F766E",
-            ReservationStatus.CheckedOut => "#6B7280",
-            _ => "#9CA3AF"
-        };
-    }
 }

@@ -76,7 +76,13 @@
             </DockPanel>
         </Border>
 
-        <TabControl Grid.Row="2" x:Name="PmsTabs">
+        <!-- Le style EXPLICITE est obligatoire : le theme porte un style IMPLICITE de
+             TabControl qui reduit le controle a son hote de contenu, sans barre d'onglets.
+             Ce style implicite existe pour la fenetre principale - la barre laterale est
+             l'unique surface de navigation - mais il s'applique a TOUT TabControl qui ne
+             s'en exclut pas. Sans cette ligne, les huit onglets de cet ecran disparaissent
+             et seul le premier reste atteignable : l'ecran parait vide. -->
+        <TabControl Grid.Row="2" x:Name="PmsTabs" Style="{StaticResource SectionTabControl}">
 
             <!-- ================================ Planning ================================ -->
             <TabItem Header="Planning">
@@ -87,23 +93,38 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <TextBlock Text="Légende :" Style="{StaticResource LabelText}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <Border Background="#1D4ED8" Width="16" Height="12" CornerRadius="2" Margin="0,0,4,0" />
-                        <TextBlock Text="Confirmée" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <Border Background="#15803D" Width="16" Height="12" CornerRadius="2" Margin="0,0,4,0" />
-                        <TextBlock Text="Garantie" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <Border Background="#A16207" Width="16" Height="12" CornerRadius="2" Margin="0,0,4,0" />
-                        <TextBlock Text="Option" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <Border Background="#0F766E" Width="16" Height="12" CornerRadius="2" Margin="0,0,4,0" />
-                        <TextBlock Text="En cours" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <Border Background="#B00020" Width="16" Height="12" CornerRadius="2" Margin="0,0,4,0" />
-                        <TextBlock Text="Hors service technique" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <Border Background="#8A6D3B" Width="16" Height="12" CornerRadius="2" Margin="0,0,4,0" />
-                        <TextBlock Text="Hors service exploitation" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <Border Background="#C2410C" Width="16" Height="12" CornerRadius="2" Margin="0,0,4,0" />
-                        <TextBlock Text="Surréservation" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
-                    </StackPanel>
+                    <TextBlock Text="Légende :"
+                               Style="{StaticResource LabelText}"
+                               Margin="0,0,0,6" />
+                    <!-- LEGENDE ALIMENTEE PAR PlanningBarPalette, jamais ecrite a la main : elle
+                         recopiait les sept hexadecimaux que le serveur envoyait, et rien ne tenait
+                         les deux ensemble. Une seule table, donc une legende qui ne peut plus
+                         mentir sur ce que montre le plan. -->
+                    <ItemsControl x:Name="LegendItemsControl"
+                                  Margin="0,0,0,10"
+                                  AutomationProperties.Name="Légende des couleurs du planning">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal"
+                                            Margin="0,0,12,0"
+                                            AutomationProperties.Name="{Binding Label}">
+                                    <Border Background="{Binding Brush}"
+                                            Width="16"
+                                            Height="12"
+                                            CornerRadius="2"
+                                            Margin="0,0,4,0" />
+                                    <TextBlock Text="{Binding Label}"
+                                               Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                     <Border Grid.Row="1" Style="{StaticResource SubtleCardBorder}" Padding="0">
                         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
@@ -366,34 +387,34 @@
                             <WrapPanel>
                                 <StackPanel Margin="0,0,14,8">
                                     <TextBlock Text="Chambre" Style="{StaticResource LabelText}" />
-                                    <ComboBox x:Name="BlockRoomComboBox" Width="180" DisplayMemberPath="Number" SelectedValuePath="Id" />
+                                    <ComboBox x:Name="BlockRoomComboBox" Width="180" DisplayMemberPath="Number" SelectedValuePath="Id" AutomationProperties.Name="Chambre"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,14,8">
                                     <TextBlock Text="Nature" Style="{StaticResource LabelText}" />
-                                    <ComboBox x:Name="BlockKindComboBox" Width="200">
+                                    <ComboBox x:Name="BlockKindComboBox" Width="200" AutomationProperties.Name="Nature">
                                         <ComboBoxItem Content="Hors service technique (OOO)" Tag="OutOfOrder" IsSelected="True" />
                                         <ComboBoxItem Content="Hors service exploitation (OOS)" Tag="OutOfService" />
                                     </ComboBox>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,14,8">
                                     <TextBlock Text="Catégorie" Style="{StaticResource LabelText}" />
-                                    <ComboBox x:Name="BlockCategoryComboBox" Width="170" />
+                                    <ComboBox x:Name="BlockCategoryComboBox" Width="170" AutomationProperties.Name="Catégorie"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,14,8">
                                     <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="BlockFromDatePicker" Width="140" />
+                                    <DatePicker x:Name="BlockFromDatePicker" Width="140" AutomationProperties.Name="Du"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,14,8">
                                     <TextBlock Text="Au (exclu)" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="BlockToDatePicker" Width="140" />
+                                    <DatePicker x:Name="BlockToDatePicker" Width="140" AutomationProperties.Name="Au (exclu)"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,14,8">
                                     <TextBlock Text="Motif" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="BlockReasonTextBox" Width="280" />
+                                    <TextBox x:Name="BlockReasonTextBox" Width="280" AutomationProperties.Name="Motif"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,14,8">
                                     <TextBlock Text="Réf. maintenance" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="BlockReferenceTextBox" Width="160" />
+                                    <TextBox x:Name="BlockReferenceTextBox" Width="160" AutomationProperties.Name="Réf. maintenance"/>
                                 </StackPanel>
                                 <Button x:Name="CreateBlockButton"
                                         Content="Bloquer"

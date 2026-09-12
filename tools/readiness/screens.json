@@ -43,33 +43,64 @@
   "screens": {
     "UnitsTabItem": {
       "title": "Unites hotelieres",
-      "orders": ["3"],
+      "orders": [
+        "3"
+      ],
       "permission": "UnitsRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Organization"],
-        "application": ["src/RaqmiSystem.Application/Organization", "src/RaqmiSystem.Infrastructure/Organization"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/OrganizationEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260828132618_InitialSchema.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/MainWindow.xaml"],
-        "tests": ["tests/RaqmiSystem.Tests/HotelUnitTests.cs"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Organization"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Organization",
+          "src/RaqmiSystem.Infrastructure/Organization"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/OrganizationEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260828132618_InitialSchema.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/MainWindow.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/HotelUnitTests.cs"
+        ],
         "documentation": "docs/modules/unites-hotelieres.md",
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Ecran inline dans MainWindow.xaml. Aucun test d'endpoint dedie a /organization/hotel-units : les tests d'API le traversent en preparation de donnees seulement."
     },
     "RevenueTabItem": {
       "title": "Recettes journalieres (CA journalier ERP)",
-      "orders": ["4"],
+      "orders": [
+        "4"
+      ],
       "permission": "RevenueRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Revenue"],
-        "application": ["src/RaqmiSystem.Application/Revenue", "src/RaqmiSystem.Infrastructure/Revenue"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/RevenueEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260828132618_InitialSchema.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/MainWindow.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Revenue"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Revenue",
+          "src/RaqmiSystem.Infrastructure/Revenue"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/RevenueEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260828132618_InitialSchema.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/MainWindow.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/DailyRevenueTests.cs",
           "tests/RaqmiSystem.Tests/RevenueWorkflowEndpointTests.cs",
@@ -78,20 +109,37 @@
         "documentation": "docs/modules/recettes-journalieres.md",
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Ecran inline dans MainWindow.xaml. Rattachement au domaine 03 a valider (README du dossier de reorganisation, decision 2)."
     },
     "DashboardTabItem": {
       "title": "Tableau de bord (unite)",
-      "orders": ["24"],
+      "orders": [
+        "24"
+      ],
       "permission": "DashboardRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Revenue"],
-        "application": ["src/RaqmiSystem.Application/Revenue", "src/RaqmiSystem.Infrastructure/Revenue"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/RevenueEndpoints.cs"],
-        "postgresql": { "status": "n/a", "reason": "Agregation en lecture des recettes journalieres (exploitation.daily_revenues) : aucune table propre, aucune migration." },
-        "desktop": ["src/RaqmiSystem.Desktop/MainWindow.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Revenue"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Revenue",
+          "src/RaqmiSystem.Infrastructure/Revenue"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/RevenueEndpoints.cs"
+        ],
+        "postgresql": {
+          "status": "n/a",
+          "reason": "Agregation en lecture des recettes journalieres (exploitation.daily_revenues) : aucune table propre, aucune migration."
+        },
+        "desktop": [
+          "src/RaqmiSystem.Desktop/MainWindow.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/UnitDashboardTests.cs",
           "tests/RaqmiSystem.Tests/RevenueSummaryServiceTests.cs"
@@ -99,20 +147,38 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Ecran inline dans MainWindow.xaml, route GET /revenue/dashboard. La fiche recettes-journalieres.md ne decrit pas le tableau de bord : documentation manquante (grace)."
     },
     "AuditTabItem": {
       "title": "Journal d'audit",
-      "orders": ["22", "30"],
+      "orders": [
+        "22",
+        "30"
+      ],
       "permission": "AuditRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Audit"],
-        "application": ["src/RaqmiSystem.Application/Security/IAuditQueryService.cs", "src/RaqmiSystem.Application/Security/IAuditLogWriter.cs", "src/RaqmiSystem.Infrastructure/Audit"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/AuditEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260828132618_InitialSchema.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/MainWindow.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Audit"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Security/IAuditQueryService.cs",
+          "src/RaqmiSystem.Application/Security/IAuditLogWriter.cs",
+          "src/RaqmiSystem.Infrastructure/Audit"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/AuditEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260828132618_InitialSchema.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/MainWindow.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/AuthenticationServiceTests.cs",
           "tests/RaqmiSystem.Tests/UserAdministrationEndpointTests.cs",
@@ -121,20 +187,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Ecran partage par 22 (vue metier, domaine 15) et 30 (vue technique, domaine 22) sous la meme permission. Les tests cites verifient l'ecriture du journal comme effet de bord ; aucun test ne couvre la route de consultation GET /audit ni la purge."
     },
     "ClosingTabItem": {
       "title": "Cloture journaliere & Night Audit",
-      "orders": ["4.5"],
+      "orders": [
+        "4.5"
+      ],
       "permission": "ClosingRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Closing"],
-        "application": ["src/RaqmiSystem.Application/Closing", "src/RaqmiSystem.Infrastructure/Closing"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/ClosingEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/ClosingView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Closing"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Closing",
+          "src/RaqmiSystem.Infrastructure/Closing"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/ClosingEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/ClosingView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/ClosingTests.cs",
           "tests/RaqmiSystem.Tests/ClosingEndpointTests.cs"
@@ -142,23 +224,37 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Le Night Audit lui-meme vit dans le PMS (PmsTabItem, lodging.night_audit) ; cet ecran porte la cloture journaliere d'unite avec reouverture motivee."
     },
     "TreasuryTabItem": {
       "title": "Encaissements & tresorerie",
-      "orders": ["5"],
+      "orders": [
+        "5"
+      ],
       "permission": "TreasuryRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Treasury"],
-        "application": ["src/RaqmiSystem.Application/Treasury", "src/RaqmiSystem.Infrastructure/Treasury"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/TreasuryEndpoints.cs"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Treasury"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Treasury",
+          "src/RaqmiSystem.Infrastructure/Treasury"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/TreasuryEndpoints.cs"
+        ],
         "postgresql": [
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs"
         ],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/TreasuryView.xaml"],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/TreasuryView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/TreasuryTests.cs",
           "tests/RaqmiSystem.Tests/TreasuryEndpointTests.cs",
@@ -167,20 +263,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Absence de cle d'idempotence sur les encaissements (docs/modules-catalog.md, section 29 ; plan, lot 2.3)."
     },
     "CustomersTabItem": {
       "title": "Clients",
-      "orders": ["9.2"],
+      "orders": [
+        "9.2"
+      ],
       "permission": "CustomersRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Billing"],
-        "application": ["src/RaqmiSystem.Application/Billing", "src/RaqmiSystem.Infrastructure/Billing"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/BillingEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/CustomersView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Billing"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Billing",
+          "src/RaqmiSystem.Infrastructure/Billing"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/BillingEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/CustomersView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/BillingTests.cs",
           "tests/RaqmiSystem.Tests/BillingEndpointTests.cs"
@@ -188,23 +300,37 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Fichier client unique (Billing.Customer), etendu 1-1 par Crm.GuestProfile. Domaine cible 04."
     },
     "InvoicesTabItem": {
       "title": "Facturation",
-      "orders": ["8"],
+      "orders": [
+        "8"
+      ],
       "permission": "InvoicesRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Billing"],
-        "application": ["src/RaqmiSystem.Application/Billing", "src/RaqmiSystem.Infrastructure/Billing"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/BillingEndpoints.cs"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Billing"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Billing",
+          "src/RaqmiSystem.Infrastructure/Billing"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/BillingEndpoints.cs"
+        ],
         "postgresql": [
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs"
         ],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/InvoicesView.xaml"],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/InvoicesView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/BillingTests.cs",
           "tests/RaqmiSystem.Tests/BillingEndpointTests.cs",
@@ -213,20 +339,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Les avoirs annonces par la description du module 8 n'ont aucune route observee (audit, section 1.10)."
     },
     "SettingsTabItem": {
       "title": "Parametrage global",
-      "orders": ["2"],
+      "orders": [
+        "2"
+      ],
       "permission": "SettingsRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Settings"],
-        "application": ["src/RaqmiSystem.Application/Settings", "src/RaqmiSystem.Infrastructure/Settings"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/SettingsEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829214749_GlobalSettings.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/SettingsView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Settings"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Settings",
+          "src/RaqmiSystem.Infrastructure/Settings"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/SettingsEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829214749_GlobalSettings.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/SettingsView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/ApplicationSettingsTests.cs",
           "tests/RaqmiSystem.Tests/SettingsEndpointTests.cs",
@@ -235,25 +377,38 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": null
     },
     "UsersTabItem": {
       "title": "Administration & utilisateurs",
-      "orders": ["1"],
+      "orders": [
+        "1"
+      ],
       "permission": "UsersRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Identity"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Identity"
+        ],
         "application": [
           "src/RaqmiSystem.Application/Identity",
           "src/RaqmiSystem.Application/Security",
           "src/RaqmiSystem.Infrastructure/Identity",
           "src/RaqmiSystem.Infrastructure/Security"
         ],
-        "api": ["src/RaqmiSystem.Api/Endpoints/SecurityEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260828132618_InitialSchema.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/UsersView.xaml"],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/SecurityEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260828132618_InitialSchema.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/UsersView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/UserAdministrationEndpointTests.cs",
           "tests/RaqmiSystem.Tests/UserSecurityTests.cs",
@@ -265,24 +420,38 @@
         "documentation": "docs/security.md",
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "La fiche vit dans docs/security.md (perimetre livre, gardes anti-lockout, routes, limites), pas sous docs/modules/. Le perimetre par unite annonce par la description n'est pas implemente (aucune affectation utilisateur-unite)."
     },
     "AccountingTabItem": {
       "title": "Comptabilite SCF",
-      "orders": ["5.2"],
+      "orders": [
+        "5.2"
+      ],
       "permission": "AccountingRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Accounting"],
-        "application": ["src/RaqmiSystem.Application/Accounting", "src/RaqmiSystem.Infrastructure/Accounting"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/AccountingEndpoints.cs"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Accounting"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Accounting",
+          "src/RaqmiSystem.Infrastructure/Accounting"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/AccountingEndpoints.cs"
+        ],
         "postgresql": [
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830192522_WaveAccounting.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260901154839_AccountingScfCore.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260901163333_AccountingAuxiliaryLedger.cs"
         ],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/AccountingView.xaml"],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/AccountingView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/AccountingTests.cs",
           "tests/RaqmiSystem.Tests/AccountingCoreTests.cs",
@@ -292,20 +461,36 @@
         "documentation": "docs/modules/comptabilite-scf.md",
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Le lot feature/accounting-scf-core (exercices, periodes, tiers, lettrage, grand livre) etend cet ecran sans nouveau module."
     },
     "BudgetTabItem": {
       "title": "Budget & previsions",
-      "orders": ["6"],
+      "orders": [
+        "6"
+      ],
       "permission": "BudgetRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Budgeting"],
-        "application": ["src/RaqmiSystem.Application/Budgeting", "src/RaqmiSystem.Infrastructure/Budgeting"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/BudgetEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830192522_WaveAccounting.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/BudgetView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Budgeting"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Budgeting",
+          "src/RaqmiSystem.Infrastructure/Budgeting"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/BudgetEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830192522_WaveAccounting.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/BudgetView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/BudgetingTests.cs",
           "tests/RaqmiSystem.Tests/BudgetEndpointTests.cs"
@@ -313,20 +498,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": null
     },
     "ReceivablesTabItem": {
       "title": "Creances & recouvrement",
-      "orders": ["9"],
+      "orders": [
+        "9"
+      ],
       "permission": "ReceivablesRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Receivables"],
-        "application": ["src/RaqmiSystem.Application/Receivables", "src/RaqmiSystem.Infrastructure/Receivables"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/ReceivablesEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830192522_WaveAccounting.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/ReceivablesView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Receivables"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Receivables",
+          "src/RaqmiSystem.Infrastructure/Receivables"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/ReceivablesEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830192522_WaveAccounting.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/ReceivablesView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/ReceivablesAgingTests.cs",
           "tests/RaqmiSystem.Tests/ReceivablesServiceTests.cs"
@@ -334,23 +535,37 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "La balance agee se calcule sur finance.invoices ; seule la table finance.reminders est propre au module. Aucun test d'endpoint dedie a /receivables."
     },
     "TariffsTabItem": {
       "title": "Tarifs & conventions",
-      "orders": ["14.5"],
+      "orders": [
+        "14.5"
+      ],
       "permission": "TariffsRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Tariffs"],
-        "application": ["src/RaqmiSystem.Application/Tariffs", "src/RaqmiSystem.Infrastructure/Tariffs"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/TariffsEndpoints.cs"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Tariffs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Tariffs",
+          "src/RaqmiSystem.Infrastructure/Tariffs"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/TariffsEndpoints.cs"
+        ],
         "postgresql": [
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830210555_WaveHotel.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830214657_WaveHotelHardening.cs"
         ],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/TariffsView.xaml"],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/TariffsView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/TariffsTests.cs",
           "tests/RaqmiSystem.Tests/TariffServiceTests.cs",
@@ -360,17 +575,27 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Domaine cible 07 (Technical Preview au niveau domaine : distribution et channel manager absents) ; l'ecran de tarification lui-meme est Functional."
     },
     "LodgingTabItem": {
       "title": "Hebergement & occupation",
-      "orders": ["10"],
+      "orders": [
+        "10"
+      ],
       "permission": "LodgingRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Lodging"],
-        "application": ["src/RaqmiSystem.Application/Lodging", "src/RaqmiSystem.Infrastructure/Lodging"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Lodging"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Lodging",
+          "src/RaqmiSystem.Infrastructure/Lodging"
+        ],
         "api": [
           "src/RaqmiSystem.Api/Endpoints/LodgingEndpoints.cs",
           "src/RaqmiSystem.Api/Endpoints/LodgingCatalogEndpoints.cs",
@@ -383,7 +608,9 @@
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831073828_RoomConfigurationFields.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831221446_BedConfiguration.cs"
         ],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/LodgingView.xaml"],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/LodgingView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/LodgingTests.cs",
           "tests/RaqmiSystem.Tests/LodgingServiceTests.cs",
@@ -398,20 +625,36 @@
         "documentation": "docs/modules/pms-hebergement.md",
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Source unique de l'inventaire hotelier (AvailabilityCalculator). Meme permission de lecture que PmsTabItem, deux ecrans distincts."
     },
     "ApprovalsTabItem": {
       "title": "Workflows & validations",
-      "orders": ["22.2"],
+      "orders": [
+        "22.2"
+      ],
       "permission": "ApprovalsRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Approvals"],
-        "application": ["src/RaqmiSystem.Application/Approvals", "src/RaqmiSystem.Infrastructure/Approvals"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/ApprovalsEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831080435_WaveApprovalsReporting.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/ApprovalsView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Approvals"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Approvals",
+          "src/RaqmiSystem.Infrastructure/Approvals"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/ApprovalsEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831080435_WaveApprovalsReporting.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/ApprovalsView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/ApprovalsTests.cs",
           "tests/RaqmiSystem.Tests/ApprovalsEndpointTests.cs",
@@ -420,20 +663,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Un seul sujet d'approbation (ordre de paiement). Domaine cible 01 Mon Espace (rendu) + service transversal Workflow ; rattachement a valider."
     },
     "ReportsTabItem": {
       "title": "Rapports automatiques",
-      "orders": ["25"],
+      "orders": [
+        "25"
+      ],
       "permission": "ReportsRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Reporting"],
-        "application": ["src/RaqmiSystem.Application/Reporting", "src/RaqmiSystem.Infrastructure/Reporting"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/ReportingEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831080435_WaveApprovalsReporting.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/ReportsView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Reporting"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Reporting",
+          "src/RaqmiSystem.Infrastructure/Reporting"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/ReportingEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831080435_WaveApprovalsReporting.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/ReportsView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/ReportingCatalogTests.cs",
           "tests/RaqmiSystem.Tests/ReportingExecutionTests.cs",
@@ -442,20 +701,38 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "L'ancienne matrice marquait DB = N/A ; c'est inexact : le journal des executions est persiste dans reporting.report_executions. Corrige ici."
     },
     "BackupTabItem": {
       "title": "Sauvegarde & restauration",
-      "orders": ["28"],
+      "orders": [
+        "28"
+      ],
       "permission": "MaintenanceRead",
       "declared": "Functional",
       "evidence": {
-        "domain": { "status": "n/a", "reason": "Aucune entite metier : la politique de retention (BackupPolicy) vit dans Application.Maintenance et la sauvegarde porte sur la base elle-meme." },
-        "application": ["src/RaqmiSystem.Application/Maintenance", "src/RaqmiSystem.Infrastructure/Maintenance"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/MaintenanceEndpoints.cs"],
-        "postgresql": { "status": "n/a", "reason": "L'ecran declenche et consulte des pg_dump ; il ne persiste rien dans la base applicative." },
-        "desktop": ["src/RaqmiSystem.Desktop/Views/BackupView.xaml"],
+        "domain": {
+          "status": "n/a",
+          "reason": "Aucune entite metier : la politique de retention (BackupPolicy) vit dans Application.Maintenance et la sauvegarde porte sur la base elle-meme."
+        },
+        "application": [
+          "src/RaqmiSystem.Application/Maintenance",
+          "src/RaqmiSystem.Infrastructure/Maintenance"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/MaintenanceEndpoints.cs"
+        ],
+        "postgresql": {
+          "status": "n/a",
+          "reason": "L'ecran declenche et consulte des pg_dump ; il ne persiste rien dans la base applicative."
+        },
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/BackupView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/MaintenanceBackupPolicyTests.cs",
           "tests/RaqmiSystem.Tests/MaintenanceBackupServiceTests.cs",
@@ -464,20 +741,38 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "La restauration reste volontairement hors ecran (acte d'administration serveur, docs/deployment-onpremise.md section Backups). Aucune fiche de module : la procedure d'exploitation ne decrit pas l'ecran."
     },
     "GroupDashboardTabItem": {
       "title": "Tableau de bord PDG",
-      "orders": ["24.2"],
+      "orders": [
+        "24.2"
+      ],
       "permission": "DashboardRead",
       "declared": "Functional",
       "evidence": {
-        "domain": { "status": "n/a", "reason": "Agregation pure en lecture des modules existants ; les regles sont portees par GroupDashboardCalculator (Application.Pilotage), sans entite propre." },
-        "application": ["src/RaqmiSystem.Application/Pilotage", "src/RaqmiSystem.Infrastructure/Pilotage"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs"],
-        "postgresql": { "status": "n/a", "reason": "Aucune table, aucune migration : lecture multi-contextes via l'API." },
-        "desktop": ["src/RaqmiSystem.Desktop/Views/GroupDashboardView.xaml"],
+        "domain": {
+          "status": "n/a",
+          "reason": "Agregation pure en lecture des modules existants ; les regles sont portees par GroupDashboardCalculator (Application.Pilotage), sans entite propre."
+        },
+        "application": [
+          "src/RaqmiSystem.Application/Pilotage",
+          "src/RaqmiSystem.Infrastructure/Pilotage"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs"
+        ],
+        "postgresql": {
+          "status": "n/a",
+          "reason": "Aucune table, aucune migration : lecture multi-contextes via l'API."
+        },
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/GroupDashboardView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/GroupDashboardCalculatorTests.cs",
           "tests/RaqmiSystem.Tests/PilotageGroupEndpointTests.cs"
@@ -485,20 +780,38 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": null
     },
     "DecCockpitTabItem": {
       "title": "Cockpit DEC",
-      "orders": ["24.4"],
+      "orders": [
+        "24.4"
+      ],
       "permission": "DashboardRead",
       "declared": "Functional",
       "evidence": {
-        "domain": { "status": "n/a", "reason": "Agregation pure en lecture ; les regles sont portees par DecCockpitCalculator (Application.Pilotage), sans entite propre." },
-        "application": ["src/RaqmiSystem.Application/Pilotage", "src/RaqmiSystem.Infrastructure/Pilotage"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs"],
-        "postgresql": { "status": "n/a", "reason": "Aucune table, aucune migration : lecture multi-contextes via l'API." },
-        "desktop": ["src/RaqmiSystem.Desktop/Views/DecCockpitView.xaml"],
+        "domain": {
+          "status": "n/a",
+          "reason": "Agregation pure en lecture ; les regles sont portees par DecCockpitCalculator (Application.Pilotage), sans entite propre."
+        },
+        "application": [
+          "src/RaqmiSystem.Application/Pilotage",
+          "src/RaqmiSystem.Infrastructure/Pilotage"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs"
+        ],
+        "postgresql": {
+          "status": "n/a",
+          "reason": "Aucune table, aucune migration : lecture multi-contextes via l'API."
+        },
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/DecCockpitView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/DecCockpitCalculatorTests.cs",
           "tests/RaqmiSystem.Tests/PilotageDecEndpointTests.cs"
@@ -506,20 +819,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": null
     },
     "HousekeepingTabItem": {
       "title": "Housekeeping & chambres",
-      "orders": ["10.2"],
+      "orders": [
+        "10.2"
+      ],
       "permission": "HousekeepingRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Housekeeping"],
-        "application": ["src/RaqmiSystem.Application/Housekeeping", "src/RaqmiSystem.Infrastructure/Housekeeping"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/HousekeepingEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831092255_WaveHousekeeping.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/HousekeepingView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Housekeeping"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Housekeeping",
+          "src/RaqmiSystem.Infrastructure/Housekeeping"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/HousekeepingEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831092255_WaveHousekeeping.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/HousekeepingView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/HousekeepingTests.cs",
           "tests/RaqmiSystem.Tests/HousekeepingEndpointTests.cs"
@@ -527,20 +856,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": null
     },
     "HumanResourcesTabItem": {
       "title": "RH & paie",
-      "orders": ["21"],
+      "orders": [
+        "21"
+      ],
       "permission": "HrRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/HumanResources"],
-        "application": ["src/RaqmiSystem.Application/HumanResources", "src/RaqmiSystem.Infrastructure/HumanResources"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/HumanResourcesEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831092742_WaveHumanResources.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/HumanResourcesView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/HumanResources"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/HumanResources",
+          "src/RaqmiSystem.Infrastructure/HumanResources"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/HumanResourcesEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831092742_WaveHumanResources.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/HumanResourcesView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/HumanResourcesDomainTests.cs",
           "tests/RaqmiSystem.Tests/HumanResourcesEndpointTests.cs",
@@ -549,20 +894,36 @@
         "documentation": "docs/modules/ressources-humaines.md",
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": null
     },
     "CrmTabItem": {
       "title": "CRM & experience client",
-      "orders": ["10.4"],
+      "orders": [
+        "10.4"
+      ],
       "permission": "CrmRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Crm"],
-        "application": ["src/RaqmiSystem.Application/Crm", "src/RaqmiSystem.Infrastructure/Crm"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/CrmEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094712_WaveCrm.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/CrmView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Crm"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Crm",
+          "src/RaqmiSystem.Infrastructure/Crm"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/CrmEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094712_WaveCrm.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/CrmView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/CrmTests.cs",
           "tests/RaqmiSystem.Tests/CrmServiceTests.cs",
@@ -571,20 +932,36 @@
         "documentation": "docs/modules/crm-experience-client.md",
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": null
     },
     "InventoryTabItem": {
       "title": "Stocks & consommations",
-      "orders": ["11"],
+      "orders": [
+        "11"
+      ],
       "permission": "InventoryRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Inventory"],
-        "application": ["src/RaqmiSystem.Application/Inventory", "src/RaqmiSystem.Infrastructure/Inventory"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/InventoryEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094736_WaveInventory.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/InventoryView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Inventory"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Inventory",
+          "src/RaqmiSystem.Infrastructure/Inventory"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/InventoryEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094736_WaveInventory.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/InventoryView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/InventoryTests.cs",
           "tests/RaqmiSystem.Tests/InventoryServiceTests.cs",
@@ -594,20 +971,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": null
     },
     "PurchasingTabItem": {
       "title": "Achats & approvisionnements",
-      "orders": ["12"],
+      "orders": [
+        "12"
+      ],
       "permission": "PurchasingRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Purchasing"],
-        "application": ["src/RaqmiSystem.Application/Purchasing", "src/RaqmiSystem.Infrastructure/Purchasing"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/PurchasingEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094736_WaveInventory.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/PurchasingView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Purchasing"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Purchasing",
+          "src/RaqmiSystem.Infrastructure/Purchasing"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/PurchasingEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094736_WaveInventory.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/PurchasingView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/PurchasingTests.cs",
           "tests/RaqmiSystem.Tests/PurchasingServiceTests.cs",
@@ -616,20 +1009,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Domaine cible 12 (Technical Preview au niveau domaine : demande d'achat, facture fournisseur et 3-way matching absents) ; le parcours livre par l'ecran est Functional."
     },
     "KitchenTabItem": {
       "title": "Cuisine, production & qualite",
-      "orders": ["11.5"],
+      "orders": [
+        "11.5"
+      ],
       "permission": "KitchenRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Kitchen"],
-        "application": ["src/RaqmiSystem.Application/Kitchen", "src/RaqmiSystem.Infrastructure/Kitchen"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/KitchenEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094736_WaveInventory.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/KitchenView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Kitchen"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Kitchen",
+          "src/RaqmiSystem.Infrastructure/Kitchen"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/KitchenEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094736_WaveInventory.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/KitchenView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/KitchenTests.cs",
           "tests/RaqmiSystem.Tests/KitchenServiceTests.cs",
@@ -638,20 +1047,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Domaine cible 10 (Technical Preview au niveau domaine : POS et KDS absents) ; fiches techniques et HACCP livres."
     },
     "SyncTabItem": {
       "title": "Registre des postes & erreurs clients",
-      "orders": ["29"],
+      "orders": [
+        "29"
+      ],
       "permission": "SyncRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Sync"],
-        "application": ["src/RaqmiSystem.Application/Sync", "src/RaqmiSystem.Infrastructure/Sync"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/SyncEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831113500_WaveSyncSupervision.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/SyncView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Sync"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Sync",
+          "src/RaqmiSystem.Infrastructure/Sync"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/SyncEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831113500_WaveSyncSupervision.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/SyncView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/SyncSupervisionTests.cs",
           "tests/RaqmiSystem.Tests/SyncEndpointTests.cs"
@@ -659,23 +1084,37 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Supervision seule, aucune file de synchronisation (docs/modules-catalog.md, section Module 29). Cette section n'est pas une fiche de module : documentation manquante (grace)."
     },
     "MiceTabItem": {
       "title": "Groupes & MICE",
-      "orders": ["10.6"],
+      "orders": [
+        "10.6"
+      ],
       "permission": "MiceRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Mice"],
-        "application": ["src/RaqmiSystem.Application/Mice", "src/RaqmiSystem.Infrastructure/Mice"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/MiceEndpoints.cs"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Mice"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Mice",
+          "src/RaqmiSystem.Infrastructure/Mice"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/MiceEndpoints.cs"
+        ],
         "postgresql": [
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831142752_WaveMiceEvents.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831224551_RoomAllotments.cs"
         ],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/MiceView.xaml"],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/MiceView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/MiceServiceTests.cs",
           "tests/RaqmiSystem.Tests/MiceEndpointTests.cs",
@@ -684,20 +1123,36 @@
         "documentation": null,
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Tables MICE physiquement dans le schema lodging (function_spaces, event_*, room_allotments)."
     },
     "KpiTabItem": {
       "title": "Bibliotheque KPI (comparatif inter-unites)",
-      "orders": ["25.4"],
+      "orders": [
+        "25.4"
+      ],
       "permission": "DashboardRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Kpi"],
-        "application": ["src/RaqmiSystem.Application/Kpi", "src/RaqmiSystem.Infrastructure/Kpi"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/KpiEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260901130213_WaveKpi.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/KpiView.xaml"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Kpi"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Kpi",
+          "src/RaqmiSystem.Infrastructure/Kpi"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/KpiEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260901130213_WaveKpi.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/KpiView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/KpiCatalogTests.cs",
           "tests/RaqmiSystem.Tests/KpiEngineTests.cs",
@@ -715,23 +1170,37 @@
         "documentation": "docs/modules/bibliotheque-kpi.md",
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Lecture sous dashboard.read + cles des modules sources de chaque indicateur ; kpi.admin pour l'ecriture."
     },
     "PmsTabItem": {
       "title": "PMS front office",
-      "orders": ["10.1"],
+      "orders": [
+        "10.1"
+      ],
       "permission": "LodgingRead",
       "declared": "Functional",
       "evidence": {
-        "domain": ["src/RaqmiSystem.Domain/Lodging"],
-        "application": ["src/RaqmiSystem.Application/Lodging", "src/RaqmiSystem.Infrastructure/Lodging"],
+        "domain": [
+          "src/RaqmiSystem.Domain/Lodging"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Lodging",
+          "src/RaqmiSystem.Infrastructure/Lodging"
+        ],
         "api": [
           "src/RaqmiSystem.Api/Endpoints/LodgingOperationsEndpoints.cs",
           "src/RaqmiSystem.Api/Endpoints/LodgingEndpoints.cs"
         ],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260901130154_WavePmsFrontOffice.cs"],
-        "desktop": ["src/RaqmiSystem.Desktop/Views/PmsView.xaml"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260901130154_WavePmsFrontOffice.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/PmsView.xaml"
+        ],
         "tests": [
           "tests/RaqmiSystem.Tests/LodgingStayTests.cs",
           "tests/RaqmiSystem.Tests/LodgingNightAuditTests.cs",
@@ -742,8 +1211,780 @@
         "documentation": "docs/modules/pms-hebergement.md",
         "smoke": null
       },
-      "productionReady": { "postgresqlCi": null, "e2e": null },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
       "notes": "Cable par MainWindow.ModuleAccessFixes.cs (ApplyLateModuleAccess). Onglet 30, ajoute apres la liste historique."
+    },
+    "FiscaliteTabItem": {
+      "title": "Fiscalite DGI et SIFEC - registres TVA, declarations et retenues",
+      "orders": [
+        "5.4"
+      ],
+      "permission": "FinanceFiscalRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Fiscalite"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Fiscalite",
+          "src/RaqmiSystem.Infrastructure/Fiscalite"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/FiscaliteEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905214542_FiscaliteModule.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/FiscaliteView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/FiscaliteReadinessTests.cs"
+        ],
+        "documentation": "docs/modules/fiscalite.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "FICHE RECONSTRUITE le 2026-09-10 apres un `git checkout` malencontreux sur screens.json : les preuves ci-dessus sont relues sur le disque, les notes sont reecrites depuis la fiche docs/modules/. LE CONNECTEUR SIFEC NE FONCTIONNE QU'EN SIMULATION SANDBOX : aucune transmission DGI de production n'est implementee, et une acceptation sandbox NE PROUVE PAS une declaration reelle. Les tests couvrent le comportement logiciel ; la validation comptable et reglementaire, elle, reste entierement a faire avant exploitation. L'ecran exige finance.fiscal.read en lecture, chaque action ayant sa propre cle dans FiscaliteEndpoints."
+    },
+    "PosTabItem": {
+      "title": "Point de vente - tickets, encaissement et sessions de caisse",
+      "orders": [
+        "11.6"
+      ],
+      "permission": "PosRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Pos"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Pos",
+          "src/RaqmiSystem.Infrastructure/Pos"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/PosEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260909201042_OperationsV1.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260909205052_PosSettlement.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/PosView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/PosSettlementTests.cs",
+          "tests/RaqmiSystem.Tests/OperationsV1EndpointTests.cs"
+        ],
+        "documentation": "docs/modules/pos.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "FICHE RECONSTRUITE le 2026-09-10 apres un `git checkout` malencontreux sur screens.json : les preuves ci-dessus sont relues sur le disque, les notes sont reecrites depuis la fiche docs/modules/. AUCUNE ECRITURE COMPTABLE ET AUCUNE ALIMENTATION DU CA JOURNALIER : la recette du bar n'arrive pas en comptabilite toute seule. C'est la limite la plus couteuse du module, et elle ne lui appartient pas - le module 5.6 (alimentation comptable) ne centralise pour l'instant que les factures de vente, pas les tickets. Pas de contre-passation d'un ticket regle : la correction passe par l'annulation de l'encaissement en tresorerie. Ni remise, ni annulation d'une ligne isolee, ni impression materielle (bon cuisine, ticket client), ni mode hors connexion, ni tiroir-caisse pilote, ni TPE integre - le montant carte est SAISI, pas lu du terminal. Les transferts chambre ne sont rattaches a aucune session de caisse : les compter au Z ferait compter deux fois le meme argent."
+    },
+    "TechnicalMaintenanceTabItem": {
+      "title": "Maintenance technique - equipements, preventif et interventions",
+      "orders": [
+        "13"
+      ],
+      "permission": "TechnicalMaintenanceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/TechnicalMaintenance"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/TechnicalMaintenance",
+          "src/RaqmiSystem.Infrastructure/TechnicalMaintenance"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/TechnicalMaintenanceEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260909201042_OperationsV1.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/TechnicalMaintenanceView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/OperationsV1EndpointTests.cs"
+        ],
+        "documentation": "docs/modules/technical-maintenance.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "FICHE RECONSTRUITE le 2026-09-10 apres un `git checkout` malencontreux sur screens.json : les preuves ci-dessus sont relues sur le disque, les notes sont reecrites depuis la fiche docs/modules/. Le technicien est SAISI PAR SON NOM, sans lien au dossier RH. Les echeances sont consultables mais il n'y a NI NOTIFICATION NI GENERATION AUTOMATIQUE d'intervention : une echeance depassee ne se signale a personne (dependance 25.2). Pieces detachees, couts, contrats prestataires et immobilisations restent hors perimetre - les contrats vivent en 20 et les immobilisations en 23.4. Les equipements se creent et leur programme preventif se modifie ; l'edition complete du referentiel viendra ensuite."
+    },
+    "ChecklistsTabItem": {
+      "title": "Checklists d'exploitation - modeles et executions",
+      "orders": [
+        "22.4"
+      ],
+      "permission": "ChecklistsRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Checklists"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Checklists",
+          "src/RaqmiSystem.Infrastructure/Checklists"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/ChecklistEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260909201042_OperationsV1.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/ChecklistsView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/OperationsV1EndpointTests.cs"
+        ],
+        "documentation": "docs/modules/checklists.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "FICHE RECONSTRUITE le 2026-09-10 apres un `git checkout` malencontreux sur screens.json : les preuves ci-dessus sont relues sur le disque, les notes sont reecrites depuis la fiche docs/modules/. UNE CHECKLIST NE VOIT QUE CE QU'ELLE INSPECTE, QUAND ELLE EST JOUEE : ce qu'un client rapporte ou qu'un collaborateur remonte lui echappe, et c'est le journal des anomalies (22.6) qui le recoit. Les deux modules se completent, aucun ne remplace l'autre. Pas de programmation recurrente, pas de notification, pas de photo ni de signature, pas d'affectation d'un responsable d'ecart ni d'echeance de resolution. Les modeles se creent sans edition ulterieure ; les executions restent consultables."
+    },
+    "MarinaTabItem": {
+      "title": "PortMaster - emplacements, bateaux et contrats d'amarrage",
+      "orders": [
+        "26"
+      ],
+      "permission": "MarinaRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Marina"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Marina",
+          "src/RaqmiSystem.Infrastructure/Marina"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/MarinaEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260909223606_AutonomousModules.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/MarinaView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/MarinaTests.cs"
+        ],
+        "documentation": "docs/modules/portmaster.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "AUCUNE FACTURATION : le contrat porte un tarif fige a la signature, mais aucune facture n'est emise et aucun prorata n'est calcule au depart anticipe. La description du catalogue a ete reduite en consequence. Pas de plan de port graphique, pas de fluides au ponton, pas de mouvements journaliers. Le chevauchement general repose sur la transaction Serializable ; l'index unique filtre ne ferme que deux contrats demarrant le meme jour. Recette avec un port reel a realiser."
+    },
+    "RegulatoryTabItem": {
+      "title": "Veille juridique et reglementaire",
+      "orders": [
+        "23.6"
+      ],
+      "permission": "RegulatoryRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Regulatory"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Regulatory",
+          "src/RaqmiSystem.Infrastructure/Regulatory"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/RegulatoryEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260909223606_AutonomousModules.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/RegulatoryView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/RegulatoryWatchTests.cs"
+        ],
+        "documentation": "docs/modules/veille-juridique.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "REGISTRE, PAS VEILLE : aucun texte n'est collecte automatiquement, ni abonnement au Journal officiel ni alerte. La saisie est manuelle et c'est dit a l'ecran et au catalogue. Pas de rappel avant echeance (dependance 25.2), pas de piece jointe (dependance 27)."
+    },
+    "DirectiveTabItem": {
+      "title": "Decisions et instructions de direction",
+      "orders": [
+        "22.8"
+      ],
+      "permission": "InstructionRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Directives"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Directives",
+          "src/RaqmiSystem.Infrastructure/Directives"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/DirectiveEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260909223606_AutonomousModules.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/DirectiveView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/DirectiveTests.cs"
+        ],
+        "documentation": "docs/modules/instructions-direction.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "Le texte se fige a la diffusion et l'accuse de reception est unique par personne (domaine + index unique). Pas de relance des destinataires n'ayant pas accuse reception (dependance 25.2), pas de ciblage par role ou par service - la portee est l'unite ou le groupe entier, pas de piece jointe (dependance 27)."
+    },
+    "TimeClockTabItem": {
+      "title": "Pointeuses et badgeuses",
+      "orders": [
+        "21.2"
+      ],
+      "permission": "ClockingRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/TimeClock"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/TimeClock",
+          "src/RaqmiSystem.Infrastructure/TimeClock"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/TimeClockEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260909223606_AutonomousModules.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/TimeClockView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/TimeClockTests.cs"
+        ],
+        "documentation": "docs/modules/pointeuses.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "N'ALIMENTE PAS LA PAIE : le module constitue la matiere des heures, le report vers les temps et absences du module 21 n'est pas developpe. Aucun boitier n'est interroge directement - import de fichier uniquement, et les codes de sens 0/1 sont refuses a dessein. Pas d'appariement entree/sortie ni de calcul de duree. Recette avec une badgeuse physique jamais realisee : c'est la reserve principale de ce module."
+    },
+    "DataProtectionTabItem": {
+      "title": "Protection des donnees",
+      "orders": [
+        "23.2"
+      ],
+      "permission": "PrivacyRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/DataProtection"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/DataProtection",
+          "src/RaqmiSystem.Infrastructure/DataProtection"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/DataProtectionEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260909223606_AutonomousModules.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/DataProtectionView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/DataProtectionTests.cs"
+        ],
+        "documentation": "docs/modules/protection-donnees.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "ENREGISTRE ET REND COMPTE, N'EXECUTE RIEN : aucune purge a l'echeance de la duree de conservation, aucun blocage technique d'un traitement apres retrait. Pas de registre des violations ni des demandes d'acces. Les categories de donnees sont du texte libre, non rattachees aux tables reelles."
+    },
+    "AnomalyTabItem": {
+      "title": "Journal des anomalies",
+      "orders": [
+        "22.6"
+      ],
+      "permission": "AnomalyRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Anomalies"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Anomalies",
+          "src/RaqmiSystem.Infrastructure/Anomalies"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/AnomalyEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260910200655_AutonomousRegisters.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/AnomalyView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/AnomalyTests.cs"
+        ],
+        "documentation": "docs/modules/anomalies.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "Corriger et cloturer sont deux gestes, deux cles (quality.anomaly.manage et .close), deux noms et deux dates - mais AUCUN refus quand c'est la meme personne : ingerable a dix salaries, et un garde qu'on contourne en se pretant un compte est pire que pas de garde. La separation se LIT, elle ne bloque pas. Pas de rattachement en dur a une checklist ni a une reclamation : la reference d'origine est du texte libre. Pas de relance ni d'alerte (dependance 25.2)."
+    },
+    "FixedAssetTabItem": {
+      "title": "Immobilisations et amortissements",
+      "orders": [
+        "23.4"
+      ],
+      "permission": "FixedAssetRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Assets"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Assets",
+          "src/RaqmiSystem.Infrastructure/Assets"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/FixedAssetEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260910200655_AutonomousRegisters.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/FixedAssetView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/FixedAssetTests.cs"
+        ],
+        "documentation": "docs/modules/immobilisations.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PERIMETRE REDUIT : seules les immobilisations et leur plan d'amortissement sont livrees. CASNOS et inventaire legal, annonces par le tableau source sous le meme ordre 23.4, ne le sont PAS, et la description du catalogue a ete reduite en consequence. Un seul mode, le LINEAIRE ; le degressif depend de coefficients par duree que ce lot n'a pas verifies. Convention de prorata 30/360, ecrite dans le domaine et a faire valider par un comptable avant usage fiscal. Le plan est CALCULE a chaque lecture, aucune annuite stockee. Aucune ecriture comptable : la dotation se saisit a la main en 5.2, comme pour tous les modules du produit."
+    },
+    "SupplierContractTabItem": {
+      "title": "Contrats fournisseurs",
+      "orders": [
+        "20"
+      ],
+      "permission": "SupplierContractRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Purchasing"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Purchasing",
+          "src/RaqmiSystem.Infrastructure/Purchasing"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/SupplierContractEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260910200655_AutonomousRegisters.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/SupplierContractView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/SupplierContractTests.cs"
+        ],
+        "documentation": "docs/modules/contrats-fournisseurs.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PERIMETRE REDUIT ET ENTREE RENOMMEE : l'ordre 20 annoncait « contrats, allotements et echeances ». Les conventions clients vivent en 14.5 (CustomerConvention), les allotements en 10.6 (RoomAllotment), les echeances en 23.6 : les redevelopper aurait fait trois doublons. Seul le contrat FOURNISSEUR, absent partout, est livre. Ni facturation, ni rapprochement des factures recues au contrat, ni suivi des engagements consommes - le montant annuel sert a trier. Le referentiel fournisseur est LU, jamais ecrit. Pas d'alerte avant preavis (dependance 25.2) : l'ecran le montre, il ne le notifie pas."
+    },
+    "OpportunityTabItem": {
+      "title": "Pipeline de prospection",
+      "orders": [
+        "20.2"
+      ],
+      "permission": "OpportunityRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Crm"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Crm",
+          "src/RaqmiSystem.Infrastructure/Crm"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/OpportunityEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260910200655_AutonomousRegisters.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/OpportunityView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/OpportunityTests.cs"
+        ],
+        "documentation": "docs/modules/prospection.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "ENTREE RENOMMEE : « Commercial & partenariats » annoncait large ; le CRM (10.4) tient deja segmentation, fidelite, campagnes et NPS. Ce qui manquait entierement est le chainon AMONT - l'affaire non encore gagnee - et c'est lui qui est livre. Gagner ne cree AUCUNE fiche client, reservation ni allotement : la suite reste un geste humain en 10.4, 10 et 10.6. Pas de lien dur vers le client (le code est du texte indexe) : une affaire naît souvent avant la fiche. Pas de relance automatique (dependance 25.2), pas de prevision ponderee par etape."
+    },
+    "AccountingFeedTabItem": {
+      "title": "Alimentation comptable - centralisation des ventes",
+      "orders": [
+        "5.6"
+      ],
+      "permission": "PostingRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Accounting/SalesPostingScheme.cs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Accounting/IAccountingFeedService.cs",
+          "src/RaqmiSystem.Infrastructure/Accounting/AccountingFeedService.cs"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/AccountingFeedEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260910204459_AccountingFeed.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/AccountingFeedView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/AccountingFeedTests.cs"
+        ],
+        "documentation": "docs/modules/alimentation-comptable.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PERIMETRE : les FACTURES DE VENTE emises et payees. Les encaissements de tresorerie, les tickets de point de vente et la paie ne sont PAS centralises - ils suivront sur le meme mecanisme. Le module produit des BROUILLONS : rien n'entre au livre sans qu'un humain comptabilise. Idempotent par (unite, journee), index unique. Les lignes de tiers ne portent PAS de PartyId : le domaine comptable expose ce champ mais aucune entite « tiers » ne le relie au client de facturation, et inventer ce lien serait affirmer une correspondance qui n'existe pas - le lettrage se fait donc sur le libelle (numero de facture + client). Une facture ANNULEE apres centralisation reste dans le brouillon : le brouillon est relu avant comptabilisation, mais aucun avoir n'est genere automatiquement."
+    },
+    "HotelComplianceTabItem": {
+      "title": "Conformite hoteliere - registre des voyageurs et taxe de sejour",
+      "orders": [
+        "23"
+      ],
+      "permission": "PoliceRegisterRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Compliance"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Compliance",
+          "src/RaqmiSystem.Infrastructure/Compliance"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/HotelComplianceEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260910211905_HotelCompliance.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/HotelComplianceView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/HotelComplianceTests.cs"
+        ],
+        "documentation": "docs/modules/conformite-hoteliere.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PREMIER MODULE DE CES LOTS QUI ECRIT DANS UN AUTRE : la taxe de sejour se pose sur la note du client, par ILodgingService.PostModuleFolioChargeAsync en ChargeKind.Tax, avec une cle d'idempotence serveur et un index unique (une liquidation par sejour). AUCUNE TRANSMISSION automatique - ni aux services de police, ni au ministere du Tourisme : il n'existe aucun canal dans le produit (dependance 25.2). Le formulaire de declaration au ministere n'est PAS produit ; seule la frequentation par nationalite est rendue, lue dans le registre. Le bareme ne connait pas les AGES : le PMS tient des comptes (adultes, enfants, bebes) et aucune date de naissance d'occupant, donc l'exoneration se declare par categorie et non par age. Pas de contre-passation d'une taxe liquidee a tort : la ligne de folio s'annule cote hebergement."
+    },
+    "QualityTabItem": {
+      "title": "Qualite et reclamations clients - delais et analyse des causes",
+      "orders": [
+        "18"
+      ],
+      "permission": "ComplaintRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Quality"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Quality",
+          "src/RaqmiSystem.Infrastructure/Quality"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/QualityEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260910214245_CustomerComplaints.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/QualityView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/CustomerComplaintTests.cs"
+        ],
+        "documentation": "docs/modules/qualite-reclamations.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "DEUX HORLOGES DISTINCTES : premiere reponse au client et resolution sont deux dates separees, parce que ne mesurer que la seconde masque le pire des deux cas - le silence. La premiere reponse NE SE REECRIT PAS (date de performance). LA CAUSE EST OBLIGATOIRE pour declarer une reclamation traitee : sans elle on traite cent fois le meme incident sans voir qu'il est le meme ; cause et sujet sont deux listes distinctes. Les moyennes ne portent que sur ce qui a ete fait, et le nombre de clients SANS REPONSE est rendu a cote d'elles - seul, le delai moyen mentirait par omission. AUCUNE NOTIFICATION ni au client ni au collaborateur affecte (dependance 25.2), donc AUCUN ENGAGEMENT DE DELAI : le module mesure, il ne promet pas. Le GESTE COMMERCIAL est enregistre et totalise, JAMAIS pose sur la note - la remise se fait en facturation. Le module ALIMENTE le journal des anomalies (22.6) via son service, une anomalie par reclamation, et le geste exige les deux cles. Analyse sans filtre par unite : pour un groupe, les chiffres agregent les hotels."
+    },
+    "GedTabItem": {
+      "title": "Gestion documentaire - pieces deposees, versions, scellement et recherche",
+      "orders": ["27"],
+      "permission": "DocumentRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Ged"],
+        "application": [
+          "src/RaqmiSystem.Application/Ged",
+          "src/RaqmiSystem.Infrastructure/Ged"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/GedEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260911081712_GedDocumentLibrary.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/GedView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/GedTests.cs"],
+        "documentation": "docs/modules/gestion-documentaire.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PREMIER ET SEUL MODULE OU UN FICHIER ETRANGER ENTRE DANS LE PRODUIT : tous les octets stockes jusqu'ici etaient PRODUITS par le serveur (rendered_documents, la facture rendue). Consequences tenues ici : transport multipart avec plafond leve PAR REQUETE a 50 Mo (Kestrel s'arrete a 30 par defaut ; le relever globalement ouvrirait 50 Mo a toutes les routes JSON), TYPE REEL lu dans les premiers octets et conserve a cote du type DECLARE, et verdict d'ouverture rendu par le SERVEUR - un executable depose sous le nom contrat.pdf est servi pour ce qu'il est et le poste n'a pas le droit de l'ouvrir. Le stockage, lui, accepte TOUS les formats : c'est l'arbitrage de l'exploitant, et AUCUN ANTIVIRUS n'existe dans le produit. LE MODULE PORTE LE RATTACHEMENT : les cinq modules consommateurs (22.6, 18, 20, 22.8, 23.6) n'ont recu ni colonne, ni migration, ni changement de domaine ; un seul controle WPF reutilisable est pose dans leurs ecrans. Les DROITS SE CUMULENT - joindre une piece a une anomalie exige la cle GED ET quality.anomaly.manage. SCELLEMENT, PAS SIGNATURE : le mot signature n'apparait nulle part, le produit n'a ni certificat qualifie ni autorite de certification ; sceller atteste que ces octets etaient la a cette date sous ce nom. RECHERCHE PLEIN TEXTE par colonne ordinaire et comparaison LIKE, PAS par tsvector+GIN : le depot n'a aucune configuration specifique a PostgreSQL, et ce serait la premiere - elle casserait la construction du schema sous SQLite dont depend toute la suite de tests. EXTRACTION A LA DEMANDE et non au depot : aucun IHostedService n'existe dans le produit pour mettre le travail en file. OCR (Tesseract fra+ara) livre pour les IMAGES seulement et DEGRADE PROPREMENT : sans binaire natif ni fichier .traineddata, il rend « format non pris en charge » avec un message, et le fichier reste depose et telechargeable. PAS d'OCR de PDF scanne (rasterisation non livree), PAS de purge a echeance (la date de conservation s'affiche, elle ne declenche rien), PAS de notification de depot (dependance 25.2). STOCKAGE EN BASE (bytea) : mille pieces au plafond pesent jusqu'a 50 Go dans chaque sauvegarde - point de bascule vers un stockage externe documente dans la fiche."
+    },
+    "AlertsTabItem": {
+      "title": "Alertes et notifications - echeances calculees et faits signales",
+      "orders": ["25.2"],
+      "permission": "AlertRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Alerts"],
+        "application": [
+          "src/RaqmiSystem.Application/Alerts",
+          "src/RaqmiSystem.Infrastructure/Alerts"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/AlertEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260911084742_AlertsAndNotifications.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/AlertsView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/AlertTests.cs"],
+        "documentation": "docs/modules/alertes-notifications.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "LE MODULE QUI EFFACE UNE PHRASE DE NEUF FICHES : « aucun canal de diffusion dans le produit ». Il n'en ouvre AUCUN pour autant - ni courriel, ni SMS, ni passerelle : il n'y a pas une ligne de SMTP dans le depot, et en ajouter une supposerait configuration, identifiants, file d'envoi et service de fond, dont aucun n'existe. La boite est DANS l'application, et l'ecran le dit en bandeau parce qu'un exploitant qui croit avoir ete prevenu par courriel ne viendra jamais l'ouvrir. DEUX NATURES : les ALERTES d'echeance sont CALCULEES a chaque ouverture depuis sept modules et jamais stockees - elles disparaissent d'elles-memes quand leur cause disparait, ce qui est indispensable puisqu'AUCUN IHostedService n'existe pour faire ce menage ; les NOTIFICATIONS d'evenement sont STOCKEES parce qu'un fait passe ne se recalcule pas. AUCUN ORDONNANCEUR : rien ne se declenche a une heure, la boite calcule quand on l'ouvre. FILTRE PAR MODULE, source par source (ICurrentPermissions) : sept sources derriere UNE route, sans ce filtre la boite contournerait sept politiques d'autorisation d'un coup. L'ECARTEMENT a une cle STABLE, sans date ni nombre de jours - sinon il serait perdu des le lendemain quand le libelle change. Le REPORT existe parce qu'ecarter definitivement une echeance legale revient a s'aveugler. La cle notification.inbox.read est semee dans TOUS les profils : une boite que la moitie du personnel ne peut pas ouvrir ne previent personne. DEUX PRODUCTEURS BRANCHES pour l'instant - affectation d'une anomalie (22.6) et d'une reclamation (18) - la notification part dans la MEME transaction que le geste qu'elle annonce, ou pas du tout. Le dispatcher n'est PAS expose en route : notifier n'est pas un geste d'utilisateur."
+    },
+    "WorkspaceTabItem": {
+      "title": "Mon espace - ce qui m'est confie, mes demandes, mes pieces et mon activite",
+      "orders": ["1.5"],
+      "permission": "WorkspaceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Application/Workspace"],
+        "application": [
+          "src/RaqmiSystem.Application/Workspace",
+          "src/RaqmiSystem.Infrastructure/Workspace"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/WorkspaceEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260911120057_AuditLogUtcInstant.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/WorkspaceView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/WorkspaceTests.cs"],
+        "documentation": "docs/modules/mon-espace.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "LE SEUL ECRAN QUI REGROUPE PAR PERSONNE ce que tous les autres rangent par objet. AUCUNE TABLE, AUCUNE MIGRATION D'ENTITE : il lit six modules - anomalies (22.6), reclamations (18), housekeeping (10.2), pieces reservees (27), approbations (22.2) et journal d'audit - et n'ecrit rien. Une seule route, SANS PARAMETRE : l'espace est celui du jeton, et une route qui accepterait un nom transformerait un ecran personnel en outil de surveillance. LE REGROUPEMENT SE FAIT PAR LE NOM D'ACTEUR, convention de tout le depot ; inventer ici une resolution vers un identifiant de compte ferait diverger cet ecran de ceux d'origine. FILTRE PAR MODULE, source par source (ICurrentPermissions), comme la boite d'alertes : montrer une tache qu'on ne peut pas ouvrir est pire que ne rien montrer. EXCEPTION ASSUMEE : « mon activite » n'exige PAS audit.read - lire ses propres actions n'est pas lire le journal d'audit, et l'exiger viderait la section pour presque tout le monde. AUCUN GESTE METIER : chaque ligne mene a l'ecran d'origine, dupliquer les actions creerait deux facons de traiter la meme anomalie. UNE MIGRATION VIDE accompagne le lot (AuditLogUtcInstant) : audit_logs.occurred_at etait le SEUL DateTimeOffset du depot sans UtcInstant.Converter, ce qui rendait toute requete du journal - y compris AuditQueryService.GetAsync - intraduisible sous SQLite tout en fonctionnant en production. Cote PostgreSQL, rien ne change. RESTENT PLANIFIES dans ce domaine : mes delegations (le modele de roles n'a aucune notion de delegation), mes favoris (les « derniers ecrans ouverts » existent deja et sont propres AU POSTE), messagerie interne et agenda (vrais modules, hors agregation)."
+    },
+    "TendersTabItem": {
+      "title": "Appels d'offres - lots, plis scelles jusqu'a l'ouverture, attribution",
+      "orders": ["12.5"],
+      "permission": "TenderRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Purchasing/Tender.cs",
+          "src/RaqmiSystem.Domain/Purchasing/TenderLot.cs",
+          "src/RaqmiSystem.Domain/Purchasing/TenderBid.cs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Purchasing/ITenderService.cs",
+          "src/RaqmiSystem.Application/Purchasing/TenderContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Purchasing/TenderService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/TenderEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260912211221_TendersAndDevices.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/TendersView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/TenderTests.cs"],
+        "documentation": "docs/modules/appels-offres.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "LE DERNIER MAILLON DU DOMAINE 12. La commande, la reception et la facture existaient depuis des mois ; la MISE EN CONCURRENCE qui les precede n'existait nulle part, et le sous-module « demandes de prix et comparatifs » l'annoncait sans ecran depuis le premier jour. LE SECRET DES PLIS EST L'INVARIANT CENTRAL, et il est tenu par la PROJECTION du service, pas par l'ecran : tant que la consultation n'est pas ouverte, les montants valent null dans le contrat - pas une liste vide, NULL, parce que « scelle » et « aucun lot chiffre » ne sont pas la meme nouvelle et que l'ecran doit pouvoir les distinguer. Masquer une colonne n'arreterait personne qui tient un client HTTP, et dans une consultation celui qui depouille est precisement celui qui a le plus de raisons de vouloir regarder avant les autres. MEME L'AUDIT NE PORTE AUCUN MONTANT au depot d'un pli : une trace se lit, et la lire en avance reviendrait a ouvrir le pli. L'OUVERTURE EST UN ACTE UNIQUE ET DATE, sans chemin de retour : une seconde ouverture voudrait dire que quelqu'un a pu deposer entre les deux en connaissant les offres deja faites. Une contrainte CHECK en base lie l'etat a la presence de la date d'ouverture. QUATRE CLEFS, ET LA SEPARATION EST LE MODULE : celui qui enregistre les plis (manage) ne doit pas etre celui qui les ouvre (open), et celui qui ouvre n'est pas forcement celui qui attribue (award) - depouiller est un constat, attribuer est une decision. ATTRIBUER HORS MOINS-DISANT EXIGE UN MOTIF ECRIT : cela arrive tous les jours pour de bonnes raisons - delai, qualite, capacite - et ce qui est inacceptable n'est pas de le faire, c'est de le faire sans que personne ne l'ait dit. Le moins-disant est CALCULE a la lecture, jamais fige : un pli retire change la reponse. L'etat « Attribuee » est DERIVE des lots, jamais saisi. NE SONT PAS LIVRES et rien ne les annonce : la generation d'un bon de commande a l'attribution, la publication vers un portail fournisseur, les pieces jointes au pli, et la notation multicritere (seul le prix et le delai sont saisis, la ponderation reste humaine)."
+    },
+    "DevicesTabItem": {
+      "title": "Materiels declares - registre, joignabilite et main courante",
+      "orders": ["13.5"],
+      "permission": "DeviceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Integrations/Device.cs",
+          "src/RaqmiSystem.Domain/Integrations/DeviceEvent.cs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Integrations/DeviceContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Integrations/DeviceService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/DeviceEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260912211221_TendersAndDevices.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/DevicesView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/DeviceTests.cs"],
+        "documentation": "docs/modules/materiels-declares.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "RENOMME EN CONNAISSANCE DE CAUSE : le catalogue annoncait « Integrations materielles - serrures, PBX, TPE CIB et imprimantes », ce qui laisse croire qu'ouvrir une porte depuis la reception fonctionne. CE MODULE NE PILOTE RIEN. Aucun pilote de serrure, aucun protocole PBX, aucun ordre d'impression, aucun encodage de carte : chacun de ces gestes suppose le protocole proprietaire d'un constructeur donne, sous licence, et le produit n'en detient aucun. Le laisser croire couterait plus cher que de ne rien livrer - un exploitant qui croit son PMS capable d'encoder les cartes ne commande pas le logiciel de serrure dont il a besoin. CE QU'IL FAIT, ET QUI MANQUAIT : le REGISTRE de ce qui est installe (ou, quelle marque, quelle adresse), l'ESSAI DE JOIGNABILITE des materiels reseau, et la MAIN COURANTE de ces essais. Un exploitant qui doit dire a un installateur « la serrure du 204 ne repond plus depuis mardi 14 h » a enfin de quoi le dire. L'ESSAI EST UNE VRAIE CONNEXION TCP, PAS UN PING : un hote allume dont le service est mort repond au ping, et ce qui interesse l'exploitant c'est « est-ce que ca accepte une connexion ». UN PORT SERIE OU USB EST BRANCHE SUR LE POSTE, pas sur le serveur : l'essai est REFUSE plutot que simule, parce qu'un « joignable » invente sur un COM3 qu'on n'a pas ouvert serait pire que pas d'essai du tout. LA MAIN COURANTE S'AJOUTE ET NE SE MODIFIE JAMAIS - aucune methode de mutation n'existe sur DeviceEvent, et un test le verifie par reflexion : c'est ce qui la distingue d'un champ de commentaire. Un materiel se RETIRE et ne se supprime pas ; sa main courante reste lisible, et c'est souvent elle qu'on relit apres un remplacement. DEUX CLEFS SEULEMENT la ou les appels d'offres en demandent quatre : il n'y a ici aucun geste engageant a separer d'une simple saisie. NE SONT PAS LIVRES : tout pilotage, la decouverte automatique des equipements, la supervision periodique sans intervention humaine (aucun IHostedService dans le produit), et l'alerte sur materiel injoignable dans la boite 25.2."
+    },
+    "RolesTabItem": {
+      "title": "Roles & permissions - roles personnalises et permissions accordees",
+      "orders": ["1.2"],
+      "permission": "RolesRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Identity/Role.cs"],
+        "application": [
+          "src/RaqmiSystem.Application/Identity/IRoleAdministrationService.cs",
+          "src/RaqmiSystem.Application/Identity/RoleAdministrationContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Identity/RoleAdministrationService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/RoleEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260828132618_InitialSchema.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/RolesView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/RoleAdministrationTests.cs"],
+        "documentation": "docs/modules/roles.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "AUCUNE MIGRATION : les tables security.roles et security.role_permissions existaient depuis le schema initial, et les clefs roles.read / roles.write figuraient au catalogue des permissions SANS QU'AUCUNE ROUTE NE LES PORTE. Ce module ne cree rien, il donne leur emploi a ce qui dormait. DEUX CLEFS ET NON UNE, et c'est tout l'interet : users.write AFFECTE des roles a des comptes, roles.write FABRIQUE les roles - confier l'affectation a un responsable d'unite sans cette separation lui donnerait de quoi se tailler un role qui contourne ses propres limites. LES ROLES SYSTEME SONT EN LECTURE SEULE, et ce n'est pas une precaution excessive : SecuritySeeder reecrit leur jeu de permissions a chaque execution et ne revoque jamais rien, donc une permission retiree ici reviendrait au prochain --seed-security. Offrir cette modification serait offrir un mensonge. La DUPLICATION est la reponse : la copie est un role personnalise, que le semeur ne touche jamais, et l'original reste intact. AUCUNE SUPPRESSION : un role se retire du service, les comptes gardent leur affectation historique et la piste d'audit garde son sens. TROIS GARDES ANTI-VERROUILLAGE, toutes cote serveur : une clef de permission inconnue fait tomber la demande EN BLOC (un role qui accorde moins que ce qui a ete demande est la faute que personne ne remarque avant qu'un exploitant soit refuse) ; personne ne peut se retirer son propre dernier chemin vers roles.write ; et le dernier chemin actif vers roles.write ou users.write ne peut etre coupe par personne, ni par revocation ni par mise hors service. Cette derniere garde est verifiee A TRAVERS la mutation deja ecrite, dans une transaction serialisable, et non par un comptage prealable auquel deux demandes concurrentes echapperaient toutes les deux. NE SONT PAS LIVRES et rien ne les annonce : la delegation restreinte (accorder a un role le droit de n'accorder qu'un sous-ensemble), l'heritage entre roles, et l'expiration datee d'une affectation."
+    },
+    "SupplierInvoiceTabItem": {
+      "title": "Factures fournisseurs - rapprochement a trois voies commande / recu / facture",
+      "orders": ["12.2"],
+      "permission": "SupplierInvoiceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Purchasing/SupplierInvoice.cs"],
+        "application": [
+          "src/RaqmiSystem.Application/Purchasing/SupplierInvoiceContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Purchasing/SupplierInvoiceService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/SupplierInvoiceEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260911122744_SupplierInvoices.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/SupplierInvoiceView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/SupplierInvoiceTests.cs"],
+        "documentation": "docs/modules/factures-fournisseurs.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "LE CHAINON QUI MANQUAIT AU MODULE 12. La commande et la reception existaient depuis des mois ; la facture n'existait NULLE PART, et son absence bloquait a elle seule trois sous-modules : le rapprochement a trois voies, les echeances de paiement et le volet achats de l'alimentation comptable. TROIS VOIES, ET LA TROISIEME EST CUMULATIVE : commande et reception vivent deja sur PurchaseOrderLine (Quantity, QuantityReceived), ce module apporte le facture - et compare le cumul de TOUTES les factures vivantes de la ligne au recu, jamais cette facture seule, sinon deux factures tiendraient chacune dans le recu et ensemble le depasseraient, ce qui est la facon la plus discrete de payer deux fois la meme marchandise. CALCULE, JAMAIS STOCKE, comme les alertes d'echeance : une reception saisie en retard efface l'ecart d'elle-meme, et aucun IHostedService n'existe dans le produit pour invalider un ecart fige. Ce qui est fige, c'est ce que quelqu'un a DECIDE : le motif ecrit a l'approbation. AUCUNE TOLERANCE PARAMETRABLE - un centime d'arrondi seulement : un seuil reglable serait monte le jour ou il generait, et autoriserait alors en silence exactement ce qu'il devait signaler. UN ECART NE BLOQUE PAS, IL EXIGE D'ECRIRE POURQUOI : une facture legerement superieure a la commande se paie tous les jours dans un hotel ; ce qui est inacceptable, c'est de la payer sans que personne ne l'ait dit. La garde est REEVALUEE a l'approbation cote serveur, jamais d'apres le rapprochement affiche. L'INDEX UNIQUE (fournisseur, numero) FILTRE SUR LES VIVANTES est la garde centrale - une facture annulee libere son numero, sinon une faute de frappe interdirait a jamais de saisir la vraie. SAISIR ET APPROUVER SONT DEUX CLES : sans cette separation, la meme personne enregistrerait la facture, constaterait l'ecart et ecrirait elle-meme le motif qui le justifie. LE PERIMETRE PASSE PAR LE DEPOT : une commande n'a pas d'unite, elle a un magasin, et c'est le magasin qui porte l'hotel ; un depot absent du referentiel fait REFUSER le rattachement plutot que deviner l'imputation. SEPTIEME SUJET DE LA GED, au cout annonce par le module 27 : un membre d'enumeration, un case dans le resolveur, une entree dans la table des permissions - le scan du papier se joint a la facture. IL NE PAIE RIEN ET N'ECRIT RIEN EN COMPTABILITE : approuver dit « bon a payer », le reglement est de la tresorerie et l'ecriture de l'alimentation comptable. NE SONT PAS LIVRES et rien ne les annonce : les AVOIRS (une facture negative demande un signe que le domaine refuse, et le cumul devrait les deduire), les factures MULTI-COMMANDES (table de liaison, et l'ecart de quantite deviendrait ambigu), les propositions de reglement, et la SOURCE D'ALERTE d'echeance dans la boite 25.2 - l'ecran compte les retards, il ne les pousse nulle part."
     }
   }
 }

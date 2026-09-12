@@ -132,8 +132,7 @@
                         <StackPanel>
                             <TextBlock x:Name="ParametersTitleTextBlock"
                                        Text="Paramètres"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14"
+                                       Style="{StaticResource SubsectionTitleText}"
                                        Margin="0,0,0,8" />
 
                             <TextBlock x:Name="NoReportSelectedTextBlock"

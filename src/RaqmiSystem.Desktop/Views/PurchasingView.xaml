@@ -99,16 +99,6 @@
 
         <!-- Champs de saisie a l'interieur d'une grille de lignes : plus compacts
              que les champs de formulaire, memes bordures et memes etats. -->
-        <Style x:Key="LineEditorTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="MinHeight" Value="28" />
-            <Setter Property="Margin" Value="0,6" />
-            <Setter Property="FontSize" Value="12.5" />
-        </Style>
-
-        <Style x:Key="LineEditorAmountTextBox" TargetType="TextBox" BasedOn="{StaticResource LineEditorTextBox}">
-            <Setter Property="TextAlignment" Value="Right" />
-        </Style>
-
         <!-- Precision affichee sous un champ dont la saisie obeit a une regle metier. -->
         <Style x:Key="FieldHintText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
             <Setter Property="Margin" Value="0,4,0,0" />
@@ -152,7 +142,7 @@
             <StackPanel>
                 <TextBlock Text="Achats &amp; approvisionnements"
                            Style="{StaticResource PageTitleText}" />
-                <TextBlock Text="Fournisseurs, bons de commande numérotés à l'approbation et réceptions qui alimentent le stock. Les demandes d'achat, les consultations et les factures fournisseurs ne sont pas couvertes par ce module."
+                <TextBlock Text="Fournisseurs, bons de commande numérotés à l'approbation et réceptions qui alimentent le stock. Les factures fournisseurs ont leur propre écran ; les demandes d'achat et les consultations ne sont couvertes par aucun module."
                            Style="{StaticResource SubtitleText}"
                            TextWrapping="Wrap"
                            Margin="0,4,0,0" />
@@ -204,20 +194,20 @@
                                 <StackPanel>
                                     <TextBlock Text="Du" Style="{StaticResource LabelText}" />
                                     <DatePicker x:Name="OrdersFromDatePicker"
-                                                ToolTip="Début de la période de commande" />
+                                                ToolTip="Début de la période de commande" AutomationProperties.Name="Du"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Au" Style="{StaticResource LabelText}" />
                                     <DatePicker x:Name="OrdersToDatePicker"
-                                                ToolTip="Fin de la période de commande" />
+                                                ToolTip="Fin de la période de commande" AutomationProperties.Name="Au"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Fournisseur" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="OrdersSupplierComboBox"
                                               DisplayMemberPath="Label"
-                                              ToolTip="Filtrer sur un fournisseur" />
+                                              ToolTip="Filtrer sur un fournisseur" AutomationProperties.Name="Fournisseur"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
@@ -225,14 +215,14 @@
                                     <TextBox x:Name="OrdersWarehouseTextBox"
                                              Tag="ex. DEP-CENTRAL"
                                              ToolTip="Code du dépôt de livraison (référentiel du module Stocks)"
-                                             MaxLength="40" />
+                                             MaxLength="40" AutomationProperties.Name="Dépôt"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8">
                                     <TextBlock Text="Statut" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="OrdersStatusComboBox"
                                               DisplayMemberPath="Label"
-                                              ToolTip="Filtrer sur l'état d'avancement du bon de commande" />
+                                              ToolTip="Filtrer sur l'état d'avancement du bon de commande" AutomationProperties.Name="Statut"/>
                                 </StackPanel>
 
                                 <Button x:Name="RefreshOrdersButton"
@@ -288,16 +278,10 @@
                                         <DataGridTemplateColumn Header="Statut" Width="150" SortMemberPath="StatusLabel">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="StatusBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusDraftBackgroundBrush}">
                                                         <TextBlock x:Name="StatusBadgeText"
                                                                    Text="{Binding StatusLabel}"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
@@ -377,7 +361,7 @@
                                     <TextBox x:Name="CancelReasonTextBox"
                                              Tag="Motif obligatoire pour annuler la commande"
                                              ToolTip="Le motif est obligatoire : il est tracé côté serveur"
-                                             MaxLength="500" />
+                                             MaxLength="500" AutomationProperties.Name="Motif d'annulation"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2"
@@ -449,7 +433,7 @@
                                     <TextBlock Text="Fournisseur *" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="EditorSupplierComboBox"
                                               DisplayMemberPath="Label"
-                                              ToolTip="Fournisseur destinataire du bon de commande" />
+                                              ToolTip="Fournisseur destinataire du bon de commande" AutomationProperties.Name="Fournisseur" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -457,14 +441,14 @@
                                     <TextBox x:Name="EditorWarehouseTextBox"
                                              Tag="ex. DEP-CENTRAL"
                                              ToolTip="Code du dépôt où les marchandises entreront en stock"
-                                             MaxLength="40" />
+                                             MaxLength="40" AutomationProperties.Name="Dépôt de livraison" AutomationProperties.IsRequiredForForm="True"/>
                                     <TextBlock Text="Toute réception de cette commande entre en stock dans ce dépôt."
                                                Style="{StaticResource FieldHintText}" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Date de commande *" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="EditorOrderDatePicker" />
+                                    <DatePicker x:Name="EditorOrderDatePicker" AutomationProperties.Name="Date de commande" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
                             </Grid>
 
@@ -482,7 +466,11 @@
                             </DockPanel>
 
                             <Grid Grid.Row="6">
+                                <!-- LA HAUTEUR DE LIGNE EST REHAUSSEE ICI. Le gabarit general fixe 40 px,
+                                     taille juste d'une ligne de LECTURE ; une ligne de SAISIE porte des
+                                     champs encadres qui, a 40 px, se font rogner par le bas. -->
                                 <DataGrid x:Name="EditorLinesDataGrid"
+                                          RowHeight="48"
                                           MaxHeight="180"
                                           MinHeight="96"
                                           CanUserSortColumns="False"
@@ -748,7 +736,11 @@
                             </Grid>
 
                             <Grid Grid.Row="2" Grid.Column="2">
+                                <!-- LA HAUTEUR DE LIGNE EST REHAUSSEE ICI. Le gabarit general fixe 40 px,
+                                     taille juste d'une ligne de LECTURE ; une ligne de SAISIE porte des
+                                     champs encadres qui, a 40 px, se font rogner par le bas. -->
                                 <DataGrid x:Name="ReceptionLinesDataGrid"
+                                          RowHeight="48"
                                           CanUserSortColumns="False"
                                           VerticalScrollBarVisibility="Auto">
                                     <DataGrid.Columns>
@@ -800,8 +792,11 @@
                                         <DataGridTemplateColumn Header="Péremption" Width="140">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
+                                                    <!-- Aligne sur les champs encadres de la ligne (28 + marges = 40 px) :
+                                                         le DatePicker du theme fait 36 px et depasserait meme une ligne de 48 px. -->
                                                     <DatePicker SelectedDate="{Binding ExpiryDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                                 Margin="0,6"
+                                                                MinHeight="28"
                                                                 FontSize="12.5"
                                                                 ToolTip="Facultative : transmise au module Stocks avec l'entrée générée" />
                                                 </DataTemplate>
@@ -931,8 +926,7 @@
 
                                     <TextBlock x:Name="SupplierFormTitleTextBlock"
                                                Text="Nouveau fournisseur"
-                                               Style="{StaticResource SectionTitleText}"
-                                               FontSize="14"
+                                               Style="{StaticResource SubsectionTitleText}"
                                                Margin="0,0,0,4" />
 
                                     <Grid Grid.Row="2">
@@ -948,14 +942,14 @@
                                             <TextBlock Text="Code" Style="{StaticResource LabelText}" />
                                             <TextBox x:Name="SupplierCodeTextBox"
                                                      Tag="ex. FRN-0001"
-                                                     MaxLength="40" />
+                                                     MaxLength="40" AutomationProperties.Name="Code"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Nom" Style="{StaticResource LabelText}" />
                                             <TextBox x:Name="SupplierNameTextBox"
                                                      Tag="Raison sociale du fournisseur"
-                                                     MaxLength="200" />
+                                                     MaxLength="200" AutomationProperties.Name="Nom"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="4">
@@ -963,7 +957,7 @@
                                             <ComboBox x:Name="SupplierTypeComboBox"
                                                       DisplayMemberPath="Label"
                                                       SelectedValuePath="Value"
-                                                      SelectionChanged="SupplierTypeComboBox_SelectionChanged" />
+                                                      SelectionChanged="SupplierTypeComboBox_SelectionChanged" AutomationProperties.Name="Type de fournisseur"/>
                                             <TextBlock x:Name="IndividualHintTextBlock"
                                                        Text="Les identifiants fiscaux ne s'appliquent pas à un particulier."
                                                        Style="{StaticResource FieldHintText}"
@@ -990,7 +984,7 @@
                                             <TextBox x:Name="SupplierNifTextBox"
                                                      Tag="Numéro d'identification fiscale"
                                                      ToolTip="Numéro d'identification fiscale : exactement 15 chiffres"
-                                                     MaxLength="15" />
+                                                     MaxLength="15" AutomationProperties.Name="NIF"/>
                                             <TextBlock Text="Facultatif — s'il est renseigné, exactement 15 chiffres."
                                                        Style="{StaticResource FieldHintText}" />
                                         </StackPanel>
@@ -999,21 +993,21 @@
                                             <TextBlock Text="RC" Style="{StaticResource LabelText}" />
                                             <TextBox x:Name="SupplierRcTextBox"
                                                      Tag="Registre du commerce"
-                                                     MaxLength="20" />
+                                                     MaxLength="20" AutomationProperties.Name="RC"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="4">
                                             <TextBlock Text="AI" Style="{StaticResource LabelText}" />
                                             <TextBox x:Name="SupplierAiTextBox"
                                                      Tag="Article d'imposition"
-                                                     MaxLength="20" />
+                                                     MaxLength="20" AutomationProperties.Name="AI"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="6">
                                             <TextBlock Text="NIS" Style="{StaticResource LabelText}" />
                                             <TextBox x:Name="SupplierNisTextBox"
                                                      Tag="Identification statistique"
-                                                     MaxLength="20" />
+                                                     MaxLength="20" AutomationProperties.Name="NIS"/>
                                         </StackPanel>
                                     </Grid>
 
@@ -1032,24 +1026,24 @@
                                             <TextBlock Text="Adresse" Style="{StaticResource LabelText}" />
                                             <TextBox x:Name="SupplierAddressTextBox"
                                                      Tag="Adresse du fournisseur"
-                                                     MaxLength="200" />
+                                                     MaxLength="200" AutomationProperties.Name="Adresse"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Ville" Style="{StaticResource LabelText}" />
-                                            <TextBox x:Name="SupplierCityTextBox" MaxLength="80" />
+                                            <TextBox x:Name="SupplierCityTextBox" MaxLength="80" AutomationProperties.Name="Ville"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="4">
                                             <TextBlock Text="Téléphone" Style="{StaticResource LabelText}" />
-                                            <TextBox x:Name="SupplierPhoneTextBox" MaxLength="40" />
+                                            <TextBox x:Name="SupplierPhoneTextBox" MaxLength="40" AutomationProperties.Name="Téléphone"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="6">
                                             <TextBlock Text="Courriel" Style="{StaticResource LabelText}" />
                                             <TextBox x:Name="SupplierEmailTextBox"
                                                      Tag="contact@exemple.dz"
-                                                     MaxLength="160" />
+                                                     MaxLength="160" AutomationProperties.Name="Courriel"/>
                                         </StackPanel>
                                     </Grid>
 
@@ -1128,16 +1122,10 @@
                                         <DataGridTemplateColumn Header="Actif" Width="110" SortMemberPath="IsActive">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="ActiveBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="ActiveBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="ActiveBadgeText"
                                                                    Text="Actif"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>

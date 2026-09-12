@@ -1,4 +1,4 @@
-namespace RaqmiSystem.Desktop;
+﻿namespace RaqmiSystem.Desktop;
 
 /// <summary>
 /// Apparence choisie pour l'application.
@@ -76,7 +76,6 @@ internal static class ThemePalette
         ("SidebarBorderBrush", "BorderStrongBrush", "BorderStrongBrush"),
         ("SidebarTextBrush", "TextPrimaryBrush", "TextPrimaryBrush"),
         ("SidebarScreenTextBrush", "TextSecondaryBrush", "TextSecondaryBrush"),
-        ("SidebarSectionLabelBrush", "TextLabelBrush", "TextLabelBrush"),
         ("SidebarIconBrush", "TextSecondaryBrush", "TextSecondaryBrush"),
         ("SidebarHoverBrush", "SurfaceHoverBrush", "SurfaceHoverBrush"),
         ("SidebarActiveBackgroundBrush", "AccentSoftBrush", "AccentSoftBrush"),
@@ -95,6 +94,21 @@ internal static class ThemePalette
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> Sombre = AvecAliasBarreLaterale(new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // ---- Barres du planning : eclaircies pour tenir sur le fond sombre ----
+        // Le texte qu'elles portent reste blanc dans les deux apparences : ces barres sont des
+        // surfaces saturees, pas des surfaces de page, et leur couple fond/texte ne se renverse
+        // donc pas comme celui des badges. Chaque valeur tient 4,5:1 avec du blanc.
+        ["PlanningBarOptionBrush"] = "#B77F12",
+        ["PlanningBarConfirmedBrush"] = "#3B6FE0",
+        ["PlanningBarGuaranteedBrush"] = "#2E9A55",
+        ["PlanningBarCheckedInBrush"] = "#168C83",
+        ["PlanningBarCheckedOutBrush"] = "#7C8794",
+        ["PlanningBarUnknownBrush"] = "#8A94A1",
+        ["PlanningBarOutOfOrderBrush"] = "#CC3341",
+        ["PlanningBarOutOfServiceBrush"] = "#9C7F49",
+        ["PlanningBarOverbookingBrush"] = "#D2551F",
+        ["PlanningBarForegroundBrush"] = "#FFFFFF",
+
         // ---- Structure et marque : l'en-tete reste la scene sombre de la marque ----
         ["StructureBrush"] = "#050F1C",
         ["StructureElevatedBrush"] = "#0C1B2B",

@@ -1,4 +1,4 @@
-using RaqmiSystem.Application.Common;
+﻿using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
 
 namespace RaqmiSystem.Application.Identity;
@@ -65,6 +65,4 @@ public interface IUserAdministrationService
         Guid id,
         OperationContext context,
         CancellationToken cancellationToken);
-
-    Task<IReadOnlyCollection<RoleSummary>> ListRolesAsync(CancellationToken cancellationToken);
 }

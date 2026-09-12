@@ -133,12 +133,6 @@
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-
-        <!-- Cellule de saisie d'un montant dans la grille des lignes du brouillon. -->
-        <Style x:Key="LineAmountEditor" TargetType="TextBox" BasedOn="{StaticResource AmountTextBox}">
-            <Setter Property="Margin" Value="2,1" />
-            <Setter Property="MinHeight" Value="26" />
-        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -201,14 +195,14 @@
                                 <TextBox x:Name="AccountSearchTextBox"
                                          Tag="Code ou libellé"
                                          ToolTip="Filtrer sur le code ou le libellé du compte"
-                                         KeyDown="AccountSearchTextBox_KeyDown" />
+                                         KeyDown="AccountSearchTextBox_KeyDown" AutomationProperties.Name="Recherche"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Classe SCF" Style="{StaticResource LabelText}" />
                                 <ComboBox x:Name="AccountClassComboBox"
                                           DisplayMemberPath="Label"
-                                          ToolTip="Limiter aux comptes d'une classe du plan SCF" />
+                                          ToolTip="Limiter aux comptes d'une classe du plan SCF" AutomationProperties.Name="Classe SCF"/>
                             </StackPanel>
 
                             <CheckBox x:Name="IncludeInactiveAccountsCheckBox"
@@ -240,8 +234,7 @@
 
                             <TextBlock x:Name="AccountFormTitleTextBlock"
                                        Text="Nouveau compte"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14" />
+                                       Style="{StaticResource SubsectionTitleText}" />
 
                             <Grid Grid.Row="2">
                                 <Grid.ColumnDefinitions>
@@ -264,17 +257,17 @@
                                     <TextBlock Text="Code" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="AccountCodeTextBox"
                                              Tag="ex. 411000"
-                                             TextChanged="AccountCodeTextBox_TextChanged" />
+                                             TextChanged="AccountCodeTextBox_TextChanged" AutomationProperties.Name="Code"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Libellé" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="AccountLabelTextBox" Tag="Intitulé du compte" />
+                                    <TextBox x:Name="AccountLabelTextBox" Tag="Intitulé du compte" AutomationProperties.Name="Libellé"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Nature" Style="{StaticResource LabelText}" />
-                                    <ComboBox x:Name="AccountKindComboBox" DisplayMemberPath="Label" />
+                                    <ComboBox x:Name="AccountKindComboBox" DisplayMemberPath="Label" AutomationProperties.Name="Nature"/>
                                 </StackPanel>
 
                                 <Button x:Name="NewAccountButton"
@@ -330,8 +323,7 @@
                             </Grid.RowDefinitions>
 
                             <TextBlock Text="Nouveau journal"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14" />
+                                       Style="{StaticResource SubsectionTitleText}" />
 
                             <Grid Grid.Row="2">
                                 <Grid.ColumnDefinitions>
@@ -347,14 +339,14 @@
                                     <TextBox x:Name="JournalCodeTextBox"
                                              Tag="ex. VE, BQ, OD"
                                              MaxLength="10"
-                                             ToolTip="Lettres et chiffres uniquement ; le serveur le normalise en majuscules" />
+                                             ToolTip="Lettres et chiffres uniquement ; le serveur le normalise en majuscules" AutomationProperties.Name="Code"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Libellé" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="JournalLabelTextBox"
                                              Tag="Intitulé du journal"
-                                             MaxLength="200" />
+                                             MaxLength="200" AutomationProperties.Name="Libellé"/>
                                 </StackPanel>
 
                                 <Button x:Name="CreateJournalButton"
@@ -482,22 +474,22 @@
 
                                     <StackPanel>
                                         <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                        <DatePicker x:Name="EntryFromDatePicker" />
+                                        <DatePicker x:Name="EntryFromDatePicker" AutomationProperties.Name="Du"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                        <DatePicker x:Name="EntryToDatePicker" />
+                                        <DatePicker x:Name="EntryToDatePicker" AutomationProperties.Name="Au"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="4">
                                         <TextBlock Text="Journal" Style="{StaticResource LabelText}" />
-                                        <ComboBox x:Name="EntryJournalComboBox" DisplayMemberPath="Label" />
+                                        <ComboBox x:Name="EntryJournalComboBox" DisplayMemberPath="Label" AutomationProperties.Name="Journal"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="6">
                                         <TextBlock Text="Statut" Style="{StaticResource LabelText}" />
-                                        <ComboBox x:Name="EntryStatusComboBox" DisplayMemberPath="Label" />
+                                        <ComboBox x:Name="EntryStatusComboBox" DisplayMemberPath="Label" AutomationProperties.Name="Statut"/>
                                     </StackPanel>
                                 </Grid>
 
@@ -513,7 +505,7 @@
                                         <TextBox x:Name="EntryAccountTextBox"
                                                  Tag="ex. 411000"
                                                  ToolTip="Ne retenir que les écritures touchant ce compte"
-                                                 KeyDown="EntryAccountTextBox_KeyDown" />
+                                                 KeyDown="EntryAccountTextBox_KeyDown" AutomationProperties.Name="Compte mouvementé"/>
                                     </StackPanel>
 
                                     <Button Grid.Column="2"
@@ -663,7 +655,7 @@
                                         <TextBlock Text="Motif (abandon d'un brouillon)" Style="{StaticResource LabelText}" />
                                         <TextBox x:Name="CancelEntryReasonTextBox"
                                                  Tag="Pourquoi ce brouillon est abandonné"
-                                                 ToolTip="Obligatoire pour abandonner un brouillon ; sans objet sur une écriture comptabilisée" />
+                                                 ToolTip="Obligatoire pour abandonner un brouillon ; sans objet sur une écriture comptabilisée" AutomationProperties.Name="Motif (abandon d'un brouillon)"/>
                                     </StackPanel>
 
                                     <Button x:Name="PostEntryButton"
@@ -731,22 +723,22 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Date" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="NewEntryDatePicker" />
+                                    <DatePicker x:Name="NewEntryDatePicker" AutomationProperties.Name="Date"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Journal" Style="{StaticResource LabelText}" />
-                                    <ComboBox x:Name="NewEntryJournalComboBox" DisplayMemberPath="Label" />
+                                    <ComboBox x:Name="NewEntryJournalComboBox" DisplayMemberPath="Label" AutomationProperties.Name="Journal"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="2">
                                     <TextBlock Text="Libellé" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="NewEntryLabelTextBox" Tag="Objet de l'écriture" />
+                                    <TextBox x:Name="NewEntryLabelTextBox" Tag="Objet de l'écriture" AutomationProperties.Name="Libellé"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="2" Grid.Column="2">
                                     <TextBlock Text="Référence" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="NewEntryReferenceTextBox" Tag="Pièce (facultatif)" />
+                                    <TextBox x:Name="NewEntryReferenceTextBox" Tag="Pièce (facultatif)" AutomationProperties.Name="Référence"/>
                                 </StackPanel>
                             </Grid>
 
@@ -755,9 +747,13 @@
                                        Style="{StaticResource MetricLabelText}"
                                        VerticalAlignment="Top" />
 
+                            <!-- LA HAUTEUR DE LIGNE EST REHAUSSEE ICI. Le gabarit general fixe 40 px,
+                                 taille juste d'une ligne de LECTURE ; une ligne de SAISIE porte des
+                                 champs encadres qui, a 40 px, se font rogner par le bas. -->
                             <DataGrid x:Name="NewEntryLinesDataGrid"
                                       Grid.Row="4"
                                       Margin="0,20,0,0"
+                                      RowHeight="48"
                                       AutoGenerateColumns="False"
                                       CanUserAddRows="False"
                                       CanUserDeleteRows="False"
@@ -767,8 +763,7 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Text="{Binding AccountCode, UpdateSourceTrigger=PropertyChanged}"
-                                                         Margin="2,1"
-                                                         MinHeight="26" />
+                                                         Style="{StaticResource LineEditorTextBox}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -776,8 +771,7 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}"
-                                                         Margin="2,1"
-                                                         MinHeight="26" />
+                                                         Style="{StaticResource LineEditorTextBox}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -785,7 +779,7 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Text="{Binding DebitText, UpdateSourceTrigger=PropertyChanged}"
-                                                         Style="{StaticResource LineAmountEditor}" />
+                                                         Style="{StaticResource LineEditorAmountTextBox}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -793,7 +787,7 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBox Text="{Binding CreditText, UpdateSourceTrigger=PropertyChanged}"
-                                                         Style="{StaticResource LineAmountEditor}" />
+                                                         Style="{StaticResource LineEditorAmountTextBox}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -872,12 +866,12 @@
 
                             <StackPanel>
                                 <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                <DatePicker x:Name="BalanceFromDatePicker" />
+                                <DatePicker x:Name="BalanceFromDatePicker" AutomationProperties.Name="Du"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                <DatePicker x:Name="BalanceToDatePicker" />
+                                <DatePicker x:Name="BalanceToDatePicker" AutomationProperties.Name="Au"/>
                             </StackPanel>
 
                             <TextBlock Grid.Column="4"

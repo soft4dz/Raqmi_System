@@ -161,8 +161,7 @@
                         <Border Style="{StaticResource SubtleCardBorder}" Padding="16,12">
                             <StackPanel>
                                 <TextBlock Text="Rechercher un client"
-                                           Style="{StaticResource SectionTitleText}"
-                                           FontSize="14" />
+                                           Style="{StaticResource SubsectionTitleText}" />
 
                                 <TextBox x:Name="GuestSearchTextBox"
                                          Margin="0,10,0,0"
@@ -358,8 +357,7 @@
                             <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
                                 <StackPanel>
                                     <TextBlock Text="Ce que le client représente"
-                                               Style="{StaticResource SectionTitleText}"
-                                               FontSize="14" />
+                                               Style="{StaticResource SubsectionTitleText}" />
 
                                     <WrapPanel Margin="0,14,0,0">
                                         <StackPanel Style="{StaticResource CounterPanel}">
@@ -417,8 +415,7 @@
                                 <Border Style="{StaticResource CardBorder}">
                                     <StackPanel>
                                         <TextBlock Text="Derniers contacts"
-                                                   Style="{StaticResource SectionTitleText}"
-                                                   FontSize="14" />
+                                                   Style="{StaticResource SubsectionTitleText}" />
                                         <DataGrid x:Name="Customer360InteractionsDataGrid"
                                                   Margin="0,12,0,0"
                                                   MaxHeight="220"
@@ -435,8 +432,7 @@
                                 <Border Grid.Column="2" Style="{StaticResource CardBorder}">
                                     <StackPanel>
                                         <TextBlock Text="Campagnes en cours pour ce client"
-                                                   Style="{StaticResource SectionTitleText}"
-                                                   FontSize="14" />
+                                                   Style="{StaticResource SubsectionTitleText}" />
                                         <TextBlock Text="Une campagne e-mail ou SMS n'apparaît ici que si le client a donné son consentement."
                                                    Style="{StaticResource CaptionText}"
                                                    Margin="0,4,0,0"
@@ -459,8 +455,7 @@
                             <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
                                 <StackPanel>
                                     <TextBlock Text="Ce que le client a dit"
-                                               Style="{StaticResource SectionTitleText}"
-                                               FontSize="14" />
+                                               Style="{StaticResource SubsectionTitleText}" />
                                     <DataGrid x:Name="Customer360SurveysDataGrid"
                                               Margin="0,12,0,0"
                                               MaxHeight="200"
@@ -496,8 +491,7 @@
                         <StackPanel>
                             <TextBlock x:Name="SegmentFormTitleTextBlock"
                                        Text="Nouveau segment"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14" />
+                                       Style="{StaticResource SubsectionTitleText}" />
 
                             <TextBlock Text="Code" Style="{StaticResource FormFieldLabel}" Margin="0,12,0,3" />
                             <TextBox x:Name="SegmentCodeTextBox" MaxLength="40" Tag="ex. AFFAIRES" />
@@ -606,8 +600,7 @@
                             <StackPanel>
                                 <TextBlock x:Name="TierFormTitleTextBlock"
                                            Text="Nouveau palier"
-                                           Style="{StaticResource SectionTitleText}"
-                                           FontSize="14" />
+                                           Style="{StaticResource SubsectionTitleText}" />
                                 <TextBlock Text="Le palier d'un client est déduit de son solde : c'est le palier actif le plus haut que son solde atteint."
                                            Style="{StaticResource CaptionText}"
                                            Margin="0,4,0,0"
@@ -705,8 +698,7 @@
                             <StackPanel>
                                 <TextBlock x:Name="LoyaltyAccountTitleTextBlock"
                                            Text="Aucun compte chargé"
-                                           Style="{StaticResource SectionTitleText}"
-                                           FontSize="14" />
+                                           Style="{StaticResource SubsectionTitleText}" />
                                 <TextBlock x:Name="LoyaltyAccountDetailTextBlock"
                                            Text="Saisissez un code client pour voir son solde, son palier et ses mouvements."
                                            Style="{StaticResource CaptionText}"
@@ -800,8 +792,7 @@
                             <StackPanel>
                                 <TextBlock x:Name="CampaignFormTitleTextBlock"
                                            Text="Nouvelle campagne"
-                                           Style="{StaticResource SectionTitleText}"
-                                           FontSize="14" />
+                                           Style="{StaticResource SubsectionTitleText}" />
                                 <TextBlock Text="Une campagne n'est modifiable qu'en brouillon : une fois planifiée, ce qu'elle dit est ce que les clients ont reçu."
                                            Style="{StaticResource CaptionText}"
                                            Margin="0,4,0,0"
@@ -979,8 +970,7 @@
                             <StackPanel>
                                 <DockPanel>
                                     <TextBlock Text="Audience de la campagne"
-                                               Style="{StaticResource SectionTitleText}"
-                                               FontSize="14"
+                                               Style="{StaticResource SubsectionTitleText}"
                                                VerticalAlignment="Center" />
                                     <Button x:Name="LoadAudienceButton"
                                             Content="Calculer l'audience"
@@ -1068,8 +1058,7 @@
                     <Border Grid.Row="2" Style="{StaticResource CardBorder}">
                         <StackPanel>
                             <TextBlock Text="Net Promoter Score de la période"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14" />
+                                       Style="{StaticResource SubsectionTitleText}" />
                             <TextBlock Text="Promoteurs (9-10) moins détracteurs (0-6), en pourcentage des réponses. Les passifs (7-8) comptent dans le total et dans rien d'autre."
                                        Style="{StaticResource CaptionText}"
                                        Margin="0,4,0,0"
@@ -1152,8 +1141,7 @@
                         <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
                             <StackPanel>
                                 <TextBlock Text="Enregistrer une réponse"
-                                           Style="{StaticResource SectionTitleText}"
-                                           FontSize="14" />
+                                           Style="{StaticResource SubsectionTitleText}" />
 
                                 <TextBlock Text="Client" Style="{StaticResource FormFieldLabel}" Margin="0,12,0,3" />
                                 <TextBox x:Name="SurveyCustomerCodeTextBox" MaxLength="40" Tag="Code client" />
@@ -1270,8 +1258,7 @@
                     <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
                         <StackPanel>
                             <TextBlock Text="Consigner un contact"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14" />
+                                       Style="{StaticResource SubsectionTitleText}" />
                             <TextBlock Text="Un contact consigné n'est plus modifiable : le journal dit ce qui s'est passé."
                                        Style="{StaticResource CaptionText}"
                                        Margin="0,4,0,0"

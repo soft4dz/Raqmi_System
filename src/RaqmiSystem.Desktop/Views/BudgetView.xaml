@@ -242,7 +242,7 @@
                         <TextBlock Text="Année" Style="{StaticResource LabelText}" />
                         <ComboBox x:Name="YearComboBox"
                                   ToolTip="Exercice budgétaire"
-                                  SelectionChanged="Filter_SelectionChanged" />
+                                  SelectionChanged="Filter_SelectionChanged" AutomationProperties.Name="Année"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
@@ -250,7 +250,7 @@
                         <ComboBox x:Name="UnitComboBox"
                                   DisplayMemberPath="Label"
                                   ToolTip="Unité dont le budget est piloté"
-                                  SelectionChanged="Filter_SelectionChanged" />
+                                  SelectionChanged="Filter_SelectionChanged" AutomationProperties.Name="Unité hôtelière"/>
                     </StackPanel>
 
                     <!-- Etat du plan de l'exercice : c'est lui qui commande la
@@ -259,15 +259,10 @@
                     <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
                         <TextBlock Text="Plan de l'exercice" Style="{StaticResource LabelText}" />
                         <StackPanel Orientation="Horizontal">
-                            <Border x:Name="PlanStatusBadge"
-                                    CornerRadius="10"
-                                    Padding="12,4"
-                                    VerticalAlignment="Center"
+                            <Border x:Name="PlanStatusBadge" Style="{StaticResource StatusPill}"
                                     Background="{StaticResource StatusDraftBackgroundBrush}">
                                 <TextBlock x:Name="PlanStatusBadgeText"
                                            Text="Aucun plan"
-                                           FontSize="11.5"
-                                           FontWeight="SemiBold"
                                            Foreground="{StaticResource StatusDraftForegroundBrush}" />
                             </Border>
                             <TextBlock x:Name="PlanSummaryTextBlock"
@@ -354,7 +349,7 @@
                                     <TextBox x:Name="PlanLabelTextBox"
                                              MaxLength="160"
                                              Tag="Budget 2026 — unité principale"
-                                             ToolTip="Intitulé du plan budgétaire (160 caractères au maximum)" />
+                                             ToolTip="Intitulé du plan budgétaire (160 caractères au maximum)" AutomationProperties.Name="Libellé du plan"/>
                                 </StackPanel>
 
                                 <Button x:Name="CreatePlanButton"

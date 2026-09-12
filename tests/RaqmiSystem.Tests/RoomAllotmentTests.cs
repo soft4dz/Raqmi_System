@@ -189,7 +189,12 @@ public sealed class RoomAllotmentTests
             harness,
             "GRP-1",
             roomsHeld: 3,
-            releaseDate: DateOnly.FromDateTime(DateTime.Today).AddDays(-1));
+            // UTC ET NON L'HEURE LOCALE. Le service compare la date de release a
+            // DateOnly.FromDateTime(DateTime.UtcNow) (LodgingService.Inventory.cs). Sur un poste
+            // en avance sur UTC, « hier » vu localement est encore « aujourd'hui » vu du serveur
+            // entre minuit local et minuit UTC, et le bloc tenait toujours ses chambres : ce test
+            // echouait deux heures par jour.
+            releaseDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1));
 
         var availability = await harness.Lodging.GetAvailabilityAsync(
             Unit, Arrival, Departure, 2, null, CancellationToken.None);

@@ -1,0 +1,394 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.GedView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:desktop="clr-namespace:RaqmiSystem.Desktop"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <!-- Gestion documentaire (module 27).
+
+         L'ECRAN OUVRE SUR LA RECHERCHE, pas sur un arbre de dossiers. Une GED d'hotel compte
+         quelques centaines de pieces : on les CHERCHE, on ne les parcourt pas. Et la recherche va
+         jusque DANS le contenu des fichiers analyses - c'est ce qui distingue ce module d'un
+         dossier partage.
+
+         LE SCELLEMENT N'EST PAS UNE SIGNATURE, et le mot n'apparait nulle part ici : le produit
+         n'a ni certificat qualifie, ni autorite de certification. Sceller atteste que CES octets
+         etaient la a CETTE date sous le nom de CETTE personne. Rien de plus, et c'est dit. -->
+
+    <UserControl.Resources>
+        <desktop:ModuleEnumLabelConverter x:Key="EnumLabel" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="14" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.Documentaire}"
+                      Stroke="{StaticResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Gestion documentaire" Style="{StaticResource PageTitleText}" />
+                    <TextBlock Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Les pièces déposées : contrats signés, scans, photos, courriers. Versions successives, scellement, et recherche jusque dans le contenu des fichiers analysés. Rien ne s'efface : une pièce se retire avec un motif." />
+                </StackPanel>
+
+                <Button Grid.Column="2" Content="Actualiser"
+                        Style="{StaticResource SecondaryButton}"
+                        VerticalAlignment="Top"
+                        Click="RefreshClick" />
+
+                <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                        Style="{StaticResource SubtleCardBorder}" Margin="0,16,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="PIÈCES TROUVÉES" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricFoundText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="1" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="CHERCHABLES" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricSearchableText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0"
+                                       ToolTip="Pièces dont le contenu a été analysé : la recherche voit dedans" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="3" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="SCELLÉES" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricSealedText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="5" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="TYPE INCOHÉRENT" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricMismatchText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0"
+                                       ToolTip="Le fichier n'est pas ce que son nom annonce — erreur de manipulation, ou pire" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ============================== Recherche ============================== -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}">
+            <StackPanel>
+                <TextBlock Text="Chercher une pièce" Style="{StaticResource SectionTitleText}" />
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Titre, mots-clés, référence — ou un mot écrit dans le fichier"
+                                   Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="SearchBox" MaxLength="200" KeyDown="SearchKeyDown" AutomationProperties.Name="Titre, mots-clés, référence — ou un mot écrit dans le fichier"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Nature" Style="{StaticResource LabelText}" />
+                        <ComboBox x:Name="CategoryFilterBox" DisplayMemberPath="Label"
+                                  SelectionChanged="FilterChanged" AutomationProperties.Name="Nature"/>
+                    </StackPanel>
+
+                    <CheckBox x:Name="IncludeWithdrawnBox" Grid.Column="4"
+                              Content="Inclure les retirées"
+                              VerticalAlignment="Bottom" Margin="0,0,0,6"
+                              Click="FilterClicked" />
+
+                    <CheckBox x:Name="OnlySealedBox" Grid.Column="6"
+                              Content="Scellées seulement"
+                              VerticalAlignment="Bottom" Margin="0,0,0,6"
+                              Click="FilterClicked" />
+
+                    <Button Grid.Column="8" Content="Chercher"
+                            Style="{StaticResource PrimaryButton}"
+                            VerticalAlignment="Bottom"
+                            Click="RefreshClick" />
+                </Grid>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Intitulé de la pièce à déposer" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="TitleBox" MaxLength="200" AutomationProperties.Name="Intitulé de la pièce à déposer"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Nature *" Style="{StaticResource LabelText}" />
+                        <ComboBox x:Name="CategoryBox" DisplayMemberPath="Label" AutomationProperties.Name="Nature" AutomationProperties.IsRequiredForForm="True"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Mots-clés" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="TagsBox" MaxLength="400"
+                                 ToolTip="Séparés par des virgules. Mis en minuscules : « Contrat » et « contrat » se retrouvent." AutomationProperties.Name="Mots-clés"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="6">
+                        <TextBlock Text="Unité" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="UnitBox" MaxLength="32"
+                                 ToolTip="Vide = pièce visible de tout le groupe, réservé à un périmètre groupe" AutomationProperties.Name="Unité"/>
+                    </StackPanel>
+
+                    <Button x:Name="UploadButton" Grid.Column="8"
+                            Content="Déposer un fichier…"
+                            Style="{StaticResource PrimaryButton}"
+                            VerticalAlignment="Bottom"
+                            Click="UploadClick" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- ================================ Résultats ================================ -->
+        <Border Grid.Row="4" Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Pièces" Style="{StaticResource SectionTitleText}" />
+                    <Border Style="{StaticResource CountPill}">
+                        <TextBlock Text="{Binding Items.Count, ElementName=DocumentsGrid}" />
+                    </Border>
+                </StackPanel>
+
+                <Grid Grid.Row="2">
+                    <DataGrid x:Name="DocumentsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                              SelectionMode="Single" SelectionChanged="DocumentSelected"
+                              RowDetailsVisibilityMode="VisibleWhenSelected">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Référence" Binding="{Binding Document.Reference}" Width="115" />
+                            <DataGridTextColumn Header="Intitulé" Binding="{Binding Document.Title}" Width="*" />
+                            <DataGridTextColumn Header="Fichier" Binding="{Binding Document.FileName}" Width="1.1*"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                            <DataGridTextColumn Header="Nature"
+                                                Binding="{Binding Document.Category, Converter={StaticResource EnumLabel}}"
+                                                Width="130" ElementStyle="{StaticResource MutedCellText}" />
+                            <DataGridTextColumn Header="Rattachée à"
+                                                Binding="{Binding Document.SubjectReference}" Width="130"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                            <DataGridTextColumn Header="Unité" Binding="{Binding Document.HotelUnitCode}" Width="70"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                            <DataGridTextColumn Header="Ver." Binding="{Binding Document.CurrentVersionNumber}" Width="55"
+                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}"
+                                                ElementStyle="{StaticResource AmountCellText}" />
+
+                            <DataGridTemplateColumn Header="État" Width="140" SortMemberPath="Document.Status">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Pill" Style="{StaticResource StatusPill}">
+                                            <TextBlock x:Name="PillText"
+                                                       Text="{Binding Document.Extraction, Converter={StaticResource EnumLabel}}" />
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Document.Extraction}" Value="Extracted">
+                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Document.IsSealed}" Value="True">
+                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Text" Value="Scellée" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Document.Status}" Value="Withdrawn">
+                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                <Setter TargetName="PillText" Property="Text" Value="Retirée" />
+                                            </DataTrigger>
+                                            <!-- Le type réel contredit le nom du fichier : ça prime
+                                                 sur tout, c'est la forme que prend une pièce hostile. -->
+                                            <DataTrigger Binding="{Binding Document.ContentTypeMismatch}" Value="True">
+                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Text" Value="Type incohérent" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Réservée par" Binding="{Binding Document.CheckedOutBy}" Width="130"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                        </DataGrid.Columns>
+
+                        <!-- L'EXTRAIT DIT POURQUOI LA PIECE EST LA. Sans lui, une recherche plein
+                             texte rend une liste de titres qui n'ont apparemment rien a voir avec
+                             ce qu'on cherchait. -->
+                        <DataGrid.RowDetailsTemplate>
+                            <DataTemplate>
+                                <Border Margin="8,4,8,8">
+                                    <StackPanel>
+                                        <TextBlock Text="TROUVÉE DANS LE CONTENU DU FICHIER"
+                                                   Style="{StaticResource MetricLabelText}" />
+                                        <TextBlock Text="{Binding Excerpt}" TextWrapping="Wrap"
+                                                   Style="{StaticResource CaptionText}" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource SubtleCardBorder}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Excerpt, Converter={x:Static desktop:NotNullConverter.Instance}}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                </Border>
+                            </DataTemplate>
+                        </DataGrid.RowDetailsTemplate>
+                    </DataGrid>
+
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Items.Count, ElementName=DocumentsGrid}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Path Data="{StaticResource ModuleGroupIcon.Documentaire}"
+                              Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                              Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                        <TextBlock Text="Aucune pièce" Style="{StaticResource EmptyStateTitleText}" />
+                        <TextBlock Text="Une pièce n'est cherchable par son contenu qu'après analyse — le bouton « Analyser le contenu » s'en charge."
+                                   Style="{StaticResource EmptyStateHintText}" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- ===================== Actions sur la pièce ===================== -->
+                <Border Grid.Row="3" Style="{StaticResource SubtleCardBorder}" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock x:Name="SelectionHeaderText"
+                                   Style="{StaticResource MetricLabelText}"
+                                   Text="PIÈCE SÉLECTIONNÉE" />
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button x:Name="OpenButton" Content="Ouvrir"
+                                    Style="{StaticResource SecondaryButton}" Click="OpenClick" />
+
+                            <Button x:Name="NewVersionButton" Grid.Column="2" Content="Verser une version…"
+                                    Style="{StaticResource SecondaryButton}" Click="NewVersionClick" />
+
+                            <Button x:Name="ExtractButton" Grid.Column="4" Content="Analyser le contenu"
+                                    Style="{StaticResource GhostButton}"
+                                    ToolTip="Lit le texte du fichier pour le rendre cherchable. À la demande : un fichier de 50 Mo ne doit pas bloquer un dépôt."
+                                    Click="ExtractClick" />
+
+                            <Button x:Name="CheckOutButton" Grid.Column="6" Content="Réserver"
+                                    Style="{StaticResource GhostButton}"
+                                    ToolTip="Empêche quelqu'un d'autre de verser une version pendant que vous travaillez dessus"
+                                    Click="CheckOutClick" />
+
+                            <Button x:Name="SealButton" Grid.Column="8" Content="Sceller"
+                                    Style="{StaticResource GhostButton}"
+                                    ToolTip="Gel légal : plus aucune version, plus de retrait. Ce n'est PAS une signature électronique."
+                                    Click="SealClick" />
+
+                            <StackPanel Grid.Column="10">
+                                <TextBlock Text="Motif du retrait" Style="{StaticResource LabelText}" />
+                                <TextBox x:Name="WithdrawalBox" MaxLength="2000" AutomationProperties.Name="Motif du retrait"/>
+                            </StackPanel>
+
+                            <Button x:Name="WithdrawButton" Grid.Column="12" Content="Retirer"
+                                    Style="{StaticResource DangerButton}"
+                                    VerticalAlignment="Bottom"
+                                    ToolTip="La pièce reste lisible avec son motif : rien ne s'efface dans ce module"
+                                    Click="WithdrawClick" />
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock x:Name="DetailText" Style="{StaticResource CaptionText}"
+                                       TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Text="Sélectionnez une pièce pour voir son historique." />
+
+                            <Button x:Name="RestoreButton" Grid.Column="2" Content="Rétablir"
+                                    Style="{StaticResource SecondaryButton}"
+                                    ToolTip="Remet une pièce retirée en service. Le motif du retrait reste lisible."
+                                    Click="RestoreClick" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

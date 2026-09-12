@@ -405,6 +405,75 @@ public partial class MainWindow
             case 31:
                 await FiscaliteView.LoadAsync();
                 break;
+            case 32:
+                await PosView.LoadAsync();
+                break;
+            case 33:
+                await TechnicalMaintenanceView.LoadAsync();
+                break;
+            case 34:
+                await ChecklistsView.RefreshAsync();
+                break;
+            case 35:
+                await MarinaView.LoadAsync();
+                break;
+            case 36:
+                await RegulatoryView.LoadAsync();
+                break;
+            case 37:
+                await DirectiveView.LoadAsync();
+                break;
+            case 38:
+                await TimeClockView.LoadAsync();
+                break;
+            case 39:
+                await DataProtectionView.LoadAsync();
+                break;
+            case 40:
+                await AnomalyView.LoadAsync();
+                break;
+            case 41:
+                await FixedAssetView.LoadAsync();
+                break;
+            case 42:
+                await SupplierContractView.LoadAsync();
+                break;
+            case 43:
+                await OpportunityView.LoadAsync();
+                break;
+            case 44:
+                await AccountingFeedView.LoadAsync();
+                break;
+            case 45:
+                await HotelComplianceView.LoadAsync();
+                break;
+            case 46:
+                await QualityView.LoadAsync();
+                break;
+            case 47:
+                await GedView.LoadAsync();
+                break;
+            case 48:
+                await AlertsView.LoadAsync();
+                break;
+            case 49:
+                await WorkspaceView.LoadAsync();
+                break;
+            case 50:
+                await SupplierInvoiceView.LoadAsync();
+                break;
+
+            case 51:
+                await RolesView.LoadAsync();
+                break;
+
+            case 52:
+                await TendersView.LoadAsync();
+                break;
+
+            case 53:
+                await DevicesView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -547,6 +616,32 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.SyncRead, SyncTabItem);
         ApplyModuleAccess(PermissionCatalog.MiceRead, MiceTabItem);
         ApplyModuleAccess(PermissionCatalog.FinanceFiscalRead, FiscaliteTabItem);
+        ApplyModuleAccess(PermissionCatalog.PosRead, PosTabItem);
+        ApplyModuleAccess(PermissionCatalog.TechnicalMaintenanceRead, TechnicalMaintenanceTabItem);
+        ApplyModuleAccess(PermissionCatalog.ChecklistsRead, ChecklistsTabItem);
+
+        // Lot « modules autonomes ». La cle de LECTURE garde l'onglet ; les gestes qui engagent -
+        // signer un contrat d'amarrage, accuser reception d'une instruction - sont gardes par
+        // leurs propres cles a l'interieur de l'ecran, et par le serveur en dernier ressort.
+        ApplyModuleAccess(PermissionCatalog.MarinaRead, MarinaTabItem);
+        ApplyModuleAccess(PermissionCatalog.RegulatoryRead, RegulatoryTabItem);
+        ApplyModuleAccess(PermissionCatalog.InstructionRead, DirectiveTabItem);
+        ApplyModuleAccess(PermissionCatalog.ClockingRead, TimeClockTabItem);
+        ApplyModuleAccess(PermissionCatalog.PrivacyRead, DataProtectionTabItem);
+        ApplyModuleAccess(PermissionCatalog.AnomalyRead, AnomalyTabItem);
+        ApplyModuleAccess(PermissionCatalog.FixedAssetRead, FixedAssetTabItem);
+        ApplyModuleAccess(PermissionCatalog.SupplierContractRead, SupplierContractTabItem);
+        ApplyModuleAccess(PermissionCatalog.SupplierInvoiceRead, SupplierInvoiceTabItem);
+        ApplyModuleAccess(PermissionCatalog.OpportunityRead, OpportunityTabItem);
+        ApplyModuleAccess(PermissionCatalog.PostingRead, AccountingFeedTabItem);
+        ApplyModuleAccess(PermissionCatalog.PoliceRegisterRead, HotelComplianceTabItem);
+        ApplyModuleAccess(PermissionCatalog.ComplaintRead, QualityTabItem);
+        ApplyModuleAccess(PermissionCatalog.DocumentRead, GedTabItem);
+        ApplyModuleAccess(PermissionCatalog.AlertRead, AlertsTabItem);
+        ApplyModuleAccess(PermissionCatalog.WorkspaceRead, WorkspaceTabItem);
+        ApplyModuleAccess(PermissionCatalog.RolesRead, RolesTabItem);
+        ApplyModuleAccess(PermissionCatalog.TenderRead, TendersTabItem);
+        ApplyModuleAccess(PermissionCatalog.DeviceRead, DevicesTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();
@@ -683,7 +778,7 @@ public partial class MainWindow
     // Le premier ecran ouvrable dans l'ordre d'affichage : Mon Espace, la liste, le pied.
     private ModuleNavigationScreen? FirstOpenableSidebarScreen() =>
         sidebarGroups
-            .SelectMany(group => group.Rows.OfType<ModuleNavigationScreen>())
+            .SelectMany(group => group.Rows)
             .FirstOrDefault(screen => screen.Tile.IsClickable);
 
     private void ClearModuleSearchButton_Click(object sender, RoutedEventArgs e)

@@ -258,3 +258,51 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA fiscalite
 --   * ALL PRIVILEGES / ownership of any object.
 -- If a future migration truly needs raqmi_app to have more than CRUD, revisit
 -- this script deliberately rather than widening it ad hoc in production.
+
+GRANT USAGE ON SCHEMA pos TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pos TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA pos TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA pos GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA pos GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
+
+GRANT USAGE ON SCHEMA technical_maintenance TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA technical_maintenance TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA technical_maintenance TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA technical_maintenance GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA technical_maintenance GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
+
+GRANT USAGE ON SCHEMA control TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA control TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA control TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA control GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA control GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
+
+-- Lot « modules autonomes » : PortMaster (marina), veille juridique et protection des donnees
+-- (compliance), pointeuses (timeclock). Les instructions de direction vivent dans le schema
+-- « control » deja accorde ci-dessus.
+GRANT USAGE ON SCHEMA marina TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA marina TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA marina TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA marina GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA marina GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
+
+GRANT USAGE ON SCHEMA compliance TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA compliance TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA compliance TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA compliance GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA compliance GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
+
+GRANT USAGE ON SCHEMA timeclock TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA timeclock TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA timeclock TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA timeclock GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA timeclock GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
+
+-- Lot « registres autonomes ». UN SEUL schema nouveau : les anomalies rejoignent « control »
+-- (registres de controle interne), les contrats fournisseurs « purchasing » et la prospection
+-- « crm », tous trois deja accordes ci-dessus.
+GRANT USAGE ON SCHEMA assets TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA assets TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA assets TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA assets GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA assets GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;

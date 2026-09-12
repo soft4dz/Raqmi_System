@@ -1,4 +1,4 @@
-using RaqmiSystem.Domain.Identity;
+﻿using RaqmiSystem.Domain.Identity;
 
 namespace RaqmiSystem.Application.Navigation;
 
@@ -59,24 +59,32 @@ public static partial class FunctionalArchitectureCatalog
     [
         ("01",
         [
-            Module("travail", "Mon travail", ["22.2"],
-                Sub("tableau-de-bord", "Tableau de bord personnel"),
-                Sub("mes-taches", "Mes tâches"),
+            Module("travail", "Mon travail", ["22.2", "1.5"],
+                Sub("tableau-de-bord", "Tableau de bord personnel",
+                    Screen("mon-espace", 49, "1.5", "Mon espace", PermissionCatalog.WorkspaceRead,
+                        "Ce qui m'est confié, mes demandes, mes pièces et mon activité")),
+                Sub("mes-taches", "Mes tâches", Alias("mon-espace", 49)),
                 Sub("mes-validations", "Mes validations",
                     Screen("validations", 16, "22.2", "Workflows & validations", PermissionCatalog.ApprovalsRead,
                         "Circuits d'approbation par type de sujet et décisions étape par étape")),
-                Sub("mes-demandes", "Mes demandes"),
+                Sub("mes-demandes", "Mes demandes", Alias("mon-espace", 49)),
+                // Les délégations restent planifiées : le modèle de rôles n'en a aucune notion,
+                // et un écran qui en montrerait serait un écran vide avec un titre.
                 Sub("mes-delegations", "Mes délégations"),
-                Sub("mon-activite", "Mon activité")),
+                Sub("mon-activite", "Mon activité", Alias("mon-espace", 49))),
             Module("communication", "Communication", ["25.2"],
-                Sub("notifications", "Notifications"),
+                Sub("notifications", "Notifications",
+                    Screen("alertes", 48, "25.2", "Mes alertes", PermissionCatalog.AlertRead,
+                        "Échéances qui approchent et faits qui vous sont signalés")),
                 Sub("messagerie", "Messagerie interne"),
                 Sub("agenda", "Mon agenda")),
             Module("documents", "Mes documents et favoris", [],
-                Sub("mes-documents", "Mes documents"),
+                Sub("mes-documents", "Mes documents", Alias("mon-espace", 49)),
+                // Les favoris restent planifiés : « les derniers écrans ouverts » existent déjà
+                // dans l'accueil, et ils sont propres AU POSTE, pas au compte.
                 Sub("mes-favoris", "Mes favoris")),
             Module("compte", "Mon compte", [],
-                Sub("profil", "Mon profil"),
+                Sub("profil", "Mon profil", Alias("mon-espace", 49)),
                 Sub("preferences", "Mes préférences"),
                 Sub("securite", "Ma sécurité"))
         ]),
@@ -88,10 +96,16 @@ public static partial class FunctionalArchitectureCatalog
                     Screen("unites", 1, "3", "Unités hôtelières", PermissionCatalog.UnitsRead,
                         "Référentiel des unités et des établissements")),
                 Sub("structure", "Entreprise, établissements et services")),
-            Module("utilisateurs", "Utilisateurs", ["1"],
+            Module("utilisateurs", "Utilisateurs", ["1", "1.2"],
                 Sub("comptes", "Comptes et rôles",
                     Screen("administration", 10, "1", "Administration & utilisateurs", PermissionCatalog.UsersRead,
-                        "Comptes, rôles, permissions et périmètres")),
+                        "Comptes, rôles, permissions et périmètres"),
+                    // Ecran A PART sous le meme sous-module, et non un onglet interne de
+                    // l'administration des comptes : la clef de lecture n'est pas la meme
+                    // (roles.read, pas users.read), et un onglet interne serait alors visible
+                    // pour qui ne peut pas l'ouvrir.
+                    Screen("roles", 51, "1.2", "Rôles & permissions", PermissionCatalog.RolesRead,
+                        "Rôles personnalisés, permissions accordées et mise en service")),
                 Sub("perimetres", "Profils, périmètres et délégations")),
             Module("referentiels", "Référentiels", [],
                 Sub("partages", "Référentiels partagés (TVA, devises, pays)")),
@@ -107,13 +121,19 @@ public static partial class FunctionalArchitectureCatalog
 
         ("03",
         [
-            Module("comptabilite", "Comptabilité", ["5.2"],
+            Module("comptabilite", "Comptabilité", ["5.2", "5.6"],
                 Sub("generale", "Comptabilité générale",
                     Screen("scf", 11, "5.2", "Comptabilité SCF", PermissionCatalog.AccountingRead,
                         "Plan de comptes, journaux, écritures en partie double et balance")),
                 Sub("exercices", "Exercices et périodes", Alias("scf", 11)),
                 Sub("auxiliaire", "Comptabilité auxiliaire", Alias("scf", 11)),
                 Sub("etats", "États comptables", Alias("scf", 11)),
+                // Le versement de l'exploitation vers les livres est un ECRAN A PART, sous le
+                // meme module : c'est le geste du comptable qui reprend la journee, pas la tenue
+                // du plan de comptes.
+                Sub("alimentation", "Alimentation comptable",
+                    Screen("alimentation-comptable", 44, "5.6", "Alimentation comptable", PermissionCatalog.PostingRead,
+                        "Centralisation des ventes en écritures de brouillon")),
                 Sub("analytique", "Comptabilité analytique")),
             Module("tresorerie", "Trésorerie", ["5"],
                 Sub("encaissements", "Encaissements et décaissements",
@@ -158,9 +178,14 @@ public static partial class FunctionalArchitectureCatalog
                 Sub("satisfaction", "Satisfaction et NPS", Alias("crm", 23)),
                 Sub("prospects", "Prospects et opportunités")),
             Module("reclamations", "Réclamations", ["18"],
-                Sub("reclamations", "Réclamations clients")),
+                Sub("reclamations", "Réclamations clients",
+                    Screen("reclamations", 46, "18", "Qualité & réclamations clients",
+                        PermissionCatalog.ComplaintRead,
+                        "Réclamations, délais de réponse et analyse des causes"))),
             Module("commercial", "Commercial et partenariats", ["20.2"],
-                Sub("partenariats", "Prospection et partenariats"))
+                Sub("partenariats", "Pipeline de prospection",
+                    Screen("prospection", 43, "20.2", "Pipeline de prospection", PermissionCatalog.OpportunityRead,
+                        "Affaires en cours, étapes, relances et motifs de perte")))
         ]),
 
         ("05",
@@ -258,7 +283,9 @@ public static partial class FunctionalArchitectureCatalog
                 Sub("haccp", "HACCP et températures", Alias("cuisine", 26)),
                 Sub("allergenes", "Allergènes et traçabilité")),
             Module("points-de-vente", "Points de vente", ["11.6"],
-                Sub("pos", "POS et KDS")),
+                Sub("pos", "Commandes et préparation",
+                    Screen("pos", 32, "11.6", "Points de vente (POS)", PermissionCatalog.PosRead,
+                        "Commandes et préparation cuisine/bar — sans encaissement ni transfert au folio"))),
             Module("controle-fnb", "Contrôle F&B", [],
                 Sub("food-cost", "Food cost, gaspillage et menu engineering"))
         ]),
@@ -288,12 +315,25 @@ public static partial class FunctionalArchitectureCatalog
                 Sub("retours", "Contrôle et retours")),
             Module("besoins", "Besoins et consultation", [],
                 Sub("demandes-achat", "Expression de besoin et demandes d'achat"),
-                Sub("comparatifs", "Demandes de prix et comparatifs")),
-            Module("factures-fournisseurs", "Factures fournisseurs", [],
-                Sub("rapprochement", "Factures, avoirs et rapprochement à trois voies"),
+                // « Demandes de prix et comparatifs » mène à l'appel d'offres, qui EST cela
+                // formalisé. Chemin secondaire : l'écran est placé sous « Marchés », qui porte
+                // l'entrée historique 12.5.
+                Sub("comparatifs", "Demandes de prix et comparatifs", Alias("appels-offres", 52))),
+            Module("factures-fournisseurs", "Factures fournisseurs", ["12.2"],
+                // LES AVOIRS NE SONT PAS LIVRES et le libellé ne les promet plus : une facture
+                // négative demande un signe que le domaine refuse aujourd'hui, et le rapprochement
+                // cumulatif devrait alors les déduire du facturé. Le sous-module dit ce qu'il tient.
+                Sub("rapprochement", "Factures et rapprochement à trois voies",
+                    Screen("factures-fournisseurs", 50, "12.2", "Factures fournisseurs",
+                        PermissionCatalog.SupplierInvoiceRead,
+                        "Factures reçues et rapprochement à trois voies commandé / reçu / facturé")),
+                // Le module calcule les jours restant avant l'échéance et signale les retards,
+                // mais ne PROPOSE aucun règlement : c'est de la trésorerie, et rien ne l'a livré.
                 Sub("paiement", "Échéances et propositions de paiement")),
             Module("marches", "Marchés", ["12.5"],
-                Sub("appels-offres", "Appels d'offres"))
+                Sub("appels-offres", "Appels d'offres",
+                    Screen("appels-offres", 52, "12.5", "Appels d'offres", PermissionCatalog.TenderRead,
+                        "Lots, plis scellés jusqu'à l'ouverture, attribution avec motif hors moins-disant")))
         ]),
 
         ("13",
@@ -319,10 +359,14 @@ public static partial class FunctionalArchitectureCatalog
         ("14",
         [
             Module("maintenance", "Maintenance", ["13"],
-                Sub("interventions", "Équipements et ordres de travail"),
-                Sub("preventif", "Maintenance préventive")),
+                Sub("interventions", "Équipements et ordres de travail",
+                    Screen("interventions", 33, "13", "Maintenance & interventions", PermissionCatalog.TechnicalMaintenanceRead,
+                        "Équipements, affectations, interventions et échéances préventives")),
+                Sub("preventif", "Maintenance préventive", Alias("interventions", 33))),
             Module("patrimoine", "Patrimoine", ["23.4"],
-                Sub("immobilisations", "Immobilisations et inventaire légal"))
+                Sub("immobilisations", "Immobilisations et amortissements",
+                    Screen("immobilisations", 41, "23.4", "Immobilisations", PermissionCatalog.FixedAssetRead,
+                        "Registre des biens et plan d'amortissement linéaire")))
         ]),
 
         ("15",
@@ -332,38 +376,59 @@ public static partial class FunctionalArchitectureCatalog
                     Alias("audit", 4, "Audit & contrôle interne", "22")),
                 Sub("missions", "Programme, missions et rapports")),
             Module("controle-interne", "Contrôle interne", ["22.4", "22.6"],
-                Sub("checklists", "Checklists de contrôle"),
-                Sub("anomalies", "Journal des anomalies")),
+                Sub("checklists", "Checklists de contrôle",
+                    Screen("checklists", 34, "22.4", "Checklists de contrôle", PermissionCatalog.ChecklistsRead,
+                        "Modèles, exécution des contrôles et suivi des écarts")),
+                Sub("anomalies", "Journal des anomalies",
+                    Screen("anomalies", 40, "22.6", "Journal des anomalies", PermissionCatalog.AnomalyRead,
+                        "Signalement, affectation, correction et clôture"))),
             Module("decisions", "Décisions et instructions", ["22.8"],
-                Sub("instructions", "Décisions, instructions et échéances")),
+                Sub("instructions", "Décisions, instructions et accusés de réception",
+                    Screen("instructions", 37, "22.8", "Décisions & instructions", PermissionCatalog.InstructionRead,
+                        "Rédaction, diffusion et accusés de réception"))),
             Module("risques", "Risques et incidents", [],
                 Sub("registre", "Registre des risques et incidents"))
         ]),
 
         ("16",
         [
-            Module("contrats", "Contrats et conventions", ["20"],
-                Sub("contrats", "Contrats, allotements et échéances")),
+            Module("contrats", "Contrats fournisseurs", ["20"],
+                Sub("contrats", "Contrats et préavis de dénonciation",
+                    Screen("contrats-fournisseurs", 42, "20", "Contrats fournisseurs", PermissionCatalog.SupplierContractRead,
+                        "Contrats, échéances et préavis de dénonciation"))),
             Module("conformite", "Conformité hôtelière", ["23"],
-                Sub("police", "Fiches police, taxe de séjour et tourisme")),
+                Sub("police", "Registre des voyageurs et taxe de séjour",
+                    Screen("conformite-hoteliere", 45, "23", "Conformité hôtelière", PermissionCatalog.PoliceRegisterRead,
+                        "Registre des voyageurs, taxe de séjour et fréquentation"))),
             Module("donnees", "Protection des données", ["23.2"],
-                Sub("registre", "Registre des traitements et consentements")),
+                Sub("registre", "Registre des traitements et consentements",
+                    Screen("protection-donnees", 39, "23.2", "Protection des données", PermissionCatalog.PrivacyRead,
+                        "Registre des traitements et des consentements"))),
             Module("veille", "Veille juridique et réglementaire", ["23.6"],
-                Sub("textes", "Textes, mise en conformité et échéances"))
+                Sub("textes", "Textes, mise en conformité et échéances",
+                    Screen("veille-juridique", 36, "23.6", "Veille juridique", PermissionCatalog.RegulatoryRead,
+                        "Registre des textes suivis, qualification et échéances")))
         ]),
 
         ("17",
         [
             Module("ged", "Gestion documentaire", ["27"],
-                Sub("documents", "Documents, versions et liens métier"),
-                Sub("archivage", "Signature et archivage légal"))
+                Sub("documents", "Documents, versions et liens métier",
+                    Screen("ged", 47, "27", "Gestion documentaire", PermissionCatalog.DocumentRead,
+                        "Pièces déposées, versions, scellement et recherche dans le contenu")),
+                // « SIGNATURE » A DISPARU DE CE LIBELLE : le module scelle, il ne signe pas.
+                // Une signature au sens légal suppose un certificat qualifié, que le produit
+                // n'a pas — annoncer le mot dans la barre latérale serait une promesse fausse.
+                Sub("archivage", "Scellement et conservation", Alias("ged", 47)))
         ]),
 
         ("18",
         [
             Module("marina", "PortMaster", ["26"],
-                Sub("emplacements", "Bateaux et emplacements"),
-                Sub("contrats", "Contrats et facturation"))
+                Sub("emplacements", "Bateaux et emplacements",
+                    Screen("portmaster", 35, "26", "PortMaster", PermissionCatalog.MarinaRead,
+                        "Emplacements, bateaux et contrats d'amarrage")),
+                Sub("contrats", "Contrats d'amarrage", Alias("portmaster", 35)))
         ]),
 
         ("19",
@@ -405,8 +470,12 @@ public static partial class FunctionalArchitectureCatalog
             Module("distribution", "Channel Manager Providers", [],
                 Sub("providers", "Fournisseurs de distribution")),
             Module("materiels", "Matériels", ["13.5", "21.2"],
-                Sub("equipements", "Serrures, TPE, PBX et imprimantes"),
-                Sub("badgeuses", "Pointeuses et badgeuses")),
+                Sub("equipements", "Serrures, TPE, PBX et imprimantes",
+                    Screen("materiels", 53, "13.5", "Matériels déclarés", PermissionCatalog.DeviceRead,
+                        "Registre des serrures, PBX, TPE et imprimantes, essais de joignabilité et main courante")),
+                Sub("badgeuses", "Pointeuses et badgeuses",
+                    Screen("pointeuses", 38, "21.2", "Pointeuses & badgeuses", PermissionCatalog.ClockingRead,
+                        "Import des pointages et rapprochement des badges"))),
             Module("journal", "Journal des interfaces", [],
                 Sub("interfaces", "Journal des interfaces", Alias("postes", 27))),
             Module("api-externes", "API externes et webhooks", [],

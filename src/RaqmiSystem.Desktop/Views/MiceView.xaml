@@ -316,16 +316,10 @@
                                 <DataGridTemplateColumn Header="Statut" Width="110" SortMemberPath="Status">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border x:Name="StatusBadge"
-                                                    CornerRadius="10"
-                                                    Padding="10,3"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Center"
+                                            <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
                                                     Background="{StaticResource StatusDraftBackgroundBrush}">
                                                 <TextBlock x:Name="StatusBadgeText"
                                                            Text="{Binding StatusLabel}"
-                                                           FontSize="11.5"
-                                                           FontWeight="SemiBold"
                                                            Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                             </Border>
                                             <DataTemplate.Triggers>

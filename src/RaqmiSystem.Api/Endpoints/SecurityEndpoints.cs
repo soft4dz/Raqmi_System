@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Identity;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Identity;
@@ -38,13 +38,11 @@ internal static class SecurityEndpoints
             return Results.Ok(permissions);
         }).RequireAuthorization(PermissionCatalog.UsersRead);
 
-        security.MapGet("/roles", async (
-            IUserAdministrationService service,
-            CancellationToken cancellationToken) =>
-        {
-            var roles = await service.ListRolesAsync(cancellationToken);
-            return Results.Ok(roles);
-        }).RequireAuthorization(PermissionCatalog.UsersRead);
+        // Le catalogue des roles a DEMENAGE dans RoleEndpoints (module 1.2) : c'est la meme
+        // collection, et deux representations concurrentes de la meme route sous deux clefs
+        // differentes etaient une ambiguite de routage autant qu'une incoherence de modele. La
+        // route n'a pas bouge, ni la clef qui l'ouvre pour le selecteur de roles : elle accepte
+        // desormais users.read OU roles.read (RoleEndpoints.ReadRoleCatalogPolicy).
 
         // Rapport de migration des roles PERSONNALISES vers le modele domaine.ressource.action
         // (lot 2.1). Lecture seule ; il precede toute modification d'un role personnalise, que le

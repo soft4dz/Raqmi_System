@@ -15,24 +15,6 @@
          ========================================================================= -->
     <UserControl.Resources>
 
-        <!-- Champs de saisie a l'interieur de la grille des lignes : plus compacts
-             que les champs de formulaire, memes bordures et memes etats. -->
-        <Style x:Key="LineEditorTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="MinHeight" Value="28" />
-            <Setter Property="Margin" Value="0,6" />
-            <Setter Property="FontSize" Value="12.5" />
-        </Style>
-
-        <Style x:Key="LineEditorAmountTextBox" TargetType="TextBox" BasedOn="{StaticResource LineEditorTextBox}">
-            <Setter Property="TextAlignment" Value="Right" />
-        </Style>
-
-        <Style x:Key="LineEditorComboBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-            <Setter Property="MinHeight" Value="28" />
-            <Setter Property="Margin" Value="0,6" />
-            <Setter Property="FontSize" Value="12.5" />
-        </Style>
-
         <!-- Detail : libelle / valeur en deux colonnes -->
         <Style x:Key="DetailLabelText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
             <Setter Property="Margin" Value="0,0,10,5" />
@@ -116,33 +98,33 @@
                     <StackPanel>
                         <TextBlock Text="Du" Style="{StaticResource LabelText}" />
                         <DatePicker x:Name="FromDatePicker"
-                                    ToolTip="Début de la période de facturation" />
+                                    ToolTip="Début de la période de facturation" AutomationProperties.Name="Du"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Au" Style="{StaticResource LabelText}" />
                         <DatePicker x:Name="ToDatePicker"
-                                    ToolTip="Fin de la période de facturation" />
+                                    ToolTip="Fin de la période de facturation" AutomationProperties.Name="Au"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="4">
                         <TextBlock Text="Client" Style="{StaticResource LabelText}" />
                         <ComboBox x:Name="CustomerFilterComboBox"
                                   DisplayMemberPath="Label"
-                                  ToolTip="Limiter aux factures d'un client" />
+                                  ToolTip="Limiter aux factures d'un client" AutomationProperties.Name="Client"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="6">
                         <TextBlock Text="Unité hôtelière" Style="{StaticResource LabelText}" />
                         <ComboBox x:Name="UnitFilterComboBox"
                                   DisplayMemberPath="Label"
-                                  ToolTip="Limiter aux factures d'une unité" />
+                                  ToolTip="Limiter aux factures d'une unité" AutomationProperties.Name="Unité hôtelière"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="8">
                         <TextBlock Text="Statut" Style="{StaticResource LabelText}" />
                         <ComboBox x:Name="StatusFilterComboBox"
-                                  ToolTip="Limiter à un statut de facture">
+                                  ToolTip="Limiter à un statut de facture" AutomationProperties.Name="Statut">
                             <ComboBoxItem Content="Tous les statuts" Tag="" IsSelected="True" />
                             <ComboBoxItem Content="Brouillon" Tag="Draft" />
                             <ComboBoxItem Content="Émise" Tag="Issued" />
@@ -211,7 +193,7 @@
                             <TextBox x:Name="CancelReasonTextBox"
                                      MaxLength="500"
                                      Tag="Obligatoire pour annuler"
-                                     ToolTip="Motif conservé dans le dossier de la facture et dans le journal d'audit" />
+                                     ToolTip="Motif conservé dans le dossier de la facture et dans le journal d'audit" AutomationProperties.Name="Motif d'annulation (facture sélectionnée)"/>
                         </StackPanel>
 
                         <!-- Magasin d'ou sortent, a l'emission, les lignes d'articles suivis en
@@ -223,7 +205,7 @@
                             <ComboBox x:Name="IssueWarehouseComboBox"
                                       DisplayMemberPath="Label"
                                       ToolTip="Magasin d'où sortent les articles suivis en stock à l'émission"
-                                      ToolTipService.ShowOnDisabled="True" />
+                                      ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Magasin de sortie (émission)"/>
                         </StackPanel>
 
                         <Button x:Name="EditLinesButton"
@@ -308,16 +290,10 @@
                                 <DataGridTemplateColumn Header="Statut" Width="115" SortMemberPath="Status">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border x:Name="StatusBadge"
-                                                    CornerRadius="10"
-                                                    Padding="10,3"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Center"
+                                            <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
                                                     Background="{StaticResource StatusDraftBackgroundBrush}">
                                                 <TextBlock x:Name="StatusBadgeText"
                                                            Text="Brouillon"
-                                                           FontSize="11.5"
-                                                           FontWeight="SemiBold"
                                                            Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                             </Border>
                                             <DataTemplate.Triggers>
@@ -419,22 +395,16 @@
                             <TextBlock Text="Numéro" Style="{StaticResource DetailLabelText}" />
                             <TextBlock Grid.Column="1"
                                        Text="{Binding Number, TargetNullValue=—, FallbackValue=—, Mode=OneWay}"
-                                       Style="{StaticResource DetailValueText}"
-                                       FontWeight="SemiBold" />
+                                       Style="{StaticResource DetailValueText}" />
 
                             <TextBlock Grid.Row="1" Text="Statut" Style="{StaticResource DetailLabelText}" />
-                            <Border Grid.Row="1"
+                            <Border Style="{StaticResource StatusPill}" Grid.Row="1"
                                     Grid.Column="1"
                                     x:Name="DetailStatusBadge"
-                                    CornerRadius="10"
-                                    Padding="10,2"
                                     Margin="0,0,0,5"
-                                    HorizontalAlignment="Left"
                                     Background="{StaticResource StatusDraftBackgroundBrush}">
                                 <TextBlock x:Name="DetailStatusBadgeText"
                                            Text="Brouillon"
-                                           FontSize="11.5"
-                                           FontWeight="SemiBold"
                                            Foreground="{StaticResource StatusDraftForegroundBrush}" />
                             </Border>
 
@@ -470,7 +440,6 @@
                             <TextBlock x:Name="IssuerNameTextBlock"
                                        Style="{StaticResource DetailValueText}"
                                        TextWrapping="Wrap"
-                                       FontWeight="SemiBold"
                                        Margin="0,4,0,5"
                                        Visibility="Collapsed" />
                             <TextBlock x:Name="IssuerIdentifiersTextBlock"
@@ -655,25 +624,29 @@
                         <TextBlock Text="Client" Style="{StaticResource LabelText}" />
                         <ComboBox x:Name="EditorCustomerComboBox"
                                   DisplayMemberPath="Label"
-                                  ToolTip="Client facturé (obligatoire)" />
+                                  ToolTip="Client facturé (obligatoire)" AutomationProperties.Name="Client"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Unité hôtelière" Style="{StaticResource LabelText}" />
                         <ComboBox x:Name="EditorUnitComboBox"
                                   DisplayMemberPath="Label"
-                                  ToolTip="Unité émettrice de la facture (obligatoire)" />
+                                  ToolTip="Unité émettrice de la facture (obligatoire)" AutomationProperties.Name="Unité hôtelière"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="4">
                         <TextBlock Text="Date de facture" Style="{StaticResource LabelText}" />
                         <DatePicker x:Name="InvoiceDatePicker"
-                                    ToolTip="Date portée sur la facture" />
+                                    ToolTip="Date portée sur la facture" AutomationProperties.Name="Date de facture"/>
                     </StackPanel>
                 </Grid>
 
                 <Grid Grid.Row="4">
+                    <!-- LA HAUTEUR DE LIGNE EST REHAUSSEE ICI. Le gabarit general fixe 40 px,
+                         taille juste d'une ligne de LECTURE ; une ligne de SAISIE porte des
+                         champs encadres qui, a 40 px, se font rogner par le bas. -->
                     <DataGrid x:Name="EditorLinesDataGrid"
+                              RowHeight="48"
                               MaxHeight="176"
                               MinHeight="96"
                               CanUserSortColumns="False"

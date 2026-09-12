@@ -115,7 +115,10 @@ cela que changer la densité repeint les grilles déjà affichées, contrairemen
 recevoir une valeur dans `ThemePalette.Sombre`, sinon il garde sa valeur claire — une carte
 blanche au milieu d'un écran de nuit. `ThemeManager.VerifierCouverture` lève une assertion en
 Debug si la table et le thème divergent, dans un sens comme dans l'autre. Les deux palettes
-couvrent aujourd'hui **82 brushes sur 82** (70 historiques + 12 brushes de maturité des domaines).
+couvrent aujourd'hui **105 brushes sur 106** — le seul absent est `LoginBackdropBrush`, exclu
+volontairement (l'écran de connexion est la scène sombre de la marque dans les deux apparences).
+Les dix derniers sont les couleurs des barres du planning (`PlanningBar…`), rapatriées du serveur :
+voir § 1.2 bis.
 
 **Ce que le mode sombre n'est pas** : une inversion. Chaque valeur est posée pour son rôle —
 les surfaces s'éclaircissent avec l'élévation au lieu de s'assombrir, les accents s'éclaircissent
@@ -126,6 +129,20 @@ bleuté plutôt que du blanc pur, qui éblouit sur fond sombre.
 Deux ressources ne suivent pas et c'est voulu : `StructureShadowColor` est une `Color` (une
 valeur, pas un objet — elle ne se mute pas), et `LoginBackdropBrush` habille un écran de connexion
 déjà sombre dans les deux thèmes, qui est la scène de marque.
+
+#### Barres du planning : une couleur qui avait quitté le thème
+
+`LodgingService.Forecast` renvoyait un **hexadécimal par statut de réservation** dans
+`TapeChartBarResponse.Colour`, et la légende du PMS en gardait une copie écrite à la main. Deux
+exemplaires de la même décision de design, dans deux couches, qu'aucune vérification ne tenait
+ensemble — et surtout : **un serveur ne sait pas quelle apparence est choisie sur le poste**. Le
+planning restait donc en couleurs claires sur un écran de nuit, seul écran du produit dans ce cas.
+
+Le champ `Colour` a été retiré du contrat. Le serveur envoie ce qu'il sait — `Kind`, `Status`,
+`IsOverbooking` — et la correspondance vit dans le thème (`PlanningBar…Brush`, neuf teintes plus
+`PlanningBarForegroundBrush`), lue par `PlanningBarPalette`. **Les barres et la légende lisent la
+même table** : elles ne peuvent plus diverger. Règle générale dont ceci est un cas : *aucune
+couleur ne se décide hors de `RaqmiTheme.xaml`, pas même derrière une API.*
 
 #### Badges de statut (teintes sémantiques)
 
@@ -177,6 +194,7 @@ s'affiche : `docs/design/navigation-shell.md`, § 6.
 | `PageTitleText` | 21 | SemiBold | Titre d'écran (`RaqmiTheme.xaml:119`) |
 | `MetricValueText` | 18 | SemiBold | Valeur chiffrée d'un indicateur |
 | `SectionTitleText` | 16 | SemiBold | Titre de section / de carte |
+| `SubsectionTitleText` | 14 | SemiBold | Titre d'un panneau **intérieur** à une carte |
 | `EmptyStateTitleText` | 14 | SemiBold | Titre d'un état vide |
 | `BodyText` | 13 | Regular | Corps de texte ; taille par défaut des contrôles |
 | `SubtitleText` | 12,5 | Regular | Sous-titre sous un titre d'écran |
@@ -413,6 +431,62 @@ trésorerie : `TreasuryView.xaml:494-810` ; comptes : `UsersView.xaml:407-423`).
 français vient d'une source unique par énumération (`DailyRevenueStatusDisplay.cs:5-9` : grille,
 impression et CSV rendent **le même mot**). Jamais de rouge/vert inventés localement.
 
+Le gabarit de la pastille est **factorisé** dans `StatusPill` (`RaqmiTheme.xaml`) : coins 10,
+padding 10,3, 11.5 SemiBold, défaut `StatusDraft…`. **Les 68 pastilles du produit l'utilisent** —
+ce n'était vrai que de 34 d'entre elles jusqu'à la refonte : les 34 autres, plus anciennes,
+réécrivaient les mêmes cinq propriétés à la main, et cinq paddings différents cohabitaient pour un
+composant qui n'en a qu'un. Une pastille écrite à la main est désormais une divergence, pas un
+héritage.
+Une colonne n'écrit plus que ce qui la distingue — la couleur, par `DataTrigger`. **Le mot reste
+porté par la table des libellés** (`ModuleEnumLabels`), jamais par le déclencheur : la couleur est
+une affaire d'affichage, le libellé une affaire de traduction, et les mélanger oblige à corriger un
+mot à deux endroits. Un état *dérivé*, absent du domaine — « En retard », calculé à la lecture —
+est la seule exception et s'écrit alors dans le `MultiDataTrigger`
+(`RegulatoryView.xaml`, colonne État des échéances).
+
+Deux règles de dosage, apprises sur ces écrans :
+
+- **On ne peint que ce qui porte une conséquence.** Priorité « Normale » et bases légales autres
+  que le consentement restent en encre neutre : si les trois priorités sont peintes, aucune ne
+  ressort et « urgent » ne veut plus rien dire.
+- **Un retrait de consentement est gris, pas rouge.** C'est un droit exercé, pas une anomalie ; le
+  rouge est réservé à ce dont un exploitant doit s'occuper aujourd'hui.
+
+Même dosage pour les indicateurs d'en-tête : `MetricValueAlertText` (encre `DangerBrush`) ne
+s'applique qu'au-dessus de zéro — un « 0 » en rouge banalise la couleur, et le jour où elle compte
+plus personne ne la voit. Les vues concernées basculent le style par
+`SetResourceReference(StyleProperty, …)` après chargement.
+
+### 3.6.1 Gabarit d'un écran de module
+
+Les cinq écrans du lot « modules autonomes » (`MarinaView`, `RegulatoryView`, `DirectiveView`,
+`TimeClockView`, `DataProtectionView`) fixent la structure attendue d'un module, reprise du cockpit
+DEC :
+
+1. Racine `Grid` en `Auto / 16 / *` — **aucune marge extérieure**, la fenêtre la fournit.
+2. **Carte d'en-tête** (`CardBorder`) : icône `ModuleGroupIcon.<Domaine>` en `AccentActionBrush`,
+   `PageTitleText`, `SubtitleText`, action « Actualiser » en haut à droite ; puis, quand le module
+   annonce une limite, un `WarningBanner` ; puis un **bandeau de quatre indicateurs**
+   (`SubtleCardBorder` + `MetricLabelText`/`MetricValueText` séparés par `MetricSeparator`).
+   Les nombres du bandeau comptent **ce que la grille montre**, jamais une autre population : un
+   bandeau qui compte autre chose que la liste sous les yeux est un troisième chiffre à rapprocher.
+3. `TabControl` en `SectionTabControl`, et dans chaque onglet une `Grid` en `Auto / 14 / *` :
+   **carte de saisie** au-dessus, **carte de liste** en dessous.
+4. Formulaires en **grille horizontale** de `StackPanel` (`LabelText` + contrôle), colonnes
+   séparées par des espaceurs fixes de 14 ; jamais une colonne verticale de dix `TextBox`. Un
+   groupe de champs qui porte une règle métier se met en évidence dans un `SubtleCardBorder`
+   titré (`MarinaView` : « Gabarit admis », les trois côtes qui décident du refus).
+5. Carte de liste : titre `SectionTitleText` + `CountPill` + filtres, `DataGrid`, et **état vide
+   superposé** (pictogramme du domaine, `EmptyStateTitleText`, `EmptyStateHintText`) qui dit quoi
+   faire, pas seulement qu'il n'y a rien.
+6. Les actions qui portent sur la ligne **sélectionnée** vivent sous la grille, dans un
+   `SubtleCardBorder` titré, avec le champ obligatoire qu'elles exigent (motif, compte rendu) au
+   même rang que le bouton — pas derrière lui.
+
+Une case à cocher qui change la **requête** (« inclure les archivés », « inclure les désactivés »)
+recharge à la volée : sans son `Click`, elle ne fait rien tant que personne ne clique
+« Actualiser », ce qui se lit comme un bug.
+
 ### 3.7 Montants et quantités
 
 - Montants `decimal` affichés en **`N2` de la culture courante, alignés à droite** :
@@ -515,6 +589,29 @@ Techniquement, deux ressources `Double` (`GridRowHeight`, `GridHeaderHeight`) lu
 du reste du thème, et elle est nécessaire : un `Double` n'est pas un objet mutable, changer la
 densité remplace l'entrée du dictionnaire, et seul `DynamicResource` voit un remplacement.
 Un écran n'a rien à déclarer : la densité s'applique aux 759 grilles du produit.
+
+### 3.13 bis Nommer les champs pour que le lecteur d'écran les trouve
+
+**Un `TextBlock` posé au-dessus d'un champ ne lui donne aucun nom accessible.** C'est une
+particularité de WPF qu'on oublie facilement : `Label` avec `Target` en pose un, un `TextBlock` non.
+Un lecteur d'écran annonce alors « zone d'édition, vide » sur un formulaire de facturation entier.
+
+Le produit comptait **770 champs de saisie et 9 noms accessibles** avant la refonte. Chaque
+`TextBox`, `ComboBox`, `DatePicker` et `PasswordBox` porte désormais
+`AutomationProperties.Name`, repris du libellé `LabelText` qui le surmonte — le nom **entendu** est
+donc le mot **lu**, ce qui est la règle : une aide qui nomme les choses autrement que l'écran oblige
+à apprendre deux vocabulaires.
+
+**L'astérisque des champs obligatoires ne fait pas partie du nom.** « Date d'encaissement * » se
+lirait « Date d'encaissement étoile ». L'astérisque est une convention *visuelle* ; son équivalent
+accessible est `AutomationProperties.IsRequiredForForm="True"`, que le lecteur d'écran annonce dans
+la langue de l'utilisateur. Les deux vont ensemble : le nom sans astérisque, l'obligation dans la
+propriété prévue pour elle (158 champs).
+
+Restent sans nom les champs qu'aucun libellé ne surmonte — cases à cocher (leur `Content` **est**
+leur nom), champs de filtre à texte indicatif, cellules éditables de grille. Un champ nouveau qui
+suit le gabarit de la charte (§ 2.3 : `LabelText` au-dessus) hérite de la règle ; un champ qui s'en
+écarte doit poser son nom lui-même.
 
 ### 3.13 Nommer les contrôles pour que le clavier les trouve
 

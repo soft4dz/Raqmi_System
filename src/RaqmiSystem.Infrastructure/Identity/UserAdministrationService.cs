@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Identity;
 using RaqmiSystem.Application.Security;
@@ -86,19 +86,6 @@ public sealed class UserAdministrationService(
         return user is null
             ? ApplicationResult<UserAccountDetailResponse>.NotFound("User was not found.")
             : ApplicationResult<UserAccountDetailResponse>.Success(MapDetail(user, DateTimeOffset.UtcNow));
-    }
-
-    public async Task<IReadOnlyCollection<RoleSummary>> ListRolesAsync(CancellationToken cancellationToken)
-    {
-        var roles = await dbContext.Roles
-            .AsNoTracking()
-            .Where(role => role.IsActive)
-            .OrderBy(role => role.DisplayName)
-            .ToArrayAsync(cancellationToken);
-
-        return roles
-            .Select(role => new RoleSummary(role.Name, role.DisplayName, role.Description, role.IsSystem))
-            .ToArray();
     }
 
     public async Task<ApplicationResult<CreateUserResponse>> CreateAsync(

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RaqmiSystem.Domain.Audit;
 
@@ -41,8 +41,17 @@ public sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
             .HasColumnName("details_json")
             .HasColumnType("jsonb");
 
+        // CONVERTISSEUR AJOUTE APRES COUP : audit_logs.occurred_at etait le SEUL DateTimeOffset du
+        // depot a ne pas l'avoir. Consequence exacte de ce que le commentaire d'UtcInstant annonce :
+        // le fournisseur SQLite refuse de TRIER et meme de COMPARER sur ce type, donc toute requete
+        // du journal d'audit - y compris AuditQueryService.GetAsync, qui ordonne par cette colonne -
+        // echouait en test tout en fonctionnant en production.
+        //
+        // Aucun changement de stockage : Npgsql ecrit un DateTime UTC en « timestamp with time
+        // zone », exactement comme il ecrivait le DateTimeOffset. La migration generee est vide.
         builder.Property(auditLog => auditLog.OccurredAt)
-            .HasColumnName("occurred_at");
+            .HasColumnName("occurred_at")
+            .HasConversion(UtcInstant.Converter);
 
         builder.HasIndex(auditLog => auditLog.OccurredAt);
         builder.HasIndex(auditLog => auditLog.UserId);
