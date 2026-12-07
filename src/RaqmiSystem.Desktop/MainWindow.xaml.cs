@@ -407,6 +407,9 @@ public partial class MainWindow : Window
         KpiView.Initialize(context);
         PmsView.Initialize(context);
         FiscaliteView.Initialize(context);
+        PosView.Initialize(context);
+        TechnicalMaintenanceView.Initialize(context);
+        ChecklistsView.Initialize(context);
         DecCockpitView.Initialize(context);
         HousekeepingView.Initialize(context);
         HumanResourcesView.Initialize(context);
@@ -500,6 +503,9 @@ public partial class MainWindow : Window
         MiceView.ResetState();
         PmsView.ResetState();
         FiscaliteView.ResetState();
+        PosView.ResetState();
+        TechnicalMaintenanceView.ResetState();
+        ChecklistsView.ResetState();
 
         // Remis a zero pour que la prochaine session batte immediatement : le registre doit
         // refleter le NOUVEL utilisateur du poste sans attendre cinq minutes.

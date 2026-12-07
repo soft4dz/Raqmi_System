@@ -2,6 +2,22 @@
 
 public static class PermissionCatalog
 {
+    public const string PosRead = "fnb.pos.read";
+    public const string PosManage = "fnb.pos.manage";
+    public const string PosPrepare = "fnb.pos.prepare";
+    public const string PosConfigure = "fnb.pos.configure";
+
+    // Encaisser et tenir la caisse sont SEPARES de la prise de commande, parce que c'est la
+    // separation des taches reelle en restauration : un serveur saisit, un caissier encaisse, un
+    // responsable ouvre et cloture le tiroir. Donner les trois a la meme cle viderait la cloture
+    // de caisse de son sens - celui qui encaisse ne doit pas etre celui qui declare l'ecart.
+    public const string PosSettle = "fnb.pos.settle";
+    public const string PosCashSession = "fnb.cash_session.manage";
+
+    public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
+    public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";
+    public const string ChecklistsRead = "quality.checklist.read";
+    public const string ChecklistsWrite = "quality.checklist.manage";
     public const string UsersRead = "users.read";
     public const string UsersWrite = "users.write";
     public const string RolesRead = "roles.read";

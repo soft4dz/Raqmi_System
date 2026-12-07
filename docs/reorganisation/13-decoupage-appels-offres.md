@@ -1,0 +1,44 @@
+# 13 - Découpage du commit « appels d'offres, matériels et système de design »
+
+Le commit `6a4adb8` (branche `feat/appels-offres-materiels-et-systeme-design`, posé sur
+`b412b8c`) livrait d'un bloc douze migrations, vingt-deux écrans et une passe de design. Il est
+rejoué ici, lot par lot, sur la branche `feature/decoupage-modules` partie de
+`claude/project-analysis-progress-b54f57`, pour que chaque module soit relu, construit et testé
+seul.
+
+## Règles suivies
+
+- **Un lot = un commit = une CI verte** avant le lot suivant.
+- **Migrations ré-horodatées** après `20261208120000` (dernière migration de la branche de
+  travail), dans le même ordre et sous les mêmes noms de classe : `20261209000100` à
+  `20261209001200`. Leur `Designer` est reconstruit à partir de l'instantané de la branche de
+  travail (avoirs, fiscalité…) auquel on ajoute les entités du lot ; l'instantané
+  `RaqmiDbContextModelSnapshot` est égal au `Designer` de la dernière migration du lot.
+- **Fusion à trois voies** pour les fichiers présents des deux côtés : aucune correction de la
+  branche de travail n'est perdue.
+- **`BusinessClock.Today()` / `BusinessClock.DateOf(...)`** remplacent
+  `DateOnly.FromDateTime(DateTime.UtcNow)` dans le code repris.
+- **Droits PostgreSQL** : `deploy/postgres/create-app-role.sql` accorde chaque nouveau schéma
+  dans le lot qui le crée.
+- Les fichiers partagés (catalogue des modules, fenêtre principale, permissions, arbre
+  fonctionnel, tests de navigation) sont rendus **par lot** : chaque lot n'y voit que ses
+  propres entrées, compteurs compris.
+
+## Journal
+
+| Lot | Contenu | Migrations | Onglets | Schémas accordés |
+|-----|---------|------------|---------|------------------|
+| 1-2 | Opérations V1 (POS, maintenance technique, checklists) et encaissement POS | `20261209000100_OperationsV1`, `20261209000200_PosSettlement` | 32 à 34 | `pos`, `technical_maintenance`, `control` |
+
+### Lot 1-2 - Opérations V1 et encaissement POS
+
+Les lots 1 (Opérations V1) et 2 (encaissement POS) sont **fusionnés** : le code du point de
+vente n'existe, dans le commit source, que sous sa forme d'après l'encaissement (sessions de
+caisse, paiements, transfert au folio idempotent). Rejouer le lot 1 seul aurait obligé à
+réécrire un état intermédiaire qui n'a jamais existé. Les deux migrations restent distinctes.
+
+Repris aussi dans ce lot : le port `ICurrentUnitScope` / `ICurrentPermissions`, la pose d'une
+ligne de folio au nom d'un autre module (`PostModuleFolioChargeAsync`), la lecture d'une réponse
+API au corps nul légitime, et les styles de thème que les nouveaux écrans utilisent
+(`SubsectionTitleText`, `LineEditor*`, `StatusPill`, `CountPill`, `MetricSeparator`,
+`MetricValueAlertText`).

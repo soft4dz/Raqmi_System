@@ -1695,6 +1695,15 @@
                     <TabItem x:Name="FiscaliteTabItem" Header="Fiscalité DGI &amp; SIFEC">
                         <views:FiscaliteView x:Name="FiscaliteView" />
                     </TabItem>
+                    <TabItem x:Name="PosTabItem" Header="POS — commandes">
+                        <views:PosView x:Name="PosView" />
+                    </TabItem>
+                    <TabItem x:Name="TechnicalMaintenanceTabItem" Header="Maintenance &amp; interventions">
+                        <views:TechnicalMaintenanceView x:Name="TechnicalMaintenanceView" />
+                    </TabItem>
+                    <TabItem x:Name="ChecklistsTabItem" Header="Checklists de contrôle">
+                        <views:ChecklistsView x:Name="ChecklistsView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

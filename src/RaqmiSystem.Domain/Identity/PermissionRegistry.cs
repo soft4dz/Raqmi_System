@@ -56,6 +56,18 @@ public static class PermissionRegistry
     /// </summary>
     public static IReadOnlyCollection<TargetPermissionDefinition> All { get; } = new[]
     {
+        Target(PermissionCatalog.PosRead, DomainFnb, "Consulter le POS", "Consulter les points de vente, tables, commandes et préparations."),
+        Target(PermissionCatalog.PosManage, DomainFnb, "Prendre les commandes", "Créer les commandes et envoyer les consommations en préparation."),
+        Target(PermissionCatalog.PosPrepare, DomainFnb, "Suivre les préparations", "Mettre à jour les bons cuisine et bar."),
+        Target(PermissionCatalog.PosConfigure, DomainFnb, "Configurer le POS", "Gérer les points de vente, tables et produits."),
+        Target(PermissionCatalog.PosSettle, DomainFnb, "Encaisser les tickets",
+            "Encaisser un ticket en espèces, par carte ou par transfert sur une note de chambre."),
+        Target(PermissionCatalog.PosCashSession, DomainFnb, "Tenir la caisse",
+            "Ouvrir la caisse avec son fond, et la clôturer en déclarant le comptage et l'écart."),
+        Target(PermissionCatalog.TechnicalMaintenanceRead, "14", "Consulter les interventions", "Consulter les équipements, interventions et échéances préventives."),
+        Target(PermissionCatalog.TechnicalMaintenanceManage, "14", "Gérer les interventions", "Créer, affecter et suivre les interventions et équipements."),
+        Target(PermissionCatalog.ChecklistsRead, "15", "Consulter les contrôles", "Consulter les modèles, exécutions et écarts des checklists."),
+        Target(PermissionCatalog.ChecklistsWrite, "15", "Exécuter les contrôles", "Gérer les modèles, réaliser les contrôles et traiter leurs écarts."),
         // ------------------------------ 02 Administration & Socle ERP ------------------------------
         Target(PermissionCatalog.AdminUserRead, DomainAdministration, "Lire les utilisateurs",
             "Consulter les comptes utilisateurs et leurs roles.", PermissionCatalog.UsersRead),

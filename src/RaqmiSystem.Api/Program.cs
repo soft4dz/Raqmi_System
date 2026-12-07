@@ -37,6 +37,9 @@ var jwtOptions = JwtOptions.FromConfiguration(
 
 builder.Services.AddRaqmiInfrastructure(builder.Configuration, jwtOptions);
 builder.Services.AddRaqmiUnitScope();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUnitScope, RaqmiSystem.Api.Security.HttpCurrentUnitScope>();
+builder.Services.AddScoped<RaqmiSystem.Application.Security.ICurrentPermissions, RaqmiSystem.Api.Security.HttpCurrentPermissions>();
 builder.Services.AddRaqmiDocuments();
 RaqmiSystem.Infrastructure.Catalog.CatalogDependencyInjection.AddRaqmiCatalog(builder.Services);
 
@@ -227,6 +230,9 @@ api.MapKitchenEndpoints();
 api.MapMiceEndpoints();
 api.MapSyncEndpoints();
 api.MapDocumentsEndpoints();
+api.MapPosEndpoints();
+api.MapTechnicalMaintenanceEndpoints();
+api.MapChecklistEndpoints();
 
 app.Run();
 

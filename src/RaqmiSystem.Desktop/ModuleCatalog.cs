@@ -43,10 +43,10 @@ public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
     public const int ExpectedTotal = 50;
-    public const int ExpectedAvailable = 32;
+    public const int ExpectedAvailable = 35;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
-    public const int ExpectedPlanned = 18;
+    public const int ExpectedPlanned = 15;
 
     // Libelles affiches des groupes fonctionnels (ordre d'apparition).
     public static class Groups
@@ -188,9 +188,15 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("11.5", Groups.Exploitation, "Cuisine, production & qualité",
             "Fiches techniques, coût matière et relevés de température HACCP",
             "P2", ModuleStatus.Disponible, PermissionCatalog.KitchenRead, 26),
+        // Perimetre livre, dit tel quel : plan de salle, tickets, preparation, encaissement especes
+        // et carte (encaissement REEL en tresorerie), transfert sur note de chambre, sortie de
+        // stock des articles suivis, et session de caisse avec cloture Z. Ce que le module ne fait
+        // PAS est dit a l'ecran et dans docs/modules/pos.md : aucune ecriture comptable, aucune
+        // alimentation du CA journalier, pas de remise, pas d'impression de bon ni de ticket, pas
+        // de mode hors connexion, pas de TPE integre.
         new ModuleCatalogEntry("11.6", Groups.Exploitation, "Points de vente (POS)",
-            "Plan de salle, tickets et transfert au folio",
-            "P2", ModuleStatus.Planifie),
+            "Plan de salle, tickets, encaissement, transfert au folio et caisse",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.PosRead, 32),
         // Perimetre livre, dit tel quel : fournisseurs, bons de commande numerotes a
         // l'approbation et receptions qui alimentent le stock. Les demandes d'achat, les
         // demandes de prix et les factures fournisseurs sont HORS perimetre - la
@@ -203,7 +209,7 @@ public static class ModuleCatalog
             "P2", ModuleStatus.Planifie),
         new ModuleCatalogEntry("13", Groups.Exploitation, "Maintenance & interventions",
             "Équipements, ordres de travail et préventif",
-            "P2", ModuleStatus.Planifie),
+            "P2", ModuleStatus.Disponible, PermissionCatalog.TechnicalMaintenanceRead, 33),
         new ModuleCatalogEntry("13.5", Groups.Exploitation, "Intégrations matérielles",
             "Serrures, PBX, TPE CIB et imprimantes",
             "P2", ModuleStatus.Planifie),
@@ -242,7 +248,7 @@ public static class ModuleCatalog
             "P1", ModuleStatus.Disponible, PermissionCatalog.ApprovalsRead, 16),
         new ModuleCatalogEntry("22.4", Groups.Controle, "Checklists de contrôle",
             "Modèles, exécution et suivi des écarts",
-            "P2", ModuleStatus.Planifie),
+            "P2", ModuleStatus.Disponible, PermissionCatalog.ChecklistsRead, 34),
         new ModuleCatalogEntry("22.6", Groups.Controle, "Journal des anomalies",
             "Déclaration, affectation et corrections",
             "P2", ModuleStatus.Planifie),

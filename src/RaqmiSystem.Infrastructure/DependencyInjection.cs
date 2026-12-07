@@ -81,6 +81,9 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddScoped<RaqmiSystem.Application.Pos.IPosService, RaqmiSystem.Infrastructure.Pos.PosService>();
+        services.AddScoped<RaqmiSystem.Application.TechnicalMaintenance.ITechnicalMaintenanceService, RaqmiSystem.Infrastructure.TechnicalMaintenance.TechnicalMaintenanceService>();
+        services.AddScoped<RaqmiSystem.Application.Checklists.IChecklistService, RaqmiSystem.Infrastructure.Checklists.ChecklistService>();
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IUserAdministrationService, UserAdministrationService>();

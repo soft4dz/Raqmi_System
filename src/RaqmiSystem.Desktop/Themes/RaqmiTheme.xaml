@@ -275,6 +275,16 @@
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     </Style>
 
+    <!-- Titre d'un panneau INTERIEUR a une carte (SubtleCardBorder), un cran sous le titre de
+         section. Le jeton manquait : l'echelle sautait de 16 a 13, et 29 occurrences de
+         FontSize="14" ecrites a la main dans les vues comblaient le trou chacune de leur cote.
+         C'est le meme corps que EmptyStateTitleText, avec le role et la couleur d'un titre. -->
+    <Style x:Key="SubsectionTitleText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
+
     <Style x:Key="SubtitleText" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
@@ -1221,6 +1231,82 @@
     <Style x:Key="MutedCellText" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Champs de saisie A L'INTERIEUR d'une grille editable : plus compacts qu'un champ de
+         formulaire, memes bordures et memes etats. Ils vivaient en trois copies identiques
+         (InvoicesView, KitchenView, PurchasingView) ; le quatrieme ecran a grille editable -
+         les factures fournisseurs - les a cherches ici, ou ils auraient du etre depuis le
+         debut. Une definition, quatre ecrans. -->
+    <Style x:Key="LineEditorTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Margin" Value="0,6" />
+        <Setter Property="FontSize" Value="12.5" />
+    </Style>
+
+    <Style x:Key="LineEditorAmountTextBox" TargetType="TextBox" BasedOn="{StaticResource LineEditorTextBox}">
+        <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+
+    <Style x:Key="LineEditorComboBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Margin" Value="0,6" />
+        <Setter Property="FontSize" Value="12.5" />
+    </Style>
+
+    <!-- =============================== Pastille d'etat =============================== -->
+    <!-- Le cycle de vie d'une ligne se lit A LA COULEUR avant de se lire au mot : dans une
+         grille de trente lignes, "Annulé" en texte noir au milieu de "En cours" en texte noir
+         ne se distingue qu'en lisant chaque cellule.
+
+         LE LIBELLE RESTE PORTE PAR ModuleEnumLabels, jamais par le declencheur : la couleur est
+         une affaire d'affichage, le mot une affaire de traduction, et les melanger obligerait a
+         corriger un libelle a deux endroits. Un DataTrigger de la colonne repeint le fond et
+         l'encre ; le texte, lui, vient toujours du convertisseur.
+
+         Defaut = Draft (gris neutre) : un etat non prevu par les declencheurs s'affiche en
+         sourdine plutot que de se faire passer pour un succes. -->
+    <Style x:Key="StatusPill" TargetType="Border">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
+        <Setter Property="TextElement.FontSize" Value="11.5" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+    </Style>
+
+    <!-- Pastille de comptage posee a cote d'un titre de section ("Textes suivis  12").
+         Neutre par nature : elle denombre, elle ne qualifie pas. -->
+    <Style x:Key="CountPill" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="8,1.5" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="10,0,0,0" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="TextElement.FontSize" Value="11" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+
+    <!-- Trait vertical de 1 px entre deux tuiles d'indicateur d'une meme carte. -->
+    <Style x:Key="MetricSeparator" TargetType="Rectangle">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Fill" Value="{StaticResource PanelBorderBrush}" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Margin" Value="0,2" />
+    </Style>
+
+    <!-- Valeur d'indicateur qui ALERTE : meme gabarit que MetricValueText, encre rouge.
+         Reserve aux nombres dont un exploitant doit s'occuper aujourd'hui (echeances en
+         retard, pointages non rattaches) - au-dela, la couleur ne veut plus rien dire. -->
+    <Style x:Key="MetricValueAlertText" TargetType="TextBlock" BasedOn="{StaticResource MetricValueText}">
+        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
     </Style>
 
     <!-- Etat vide superpose a une grille sans lignes -->

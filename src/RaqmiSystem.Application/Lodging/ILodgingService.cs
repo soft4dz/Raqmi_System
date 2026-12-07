@@ -265,6 +265,20 @@ public interface ILodgingService
         OperationContext context,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Pose une ligne de folio AU NOM D'UN AUTRE MODULE, avec la cle d'idempotence de son geste :
+    /// un rejeu - reseau coupe, double clic, reprise apres incident - ne peut pas poser deux fois
+    /// la meme consommation sur la note du client. Le point de vente est le premier appelant.
+    ///
+    /// Ce chemin n'est expose par AUCUNE route : la cle d'idempotence est decidee par le serveur,
+    /// jamais par un client. Voir <see cref="ModuleFolioChargeRequest"/>.
+    /// </summary>
+    Task<ApplicationResult<FolioResponse>> PostModuleFolioChargeAsync(
+        Guid reservationId,
+        ModuleFolioChargeRequest request,
+        OperationContext context,
+        CancellationToken cancellationToken);
+
     /// <summary>Deplace une ligne vers un autre folio du meme sejour, par contre-passation.</summary>
     Task<ApplicationResult<IReadOnlyCollection<FolioResponse>>> TransferFolioChargeAsync(
         Guid reservationId,

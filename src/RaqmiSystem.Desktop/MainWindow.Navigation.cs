@@ -405,6 +405,15 @@ public partial class MainWindow
             case 31:
                 await FiscaliteView.LoadAsync();
                 break;
+            case 32:
+                await PosView.LoadAsync();
+                break;
+            case 33:
+                await TechnicalMaintenanceView.LoadAsync();
+                break;
+            case 34:
+                await ChecklistsView.RefreshAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -547,6 +556,9 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.SyncRead, SyncTabItem);
         ApplyModuleAccess(PermissionCatalog.MiceRead, MiceTabItem);
         ApplyModuleAccess(PermissionCatalog.FinanceFiscalRead, FiscaliteTabItem);
+        ApplyModuleAccess(PermissionCatalog.PosRead, PosTabItem);
+        ApplyModuleAccess(PermissionCatalog.TechnicalMaintenanceRead, TechnicalMaintenanceTabItem);
+        ApplyModuleAccess(PermissionCatalog.ChecklistsRead, ChecklistsTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();

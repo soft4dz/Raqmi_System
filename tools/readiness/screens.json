@@ -764,6 +764,116 @@
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
       "notes": "Onglet 31. Aucun test d'endpoint dedie ; les tests de service couvrent registres, declaration, G50, retenues, liasse et SIFEC (sandbox et production). SIFEC production volontairement non implemente."
+    },
+    "PosTabItem": {
+      "title": "Point de vente - tickets, encaissement et sessions de caisse",
+      "orders": [
+        "11.6"
+      ],
+      "permission": "PosRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Pos"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Pos",
+          "src/RaqmiSystem.Infrastructure/Pos"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/PosEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000100_OperationsV1.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000200_PosSettlement.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/PosView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/PosSettlementTests.cs",
+          "tests/RaqmiSystem.Tests/OperationsV1EndpointTests.cs"
+        ],
+        "documentation": "docs/modules/pos.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "FICHE RECONSTRUITE le 2026-09-10 apres un `git checkout` malencontreux sur screens.json : les preuves ci-dessus sont relues sur le disque, les notes sont reecrites depuis la fiche docs/modules/. AUCUNE ECRITURE COMPTABLE ET AUCUNE ALIMENTATION DU CA JOURNALIER : la recette du bar n'arrive pas en comptabilite toute seule. C'est la limite la plus couteuse du module, et elle ne lui appartient pas - le module 5.6 (alimentation comptable) ne centralise pour l'instant que les factures de vente, pas les tickets. Pas de contre-passation d'un ticket regle : la correction passe par l'annulation de l'encaissement en tresorerie. Ni remise, ni annulation d'une ligne isolee, ni impression materielle (bon cuisine, ticket client), ni mode hors connexion, ni tiroir-caisse pilote, ni TPE integre - le montant carte est SAISI, pas lu du terminal. Les transferts chambre ne sont rattaches a aucune session de caisse : les compter au Z ferait compter deux fois le meme argent."
+    },
+    "TechnicalMaintenanceTabItem": {
+      "title": "Maintenance technique - equipements, preventif et interventions",
+      "orders": [
+        "13"
+      ],
+      "permission": "TechnicalMaintenanceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/TechnicalMaintenance"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/TechnicalMaintenance",
+          "src/RaqmiSystem.Infrastructure/TechnicalMaintenance"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/TechnicalMaintenanceEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000100_OperationsV1.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/TechnicalMaintenanceView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/OperationsV1EndpointTests.cs"
+        ],
+        "documentation": "docs/modules/technical-maintenance.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "FICHE RECONSTRUITE le 2026-09-10 apres un `git checkout` malencontreux sur screens.json : les preuves ci-dessus sont relues sur le disque, les notes sont reecrites depuis la fiche docs/modules/. Le technicien est SAISI PAR SON NOM, sans lien au dossier RH. Les echeances sont consultables mais il n'y a NI NOTIFICATION NI GENERATION AUTOMATIQUE d'intervention : une echeance depassee ne se signale a personne (dependance 25.2). Pieces detachees, couts, contrats prestataires et immobilisations restent hors perimetre - les contrats vivent en 20 et les immobilisations en 23.4. Les equipements se creent et leur programme preventif se modifie ; l'edition complete du referentiel viendra ensuite."
+    },
+    "ChecklistsTabItem": {
+      "title": "Checklists d'exploitation - modeles et executions",
+      "orders": [
+        "22.4"
+      ],
+      "permission": "ChecklistsRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Checklists"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Checklists",
+          "src/RaqmiSystem.Infrastructure/Checklists"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/ChecklistEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000100_OperationsV1.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/ChecklistsView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/OperationsV1EndpointTests.cs"
+        ],
+        "documentation": "docs/modules/checklists.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "FICHE RECONSTRUITE le 2026-09-10 apres un `git checkout` malencontreux sur screens.json : les preuves ci-dessus sont relues sur le disque, les notes sont reecrites depuis la fiche docs/modules/. UNE CHECKLIST NE VOIT QUE CE QU'ELLE INSPECTE, QUAND ELLE EST JOUEE : ce qu'un client rapporte ou qu'un collaborateur remonte lui echappe, et c'est le journal des anomalies (22.6) qui le recoit. Les deux modules se completent, aucun ne remplace l'autre. Pas de programmation recurrente, pas de notification, pas de photo ni de signature, pas d'affectation d'un responsable d'ecart ni d'echeance de resolution. Les modeles se creent sans edition ulterieure ; les executions restent consultables."
     }
   }
 }

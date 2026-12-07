@@ -511,6 +511,25 @@ public sealed partial class RaqmiApiClient
         return result ?? throw new InvalidOperationException("API returned an empty response.");
     }
 
+    /// <summary>
+    /// Lecture d'une reponse dont le CORPS NUL EST UNE REPONSE LEGITIME - « aucune session de
+    /// caisse ouverte » n'est pas une panne, c'est l'etat normal d'un point de vente hors service.
+    ///
+    /// <see cref="ReadResponseAsync{T}"/> traite le nul comme une erreur, a raison : pour les
+    /// dizaines de routes qui rendent toujours un objet, un corps vide EST une anomalie. Les deux
+    /// lectures sont donc separees plutot que la garantie affaiblie pour tout le monde.
+    /// </summary>
+    private static async Task<T?> ReadOptionalResponseAsync<T>(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        return string.IsNullOrWhiteSpace(body)
+            ? default
+            : JsonSerializer.Deserialize<T>(body, JsonOptions);
+    }
+
     private static async Task<string> ReadErrorMessageAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken)
