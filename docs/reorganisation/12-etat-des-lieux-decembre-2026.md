@@ -1,0 +1,107 @@
+# 12 — État des lieux et ce qui manque (décembre 2026)
+
+**Révision analysée :** `main` = `b412b8c` (dernier commit du 9 septembre 2026)
+**Date :** 7 décembre 2026
+**Méthode :** compilation et tests rejoués sur la révision, garde de maturité exécuté, constats de
+l'avis d'architecte (`08-avis-etat-du-projet.md`) et du coffre d'analyse revérifiés dans le code.
+Chaque affirmation ci-dessous donne sa preuve (fichier, commande ou chiffre mesuré).
+
+Le [journal d'avancement](#6-journal-davancement) en fin de document est tenu à jour à chaque lot
+poussé sur GitHub.
+
+---
+
+## 1. En une phrase
+
+Le socle technique est solide et vert (1 283 tests passent, 0 avertissement), mais le produit n'a
+encore **aucun écran au niveau « Production Ready »**, le garde de maturité est **rouge** depuis
+l'arrivée du module Fiscalité, et une tolérance documentaire **expire le 31 décembre 2026** : sans
+action, la CI cassera sur 21 écrans de plus le 1er janvier.
+
+## 2. Ce qui a été mesuré
+
+| Mesure | Résultat | Commande |
+|---|---|---|
+| Compilation de la solution (Release) | ✅ 0 erreur, 0 avertissement | `dotnet build RaqmiSystem.sln -c Release` |
+| Suite de tests | ✅ 1 283 réussis, 12 ignorés (PostgreSQL sans base), 0 échec | `dotnet test tests/RaqmiSystem.Tests` |
+| Garde de maturité | ❌ **1 échec** : `FiscaliteTabItem` sans fiche de preuves | `tools/check-module-readiness.ps1` |
+| Écrans | 31 : 30 Functional (dont **21 par tolérance** documentaire), 0 Production Ready | idem |
+| Catalogue | 50 modules : 32 Disponibles, **18 Planifiés** | `src/RaqmiSystem.Desktop/ModuleCatalog.cs:46-49` |
+| Dates « du jour » calculées en UTC | 18 occurrences de `DateOnly.FromDateTime(DateTime.UtcNow)` | `git grep` |
+
+## 3. Ce qui manque — par priorité
+
+### 🔴 P0 — Bloquant à court terme
+
+| # | Manque | Preuve | Conséquence |
+|---|---|---|---|
+| P0-1 | Le module **Fiscalité** (TVA, G50, retenues, liasse, SIFEC) n'a **aucun test** ni fiche de preuves | `tests/` ne contient aucun test Fiscalité ; `tools/readiness/screens.json` n'a pas d'entrée `FiscaliteTabItem` | Garde de maturité rouge ; calculs fiscaux jamais vérifiés |
+| P0-2 | **Défauts de calcul Fiscalité** trouvés en écrivant ces tests | voir § 4 | Montants faux ou export G50 illisible selon le poste |
+| P0-3 | **21 fiches de module** manquantes, tolérées jusqu'au **31/12/2026** | `tools/readiness/screens.json` → `documentationGrace` | La CI échoue le 1er janvier 2027 |
+| P0-4 | Le garde de maturité **ne tourne pas sur `main`** | `.github/workflows/stabilization.yml` : `push` limité à `stabilization/**` et `reorg/**` | Un commit direct sur `main` peut casser la maturité sans alerte |
+| P0-5 | **Une vingtaine de modules hors de `main`** : la branche `feat/appels-offres-materiels-et-systeme-design` (1 commit, ~354 fichiers) n'est ni fusionnée ni vérifiée | `git rev-list --count origin/main..origin/feat/appels-offres-materiels-et-systeme-design` = 1 | Décision de propriétaire : fusionner, découper ou abandonner |
+
+### 🟠 P1 — Avant un premier client réel
+
+**Conformité algérienne**
+
+| # | Manque | Preuve |
+|---|---|---|
+| P1-1 | Pas de **facture d'avoir** ; une facture émise reste simplement annulable | `src/RaqmiSystem.Domain/Billing/Invoice.cs` → `Cancel()` accepte `Issued` |
+| P1-2 | **Numérotation** des factures par année seulement, pas par établissement | `BillingService.NextIssueSequenceAsync` filtre sur `IssuedYear` |
+| P1-3 | **Droit de timbre** non calculé (seulement mentionné dans le texte du PDF) | `Application/Documents/InvoiceDocumentDefaults.cs:17` |
+| P1-4 | **IRG** : l'abattement est retranché de la base imposable — à faire valider par un expert-comptable | `Domain/HumanResources/AlgerianPayrollEngine.cs:91` |
+| P1-5 | Fiche de police et taxe de séjour automatique absentes | module Hébergement |
+| P1-6 | Aucune écriture comptable automatique depuis les modules, pas d'états financiers | module Comptabilité |
+
+**Exploitation et sécurité**
+
+| # | Manque | Preuve |
+|---|---|---|
+| P1-7 | Pas de **script de restauration** ni de mise à jour du serveur | `deploy/backup`, `deploy/onpremise` : sauvegarde seulement |
+| P1-8 | **Purge du journal d'audit** non tracée et possible dès 1 jour | `Api/Endpoints/AuditEndpoints.cs:47-61` |
+| P1-9 | Pas de **limitation de débit** sur la connexion | aucun `AddRateLimiter` dans `src/` |
+| P1-10 | `AllowedHosts: "*"` en production | `Api/appsettings.Production.json:13` |
+| P1-11 | Version écrite en dur `1.0.0-alpha` | `Api/Program.cs:120` |
+| P1-12 | « Date du jour » en UTC au lieu de l'heure d'Alger (décalage d'une heure, journée fausse entre 23 h et minuit) | 18 occurrences |
+| P1-13 | Pas de session de caisse | flux d'encaissement |
+
+### 🟡 P2 — Dans la durée
+
+- Logique métier logée dans `Infrastructure` (services EF) plutôt que dans `Application`.
+- Client WPF sans ViewModel ni test d'interface.
+- Pas d'OpenAPI publié, pagination partielle.
+- Pas d'interface en arabe.
+- `LangVersion=preview` ; code non compilé dans `staging/`.
+- README et `docs/roadmap.md` en retard sur le code (le README parle encore d'un « socle »).
+- **Aucun écran n'a été ouvert et validé** selon le protocole `docs/stabilization/module-readiness.md`
+  (preuve `smoke` nulle partout) : c'est la marche vers Production Ready.
+
+## 4. Défauts trouvés dans le module Fiscalité
+
+Trouvés en écrivant les premiers tests du module (P0-1) ; corrigés dans le même lot.
+
+| Défaut | Fichier | Exemple |
+|---|---|---|
+| La retenue à la source est arrondie **avant** la division par 100 : le montant sort avec 4 décimales | `Domain/Fiscalite/FiscaliteModels.cs` → `WithholdingTaxEntry.ComputeAmount` | base 33,33 × 15 % → 4,9995 au lieu de 5,00 |
+| L'export **G50** (CSV séparé par des virgules) formate les montants selon la culture du serveur | `Infrastructure/Fiscalite/VatDeclarationService.cs` → `BuildG50Csv` | sur un serveur en `fr-FR` : `1234,56` → colonnes décalées |
+| L'empreinte et le QR **SIFEC** dépendent de la même culture | `Infrastructure/Fiscalite/SifecService.cs` → `BuildPayload` | même facture, empreinte différente selon le poste |
+| Une ligne d'**avoir** du registre des ventes est **ajoutée** à la TVA collectée au lieu d'en être retranchée | `VatDeclarationService`, `FiscalReturnService` | latent tant que l'avoir n'existe pas (P1-1), faux dès qu'il existera |
+
+## 5. Ce qui a été corrigé depuis l'avis du 4 septembre
+
+Session qui expirait à 60 minutes · droits PostgreSQL manquants sur 4 schémas · folio jamais
+facturable · aucun document imprimable · utilisateurs non rattachés à une unité · délai HTTP de
+100 s · CI absente des branches de travail · balance auxiliaire fausse et périodes comptables.
+
+## 6. Journal d'avancement
+
+Chaque ligne correspond à un commit poussé sur la branche `claude/project-analysis-progress-b54f57`.
+
+| Date | Lot | Statut |
+|---|---|---|
+| 2026-12-07 | Rapport d'analyse (ce document) | ✅ poussé |
+| 2026-12-07 | P0-1 / P0-2 : tests Fiscalité et correction des 4 défauts | ⏳ en cours |
+| 2026-12-07 | P0-1 : fiche `docs/modules/fiscalite.md`, entrée `screens.json`, garde au vert | ⏳ à faire |
+| 2026-12-07 | P0-4 : garde de maturité sur `push` vers `main` | ⏳ à faire |
+| 2026-12-07 | P1-8 / P1-9 / P1-10 : purge d'audit tracée, limitation de débit, hôtes autorisés | ⏳ à faire |

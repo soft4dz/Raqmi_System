@@ -15,6 +15,7 @@ Référence d'audit : branche `feature/accounting-scf-core` (= `main` + 10 commi
 | 5 | Dépendances | [05-dependances.md](05-dependances.md) | graphe observé dans le code, cycles à casser, flux cibles, ordre d'implémentation |
 | 6 | Risques | [06-risques.md](06-risques.md) | registre des risques et parades |
 | 7 | Plan de migration | [07-plan-migration.md](07-plan-migration.md) | 6 phases, lots, critères de sortie, stratégie de tests, readiness |
+| 12 | État des lieux de décembre 2026 | [12-etat-des-lieux-decembre-2026.md](12-etat-des-lieux-decembre-2026.md) | mesures rejouées, ce qui manque par priorité, journal d'avancement |
 
 Synthèse de décision : [../architecture-fonctionnelle-cible.md](../architecture-fonctionnelle-cible.md).
 
