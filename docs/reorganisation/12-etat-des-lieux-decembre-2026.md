@@ -137,6 +137,7 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 | 2026-12-07 | P0-3 : 21 fiches de module (18 fichiers), grâce documentaire vidée, preuves de migration corrigées | ✅ garde vert, y compris avec `-AsOf 2027-01-01` |
 | 2026-12-07 | Défauts du § 5 bis : HACCP, périmètre de la clôture, purge d'audit | ✅ corrigés avec tests |
 | 2026-12-07 | Défauts vérifiés du § 5 bis : encaissement annulé, ligne TVA, inspection, occupation PDG, audit MICE | ✅ 1 326 tests verts ; 8 des 14 défauts du § 5 bis traités |
+| 2026-12-08 | P1-1 / P1-15 : facture d'avoir (`AV-année-séquence`, totale ou partielle), ligne `Avoir` au registre TVA dans la même transaction, annulation réservée aux brouillons, PDF « FACTURE D'AVOIR » ; migration `20261208100000_CreditNotes` | ⏳ compilé (0 avertissement) ; tests écrits, à jouer en CI (hôte de test bloqué sur le poste) |
 
 **Écarté pour l'instant, avec la raison :**
 
