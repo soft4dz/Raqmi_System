@@ -43,6 +43,21 @@ public sealed class AuditPurgeEndpointTests : IClassFixture<RaqmiApiFactory>
         Assert.Equal(tracesBefore, await CountAsync(AuditQueryService.PurgeAction));
     }
 
+    [Theory]
+    [InlineData(ApplicationSettings.MaximumAuditRetentionDays + 1)]
+    [InlineData(int.MaxValue)]
+    public async Task A_retention_above_the_settings_ceiling_is_refused_with_a_400(int olderThanDays)
+    {
+        await _factory.CreateUserAsync($"purge.long{olderThanDays}", $"purge.long{olderThanDays}@example.com", "Purge long", Password, RoleCatalog.SystemAdministrator);
+        using var client = await _factory.CreateAuthenticatedClientAsync($"purge.long{olderThanDays}", Password);
+        var tracesBefore = await CountAsync(AuditQueryService.PurgeAction);
+
+        var response = await client.PostAsync($"/api/v1/audit/purge?olderThanDays={olderThanDays}", content: null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(tracesBefore, await CountAsync(AuditQueryService.PurgeAction));
+    }
+
     // Le chemin de purge reussie (suppression filtree sur timestamptz + trace) est prouve contre
     // PostgreSQL reel : Postgres/PostgresAuditPurgeTests.cs. SQLite ne traduit pas ce filtre.
 

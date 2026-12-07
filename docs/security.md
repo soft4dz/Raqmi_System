@@ -28,9 +28,10 @@ The repository now contains the first security foundation:
   15 minutes), which does nothing against one password tried on every account or against unknown
   user names. Behind a reverse proxy that does not forward the client address, the limit is shared
   by the whole site: raise it accordingly.
-- The audit purge (`POST /api/v1/audit/purge`) refuses a retention shorter than
-  `ApplicationSettings.MinimumAuditRetentionDays` (30 days) and records itself (`audit.purged`:
-  who, from where, threshold, count) in the same transaction as the deletion.
+- The audit purge (`POST /api/v1/audit/purge`) refuses a retention outside the bounds of the
+  retention setting (`ApplicationSettings.MinimumAuditRetentionDays` to
+  `MaximumAuditRetentionDays`, 30 to 3,650 days) and records itself (`audit.purged` on
+  `audit.audit_logs`: who, from where, threshold, count) in the same transaction as the deletion.
 
 ## Environment variables
 

@@ -55,7 +55,7 @@ public sealed class AuditQueryService(RaqmiDbContext dbContext, IAuditLogWriter 
                 context.UserId,
                 context.UserName,
                 PurgeAction,
-                "security.audit_logs",
+                "audit.audit_logs",
                 null,
                 context.IpAddress,
                 JsonSerializer.Serialize(new { Threshold = utcThreshold, DeletedCount = deletedCount })),

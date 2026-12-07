@@ -54,10 +54,15 @@ internal static class AuditEndpoints
             HttpContext httpContext,
             CancellationToken cancellationToken) =>
         {
-            if (olderThanDays is null || olderThanDays < ApplicationSettings.MinimumAuditRetentionDays)
+            // Same bounds as the retention setting the desktop pre-fills from. Below the floor the
+            // trail is useless for a control; above the ceiling the value is a typo, and a huge
+            // one made DateTimeOffset.AddDays throw (500 instead of 400).
+            if (olderThanDays is null
+                || olderThanDays < ApplicationSettings.MinimumAuditRetentionDays
+                || olderThanDays > ApplicationSettings.MaximumAuditRetentionDays)
             {
                 return Results.BadRequest(new ErrorResponse(
-                    $"olderThanDays must be at least {ApplicationSettings.MinimumAuditRetentionDays} days: a shorter audit trail is useless for a control."));
+                    $"olderThanDays must be between {ApplicationSettings.MinimumAuditRetentionDays} and {ApplicationSettings.MaximumAuditRetentionDays} days: a shorter audit trail is useless for a control."));
             }
 
             var threshold = DateTimeOffset.UtcNow.AddDays(-olderThanDays.Value);

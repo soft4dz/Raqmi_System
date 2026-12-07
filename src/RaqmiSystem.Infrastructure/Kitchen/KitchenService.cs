@@ -583,7 +583,11 @@ public sealed class KitchenService(
         }
 
         var now = DateTimeOffset.UtcNow;
-        var measuredAt = request.MeasuredAt ?? now;
+
+        // Meme conversion que les bornes de ListReadingsAsync : l'ecran envoie l'heure locale du
+        // poste (+01:00 a Alger) pour un releve transcrit d'un registre papier, et Npgsql refuse
+        // d'ecrire un DateTimeOffset de decalage non nul dans une colonne timestamptz.
+        var measuredAt = (request.MeasuredAt ?? now).ToUniversalTime();
 
         // A reading transcribed from a paper log may legitimately be in the past; a reading in
         // the future is a keying error (small tolerance for clock skew between client and server).

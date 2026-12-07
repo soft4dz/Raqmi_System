@@ -56,6 +56,7 @@ public sealed class PostgresAuditPurgeTests(PostgresDatabaseFixture fixture)
             .SingleAsync(log => log.Action == AuditQueryService.PurgeAction && log.UserName == operatorName);
 
         Assert.Equal("10.0.0.7", trace.IpAddress);
+        Assert.Equal("audit.audit_logs", trace.EntityName);
         using var details = JsonDocument.Parse(trace.DetailsJson!);
         Assert.True(details.RootElement.GetProperty("DeletedCount").GetInt32() >= 1);
     }
