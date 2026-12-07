@@ -36,10 +36,11 @@ Everything the runtime needs lives under one directory on the server
 | Path | Content |
 |---|---|
 | `C:\RaqmiSystem\api` | Self-contained published API (`RaqmiSystem.Api.exe`) |
+| `C:\RaqmiSystem\api.previous` | The API binaries replaced by the last `update-server.ps1` run (binary rollback) |
 | `C:\RaqmiSystem\config\raqmi.env.ps1` | Protected environment file (secrets) - ACL restricted to Administrators + SYSTEM |
-| `C:\RaqmiSystem\scripts` | Copies of `start-api.ps1`, `backup-raqmi.ps1`, `check-health.ps1` used by the scheduled tasks |
-| `C:\RaqmiSystem\logs` | API console logs (JSON lines, 30-day rotation) and `health-status.txt` |
-| `C:\RaqmiSystem\backups` | `daily\` / `weekly\` / `monthly\` pg_dump files (`-DataDir` at install time) |
+| `C:\RaqmiSystem\scripts` | Copies of `start-api.ps1`, `backup-raqmi.ps1`, `check-health.ps1` used by the scheduled tasks, plus `restore-raqmi.ps1` and the `create-app-role.sql` it re-applies |
+| `C:\RaqmiSystem\logs` | API console logs (JSON lines, 30-day rotation), `health-status.txt`, `restore_*.log` / `update_*.log` transcripts and `update-history.log` |
+| `C:\RaqmiSystem\backups` | `daily\` / `weekly\` / `monthly\` pg_dump files (`-DataDir` at install time), plus `pre-update\` and `pre-restore\` safety dumps (never pruned) |
 
 ## Prerequisites (server PC)
 
@@ -149,11 +150,65 @@ config file, passed via the `PGPASSWORD` environment variable only. If a
 future migration adds a brand-new schema, extend and re-run
 `create-app-role.sql` so `raqmi_app` (and therefore the backup) can read it.
 
-### Testing a restore
+### Restoring a backup (`restore-raqmi.ps1`)
 
-A backup that has never been restored is not verified. Restore into a
-scratch database, never the real one (`CREATE`/`DROP DATABASE` need the
-admin account, not `raqmi_app`):
+`C:\RaqmiSystem\scripts\restore-raqmi.ps1` restores one backup file into the
+live `raqmi_system` database. It accepts exactly the format every on-premise
+backup is produced in - `pg_dump -Fc --no-owner --no-privileges`, file
+`raqmi_<db>_<yyyyMMdd_HHmmss>.dump`, whether it comes from the daily task,
+from the "Sauvegarder maintenant" button (`BackupService`), or from
+`pre-update\` / `pre-restore\`. It refuses anything else (a gzip'ed `.sql.gz`
+from the Docker path is pointed to `deploy/backup/pg-restore.sh`).
+
+~~~powershell
+# Elevated console. A bare file name is looked up in daily, weekly, monthly,
+# pre-update and pre-restore under RAQMI_BACKUP_DIR.
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\RaqmiSystem\scripts\restore-raqmi.ps1 `
+  -BackupFile raqmi_raqmi_system_20261207_033000.dump
+~~~
+
+It asks for the PostgreSQL admin password (never a parameter; the
+`RAQMI_POSTGRES_ADMIN_PASSWORD` environment variable is honoured for
+automation) and for the database name as confirmation (`-Force` skips the
+latter). Then, in order:
+
+1. **Checks without side effects**: file exists, is not empty nor a `.part`,
+   starts with the `PGDMP` magic, and its whole table of contents reads
+   (`pg_restore --list`), which also gives the number of tables it carries.
+2. **Stops the API**: disables and stops the "Raqmi System API" task, kills a
+   surviving `RaqmiSystem.Api.exe`, disables "Raqmi System Backup".
+3. **Safety dump** of the current database into `backups\pre-restore\`.
+4. **Restores into a scratch database** `raqmi_system_restore_<ts>` with
+   `pg_restore --single-transaction --exit-on-error`. The live database is
+   not touched: if anything fails up to here, it is dropped and the API is
+   restarted on the untouched data.
+5. **Verifies** the scratch database: as many tables as the archive carries,
+   EF migrations history present, schemas compatible with
+   `create-app-role.sql`.
+6. **Swaps**: `raqmi_system` becomes `raqmi_system_before_restore_<ts>`
+   (kept; `-DropPreviousDatabase` drops it on success), the scratch database
+   becomes `raqmi_system`.
+7. **Re-applies `create-app-role.sql`** - backups carry no GRANT
+   (`--no-privileges`) - then checks that `raqmi_app` can `SELECT` every table
+   and logs in with the configured password.
+8. **Restarts** the API and waits for `/health` and `/health/database`.
+
+Exit code 0 = restored and healthy, 1 = failed, 2 = cancelled, 3 = restored
+but the API did not answer in 60 s. The transcript is kept in
+`logs\restore_<ts>.log`. To undo a restore, run the script again on the
+safety dump it printed.
+
+Restoring a backup **older than the installed version** (rollback of an
+update) works: the grants of schemas the backup does not have yet are
+skipped with a warning, and the matching binaries must be put back (see
+"Updating the server"). A backup **newer** than the scripts is refused
+before the swap.
+
+The restore drill to play on the pilot server - and to play again after
+each update and at least once a quarter - is the checklist "Exercice de
+restauration" in [`docs/modules/sauvegarde.md`](modules/sauvegarde.md). A
+quick readability test into a throw-away database is still possible by
+hand:
 
 ~~~powershell
 $pg = 'C:\Program Files\PostgreSQL\18\bin'
@@ -162,6 +217,58 @@ $pg = 'C:\Program Files\PostgreSQL\18\bin'
 & "$pg\psql.exe" -h localhost -U postgres -d raqmi_restore_test -c "SELECT count(*) FROM security.users;"
 & "$pg\psql.exe" -h localhost -U postgres -d postgres -c "DROP DATABASE raqmi_restore_test;"
 ~~~
+
+## Updating the server (`update-server.ps1`)
+
+Bring the repository clone on the server to the new version first (`git
+pull`, or `git checkout <tag>`), then, in an elevated console from the
+repository root:
+
+~~~powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\onpremise\update-server.ps1
+~~~
+
+Optional parameters: `-InstallDir C:\RaqmiSystem`, `-PgAdminUser postgres`,
+`-Force` (no confirmation). It reuses the existing protected config file
+untouched (same `raqmi_app` password, same JWT key) and only asks for the
+PostgreSQL admin password. In order:
+
+1. Pre-checks (installation present, tools, admin connection) and display of
+   the version being deployed (`git describe`) and the current migration
+   level.
+2. **Builds first**, while the old version keeps serving: `dotnet publish`
+   into `api.new`. A build failure changes nothing.
+3. Confirmation, then stops the API (task disabled + stopped) and disables
+   the backup task.
+4. **Pre-update backup** (`backups\pre-update\raqmi_<db>_<ts>.dump`, same
+   format as every backup). If it fails, the update stops and the previous
+   version is restarted - nothing was changed.
+5. EF Core migrations as admin, then `create-app-role.sql` (grants of the new
+   schemas).
+6. Binary swap: `api` -> `api.previous`, `api.new` -> `api`.
+7. `RaqmiSystem.Api.exe --seed-security` (new permissions and roles;
+   idempotent, custom roles untouched).
+8. Refreshes `scripts\` (including `restore-raqmi.ps1` and
+   `create-app-role.sql`), re-enables the tasks, starts the API, checks
+   `/health` and `/health/database`, and appends a line to
+   `logs\update-history.log`.
+
+If anything fails from the migrations on, the API task is **left disabled**
+(a reboot must not start a half-updated server) and the script prints the
+rollback with the real paths:
+
+~~~powershell
+Disable-ScheduledTask 'Raqmi System API'; Stop-ScheduledTask 'Raqmi System API'
+Rename-Item C:\RaqmiSystem\api api.failed
+Rename-Item C:\RaqmiSystem\api.previous api
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\onpremise\restore-raqmi.ps1 `
+  -InstallDir C:\RaqmiSystem -BackupFile C:\RaqmiSystem\backups\pre-update\raqmi_raqmi_system_<ts>.dump
+~~~
+
+The restore re-enables and starts the API. Workstations keep the client
+version they had unless the release notes say otherwise; when they must
+change, keep the previous `RaqmiSystem-Setup.exe` until the new version is
+validated.
 
 ## Client workstations
 
@@ -231,10 +338,12 @@ Before opening the system to the unit's staff:
       environment or from Git), and the file's ACL is restricted
       (`icacls C:\RaqmiSystem\config\raqmi.env.ps1` lists only
       Administrators and SYSTEM).
-- [ ] **Backup task active and restore tested**: task "Raqmi System Backup"
-      exists (`Get-ScheduledTask 'Raqmi System Backup'`), a manual run
-      produced a file under `backups\daily\`, and that file was restored
-      into a scratch database as described above.
+- [ ] **Backup task active and restore actually played**: task "Raqmi
+      System Backup" exists (`Get-ScheduledTask 'Raqmi System Backup'`), a
+      manual run produced a file under `backups\daily\`, and that file was
+      restored with `restore-raqmi.ps1` following the "Exercice de
+      restauration" checklist of `docs/modules/sauvegarde.md`, with its
+      record filled in.
 - [ ] **Firewall limited to the LAN**: rule "Raqmi System API" exists on
       Domain/Private profiles only, and the server's network connection is
       not classified Public.
@@ -244,9 +353,11 @@ Before opening the system to the unit's staff:
 - [ ] **Client installed on every workstation**: `RaqmiSystem-Setup.exe`
       run, API URL configured, `/health` reachable from each machine, and a
       real login performed.
-- [ ] **Rollback procedure understood**: to roll back a bad update, restore
-      the latest known-good backup into `raqmi_system` (as admin, after
-      stopping the "Raqmi System API" task) and reinstall the previous
-      published API executable / previous client `RaqmiSystem-Setup.exe` on
-      the workstations. Keep the previous installer .exe and the pre-update
-      backup until the new version is validated.
+- [ ] **Rollback procedure understood**: updates go through
+      `update-server.ps1`, which takes the pre-update backup and keeps
+      `api.previous`; rolling back is the three steps printed at its end
+      (see "Updating the server") - put `api.previous` back, then
+      `restore-raqmi.ps1` on the pre-update dump - plus the previous client
+      `RaqmiSystem-Setup.exe` on the workstations if the client changed.
+      Keep the previous installer .exe, the pre-update backup and
+      `api.previous` until the new version is validated.

@@ -111,8 +111,10 @@ deploy/backup/pg-backup.sh
 ~~~
 
 By default it writes under `/var/backups/raqmi/{daily,weekly,monthly}/` and
-reads `RAQMI_POSTGRES__USER`/`RAQMI_POSTGRES__DATABASE` from the `.env` file
-next to `docker-compose.prod.yml` (or from the current shell's environment).
+reads `RAQMI_POSTGRES_ADMIN_USER`/`RAQMI_POSTGRES__DATABASE` from the `.env`
+file next to `docker-compose.prod.yml` (or from the current shell's
+environment); the dump runs as the admin account unless
+`RAQMI_BACKUP_PG_USER` says otherwise.
 See the comment header in the script for every configuration variable it
 accepts (`RAQMI_BACKUP_DIR`, `RAQMI_COMPOSE_FILE`, `RAQMI_BACKUP_PG_USER`,
 ...).
@@ -134,11 +136,40 @@ systemctl list-timers raqmi-backup.timer
 journalctl -u raqmi-backup.service
 ~~~
 
-### Testing a restore
+### Restoring a backup (`pg-restore.sh`)
 
-A backup that has never been restored is not verified. Restore into a
-throwaway database rather than the real one. `CREATE DATABASE`/`DROP DATABASE`
-need the admin account, not the restricted `raqmi_app` role:
+`deploy/backup/pg-restore.sh` restores one backup into the live database of
+the compose stack. It reads the same variables and `.env` as `pg-backup.sh`,
+and accepts exactly the two formats the project produces: the `*.sql.gz`
+of `pg-backup.sh` (plain SQL, `--no-owner --no-privileges`, checked with
+`gzip -t`) and the `*.dump` custom archives of the on-premise server
+(`pg_dump -Fc`) - the latter is how the pilot's data moves to the VPS.
+
+~~~bash
+deploy/backup/pg-restore.sh /var/backups/raqmi/daily/raqmi_raqmi_system_20261207_033000.sql.gz
+# --force: no confirmation prompt; --drop-previous: drop the replaced database on success
+~~~
+
+Same sequence as its Windows counterpart (`docs/deployment-onpremise.md`,
+"Restoring a backup"): checks, `docker compose stop api`, safety dump into
+`/var/backups/raqmi/pre-restore/`, restore into a scratch database in a
+single transaction, verification (table count against the dump, EF history),
+rename swap (the replaced database is kept as
+`<db>_before_restore_<timestamp>`), `create-app-role.sql` replayed when the
+API connects as `raqmi_app`, then `docker compose start api` and a
+`/health/database` probe inside the container. The API is restarted on every
+exit path; a failure before the swap leaves the live database untouched.
+
+The CI job `backup-restore-drill` (`.github/workflows/dotnet.yml`) plays
+`pg-backup.sh` -> damage -> `pg-restore.sh` on every push, for both formats,
+against the `postgres` service of `docker-compose.yml`.
+
+### Testing a restore by hand
+
+A backup that has never been restored is not verified. To only check that a
+file reads, restore it into a throwaway database rather than the real one.
+`CREATE DATABASE`/`DROP DATABASE` need the admin account, not the restricted
+`raqmi_app` role:
 
 ~~~bash
 # Create a scratch database.
