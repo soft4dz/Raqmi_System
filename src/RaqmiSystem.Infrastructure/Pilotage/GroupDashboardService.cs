@@ -194,10 +194,12 @@ public sealed class GroupDashboardService(RaqmiDbContext dbContext) : IGroupDash
 
         // Blocking stays overlapping the window (half-open [arrival, departure): the departure
         // day's night is not part of the stay) - the same filter as
-        // LodgingService.GetOccupancyAsync.
+        // LodgingService.GetOccupancyAsync. A simple request (Inquiry) holds no room
+        // (ReservationStatuses.Blocks): no more occupancy here than in the PMS.
         var stays = await dbContext.Set<Reservation>()
             .AsNoTracking()
-            .Where(reservation => reservation.Status != ReservationStatus.Cancelled
+            .Where(reservation => reservation.Status != ReservationStatus.Inquiry
+                && reservation.Status != ReservationStatus.Cancelled
                 && reservation.Status != ReservationStatus.NoShow
                 && reservation.ArrivalDate <= to
                 && reservation.DepartureDate > from)

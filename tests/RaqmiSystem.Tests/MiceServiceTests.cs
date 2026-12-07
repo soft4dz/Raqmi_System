@@ -510,6 +510,113 @@ public sealed class MiceServiceTests
         Assert.False(updated.Succeeded);
     }
 
+    // --------------------------------- Journal d'audit ---------------------------------
+
+    [Fact]
+    public async Task Chaque_ecriture_d_un_evenement_laisse_sa_ligne_au_journal()
+    {
+        await using var harness = await HarnessAsync();
+
+        // Creation, devis chiffre, confirmation, deroule BEO, facture.
+        var invoicedId = await ArrangeInvoiceableEventAsync(harness);
+        await harness.Service.ReplaceEventScheduleAsync(
+            invoicedId,
+            [new EventScheduleItemRequest(new TimeOnly(8, 30), "Mise en place", "Banquets")],
+            Context,
+            CancellationToken.None);
+        var invoiced = await harness.Service.InvoiceEventAsync(invoicedId, Context, CancellationToken.None);
+        Assert.True(invoiced.Succeeded, invoiced.Error);
+
+        // Creation, modification, deplacement, annulation.
+        var other = await harness.Service.CreateEventAsync(
+            Request("EVT-2", MeetingRoom, new TimeOnly(14, 0), 120), Context, CancellationToken.None);
+        Assert.True(other.Succeeded, other.Error);
+        await harness.Service.UpdateEventAsync(
+            other.Value!.Id,
+            new UpdateEventBookingRequest("Comite de direction", nameof(EventSetupStyle.Theatre), 20, null),
+            Context,
+            CancellationToken.None);
+        await harness.Service.RescheduleEventAsync(
+            other.Value.Id,
+            new RescheduleEventBookingRequest(Ballroom, EventDay, new TimeOnly(15, 0), 120, 0, 0),
+            Context,
+            CancellationToken.None);
+        await harness.Service.CancelEventAsync(
+            other.Value.Id, new CancelEventBookingRequest("Client desiste"), Context, CancellationToken.None);
+
+        Assert.Equal(
+            ["mice.event.confirmed", "mice.event.created", "mice.event.invoiced", "mice.event.lines_replaced", "mice.event.schedule_replaced"],
+            await ActionsAsync(harness, "lodging.event_bookings", invoicedId));
+        Assert.Equal(
+            ["mice.event.cancelled", "mice.event.created", "mice.event.rescheduled", "mice.event.updated"],
+            await ActionsAsync(harness, "lodging.event_bookings", other.Value.Id));
+
+        // La ligne dit qui, et ce qui compte : la facture produite, le motif d'annulation, la
+        // salle quittee.
+        var invoiceLine = await harness.DbContext.AuditLogs.AsNoTracking()
+            .SingleAsync(log => log.Action == "mice.event.invoiced");
+        Assert.Equal("commercial", invoiceLine.UserName);
+        Assert.Contains(invoiced.Value!.InvoiceId!.Value.ToString(), invoiceLine.DetailsJson);
+        Assert.Contains("Client desiste", (await harness.DbContext.AuditLogs.AsNoTracking()
+            .SingleAsync(log => log.Action == "mice.event.cancelled")).DetailsJson);
+        Assert.Contains(MeetingRoom, (await harness.DbContext.AuditLogs.AsNoTracking()
+            .SingleAsync(log => log.Action == "mice.event.rescheduled")).DetailsJson);
+    }
+
+    [Fact]
+    public async Task Une_ecriture_refusee_ne_laisse_aucune_ligne_au_journal()
+    {
+        await using var harness = await HarnessAsync();
+
+        var first = await harness.Service.CreateEventAsync(
+            Request("EVT-1", Ballroom, new TimeOnly(9, 0), 240), Context, CancellationToken.None);
+        Assert.True(first.Succeeded, first.Error);
+
+        // Meme salle, meme creneau : refuse, et rien n'est trace comme s'il avait eu lieu.
+        var refused = await harness.Service.CreateEventAsync(
+            Request("EVT-2", Ballroom, new TimeOnly(10, 0), 60), Context, CancellationToken.None);
+        Assert.Equal(ApplicationErrorType.Conflict, refused.ErrorType);
+
+        Assert.Equal(
+            1,
+            await harness.DbContext.AuditLogs.AsNoTracking().CountAsync(log => log.Action == "mice.event.created"));
+    }
+
+    [Fact]
+    public async Task Creer_modifier_et_desactiver_une_salle_est_trace()
+    {
+        await using var harness = await HarnessAsync();
+
+        var created = await harness.Service.CreateFunctionSpaceAsync(
+            Unit, "SALLE3", new SaveFunctionSpaceRequest("Salon jardin", 80, 120m, null), Context, CancellationToken.None);
+        Assert.True(created.Succeeded, created.Error);
+        await harness.Service.UpdateFunctionSpaceAsync(
+            Unit, "SALLE3", new SaveFunctionSpaceRequest("Salon jardin", 100, 120m, null), Context, CancellationToken.None);
+        await harness.Service.SetFunctionSpaceActiveAsync(Unit, "SALLE3", false, Context, CancellationToken.None);
+        await harness.Service.SetFunctionSpaceActiveAsync(Unit, "SALLE3", true, Context, CancellationToken.None);
+
+        var spaceId = await harness.DbContext.FunctionSpaces.AsNoTracking()
+            .Where(space => space.HotelUnitCode == Unit && space.Code == "SALLE3")
+            .Select(space => space.Id)
+            .SingleAsync();
+
+        Assert.Equal(
+            ["mice.function_space.activated", "mice.function_space.created", "mice.function_space.deactivated", "mice.function_space.updated"],
+            await ActionsAsync(harness, "lodging.function_spaces", spaceId));
+    }
+
+    private static async Task<string[]> ActionsAsync(Harness harness, string entityName, Guid entityId)
+    {
+        var id = entityId.ToString();
+
+        var actions = await harness.DbContext.AuditLogs.AsNoTracking()
+            .Where(log => log.EntityName == entityName && log.EntityId == id)
+            .Select(log => log.Action)
+            .ToListAsync();
+
+        return actions.Order(StringComparer.Ordinal).ToArray();
+    }
+
     // ------------------------------------ Harnais ------------------------------------
 
     private static CreateEventBookingRequest Request(
@@ -586,7 +693,7 @@ public sealed class MiceServiceTests
         // par le meme chemin qu'une reservation individuelle.
         var lodgingService = new LodgingService(dbContext, auditWriter, new StubTariffResolutionService());
 
-        return new Harness(connection, dbContext, new MiceService(dbContext, billingService, lodgingService));
+        return new Harness(connection, dbContext, new MiceService(dbContext, billingService, lodgingService, auditWriter));
     }
 
     private sealed class Harness(

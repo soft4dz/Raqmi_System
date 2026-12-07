@@ -18,7 +18,7 @@ minibar.
 |---|---|---|
 | Tableau des chambres à une date (état, occupation, tâche) | `GET board?hotelUnitCode=&date=` | `housekeeping.read` |
 | Feuille du jour et charge par agent | `GET day-sheet?hotelUnitCode=&date=` | `housekeeping.read` |
-| Déclaration manuelle de l'état d'une chambre | `POST rooms/{roomId}/condition` | `housekeeping.write` |
+| Déclaration manuelle de l'état d'une chambre | `POST rooms/{roomId}/condition` | `housekeeping.write` ; l'état `Inspected` exige aussi `housekeeping.inspect` |
 | Tâches : liste filtrée, détail | `GET tasks?from=&to=&hotelUnitCode=&status=&assignedTo=`, `GET tasks/{id}` | `housekeeping.read` |
 | Création manuelle d'une tâche | `POST tasks` | `housekeeping.write` |
 | Génération de la feuille du jour | `POST tasks/generate` | `housekeeping.write` |
@@ -101,8 +101,9 @@ chambre occupée déclarée hors service. L'état ménage n'empêche aucune vent
    (ligne 10.2).
 2. **« Hors service » n'est ici qu'un affichage** : déclaré depuis cet écran, il ne retire pas la
    chambre de la vente. Seul un blocage du PMS le fait (`LodgingService.Housekeeping.cs`).
-3. **Contrôle contournable par l'API** : `POST rooms/{roomId}/condition` accepte l'état
-   `Inspected` avec la seule permission `housekeeping.write`. L'écran ne propose pas ce choix.
+3. **Corrigé le 2026-12-07** : déclarer l'état `Inspected` par `POST rooms/{roomId}/condition`
+   exige `housekeeping.inspect` en plus de `housekeeping.write` (403 sinon,
+   `HousekeepingEndpointTests`) ; le contrôle ne se contourne plus par l'API.
 4. **Pas de garde de concurrence sur les tâches** : le commentaire de `MutateTaskAsync` annonce
    une garde optimiste sur `UpdatedAt`, mais aucun jeton n'est configuré ; deux décisions
    simultanées sur une même tâche, la dernière écrite l'emporte.
@@ -134,9 +135,9 @@ chambre occupée déclarée hors service. L'état ménage n'empêche aucune vent
 `HousekeepingTests` couvre le cycle de vie des tâches, l'état des chambres et le minibar en
 mémoire. `HousekeepingEndpointTests` passe par l'API sur SQLite : génération depuis les
 réservations et relance sans doublon, chambres hors service écartées, cycle qui pilote l'état de
-la chambre, consommation portée au folio au prix figé, permission d'inspection. Ni la
-concurrence, ni la déclaration directe `Inspected`, ni PostgreSQL ne sont testés.
+la chambre, consommation portée au folio au prix figé, permission d'inspection, y compris pour la
+déclaration directe `Inspected`. Ni la concurrence, ni PostgreSQL ne sont testés.
 
 Reste à faire pour **Production Ready** : jouer le protocole d'ouverture d'écran
-(`docs/stabilization/module-readiness.md`), corriger les limites 3, 4, 5, 8 et 9, ajouter la
+(`docs/stabilization/module-readiness.md`), corriger les limites 4, 5, 8 et 9, ajouter la
 preuve PostgreSQL en CI.

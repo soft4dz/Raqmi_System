@@ -565,11 +565,13 @@ public sealed class BillingService(
 
         if (stockLines.Count > 0)
         {
-            // Facture ET sortie de stock dans une seule transaction (voir IssueWithStockOutflowAsync).
+            // Facture, sortie de stock et ligne du registre TVA dans une seule transaction (voir
+            // IssueWithStockOutflowAsync).
             var outflowFailure = await IssueWithStockOutflowAsync(
                 invoice,
                 warehouseCode!,
                 stockLines,
+                now,
                 context,
                 cancellationToken);
 
@@ -592,6 +594,15 @@ public sealed class BillingService(
             // neutralized by the unique index plus the DB status re-check below: when the unique
             // violation was caused by the same invoice having been issued by a concurrent request,
             // we return a clean 409 instead of silently burning a second legal number.
+            //
+            // The whole issuance - invoice, VAT sales register line, audit - is ONE transaction:
+            // an issued invoice is in the register, or nothing is written. The retry stays
+            // possible inside it on PostgreSQL because EF Core wraps each SaveChanges of a running
+            // transaction in a savepoint and rolls back to it on failure, so the failed insert
+            // does not abort the transaction. Any refusal below returns before the commit: the
+            // transaction is disposed, rolled back, and the invoice stays a Draft.
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
             try
             {
                 await dbContext.SaveChangesAsync(cancellationToken);
@@ -621,31 +632,13 @@ public sealed class BillingService(
                         "Invoice number allocation conflict. Please retry the operation.");
                 }
             }
+
+            // The number is final only now (the retry may have reassigned it): the register
+            // line is written after it, still inside the transaction.
+            await RecordIssuanceAsync(invoice, now, context, cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
-
-        // Registre TVA ventes : ecrit une fois le numero definitif de la facture connu (les deux
-        // branches ci-dessus l'ont deja committe), pour ne jamais figer un numero qui serait
-        // ensuite reassigne par la reprise sur collision.
-        await vatRegisterService.RegisterSaleAsync(
-            new RegisterVatSaleRequest(
-                invoice.Id,
-                invoice.Number!,
-                DateOnly.FromDateTime(now.UtcDateTime),
-                VatMovementType.Vente,
-                invoice.CustomerNameSnapshot ?? invoice.CustomerCode,
-                invoice.CustomerNifSnapshot,
-                invoice.TotalExclVat,
-                invoice.TotalVat),
-            context,
-            cancellationToken);
-
-        await WriteAuditAsync(
-            "finance.invoice.issued",
-            "finance.invoices",
-            invoice.Id,
-            context,
-            new { invoice.Number, invoice.CustomerCode, invoice.TotalInclVat },
-            cancellationToken);
 
         return ApplicationResult<InvoiceResponse>.Success(
             Map(invoice, await LoadCustomerNameAsync(invoice.CustomerCode, cancellationToken)));
@@ -1069,6 +1062,7 @@ public sealed class BillingService(
         Invoice invoice,
         string warehouseCode,
         IReadOnlyList<StockExitLine> stockLines,
+        DateTimeOffset now,
         OperationContext context,
         CancellationToken cancellationToken)
     {
@@ -1098,9 +1092,12 @@ public sealed class BillingService(
                 };
             }
 
-            // La sortie a vidange la facture emise avec ses mouvements (meme DbContext) ; quand la
-            // vente etait deja enregistree sous ce numero, elle n'a rien ecrit et la facture
-            // attend encore : cette vidange couvre les deux cas.
+            // Ligne du registre TVA et trace d'emission dans la MEME transaction (le numero ne
+            // change plus sur ce chemin, faute de retentative). La sortie a vidange la facture
+            // emise avec ses mouvements (meme DbContext) ; quand la vente etait deja enregistree
+            // sous ce numero, elle n'a rien ecrit et la facture attend encore : cette vidange
+            // couvre les deux cas.
+            await RecordIssuanceAsync(invoice, now, context, cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
@@ -1124,6 +1121,40 @@ public sealed class BillingService(
                 "Une autre operation ecrivait le meme stock au meme instant : l'emission a ete annulee " +
                 "et rien n'a ete ecrit. Reessayez.");
         }
+    }
+
+    /// <summary>
+    /// Ligne du registre TVA ventes et trace d'emission, ecrites par l'appelant DANS la
+    /// transaction de l'emission, une fois le numero definitif connu : une facture emise figure
+    /// au registre, ou rien n'est ecrit. Auparavant la ligne suivait le commit de la facture, et
+    /// un echec entre les deux laissait une facture emise absente du registre, sans reprise.
+    /// </summary>
+    private async Task RecordIssuanceAsync(
+        Invoice invoice,
+        DateTimeOffset now,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
+        await vatRegisterService.RegisterSaleAsync(
+            new RegisterVatSaleRequest(
+                invoice.Id,
+                invoice.Number!,
+                DateOnly.FromDateTime(now.UtcDateTime),
+                VatMovementType.Vente,
+                invoice.CustomerNameSnapshot ?? invoice.CustomerCode,
+                invoice.CustomerNifSnapshot,
+                invoice.TotalExclVat,
+                invoice.TotalVat),
+            context,
+            cancellationToken);
+
+        await WriteAuditAsync(
+            "finance.invoice.issued",
+            "finance.invoices",
+            invoice.Id,
+            context,
+            new { invoice.Number, invoice.CustomerCode, invoice.TotalInclVat },
+            cancellationToken);
     }
 
     private async Task<string?> LoadCustomerNameAsync(string customerCode, CancellationToken cancellationToken)

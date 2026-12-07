@@ -319,7 +319,7 @@ public sealed class GroupDashboardCalculator
     {
         var blockingStays = stays
             .Where(stay => stay.HotelUnitCode == hotelUnitCode
-                && stay.Status is not (ReservationStatus.Cancelled or ReservationStatus.NoShow))
+                && stay.Status.Blocks())
             .ToArray();
 
         if (blockingStays.Length == 0)

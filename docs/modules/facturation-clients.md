@@ -72,13 +72,15 @@ stateDiagram-v2
 
 Ce que fait l'**émission**, dans l'ordre : contrôles préalables (client présent, articles encore au
 catalogue, magasin fourni si des lignes sortent du stock, identité de l'établissement complète),
-instantanés, numéro, enregistrement de la facture (avec la sortie de stock dans une transaction
-`Serializable` s'il y en a une), **puis** ligne `Vente` au registre TVA (date = jour d'émission,
-base et TVA de la facture) et entrée d'audit. Voir la limite 3.
+instantanés, numéro, puis, **dans une seule transaction** (`Serializable` s'il y a une sortie de
+stock) : la facture, la sortie de stock, la ligne `Vente` au registre TVA (date = jour d'émission,
+base et TVA de la facture) et l'entrée d'audit. Voir la limite 3.
 
 Le **règlement** sans mode de paiement passe la facture à `Paid` sans rien écrire en trésorerie et
 le dit dans la réponse. Avec un mode, il crée et confirme un encaissement du montant TTC dans la
-même transaction. L'**annulation** ne fait que changer le statut et tracer motif et auteur.
+même transaction. Annuler ensuite cet encaissement en trésorerie **rouvre la facture** : `Issued`,
+détachée, de nouveau réglable (trace `finance.invoice.reopened`). L'**annulation** de la facture ne
+fait que changer le statut et tracer motif et auteur.
 
 ## Règles
 
@@ -100,7 +102,7 @@ même transaction. L'**annulation** ne fait que changer le statut et tracer moti
 | `Paid` seulement depuis `Issued` ; un seul encaissement par facture (`ux_invoices_cash_receipt_id`) | `Invoice.MarkPaid`, `AttachCashReceipt` |
 | Règlement avec encaissement : `Serializable` et `UPDATE` conditionnel sur le statut ; course perdue = `409` | `BillingService.PayInvoiceAsync`, `TryClaimInvoiceStatusAsync` |
 | Annulation : brouillon ou émise, motif obligatoire (500 caractères) ; payée = refus | `Invoice.Cancel` |
-| Audit : `finance.customer.*`, `finance.invoice.created`, `.lines_updated`, `.issued`, `.paid`, `.cancelled` | `BillingService.WriteAuditAsync` |
+| Audit : `finance.customer.*`, `finance.invoice.created`, `.lines_updated`, `.issued`, `.paid`, `.cancelled` ; `.reopened` par la trésorerie | `BillingService.WriteAuditAsync`, `TreasuryService.CancelReceiptAsync` |
 
 ## Limites connues
 
@@ -110,11 +112,11 @@ même transaction. L'**annulation** ne fait que changer le statut et tracer moti
    (la TVA reste déclarée, P1-15), le stock sorti à l'émission n'est pas réintégré, le numéro reste
    consommé. Elle n'exige que `billing.invoice.manage` : `unit.manager` peut annuler une facture
    émise qu'il n'a pas le droit d'émettre.
-3. **Registre TVA hors de la transaction d'émission.** La ligne `Vente` et l'audit `issued` sont
-   enregistrés par une seconde sauvegarde, après la validation de la facture
-   (`BillingService.IssueInvoiceAsync`, commentaire « les deux branches ci-dessus l'ont deja
-   committe »). Si cette sauvegarde échoue, la facture est émise sans ligne au registre, et une
-   nouvelle émission est refusée. Aucun test ne vérifie que l'émission écrit cette ligne.
+3. **Corrigé le 2026-12-07** : la ligne `Vente` et l'audit `issued` sont écrits dans la
+   transaction de l'émission ; un refus du registre laisse un brouillon sans numéro et le stock
+   intact (`InvoiceIssuanceVatRegisterTests`). Reste sans preuve PostgreSQL : la retentative du
+   numéro sur collision, qui tourne désormais dans cette transaction (points de sauvegarde
+   automatiques d'EF Core).
 4. **Numérotation par année seulement** : une séquence unique pour tout le groupe, pas par
    établissement ni par unité (P1-2).
 5. **Droit de timbre non calculé** : seulement mentionné dans le texte du PDF (P1-3).
@@ -159,7 +161,7 @@ même transaction. L'**annulation** ne fait que changer le statut et tracer moti
 | API | `src/RaqmiSystem.Api/Endpoints/BillingEndpoints.cs` |
 | PostgreSQL | `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs`, `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs`, `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829214749_GlobalSettings.cs` (instantané de l'émetteur), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs` (code article, TVA figée, lien d'encaissement) |
 | Desktop | `src/RaqmiSystem.Desktop/Views/InvoicesView.xaml` |
-| Tests | `tests/RaqmiSystem.Tests/BillingTests.cs`, `tests/RaqmiSystem.Tests/BillingEndpointTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs` |
+| Tests | `tests/RaqmiSystem.Tests/BillingTests.cs`, `tests/RaqmiSystem.Tests/BillingEndpointTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs` |
 
 Les tests de domaine couvrent le NIF, les totaux aux trois taux, la précision, la TVA figée, les
 instantanés, le numéro et les transitions. Les tests HTTP tournent sur SQLite en mémoire : cycle
@@ -167,11 +169,11 @@ brouillon, émission, règlement sans encaissement ; émission refusée sans `in
 identité de l'établissement ; nom figé après renommage ; numéros successifs selon l'année
 d'émission. Hors de cette liste : `SalesInvoicingTests`, `SalesPaymentTests`, `SalesEndpointTests`
 (sortie de stock, encaissement réel) et `Postgres/PostgresConstraintTests.cs` (unicité du numéro
-sur PostgreSQL). **Non couverts** : l'annulation, l'activation d'un client, la ligne du registre
-TVA à l'émission, les courses concurrentes, l'écran.
+sur PostgreSQL). `InvoiceIssuanceVatRegisterTests` vérifie la ligne du registre à l'émission et
+l'absence de toute écriture quand le registre la refuse. **Non couverts** : l'annulation,
+l'activation d'un client, les courses concurrentes, l'écran.
 
 Reste à faire pour **Production Ready** : jouer le protocole d'ouverture d'écran
 (`docs/stabilization/module-readiness.md`) sur les deux onglets, ajouter la preuve PostgreSQL en
 CI et un scénario e2e brouillon, émission, règlement, déclaration TVA ; puis livrer l'avoir avec
-contre-passation au registre (P1-1, P1-15) et ramener l'écriture du registre dans la transaction
-d'émission.
+contre-passation au registre (P1-1, P1-15).

@@ -363,6 +363,12 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
             "Agent Housekeeping",
             HousekeepingRead, HousekeepingWrite);
 
+        await CreateHousekeepingUserAsync(
+            "hk.setup",
+            "hk.setup@example.com",
+            "Parametrage chambres",
+            LodgingRead, LodgingWrite);
+
         using var factory = CreateHousekeepingFactory();
 
         using var viewer = await LoginAsync(factory, "hk.viewer");
@@ -395,6 +401,24 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
             new InspectHousekeepingTaskRequest(Accepted: true),
             RaqmiApiFactory.JsonOptions);
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenInspection.StatusCode);
+
+        // Nor through the room-condition route: declaring a room Inspected is the same verdict.
+        // Any other condition stays open to housekeeping.write.
+        using var setup = await LoginAsync(factory, "hk.setup");
+        await CreateRoomTypeAsync(setup, unit, "SGL", "Chambre simple", 1);
+        var roomId = (await CreateRoomAsync(setup, unit, "301", "SGL")).Id;
+
+        var forbiddenCondition = await attendant.PostAsJsonAsync(
+            $"/api/v1/housekeeping/rooms/{roomId}/condition",
+            new SetRoomConditionRequest(RoomConditionStatus.Inspected),
+            RaqmiApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenCondition.StatusCode);
+
+        var allowedCondition = await attendant.PostAsJsonAsync(
+            $"/api/v1/housekeeping/rooms/{roomId}/condition",
+            new SetRoomConditionRequest(RoomConditionStatus.Clean),
+            RaqmiApiFactory.JsonOptions);
+        Assert.True(allowedCondition.IsSuccessStatusCode, await allowedCondition.Content.ReadAsStringAsync());
     }
 
     // ------------------------------------------------------------------------------ helpers

@@ -190,7 +190,8 @@
         "tests": [
           "tests/RaqmiSystem.Tests/BillingTests.cs",
           "tests/RaqmiSystem.Tests/BillingEndpointTests.cs",
-          "tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs"
+          "tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs",
+          "tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs"
         ],
         "documentation": "docs/modules/facturation-clients.md",
         "smoke": null
@@ -750,7 +751,8 @@
         "desktop": ["src/RaqmiSystem.Desktop/Views/FiscaliteView.xaml"],
         "tests": [
           "tests/RaqmiSystem.Tests/FiscaliteDomainTests.cs",
-          "tests/RaqmiSystem.Tests/FiscaliteServiceTests.cs"
+          "tests/RaqmiSystem.Tests/FiscaliteServiceTests.cs",
+          "tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs"
         ],
         "documentation": "docs/modules/fiscalite.md",
         "smoke": null

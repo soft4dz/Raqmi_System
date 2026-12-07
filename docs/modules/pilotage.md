@@ -57,7 +57,7 @@ Aucune table, aucune migration, aucune entité propre. Sources lues :
   les unités actives, plus les unités désactivées qui ont une recette à cette date.
 - **Dashboard PDG**, sur la période et sur N-1 : recettes Validées et Soumises, encaissements
   Confirmés, factures Émises datées au plus tard la fin de période, réservations qui chevauchent
-  la période (hors Annulée et No-show), chambres actives, clôtures de la période, plans
+  la période (hors Demande, Annulée et No-show), chambres actives, clôtures de la période, plans
   budgétaires Approuvés ou Clôturés des années touchées. Unités : actives, plus les désactivées
   qui ont une recette ou un encaissement sur la période.
 - **Cockpit DEC** : recettes Soumises et Rejetées de toutes dates, plus toutes celles d'hier ;
@@ -141,10 +141,9 @@ Calcul : `src/RaqmiSystem.Application/Pilotage/DecCockpitCalculator.cs` ; lectur
    encours ; le cockpit liste les ordres de paiement (bénéficiaire, montant, compte bancaire).
    Or `reader` et `unit.manager` n'ont pas `treasury.read`, et `unit.manager` n'a pas
    `receivables.read`. La bibliothèque KPI, elle, filtre par permission source.
-4. **Défaut : le PDG compte les demandes comme occupées.** Le filtre n'exclut qu'Annulée et
-   No-show (`GroupDashboardCalculator.cs:322`, `GroupDashboardService.cs:200-201`). Une
-   réservation au statut Demande (`Inquiry`) gonfle l'occupation ; l'hébergement et le cockpit
-   l'excluent.
+4. **Corrigé le 2026-12-07** : le PDG ne compte plus les demandes (`Inquiry`) comme occupées. Le
+   calculateur reprend `ReservationStatuses.Blocks`, la définition de l'hébergement, et la requête
+   écarte aussi les demandes (`GroupDashboardCalculatorTests`, `PilotageGroupEndpointTests`).
 5. **Défaut : le cockpit sous-compte les séjours sans chambre.** `Select(RoomId).Distinct()`
    fusionne tous les séjours non affectés en une seule chambre
    (`DecCockpitCalculator.cs:304-307`). L'hébergement et le PDG les comptent un par un.
@@ -192,8 +191,8 @@ l'élargissement aux unités désactivées ni la date par défaut.
 Les tests du calculateur couvrent les statuts comptés, l'occupation, N-1 et le 29 février, le
 classement, la clôture, le budget sur deux années, les seuils de 48 h et 61 jours et la période
 inversée. Les tests d'endpoint tournent sur SQLite en mémoire : agrégation de bout en bout, 403
-sans `dashboard.read`, période inversée, fenêtre de plus d'un an, borne manquante. Ni le statut
-Demande, ni les unités désactivées ne sont testés.
+sans `dashboard.read`, période inversée, fenêtre de plus d'un an, borne manquante. Les deux
+vérifient qu'une demande ne compte pas ; les unités désactivées ne sont pas testées.
 
 ### Cockpit DEC : `DecCockpitTabItem`
 
@@ -214,5 +213,5 @@ testés.
 
 Reste à faire pour **Production Ready** : jouer le protocole d'ouverture d'écran
 (`docs/stabilization/module-readiness.md`) sur les trois onglets, ajouter la preuve PostgreSQL
-en CI et un scénario transversal, corriger les deux défauts d'occupation (limites 4 et 5),
+en CI et un scénario transversal, corriger le défaut d'occupation du cockpit (limite 5),
 passer « aujourd'hui » à l'heure d'Alger, et trancher périmètre d'unité et permissions sources.

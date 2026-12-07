@@ -115,6 +115,12 @@ public sealed class PilotageGroupEndpointTests : IClassFixture<RaqmiApiFactory>
             stay.CheckOut("pdg.dashboard.reader", utcNow.AddDays(-1));
             dbContext.Set<Reservation>().Add(stay);
 
+            // A simple request on the free night of the 3rd holds no room: it must not be
+            // counted as occupancy, here no more than in the PMS.
+            var request = TestReservations.Create(unitCode, room.Id, "PDG-CLI", to, to.AddDays(1), 2, 100m, "STD-PLAN", "STD");
+            request.MoveToPreArrivalStatus(ReservationStatus.Inquiry);
+            dbContext.Set<Reservation>().Add(request);
+
             // --- Closing: the first day only, so two of the three past days are late. -----
             dbContext.Set<DailyClosing>().Add(new DailyClosing(from, unitCode, "pdg.dashboard.reader", utcNow.AddDays(-4)));
 

@@ -262,6 +262,26 @@ public sealed class Invoice : AuditableEntity
         CashReceiptId = cashReceiptId;
     }
 
+    /// <summary>
+    /// L'encaissement qui soldait la facture vient d'etre annule (cheque impaye, saisie erronee) :
+    /// la facture ne peut pas rester Payee sans argent en face. Elle redevient Emise - donc due, de
+    /// nouveau en balance agee - et se detache de l'encaissement, pour pouvoir etre reglee a
+    /// nouveau. Seul l'encaissement qui la solde peut la rouvrir.
+    /// </summary>
+    public void ReopenAfterReceiptCancelled(Guid cashReceiptId)
+    {
+        if (Status != InvoiceStatus.Paid || CashReceiptId is null || CashReceiptId != cashReceiptId)
+        {
+            throw new InvalidOperationException(
+                "Seule une facture payee par cet encaissement peut etre rouverte par son annulation.");
+        }
+
+        Status = InvoiceStatus.Issued;
+        PaidAt = null;
+        PaidBy = null;
+        CashReceiptId = null;
+    }
+
     public void Cancel(string reason, string userName, DateTimeOffset utcNow)
     {
         if (Status is not (InvoiceStatus.Draft or InvoiceStatus.Issued))

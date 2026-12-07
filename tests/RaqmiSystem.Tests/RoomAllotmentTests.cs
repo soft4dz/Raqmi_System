@@ -414,6 +414,49 @@ public sealed class RoomAllotmentTests
 
     // ================================== Harnais ==================================
 
+    [Fact]
+    public async Task Chaque_ecriture_d_un_bloc_laisse_sa_ligne_au_journal()
+    {
+        await using var harness = await HarnessAsync();
+
+        var kept = await CreateAllotmentAsync(harness, "GRP-1", roomsHeld: 2);
+        await harness.Mice.UpdateAllotmentAsync(
+            kept.Id,
+            new UpdateRoomAllotmentRequest(Arrival, Departure, 3, null, "Un participant de plus."),
+            Context,
+            CancellationToken.None);
+        await harness.Mice.ConfirmAllotmentAsync(kept.Id, Context, CancellationToken.None);
+        await harness.Mice.ReleaseAllotmentAsync(kept.Id, Context, CancellationToken.None);
+
+        var dropped = await CreateAllotmentAsync(harness, "GRP-2", roomsHeld: 1);
+        await harness.Mice.CancelAllotmentAsync(
+            dropped.Id, new CancelRoomAllotmentRequest("Groupe desiste"), Context, CancellationToken.None);
+
+        Assert.Equal(
+            ["mice.allotment.confirmed", "mice.allotment.created", "mice.allotment.released", "mice.allotment.updated"],
+            await AllotmentActionsAsync(harness, kept.Id));
+        Assert.Equal(
+            ["mice.allotment.cancelled", "mice.allotment.created"],
+            await AllotmentActionsAsync(harness, dropped.Id));
+
+        var update = await harness.DbContext.AuditLogs.AsNoTracking()
+            .SingleAsync(log => log.Action == "mice.allotment.updated");
+        Assert.Equal("reception", update.UserName);
+        Assert.Contains("\"RoomsHeld\":3", update.DetailsJson);
+    }
+
+    private static async Task<string[]> AllotmentActionsAsync(Harness harness, Guid allotmentId)
+    {
+        var id = allotmentId.ToString();
+
+        var actions = await harness.DbContext.AuditLogs.AsNoTracking()
+            .Where(log => log.EntityName == "lodging.room_allotments" && log.EntityId == id)
+            .Select(log => log.Action)
+            .ToListAsync();
+
+        return actions.Order(StringComparer.Ordinal).ToArray();
+    }
+
     private static async Task<RoomAllotmentResponse> CreateAllotmentAsync(
         Harness harness,
         string reference,
@@ -487,7 +530,7 @@ public sealed class RoomAllotmentTests
 
         var billing = SalesTestServices.CreateBillingService(dbContext, auditWriter);
 
-        var mice = new MiceService(dbContext, billing, lodging);
+        var mice = new MiceService(dbContext, billing, lodging, auditWriter);
 
         return new Harness(connection, dbContext, lodging, mice, rooms.Select(room => room.Id).ToList());
     }

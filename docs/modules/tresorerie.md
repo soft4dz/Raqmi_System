@@ -84,7 +84,8 @@ stateDiagram-v2
 | Sans filtre de statut, la synthèse ne totalise que les encaissements `Confirmed` | `TreasuryService.GetReceiptSummaryAsync` |
 | Code de compte unique ; une création concurrente perd la course et reçoit un 409 | `TreasuryService.CreateBankAccountAsync` (violation d'unicité) |
 | Un seul encaissement par facture, en mémoire et en base | `Invoice.AttachCashReceipt` ; index `ux_invoices_cash_receipt_id` |
-| Audit à chaque écriture (`finance.bank_account.*`, `finance.cash_receipt.*`, `finance.payment_order.*`) | `TreasuryService.WriteAuditAsync` |
+| Annuler l'encaissement d'une facture réglée la rouvre (`Issued`, détachée, de nouveau réglable), dans la même transaction `Serializable` | `TreasuryService.CancelReceiptAsync`, `Invoice.ReopenAfterReceiptCancelled` |
+| Audit à chaque écriture (`finance.bank_account.*`, `finance.cash_receipt.*`, `finance.payment_order.*`, `finance.invoice.reopened`) | `TreasuryService.WriteAuditAsync` |
 | Aucun jeton de concurrence optimiste (limite déclarée acceptée) | `CashReceiptConfiguration`, `PaymentOrderConfiguration` |
 
 Les encaissements confirmés alimentent aussi le rapport par mode de paiement
@@ -96,9 +97,10 @@ Les encaissements confirmés alimentent aussi le rapport par mode de paiement
 1. **Pas de clé d'idempotence** sur la création d'un encaissement ou d'un ordre : un envoi rejoué
    crée un doublon. La référence (numéro de chèque) n'est pas unique non plus
    (`docs/modules-catalog.md`, section du module 29).
-2. **Annuler l'encaissement d'une facture réglée ne touche pas la facture** : elle reste `Paid` et
-   rattachée, l'argent sort de la synthèse et la créance ne revient pas en balance âgée
-   (`TreasuryService.CancelReceiptAsync` ne consulte pas `finance.invoices`). Non testé.
+2. **Corrigé le 2026-12-07** : annuler l'encaissement d'une facture réglée rouvre la facture
+   (`Issued`, détachée de l'encaissement, de nouveau réglable, trace `finance.invoice.reopened`),
+   dans la même transaction que l'annulation ; la créance revient en balance âgée
+   (`SalesPaymentTests`). Un encaissement de guichet, sans facture, ne touche à rien.
 3. **Aucun solde** de compte ou de caisse, pas de rapprochement bancaire, pas de prévision de
    trésorerie, alors que `docs/modules-catalog.md` les cite pour ce module. Pas de session de
    caisse (P1-13 de `docs/reorganisation/12-etat-des-lieux-decembre-2026.md`).
@@ -141,10 +143,11 @@ client à `finance.invoices`. Le lien facture → encaissement vient de `2026090
 d'endpoint (SQLite en mémoire) couvrent le refus de modifier un encaissement confirmé, la synthèse
 (confirmés seuls, annulés exclus) et le 403 sans `treasury.read`. `TreasuryApprovalGateTests`
 couvre la garde du circuit au niveau du service. Ne sont pas couverts : les routes HTTP des ordres
-(création, règlement, annulation), la modification d'un compte, l'annulation d'un encaissement lié
-à une facture et les transitions concurrentes.
+(création, règlement, annulation), la modification d'un compte et les transitions concurrentes.
+`SalesPaymentTests` couvre l'annulation d'un encaissement lié à une facture (réouverture, second
+règlement) et celle d'un encaissement de guichet.
 
 Reste à faire pour **Production Ready** : jouer le protocole de smoke test
 (`docs/stabilization/module-readiness.md`), ajouter la preuve PostgreSQL en CI et un scénario e2e
-(saisie, confirmation, synthèse ; ordre créé, approuvé, payé), puis traiter l'idempotence, la
-cohérence entre encaissement annulé et facture payée, et les transitions concurrentes.
+(saisie, confirmation, synthèse ; ordre créé, approuvé, payé), puis traiter l'idempotence et les
+transitions concurrentes.

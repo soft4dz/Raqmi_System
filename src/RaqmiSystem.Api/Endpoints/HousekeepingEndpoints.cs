@@ -79,6 +79,16 @@ internal static class HousekeepingEndpoints
             HttpContext httpContext,
             CancellationToken cancellationToken) =>
         {
+            // Declarer une chambre « Inspectee », c'est rendre le verdict de controle : la meme
+            // cle que POST /tasks/{id}/inspect l'exige. Sans ce garde, housekeeping.write seul
+            // contournait le controle par cette route (meme doctrine que les leviers optionnels
+            // de BillingEndpoints).
+            if (request.Status == RoomConditionStatus.Inspected
+                && !httpContext.User.HasPermission(PermissionCatalog.HousekeepingInspect))
+            {
+                return Results.Forbid();
+            }
+
             var result = await service.SetRoomConditionAsync(
                 roomId,
                 request,

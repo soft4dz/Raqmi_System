@@ -44,9 +44,9 @@ Entité `AuditLog` (`Domain/Audit/AuditLog.cs`), table `audit.audit_logs` (index
 Pas de statut : une entrée est écrite une fois, jamais modifiée par l'application, et ne disparaît
 que par la purge.
 
-**Qui écrit.** `IAuditLogWriter` est injecté dans les services de 25 dossiers d'`Infrastructure`
+**Qui écrit.** `IAuditLogWriter` est injecté dans les services de 26 dossiers d'`Infrastructure`
 (identité, authentification, paramétrage, organisation, recettes, clôture, trésorerie, facturation,
-documents, catalogue, tarifs, hébergement, housekeeping, CRM, comptabilité, budget, créances,
+documents, catalogue, tarifs, hébergement, housekeeping, MICE, CRM, comptabilité, budget, créances,
 approbations, reporting, maintenance, KPI, RH et paie, stocks, achats, cuisine, fiscalité), plus la
 réinitialisation de mot de passe (`SecurityEndpoints.cs`) et la purge elle-même. Exemples
 d'actions : `auth.login.success`, `auth.login.locked_out`, `auth.refresh.failed`,
@@ -84,9 +84,9 @@ d'actions : `auth.login.success`, `auth.login.locked_out`, `auth.refresh.failed`
    (`deploy/postgres/create-app-role.sql`). La piste n'est protégée que par l'application.
 7. **Pas de cloisonnement par unité** : un compte restreint qui détient `audit.read` voit toutes
    les unités (`docs/security.md`, limite 2 du filtre de périmètre).
-8. **Couverture incomplète** : le module MICE (`Infrastructure/Mice`) n'écrit rien au journal ; la
-   supervision des postes n'y écrit rien par choix ; les refus d'autorisation (403) et la
-   consultation du journal ne sont pas tracés.
+8. **Couverture incomplète** : la supervision des postes n'écrit rien au journal par choix ; les
+   refus d'autorisation (403) et la consultation du journal ne sont pas tracés. (Le module MICE, qui
+   n'écrivait rien, est tracé depuis le 2026-12-07.)
 9. **Contrôles internes non livrés** : le catalogue (`docs/modules-catalog.md`, module 22) les
    annonce ; seule la consultation existe.
 

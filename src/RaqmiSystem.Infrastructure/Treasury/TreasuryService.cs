@@ -1,9 +1,11 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Approvals;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Application.Treasury;
 using RaqmiSystem.Domain.Approvals;
+using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Organization;
 using RaqmiSystem.Domain.Treasury;
 using RaqmiSystem.Infrastructure.Persistence;
@@ -363,18 +365,104 @@ public sealed class TreasuryService(
             cancellationToken);
     }
 
+    /// <summary>
+    /// Annule un encaissement. S'il soldait une facture (reglement par la facturation), la
+    /// facture redevient Emise dans la MEME transaction : sans cela elle restait Payee sans
+    /// argent en face, hors de la balance agee, et l'encaissement disparaissait de la synthese.
+    /// Serializable, comme le reglement : une annulation et un reglement concurrents de la meme
+    /// facture ne peuvent pas aboutir tous les deux.
+    /// </summary>
     public async Task<ApplicationResult<CashReceiptResponse>> CancelReceiptAsync(
         Guid id,
         CancelCashReceiptRequest request,
         OperationContext context,
         CancellationToken cancellationToken)
     {
-        return await ChangeReceiptStatusAsync(
-            id,
-            context,
-            "finance.cash_receipt.cancelled",
-            receipt => receipt.Cancel(request.Reason, context.UserName, DateTimeOffset.UtcNow),
-            cancellationToken);
+        try
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+            var receipt = await dbContext.Set<CashReceipt>()
+                .SingleOrDefaultAsync(current => current.Id == id, cancellationToken);
+
+            if (receipt is null)
+            {
+                return ApplicationResult<CashReceiptResponse>.NotFound("Cash receipt was not found.");
+            }
+
+            var now = DateTimeOffset.UtcNow;
+
+            try
+            {
+                receipt.Cancel(request.Reason, context.UserName, now);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return ApplicationResult<CashReceiptResponse>.Validation(ex.Message);
+            }
+
+            receipt.MarkUpdated(context.UserName, now);
+
+            var settledInvoice = await dbContext.Set<Invoice>()
+                .SingleOrDefaultAsync(invoice => invoice.CashReceiptId == receipt.Id, cancellationToken);
+
+            if (settledInvoice is not null)
+            {
+                try
+                {
+                    settledInvoice.ReopenAfterReceiptCancelled(receipt.Id);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    return ApplicationResult<CashReceiptResponse>.Validation(ex.Message);
+                }
+
+                settledInvoice.MarkUpdated(context.UserName, now);
+
+                await WriteAuditAsync(
+                    "finance.invoice.reopened",
+                    "finance.invoices",
+                    settledInvoice.Id,
+                    context,
+                    new
+                    {
+                        settledInvoice.Number,
+                        Status = settledInvoice.Status.ToString(),
+                        CancelledReceiptId = receipt.Id,
+                        receipt.CancelReason
+                    },
+                    cancellationToken);
+            }
+
+            await WriteAuditAsync(
+                "finance.cash_receipt.cancelled",
+                CashReceiptEntityName,
+                receipt.Id,
+                context,
+                new
+                {
+                    receipt.ReceiptDate,
+                    receipt.HotelUnitCode,
+                    receipt.Amount,
+                    Status = receipt.Status.ToString(),
+                    receipt.CancelReason,
+                    ReopenedInvoiceId = settledInvoice?.Id
+                },
+                cancellationToken);
+
+            await SaveAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return ApplicationResult<CashReceiptResponse>.Success(
+                await MapWithUnitNameAsync(receipt, cancellationToken));
+        }
+        catch (Exception ex) when (ex.IsSerializationFailure())
+        {
+            return ApplicationResult<CashReceiptResponse>.Conflict(
+                "Cet encaissement ou sa facture a ete modifie par une operation concurrente : rien n'a ete ecrit, recommencez.");
+        }
     }
 
     public async Task<ApplicationResult<CashReceiptSummaryResponse>> GetReceiptSummaryAsync(

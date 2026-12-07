@@ -95,11 +95,16 @@ chambre libre du type sur la période, puis crée la réservation par
 | Solde par bloc et par nuit, jamais compensé entre blocs ; rendu après la date de release | `LodgingService.GetAllotmentHoldsAsync`, `RoomAllotment.IsHoldingOn` |
 | Vente sur bloc : chambre physique libre, séjour dans les dates du bloc, solde disponible | `LodgingService.EnsureBlockHasRoomAsync` |
 | Libérer rend le solde, pas les nuitées vendues ; annuler exige zéro réservation rattachée | `RoomAllotment.Release`, `MiceService.CancelAllotmentAsync` |
+| Audit à chaque écriture, dans la même sauvegarde que le changement : `mice.function_space.*`, `mice.event.*`, `mice.allotment.*` | `MiceService.WriteAuditAsync` |
 
 ## Limites connues
 
-1. **Aucune trace d'audit** : `MiceService` n'écrit rien au journal (salles, événements,
-   facturation, allotements, rooming lists).
+1. **Corrigé le 2026-12-07** : chaque écriture laisse sa ligne au journal - salles
+   (`lodging.function_spaces` : création, modification, activation), événements
+   (`lodging.event_bookings` : création, modification, déplacement, confirmation, annulation, devis,
+   BEO, facturation) et allotements (`lodging.room_allotments` : création, modification,
+   confirmation, libération, annulation). Une rooming list crée ses séjours par le PMS, qui trace
+   chacun (`lodging.reservation.created`). Une écriture refusée ne laisse aucune ligne.
 2. **Une seule capacité par salle**, pas par disposition (simplification écrite dans
    `EventSetupStyle`).
 3. **Événement facturé définitivement non annulable** : le message invite à annuler la facture
@@ -139,9 +144,10 @@ chambre libre du type sur la période, puis crée la réservation par
 Les tests tournent sur SQLite : chevauchements (montage, démontage, créneaux contigus), capacité,
 référence, salle désactivée, devis, BEO, facturation et gel du devis ; par l'API, profil en
 lecture, double exigence `invoices.write`, double vente refusée ; pour les allotements, égalité
-entre recherche et création, consommation, release, libération, annulation refusée, rooming list.
+entre recherche et création, consommation, release, libération, annulation refusée, rooming list ;
+pour l'audit, une ligne par écriture de salle, d'événement et de bloc, aucune sur un refus.
 Ni les routes d'allotement par l'API, ni la concurrence sous PostgreSQL ne sont testées.
 
 Reste à faire pour **Production Ready** : jouer le protocole d'ouverture d'écran
-(`docs/stabilization/module-readiness.md`), ajouter l'audit, traiter les limites 3 à 6, ajouter
+(`docs/stabilization/module-readiness.md`), traiter les limites 3 à 6, ajouter
 les tests d'endpoint des allotements et la preuve PostgreSQL en CI.

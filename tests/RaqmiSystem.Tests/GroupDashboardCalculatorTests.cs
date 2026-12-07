@@ -116,6 +116,8 @@ public sealed class GroupDashboardCalculatorTests
                 new GroupStayFact(ManarCode, RoomTwo, From.AddDays(1), To.AddDays(1), ReservationStatus.CheckedOut),
                 new GroupStayFact(ManarCode, RoomOne, To, To.AddDays(2), ReservationStatus.Cancelled),
                 new GroupStayFact(MarsaCode, RoomThree, From, From.AddDays(1), ReservationStatus.NoShow),
+                // A simple request holds no room: nights of 1 and 2 August stay free.
+                new GroupStayFact(MarsaCode, RoomFour, From, To, ReservationStatus.Inquiry),
                 new GroupStayFact(MarsaCode, RoomFour, To, To.AddDays(3), ReservationStatus.CheckedIn)
             ]);
     }
@@ -155,7 +157,8 @@ public sealed class GroupDashboardCalculatorTests
         var result = Calculate(CurrentFacts());
 
         // El Manar: room 1 on the 1st and 2nd, room 2 on the 2nd and 3rd = 4 nights.
-        // El Marsa: room 4 on the 3rd = 1 night. The cancelled and no-show stays block nothing.
+        // El Marsa: room 4 on the 3rd = 1 night. The cancelled and no-show stays, and the
+        // request (Inquiry) on room 4 the 1st and 2nd, block nothing - as in the PMS.
         Assert.Equal(5, result.Kpis.OccupiedNights);
 
         // (2 + 1 + 0) active rooms x 3 days.
