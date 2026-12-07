@@ -50,6 +50,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 
+// Limite de tentatives de connexion par adresse cliente (voir LoginRateLimiting).
+RaqmiSystem.Api.Security.LoginRateLimiting.AddRaqmiLoginRateLimiting(builder.Services, builder.Configuration);
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -110,6 +113,7 @@ if (args.Contains("--seed-security", StringComparer.OrdinalIgnoreCase))
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGet("/", () => Results.Redirect("/health"));
 
@@ -149,7 +153,7 @@ api.MapPost("/auth/login", async (
         cancellationToken);
 
     return result is null ? Results.Unauthorized() : Results.Ok(result);
-});
+}).RequireRateLimiting(RaqmiSystem.Api.Security.LoginRateLimitOptions.PolicyName);
 
 api.MapPost("/auth/refresh", async (
     RefreshTokenRequest request,

@@ -57,6 +57,11 @@ public sealed class RaqmiApiFactory : WebApplicationFactory<Program>, IAsyncLife
     {
         builder.UseEnvironment("Development");
 
+        // Every request of the suite comes from the same (absent) client address, so the
+        // production sign-in limit would refuse a test class that logs in a few dozen times in a
+        // minute. LoginRateLimitTests lowers it again on a derived factory to prove the limit.
+        builder.UseSetting($"{RaqmiSystem.Api.Security.LoginRateLimitOptions.SectionName}:PermitLimit", "100000");
+
         builder.ConfigureServices(services =>
         {
             // AddDbContext<RaqmiDbContext> (called by AddRaqmiInfrastructure with UseNpgsql) does

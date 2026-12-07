@@ -1,5 +1,6 @@
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Identity;
+using RaqmiSystem.Domain.Settings;
 
 namespace RaqmiSystem.Api.Endpoints;
 
@@ -44,18 +45,23 @@ internal static class AuditEndpoints
 
         // Purge is a data-destructive, retention-policy operation, so it is gated behind the same
         // permission as the security seed command rather than the read-only audit.read.
+        // The server enforces the same floor as the retention setting
+        // (ApplicationSettings.MinimumAuditRetentionDays): the desktop already refused less, but a
+        // direct call could empty the trail down to yesterday. The purge is itself audited.
         audit.MapPost("/purge", async (
             int? olderThanDays,
             IAuditQueryService service,
+            HttpContext httpContext,
             CancellationToken cancellationToken) =>
         {
-            if (olderThanDays is null || olderThanDays < 1)
+            if (olderThanDays is null || olderThanDays < ApplicationSettings.MinimumAuditRetentionDays)
             {
-                return Results.BadRequest(new ErrorResponse("olderThanDays must be a positive number."));
+                return Results.BadRequest(new ErrorResponse(
+                    $"olderThanDays must be at least {ApplicationSettings.MinimumAuditRetentionDays} days: a shorter audit trail is useless for a control."));
             }
 
             var threshold = DateTimeOffset.UtcNow.AddDays(-olderThanDays.Value);
-            var deletedCount = await service.PurgeOlderThanAsync(threshold, cancellationToken);
+            var deletedCount = await service.PurgeOlderThanAsync(threshold, httpContext.ToOperationContext(), cancellationToken);
 
             return Results.Ok(new AuditPurgeResponse(deletedCount, threshold));
         }).RequireAuthorization(PermissionCatalog.SecuritySeed);

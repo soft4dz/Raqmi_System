@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
@@ -6,7 +7,7 @@ using RaqmiSystem.Infrastructure.Persistence;
 
 namespace RaqmiSystem.Infrastructure.Audit;
 
-public sealed class AuditQueryService(RaqmiDbContext dbContext) : IAuditQueryService
+public sealed class AuditQueryService(RaqmiDbContext dbContext, IAuditLogWriter auditLogWriter) : IAuditQueryService
 {
     public async Task<PagedResult<AuditLogSummary>> SearchAsync(
         DateTimeOffset? from,
@@ -32,11 +33,37 @@ public sealed class AuditQueryService(RaqmiDbContext dbContext) : IAuditQuerySer
         return new PagedResult<AuditLogSummary>(items, page, pageSize, totalCount);
     }
 
-    public async Task<int> PurgeOlderThanAsync(DateTimeOffset threshold, CancellationToken cancellationToken)
+    public const string PurgeAction = "audit.purged";
+
+    public async Task<int> PurgeOlderThanAsync(
+        DateTimeOffset threshold, OperationContext context, CancellationToken cancellationToken)
     {
-        return await dbContext.AuditLogs
-            .Where(auditLog => auditLog.OccurredAt < threshold)
+        // Meme conversion qu'ApplyFilters : Npgsql refuse un DateTimeOffset dont le decalage
+        // n'est pas nul face a une colonne timestamptz.
+        var utcThreshold = threshold.ToUniversalTime();
+
+        // La suppression et sa trace sont une seule operation : si la trace ne peut pas etre
+        // ecrite, rien n'est supprime.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var deletedCount = await dbContext.AuditLogs
+            .Where(auditLog => auditLog.OccurredAt < utcThreshold)
             .ExecuteDeleteAsync(cancellationToken);
+
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                context.UserId,
+                context.UserName,
+                PurgeAction,
+                "security.audit_logs",
+                null,
+                context.IpAddress,
+                JsonSerializer.Serialize(new { Threshold = utcThreshold, DeletedCount = deletedCount })),
+            cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return deletedCount;
     }
 
     private static IQueryable<AuditLog> ApplyFilters(

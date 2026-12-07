@@ -23,6 +23,14 @@ The repository now contains the first security foundation:
 - JWT signing requires a key of at least 32 bytes.
 - Every authentication attempt is written to the audit log.
 - Permissions are checked server-side through JWT claims and authorization policies.
+- Sign-in is limited per client address (`POST /api/v1/auth/login`, 20 attempts per minute by
+  default, answer `429` with `Retry-After`). It complements the per-account lockout (5 failures,
+  15 minutes), which does nothing against one password tried on every account or against unknown
+  user names. Behind a reverse proxy that does not forward the client address, the limit is shared
+  by the whole site: raise it accordingly.
+- The audit purge (`POST /api/v1/audit/purge`) refuses a retention shorter than
+  `ApplicationSettings.MinimumAuditRetentionDays` (30 days) and records itself (`audit.purged`:
+  who, from where, threshold, count) in the same transaction as the deletion.
 
 ## Environment variables
 
@@ -39,6 +47,10 @@ RAQMI_JWT__ISSUER=RaqmiSystem
 RAQMI_JWT__AUDIENCE=RaqmiSystem.Client
 RAQMI_JWT__SIGNINGKEY=replace-with-a-random-secret-of-at-least-32-bytes
 RAQMI_JWT__ACCESSTOKENMINUTES=60
+
+# Optional - sign-in rate limit per client address (defaults shown)
+RAQMI_SECURITY__LOGINRATELIMIT__PERMITLIMIT=20
+RAQMI_SECURITY__LOGINRATELIMIT__WINDOWSECONDS=60
 ~~~
 
 ## Database preparation
