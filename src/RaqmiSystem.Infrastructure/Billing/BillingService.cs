@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Billing;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
@@ -525,7 +525,7 @@ public sealed class BillingService(
         // FAC-{year}- sequences are per issuance year, so an invoice antedated to a previous
         // year still consumes a number in the year it is actually issued. This matches the
         // norm that the chronological, gapless numbering tracks emission.
-        var year = now.Year;
+        var year = BusinessClock.DateOf(now).Year;
 
         try
         {
@@ -718,7 +718,7 @@ public sealed class BillingService(
 
             var created = await treasuryService.CreateReceiptAsync(
                 new CreateCashReceiptRequest(
-                    request.ReceiptDate ?? DateOnly.FromDateTime(now.UtcDateTime),
+                    request.ReceiptDate ?? BusinessClock.DateOf(now),
                     invoice.HotelUnitCode,
                     request.Method.Value,
                     // Le reste du, pas le TTC : un avoir partiel deja emis a diminue la creance.
@@ -889,8 +889,8 @@ public sealed class BillingService(
 
             // Meme regle que la facture : numero par annee d'EMISSION, date de piece = jour
             // d'emission (c'est aussi la date de la ligne au registre TVA).
-            var year = now.Year;
-            var creditNoteDate = DateOnly.FromDateTime(now.UtcDateTime);
+            var year = BusinessClock.DateOf(now).Year;
+            var creditNoteDate = BusinessClock.DateOf(now);
 
             CreditNote creditNote;
 
@@ -1341,7 +1341,7 @@ public sealed class BillingService(
             new RegisterVatSaleRequest(
                 invoice.Id,
                 invoice.Number!,
-                DateOnly.FromDateTime(now.UtcDateTime),
+                BusinessClock.DateOf(now),
                 VatMovementType.Vente,
                 invoice.CustomerNameSnapshot ?? invoice.CustomerCode,
                 invoice.CustomerNifSnapshot,

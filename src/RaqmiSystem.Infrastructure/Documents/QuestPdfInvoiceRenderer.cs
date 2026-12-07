@@ -1,3 +1,4 @@
+﻿using RaqmiSystem.Application.Common;
 using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -139,7 +140,7 @@ public sealed class QuestPdfInvoiceRenderer : IDocumentRenderer<InvoiceDocumentM
 
                     if (model.IssuedAt is { } issuedAt)
                     {
-                        title.Item().AlignRight().Text($"Émise le {FormatDate(DateOnly.FromDateTime(issuedAt.UtcDateTime))}").FontSize(8).FontColor(MutedText);
+                        title.Item().AlignRight().Text($"Émise le {FormatDate(BusinessClock.DateOf(issuedAt))}").FontSize(8).FontColor(MutedText);
                     }
 
                     title.Item().AlignRight().Text($"Unité : {model.HotelUnitCode}").FontSize(8).FontColor(MutedText);
