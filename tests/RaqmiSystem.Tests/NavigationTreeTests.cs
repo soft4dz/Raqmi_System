@@ -343,8 +343,8 @@ public sealed class NavigationTreeTests
     public void Domain_maturity_matches_the_target_cartography()
     {
         string[] functional = ["02", "03", "04", "05", "06", "08", "09", "10", "11", "13", "20", "22"];
-        string[] preview = ["07", "12", "15", "21"];
-        string[] planned = ["01", "14", "16", "17", "18", "19"];
+        string[] preview = ["07", "12", "14", "15", "21"];
+        string[] planned = ["01", "16", "17", "18", "19"];
 
         foreach (var domain in Tree)
         {
