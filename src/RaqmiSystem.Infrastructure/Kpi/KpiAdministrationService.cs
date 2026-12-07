@@ -354,7 +354,7 @@ public sealed class KpiAdministrationService(
 
         var period = KpiPeriod.Create(request.From, request.To);
         var facts = await factLoader.LoadAsync(period.From, period.To, cancellationToken);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
         var computation = engine.Compute(period, facts, today, request.DsoMethod);
 
         var existing = await dbContext.Set<KpiSnapshot>()

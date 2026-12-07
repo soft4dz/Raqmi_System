@@ -184,7 +184,7 @@ public sealed partial class LodgingService
         OperationContext context,
         CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
         var normalizedUnitCode = NormalizeCodeOrEmpty(request.HotelUnitCode);
 
         // La date d'arrivee d'un walk-in n'est pas une donnee de saisie : le client est LA. On la
@@ -212,7 +212,7 @@ public sealed partial class LodgingService
                 Adults: request.Adults,
                 Children: request.Children,
                 Infants: request.Infants,
-                EstimatedArrivalTime: TimeOnly.FromDateTime(DateTime.UtcNow),
+                EstimatedArrivalTime: TimeOnly.FromDateTime(BusinessClock.Now().DateTime),
                 EstimatedDepartureTime: null,
                 Status: ReservationStatus.Confirmed,
                 MarketSegmentCode: request.MarketSegmentCode,

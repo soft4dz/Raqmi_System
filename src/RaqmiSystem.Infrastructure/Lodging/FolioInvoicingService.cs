@@ -116,7 +116,7 @@ public sealed class FolioInvoicingService(
                 new CreateInvoiceRequest(
                     folio.BillToCustomerCode ?? reservation.CustomerCode,
                     folio.HotelUnitCode,
-                    DateOnly.FromDateTime(now.UtcDateTime),
+                    BusinessClock.DateOf(now),
                     lines),
                 context,
                 cancellationToken);

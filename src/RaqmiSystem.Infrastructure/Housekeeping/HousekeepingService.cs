@@ -961,7 +961,7 @@ public sealed class HousekeepingService(
                 item.Label,
                 item.UnitPrice,
                 request.Quantity,
-                request.ConsumedOn ?? DateOnly.FromDateTime(DateTime.UtcNow),
+                request.ConsumedOn ?? BusinessClock.Today(),
                 request.Notes);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)

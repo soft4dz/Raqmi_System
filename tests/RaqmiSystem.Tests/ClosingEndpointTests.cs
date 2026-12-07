@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -165,7 +166,7 @@ public sealed class ClosingEndpointTests : IClassFixture<RaqmiApiFactory>
 
         using var client = await _factory.CreateAuthenticatedClientAsync("closing.future.closer", Password);
 
-        var tomorrow = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+        var tomorrow = BusinessClock.Today().AddDays(1);
 
         var response = await client.PostAsJsonAsync(
             "/api/v1/closing/daily/close",

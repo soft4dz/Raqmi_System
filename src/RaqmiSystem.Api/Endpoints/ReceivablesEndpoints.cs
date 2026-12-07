@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Receivables;
 using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Domain.Receivables;
@@ -36,7 +37,7 @@ internal static class ReceivablesEndpoints
             // No as-of date means "today": the aged balance is overwhelmingly read for the
             // current day, and forcing the caller to compute the date would only invite
             // client-side clock drift.
-            var reportDate = asOfDate ?? DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+            var reportDate = asOfDate ?? BusinessClock.Today();
 
             var result = await service.GetAgingBalanceAsync(reportDate, customerCode, cancellationToken);
 

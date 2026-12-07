@@ -727,7 +727,7 @@ public sealed class PurchasingService(
                 new RegisterVatPurchaseRequest(
                     order.Id,
                     order.Number!,
-                    DateOnly.FromDateTime(now.UtcDateTime),
+                    BusinessClock.DateOf(now),
                     supplier?.Name ?? order.SupplierCode,
                     supplier?.Nif,
                     receivedBaseHt,

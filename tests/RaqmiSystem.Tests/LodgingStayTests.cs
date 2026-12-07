@@ -12,7 +12,7 @@ namespace RaqmiSystem.Tests;
 /// </summary>
 public sealed class LodgingStayTests
 {
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today => BusinessClock.Today();
 
     [Fact]
     public async Task Une_vente_par_type_sans_chambre_consomme_l_inventaire()

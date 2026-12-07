@@ -77,7 +77,7 @@ public sealed partial class LodgingService
 
             // Le jour metier suit UTC quand aucune cloture n'a encore eu lieu, comme toute decision
             // basee sur UtcNow dans ce depot (annee d'emission des factures, dates de cloture).
-            var today = DateOnly.FromDateTime(now.UtcDateTime);
+            var today = BusinessClock.DateOf(now);
 
             try
             {
@@ -463,7 +463,7 @@ public sealed partial class LodgingService
                 "Depart enregistre.",
                 context,
                 now,
-                DateOnly.FromDateTime(now.UtcDateTime),
+                BusinessClock.DateOf(now),
                 ReservationStatus.CheckedIn.ToString(),
                 ReservationStatus.CheckedOut.ToString());
 
@@ -613,7 +613,7 @@ public sealed partial class LodgingService
                 }
 
                 reservation.ApplyCancellationFee(fee);
-                reservation.MarkNoShow(DateOnly.FromDateTime(now.UtcDateTime), context.UserName, now);
+                reservation.MarkNoShow(BusinessClock.DateOf(now), context.UserName, now);
 
                 return new MutationOutcome(
                     fee > 0m

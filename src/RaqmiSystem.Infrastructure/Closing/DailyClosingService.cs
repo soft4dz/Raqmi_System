@@ -97,8 +97,8 @@ public sealed class DailyClosingService(
             return ApplicationResult<DailyClosingResponse>.Validation("Hotel unit code is required.");
         }
 
-        // A business day that has not happened yet (UTC) cannot be officially closed.
-        if (request.BusinessDate > DateOnly.FromDateTime(DateTime.UtcNow))
+        // A business day that has not happened yet (Algiers calendar) cannot be officially closed.
+        if (request.BusinessDate > BusinessClock.Today())
         {
             return ApplicationResult<DailyClosingResponse>.Validation("A business day in the future cannot be closed.");
         }

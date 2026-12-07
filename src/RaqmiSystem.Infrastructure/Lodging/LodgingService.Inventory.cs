@@ -270,7 +270,7 @@ public sealed partial class LodgingService
         // La date d'observation decide si un bloc a passe sa date de release. La disponibilite
         // d'une meme nuit peut donc changer d'un jour a l'autre sans qu'aucune reservation n'ait
         // bouge : c'est exactement l'objet d'un release, mais il faut le savoir.
-        var asOf = DateOnly.FromDateTime(DateTime.UtcNow);
+        var asOf = BusinessClock.Today();
 
         for (var night = from; night < to; night = night.AddDays(1))
         {
@@ -555,7 +555,7 @@ public sealed partial class LodgingService
         }
 
         var now = DateTimeOffset.UtcNow;
-        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var today = BusinessClock.DateOf(now);
 
         if (block.StartDate <= today)
         {

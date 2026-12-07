@@ -10,7 +10,7 @@ namespace RaqmiSystem.Tests;
 /// </summary>
 public sealed class LodgingBillingTests
 {
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today => BusinessClock.Today();
 
     private static SaveCancellationPolicyRequest StandardPolicy()
     {

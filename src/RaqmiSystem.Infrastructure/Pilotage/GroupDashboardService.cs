@@ -132,7 +132,7 @@ public sealed class GroupDashboardService(RaqmiDbContext dbContext) : IGroupDash
         // "Today" is the UTC business day - the codebase's convention for every UtcNow-based
         // decision (see Reservation.CheckIn) - and bounds the unclosed-days count.
         var nowUtc = DateTimeOffset.UtcNow;
-        var today = DateOnly.FromDateTime(nowUtc.UtcDateTime);
+        var today = BusinessClock.DateOf(nowUtc);
 
         var response = new GroupDashboardCalculator().Calculate(
             from,

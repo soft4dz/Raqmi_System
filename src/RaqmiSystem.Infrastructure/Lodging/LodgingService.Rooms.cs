@@ -442,7 +442,7 @@ public sealed partial class LodgingService
         // court ni n'est a venir sur cette chambre.
         if (normalizedRoomTypeCode != room.RoomTypeCode)
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = BusinessClock.Today();
 
             var hasFutureStays = await dbContext.Set<Reservation>()
                 .AsNoTracking()
@@ -533,7 +533,7 @@ public sealed partial class LodgingService
         {
             // Desactiver une chambre la retire du parc pour toujours : ce n'est pas un blocage
             // temporaire. Les sejours a venir dessus seraient orphelins.
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = BusinessClock.Today();
 
             var hasFutureStays = await dbContext.Set<Reservation>()
                 .AsNoTracking()

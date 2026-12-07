@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -157,7 +158,7 @@ public sealed class UnitScopeEndpointFilterTests : IClassFixture<RaqmiApiFactory
         // Le segment d'unite de cette route s'appelait unitCode : le filtre ne le lisait pas, et un
         // compte restreint a FLTA lisait la cloture de FLTB.
         using var client = await CreateAdminClientAsync("filter.closing", null, AllowedUnit);
-        var businessDate = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd");
+        var businessDate = BusinessClock.Today().ToString("yyyy-MM-dd");
 
         var refused = await client.GetAsync($"/api/v1/closing/daily/{businessDate}/{ForbiddenUnit}");
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);

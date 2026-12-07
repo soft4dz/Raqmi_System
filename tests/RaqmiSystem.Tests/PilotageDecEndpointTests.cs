@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -31,7 +32,7 @@ public sealed class PilotageDecEndpointTests : IClassFixture<RaqmiApiFactory>
     [Fact]
     public async Task Cockpit_reports_work_queues_and_unit_health_under_dashboard_read()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
         var yesterday = today.AddDays(-1);
         var utcNow = DateTimeOffset.UtcNow;
 
@@ -139,7 +140,7 @@ public sealed class PilotageDecEndpointTests : IClassFixture<RaqmiApiFactory>
     [Fact]
     public async Task Cockpit_withholds_the_payment_order_queue_without_treasury_read()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         await CreateRoleWithPermissionsAsync("dec.cockpit.limited.role", DashboardRead);
         await _factory.CreateUserAsync(

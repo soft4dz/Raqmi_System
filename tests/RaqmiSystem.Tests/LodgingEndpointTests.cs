@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -82,7 +83,7 @@ public sealed class LodgingEndpointTests : IClassFixture<RaqmiApiFactory>
         Assert.NotNull(room);
 
         // Booking: the nightly rate comes back frozen from the (stubbed) tariff resolution.
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
         var fromDay = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var toDay = today.AddDays(2).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

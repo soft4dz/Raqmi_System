@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -65,7 +66,7 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
         using var factory = CreateHousekeepingFactory();
         using var client = await LoginAsync(factory, "hk.generate");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         await CreateRoomTypeAsync(client, unit, "DBL", "Chambre double", 2);
 
@@ -120,7 +121,7 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
         using var factory = CreateHousekeepingFactory();
         using var client = await LoginAsync(factory, "hk.outoforder");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         await CreateRoomTypeAsync(client, unit, "DBL", "Chambre double", 2);
         var room = await CreateRoomAsync(client, unit, "201", "DBL");
@@ -172,7 +173,7 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
         using var factory = CreateHousekeepingFactory();
         using var client = await LoginAsync(factory, "hk.cycle");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         await CreateRoomTypeAsync(client, unit, "DBL", "Chambre double", 2);
         var room = await CreateRoomAsync(client, unit, "301", "DBL");
@@ -267,7 +268,7 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
         using var factory = CreateHousekeepingFactory();
         using var client = await LoginAsync(factory, "hk.minibar");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         await CreateRoomTypeAsync(client, unit, "DBL", "Chambre double", 2);
         var room = await CreateRoomAsync(client, unit, "401", "DBL");
@@ -372,7 +373,7 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
         using var factory = CreateHousekeepingFactory();
 
         using var viewer = await LoginAsync(factory, "hk.viewer");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         // Reading is allowed...
         var board = await viewer.GetAsync(
@@ -435,7 +436,7 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
         using var factory = CreateHousekeepingFactory();
         using var client = await LoginAsync(factory, "hk.duplicate");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         await CreateRoomTypeAsync(client, unit, "DBL", "Chambre double", 2);
         var room = await CreateRoomAsync(client, unit, "301", "DBL");

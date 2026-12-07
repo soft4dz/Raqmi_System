@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -84,7 +85,7 @@ public sealed class LodgingBillingEndpointTests : IClassFixture<RaqmiApiFactory>
         var room = new Room(UnitCode, "101", "DBL");
         dbContext.Set<Room>().Add(room);
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
         var reservation = TestReservations.Create(UnitCode, room.Id, "FOLCLI", today, today.AddDays(1), 2, 10_000m, "STD");
         dbContext.Set<Reservation>().Add(reservation);
 

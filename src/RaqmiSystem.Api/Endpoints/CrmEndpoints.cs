@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Crm;
 using RaqmiSystem.Domain.Crm;
 using RaqmiSystem.Domain.Identity;
@@ -129,7 +130,7 @@ internal static class CrmEndpoints
         {
             var result = await service.GetCustomer360Async(
                 customerCode,
-                today ?? DateOnly.FromDateTime(DateTime.UtcNow),
+                today ?? BusinessClock.Today(),
                 cancellationToken);
 
             return result.ToHttpResult();

@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Globalization;
 using System.Security.Claims;
 using RaqmiSystem.Application.Pilotage;
@@ -95,7 +96,7 @@ internal static class PilotageEndpoints
 
         if (string.IsNullOrWhiteSpace(date))
         {
-            cockpitDate = DateOnly.FromDateTime(DateTime.UtcNow);
+            cockpitDate = BusinessClock.Today();
             return true;
         }
 

@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Domain.Organization;
 using System.Globalization;
 using RaqmiSystem.Application.Revenue;
@@ -260,7 +261,7 @@ internal static class RevenueEndpoints
 
         if (string.IsNullOrWhiteSpace(date))
         {
-            businessDate = DateOnly.FromDateTime(DateTime.UtcNow);
+            businessDate = BusinessClock.Today();
             return true;
         }
 

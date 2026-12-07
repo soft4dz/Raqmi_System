@@ -345,7 +345,7 @@ public sealed partial class LodgingService
             "lodging.deposit.refunded",
             (deposit, reservation) =>
             {
-                deposit.Refund(request.Date ?? DateOnly.FromDateTime(DateTime.UtcNow), request.Reason);
+                deposit.Refund(request.Date ?? BusinessClock.Today(), request.Reason);
 
                 return $"Acompte de {deposit.Amount:0.00} rembourse : {request.Reason}";
             },

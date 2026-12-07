@@ -134,7 +134,7 @@ public sealed class ReceivablesServiceTests
         await using var dbContext = await CreateDbContextAsync(connection);
         var service = CreateService(dbContext);
 
-        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+        var today = BusinessClock.Today();
 
         await SeedOrganizationAsync(dbContext, "CLI-A", "Client A");
 
@@ -190,7 +190,7 @@ public sealed class ReceivablesServiceTests
         await using var dbContext = await CreateDbContextAsync(connection);
         var service = CreateService(dbContext);
 
-        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+        var today = BusinessClock.Today();
 
         await SeedOrganizationAsync(dbContext, "CLI-A", "Client A");
 
@@ -224,7 +224,7 @@ public sealed class ReceivablesServiceTests
         await using var dbContext = await CreateDbContextAsync(connection);
         var service = CreateService(dbContext);
 
-        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+        var today = BusinessClock.Today();
 
         await SeedOrganizationAsync(dbContext, "CLI-A", "Client A", "CLI-B", "Client B");
 

@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -75,7 +76,7 @@ public sealed class SalesEndpointTests : IClassFixture<RaqmiApiFactory>
             new CreateInvoiceRequest(
                 "SALCLI",
                 UnitCode,
-                DateOnly.FromDateTime(DateTime.UtcNow),
+                BusinessClock.Today(),
                 new[] { new InvoiceLineRequest(null, 4m, ArticleCode: "SAL-ART-COCA") }),
             RaqmiApiFactory.JsonOptions);
 
@@ -158,7 +159,7 @@ public sealed class SalesEndpointTests : IClassFixture<RaqmiApiFactory>
             new CreateInvoiceRequest(
                 "PAYCLI",
                 "PAYHTL",
-                DateOnly.FromDateTime(DateTime.UtcNow),
+                BusinessClock.Today(),
                 new[] { new InvoiceLineRequest("Prestation", 1m, 1_000m, 19m) }),
             RaqmiApiFactory.JsonOptions);
 
@@ -218,7 +219,7 @@ public sealed class SalesEndpointTests : IClassFixture<RaqmiApiFactory>
         dbContext.Set<StockMovement>().Add(StockMovement.PurchaseEntry(
             WarehouseCode,
             StockItemCode,
-            DateOnly.FromDateTime(DateTime.UtcNow),
+            BusinessClock.Today(),
             10m,
             80m,
             "BL-SAL-1"));
