@@ -163,8 +163,10 @@ public partial class GroupDashboardView : UserControl
         var culture = CultureInfo.CurrentCulture;
 
         RevenueValueText.Text = dashboard.Kpis.ValidatedRevenue.ToString("N2", culture);
-        ReceiptsValueText.Text = dashboard.Kpis.ConfirmedReceipts.ToString("N2", culture);
-        ReceivablesValueText.Text = dashboard.Kpis.OutstandingReceivables.ToString("N2", culture);
+        // Null = chiffre RETENU par le serveur (pas de lecture de la tresorerie ou des creances) :
+        // un tiret explique, jamais un zero qui serait faux.
+        ApplyWithheldAmount(ReceiptsValueText, dashboard.Kpis.ConfirmedReceipts, "la trésorerie", culture);
+        ApplyWithheldAmount(ReceivablesValueText, dashboard.Kpis.OutstandingReceivables, "les créances", culture);
         OccupancyValueText.Text = FormatRate(dashboard.Kpis.OccupancyRatePercent);
         UnitsValueText.Text = dashboard.Kpis.ActiveUnitCount.ToString("N0", culture);
         UnitsTrendText.Text = "Sans comparaison N-1";
@@ -176,10 +178,24 @@ public partial class GroupDashboardView : UserControl
             dashboard.Kpis.AvailableNights);
 
         ApplyTrend(RevenueTrendPath, RevenueTrendText, dashboard.Variations.RevenuePercent, increaseIsGood: true);
-        ApplyTrend(ReceiptsTrendPath, ReceiptsTrendText, dashboard.Variations.ReceiptsPercent, increaseIsGood: true);
+        if (dashboard.Kpis.ConfirmedReceipts is null)
+        {
+            ClearTrend(ReceiptsTrendPath, ReceiptsTrendText);
+        }
+        else
+        {
+            ApplyTrend(ReceiptsTrendPath, ReceiptsTrendText, dashboard.Variations.ReceiptsPercent, increaseIsGood: true);
+        }
 
         // Un encours clients qui MONTE est une degradation : la teinte semantique s'inverse.
-        ApplyTrend(ReceivablesTrendPath, ReceivablesTrendText, dashboard.Variations.ReceivablesPercent, increaseIsGood: false);
+        if (dashboard.Kpis.OutstandingReceivables is null)
+        {
+            ClearTrend(ReceivablesTrendPath, ReceivablesTrendText);
+        }
+        else
+        {
+            ApplyTrend(ReceivablesTrendPath, ReceivablesTrendText, dashboard.Variations.ReceivablesPercent, increaseIsGood: false);
+        }
         ApplyTrend(OccupancyTrendPath, OccupancyTrendText, dashboard.Variations.OccupancyPercent, increaseIsGood: true);
     }
 
@@ -223,6 +239,19 @@ public partial class GroupDashboardView : UserControl
         trendPath.Stroke = brush;
         trendPath.Visibility = Visibility.Visible;
         trendText.Foreground = brush;
+    }
+
+    private static void ApplyWithheldAmount(TextBlock valueText, decimal? amount, string sourceModule, CultureInfo culture)
+    {
+        if (amount is null)
+        {
+            valueText.Text = "—";
+            valueText.ToolTip = $"Non communiqué : ce chiffre exige le droit de lecture sur {sourceModule}.";
+            return;
+        }
+
+        valueText.Text = amount.Value.ToString("N2", culture);
+        valueText.ToolTip = null;
     }
 
     private void ClearTrend(Path trendPath, TextBlock trendText)
@@ -343,7 +372,8 @@ public partial class GroupDashboardView : UserControl
 
         public decimal ValidatedRevenue { get; init; }
 
-        public decimal ConfirmedReceipts { get; init; }
+        // Null quand le serveur retient la tresorerie : la grille affiche alors « — ».
+        public decimal? ConfirmedReceipts { get; init; }
 
         public decimal GroupSharePercent { get; init; }
 

@@ -10,6 +10,9 @@ namespace RaqmiSystem.Application.Pilotage;
 /// stays a frozen reference) budget plan exists for the unit on the years the period touches:
 /// absence of a budget is reported as such, never as a target of zero, for the same reason
 /// BudgetService.GetVarianceAsync answers NotFound rather than a zeroed grid.
+///
+/// <see cref="ConfirmedReceipts"/> est null quand l'appelant ne detient pas la lecture de la
+/// tresorerie (voir <see cref="PilotageFigureAccess"/>).
 /// </summary>
 public sealed record GroupUnitRow(
     string HotelUnitCode,
@@ -17,7 +20,7 @@ public sealed record GroupUnitRow(
     bool IsActive,
     decimal ValidatedRevenue,
     decimal? GroupSharePercent,
-    decimal ConfirmedReceipts,
+    decimal? ConfirmedReceipts,
     int OccupiedNights,
     int AvailableNights,
     decimal? OccupancyRatePercent,

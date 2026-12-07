@@ -147,7 +147,14 @@ public partial class DecCockpitView : UserControl
         PendingValidationCountText.Text = cockpit.PendingValidationCount.ToString(culture);
         ClosingBacklogCountText.Text = cockpit.ClosingBacklogDayCount.ToString(culture);
         RejectedCountText.Text = cockpit.RejectedCount.ToString(culture);
-        PaymentOrdersCountText.Text = cockpit.PendingPaymentOrderCount.ToString(culture);
+        // Null = file RETENUE par le serveur (pas de lecture de la tresorerie) : un tiret, pas
+        // un zero qui laisserait croire qu'aucun ordre n'attend.
+        PaymentOrdersCountText.Text = cockpit.PendingPaymentOrderCount is { } orderCount
+            ? orderCount.ToString(culture)
+            : "—";
+        PaymentOrdersCountText.ToolTip = cockpit.PendingPaymentOrderCount is null
+            ? "Non communiqué : la file des ordres de paiement exige le droit de lecture sur la trésorerie."
+            : null;
 
         IndicatorPendingCountText.Text = cockpit.PendingValidationCount.ToString(culture);
         IndicatorPendingAmountText.Text = cockpit.PendingValidationAmount.ToString("N2", culture);
