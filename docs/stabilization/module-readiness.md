@@ -105,10 +105,10 @@ grâce. Le même tableau est écrit en Markdown dans `GITHUB_STEP_SUMMARY` (ou `
 sortie non nul sur tout échec, messages en français. `-AsOf AAAA-MM-JJ` simule une autre date de référence.
 
 La workflow `.github/workflows/stabilization.yml` exécute ce garde **avant** la compilation, sur chaque PR et
-sur chaque push `stabilization/**` et `reorg/**`, publie le tableau dans le résumé du job, puis compile le
+sur chaque push `main`, `stabilization/**` et `reorg/**`, publie le tableau dans le résumé du job, puis compile le
 client WPF et lance toute la suite de tests.
 
-## Matrice des 30 écrans
+## Matrice des 31 écrans
 
 Sortie du garde au 2026-09-01. Légende : **OK** preuve présente et vérifiée ; **n/a** critère non applicable,
 justifié dans `screens.json` ; **manquante (grâce)** preuve absente couverte par la période de grâce ;
@@ -146,9 +146,11 @@ justifié dans `screens.json` ; **manquante (grâce)** preuve absente couverte p
 | 28 | MiceTabItem | 10.6 | 09 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
 | 29 | KpiTabItem | 25.4 | 20 | OK | OK | OK | OK | OK | OK | OK | OK (`bibliotheque-kpi.md`) | à valider | Functional | Functional |
 | 30 | PmsTabItem | 10.1 | 06 | OK | OK | OK | OK | OK | OK | OK | OK (`pms-hebergement.md`) | à valider | Functional | Functional |
+| 31 | FiscaliteTabItem | 5.4 | 03 | OK | OK | OK | OK | OK | OK | OK | OK (`fiscalite.md`) | à valider | Functional | Functional |
 
-Bilan : 30 écrans Functional (9 avec fiche, 21 en grâce documentation), 0 Technical Preview, 0 Planned,
-**0 Production Ready**. Les entrées `Planifié` du catalogue (19) sont Planned et n'ont pas d'écran ; elles ne
+Bilan : 31 écrans Functional (10 avec fiche, 21 en grâce documentation), 0 Technical Preview, 0 Planned,
+**0 Production Ready**. La ligne 31 (Fiscalité) a été ajoutée le 2026-12-07 avec ses tests et sa fiche.
+Les entrées `Planifié` du catalogue (18 depuis le passage de la Fiscalité en Disponible) sont Planned et n'ont pas d'écran ; elles ne
 figurent pas dans `screens.json`.
 
 Précisions issues de la relecture du code :
