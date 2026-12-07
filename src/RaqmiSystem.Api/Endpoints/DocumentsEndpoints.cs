@@ -61,6 +61,49 @@ internal static class DocumentsEndpoints
             return result.ToHttpResult();
         }).RequireAuthorization(PermissionCatalog.BillingInvoiceRead);
 
+        // La facture d'avoir : meme droit que la facture qu'elle corrige.
+        documents.MapGet("/credit-notes/{creditNoteId:guid}", async (
+            Guid creditNoteId,
+            IDocumentService service,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.GetCreditNoteDocumentAsync(
+                creditNoteId,
+                httpContext.ToOperationContext(),
+                cancellationToken);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                return result.ToHttpResult();
+            }
+
+            var document = result.Value;
+
+            httpContext.Response.Headers[DocumentHeaders.Sha256] = document.Metadata.Sha256;
+
+            return Results.File(
+                document.Content,
+                document.Metadata.ContentType,
+                document.Metadata.FileName,
+                lastModified: document.Metadata.RenderedAt,
+                entityTag: new EntityTagHeaderValue($"\"{document.Metadata.Sha256}\""));
+        }).RequireAuthorization(PermissionCatalog.BillingInvoiceRead);
+
+        documents.MapGet("/credit-notes/{creditNoteId:guid}/metadata", async (
+            Guid creditNoteId,
+            IDocumentService service,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.GetCreditNoteDocumentMetadataAsync(
+                creditNoteId,
+                httpContext.ToOperationContext(),
+                cancellationToken);
+
+            return result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.BillingInvoiceRead);
+
         return api;
     }
 }

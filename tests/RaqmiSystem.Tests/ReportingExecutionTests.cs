@@ -567,7 +567,7 @@ public sealed class ReportingExecutionTests : IClassFixture<RaqmiApiFactory>
             new InvoiceLine("Sejour groupe annule", 1m, 77_777.00m, 9m)
         ]);
 
-        cancelled.Issue(2026, 9003, "facturation", now);
+        // Seul un brouillon s'annule : une facture emise se corrige par un avoir.
         cancelled.Cancel("Sejour annule par le client.", "facturation", now);
 
         dbContext.Set<Invoice>().AddRange(issued, paid, draft, cancelled);

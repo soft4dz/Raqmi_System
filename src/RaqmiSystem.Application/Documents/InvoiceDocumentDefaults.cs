@@ -19,4 +19,12 @@ public static class InvoiceDocumentDefaults
     public const string FooterMention =
         "Mentions légales à compléter avec l'expert-comptable (conditions de règlement, pénalités "
         + "de retard, clauses particulières).";
+
+    /// <summary>
+    /// Mention imprimee a la place des conditions de reglement sur une facture d'avoir. Texte a
+    /// relire avec l'expert-comptable, comme les deux mentions ci-dessus.
+    /// </summary>
+    public const string CreditNoteMention =
+        "Le présent avoir vient en déduction de la facture citée en référence : montants HT et TVA "
+        + "à déduire. Il s'impute sur les sommes restant dues par le client ou donne lieu à remboursement.";
 }

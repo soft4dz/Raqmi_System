@@ -7,5 +7,8 @@ namespace RaqmiSystem.Domain.Documents;
 /// </summary>
 public enum DocumentType
 {
-    Invoice
+    Invoice,
+
+    /// <summary>Facture d'avoir, archivee sous son propre numero (AV-AAAA-NNNNNN).</summary>
+    CreditNote
 }

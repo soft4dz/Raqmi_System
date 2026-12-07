@@ -53,6 +53,46 @@ public sealed partial class RaqmiApiClient
             serverSha256);
     }
 
+    /// <summary>
+    /// Telecharge le PDF de la facture d'avoir (meme chaine que la facture : rendu au premier
+    /// appel, archive ensuite, empreinte annoncee en en-tete).
+    /// </summary>
+    public async Task<DownloadedDocument> DownloadCreditNotePdfAsync(
+        string apiBaseUrl,
+        Guid creditNoteId,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        using var response = await SendAsync(
+            apiBaseUrl,
+            HttpMethod.Get,
+            $"{DocumentsPath}/credit-notes/{creditNoteId}",
+            null,
+            includeAuthorization: true,
+            cancellationToken);
+
+        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+
+        var disposition = response.Content.Headers.ContentDisposition;
+        var fileName = disposition?.FileNameStar ?? disposition?.FileName?.Trim('"');
+
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            fileName = $"avoir-{creditNoteId:N}.pdf";
+        }
+
+        var serverSha256 = response.Headers.TryGetValues(DocumentHeaders.Sha256, out var values)
+            ? values.FirstOrDefault()
+            : null;
+
+        return new DownloadedDocument(
+            fileName,
+            response.Content.Headers.ContentType?.MediaType ?? "application/pdf",
+            content,
+            serverSha256);
+    }
+
     /// <summary>Les metadonnees du document (empreinte, taille, date de rendu) sans le telecharger.</summary>
     public async Task<DocumentMetadataResponse> GetInvoiceDocumentMetadataAsync(
         string apiBaseUrl,

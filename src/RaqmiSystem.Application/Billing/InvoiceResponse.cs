@@ -32,4 +32,6 @@ public sealed record InvoiceResponse(
     string CreatedBy,
     DateTimeOffset? UpdatedAt,
     string? UpdatedBy,
-    Guid? CashReceiptId = null);
+    Guid? CashReceiptId = null,
+    decimal CreditedTotalInclVat = 0m,
+    decimal AmountDue = 0m);

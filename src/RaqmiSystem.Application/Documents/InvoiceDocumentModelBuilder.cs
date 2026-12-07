@@ -72,6 +72,88 @@ public static class InvoiceDocumentModelBuilder
     }
 
     /// <summary>
+    /// Modele de la FACTURE D'AVOIR : meme gabarit, titre « FACTURE D'AVOIR », reference a la
+    /// facture corrigee et motif. Memes regles que la facture : aucun montant recalcule, les lignes
+    /// et totaux sont ceux de l'avoir ; l'emetteur et la raison sociale du client sont ceux figes
+    /// sur l'avoir (recopies de la facture corrigee).
+    /// </summary>
+    public static InvoiceDocumentModel BuildCreditNote(
+        CreditNoteResponse creditNote,
+        CustomerResponse? customer,
+        ApplicationSettingsResponse settings)
+    {
+        ArgumentNullException.ThrowIfNull(creditNote);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var lines = creditNote.Lines
+            .OrderBy(line => line.LineNumber)
+            .Select(line => new InvoiceDocumentLineModel(
+                line.LineNumber,
+                $"{line.Designation} (ligne {line.OriginalLineNumber} de la facture)",
+                line.Quantity,
+                line.UnitPrice,
+                line.VatRate,
+                line.LineTotalExclVat))
+            .ToArray();
+
+        var vatSummary = creditNote.Lines
+            .GroupBy(line => line.VatRate)
+            .OrderBy(group => group.Key)
+            .Select(group => new InvoiceVatSummaryModel(
+                group.Key,
+                group.Sum(line => line.LineTotalExclVat),
+                group.Sum(line => line.VatAmount)))
+            .ToArray();
+
+        var issuer = new DocumentPartyModel(
+            creditNote.IssuerName ?? settings.CompanyName,
+            creditNote.IssuerAddress,
+            settings.CompanyCity,
+            creditNote.IssuerNif,
+            creditNote.IssuerRc,
+            creditNote.IssuerAi,
+            creditNote.IssuerNis,
+            settings.CompanyPhone,
+            settings.CompanyEmail);
+
+        var isCompany = customer is null || customer.CustomerType != CustomerType.Individual;
+
+        // Contrairement a la facture (voir BuildCustomer), l'avoir expose son instantane complet :
+        // l'identification fiscale du client est celle de la facture corrigee, pas la fiche courante.
+        var customerParty = new DocumentPartyModel(
+            creditNote.CustomerName,
+            creditNote.CustomerAddress ?? customer?.Address,
+            customer?.City,
+            isCompany ? creditNote.CustomerNif : null,
+            isCompany ? creditNote.CustomerRc : null,
+            isCompany ? creditNote.CustomerAi : null,
+            isCompany ? creditNote.CustomerNis : null,
+            customer?.Phone,
+            customer?.Email);
+
+        return new InvoiceDocumentModel(
+            creditNote.Id,
+            creditNote.Number,
+            creditNote.CreditNoteDate,
+            creditNote.IssuedAt,
+            creditNote.HotelUnitCode,
+            issuer,
+            customerParty,
+            settings.CurrencyLabel,
+            lines,
+            vatSummary,
+            creditNote.TotalExclVat,
+            creditNote.TotalVat,
+            creditNote.TotalInclVat,
+            InvoiceDocumentDefaults.CreditNoteMention,
+            InvoiceDocumentDefaults.FooterMention,
+            InvoiceDocumentModel.CreditNoteTitle,
+            creditNote.OriginalInvoiceNumber,
+            creditNote.OriginalInvoiceDate,
+            creditNote.Reason);
+    }
+
+    /// <summary>
     /// L'identite fiscale de l'emetteur vient de l'instantane fige a l'emission (Invoice.Issuer*),
     /// jamais du parametrage courant : un changement de RC apres coup ne reecrit pas une facture
     /// emise. Seuls la ville et les coordonnees de contact - qui ne font pas partie de

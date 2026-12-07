@@ -1792,7 +1792,8 @@ public sealed class CrmService(
             .AsNoTracking()
             .Where(invoice => invoice.CustomerCode == customerCode)
             .Where(invoice => invoice.Status != InvoiceStatus.Cancelled)
-            .Select(invoice => new InvoiceRow(invoice.Status, invoice.TotalInclVat))
+            // Montants NETS des factures d'avoir emises contre chaque facture.
+            .Select(invoice => new InvoiceRow(invoice.Status, invoice.TotalInclVat - invoice.CreditedTotalInclVat))
             .ToArrayAsync(cancellationToken);
 
         return new GuestBillingStatistics(

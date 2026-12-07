@@ -184,6 +184,84 @@ public sealed class BillingEndpointTests : IClassFixture<RaqmiApiFactory>
         Assert.Equal(firstSequence + 1, secondSequence);
     }
 
+    [Fact]
+    public async Task An_issued_invoice_is_corrected_by_a_credit_note_and_no_longer_cancelled()
+    {
+        await _factory.ConfigureApplicationSettingsAsync();
+
+        var hotelUnitCode = await _factory.CreateHotelUnitAsync("AVOHTL", "Avoir Hotel");
+
+        await CreateBillingUserAsync(
+            "billing.avoir.writer",
+            "billing.avoir.writer@example.com",
+            "Billing Avoir Writer",
+            InvoicesRead, InvoicesWrite);
+
+        await CreateBillingUserAsync(
+            "billing.avoir.issuer",
+            "billing.avoir.issuer@example.com",
+            "Billing Avoir Issuer",
+            CustomersWrite, InvoicesRead, InvoicesWrite, InvoicesIssue);
+
+        using var issuerClient = await _factory.CreateAuthenticatedClientAsync("billing.avoir.issuer", Password);
+
+        var customerResponse = await issuerClient.PostAsJsonAsync(
+            "/api/v1/billing/customers",
+            new CreateCustomerRequest("AVOCLI", "Client Avoir", CustomerType.Individual),
+            RaqmiApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Created, customerResponse.StatusCode);
+
+        var createResponse = await issuerClient.PostAsJsonAsync(
+            "/api/v1/billing/invoices",
+            new CreateInvoiceRequest(
+                CustomerCode: "AVOCLI",
+                HotelUnitCode: hotelUnitCode,
+                InvoiceDate: new DateOnly(2026, 11, 2),
+                Lines: new[] { new InvoiceLineRequest("Hebergement", 2m, 9_000.00m, 9m) }),
+            RaqmiApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var draft = await createResponse.Content.ReadFromJsonAsync<InvoiceResponse>(RaqmiApiFactory.JsonOptions);
+        var issueResponse = await issuerClient.PostAsync($"/api/v1/billing/invoices/{draft!.Id}/issue", content: null);
+        Assert.Equal(HttpStatusCode.OK, issueResponse.StatusCode);
+
+        using var writerClient = await _factory.CreateAuthenticatedClientAsync("billing.avoir.writer", Password);
+
+        // Une facture emise ne s'annule plus : 400, elle reste Emise.
+        var cancelResponse = await writerClient.PostAsJsonAsync(
+            $"/api/v1/billing/invoices/{draft.Id}/cancel",
+            new CancelInvoiceRequest("Facture en double"),
+            RaqmiApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.BadRequest, cancelResponse.StatusCode);
+
+        // L'avoir exige le droit d'emission : invoices.write ne suffit pas.
+        var forbiddenCredit = await writerClient.PostAsJsonAsync(
+            $"/api/v1/billing/invoices/{draft.Id}/credit-notes",
+            new IssueCreditNoteRequest("Sejour annule"),
+            RaqmiApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenCredit.StatusCode);
+
+        var creditResponse = await issuerClient.PostAsJsonAsync(
+            $"/api/v1/billing/invoices/{draft.Id}/credit-notes",
+            new IssueCreditNoteRequest("Sejour annule"),
+            RaqmiApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Created, creditResponse.StatusCode);
+
+        var creditNote = await creditResponse.Content.ReadFromJsonAsync<CreditNoteResponse>(RaqmiApiFactory.JsonOptions);
+        Assert.NotNull(creditNote);
+        Assert.Matches($@"^AV-{DateTime.UtcNow.Year}-\d{{6}}$", creditNote!.Number);
+        Assert.Equal(19_620.00m, creditNote.TotalInclVat);
+
+        var reloaded = await writerClient.GetFromJsonAsync<InvoiceResponse>(
+            $"/api/v1/billing/invoices/{draft.Id}", RaqmiApiFactory.JsonOptions);
+        Assert.Equal(InvoiceStatus.Credited, reloaded!.Status);
+        Assert.Equal(0m, reloaded.AmountDue);
+
+        var pdf = await writerClient.GetAsync($"/api/v1/documents/credit-notes/{creditNote.Id}");
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
+    }
+
     private static int ParseSequence(string? number, int expectedYear)
     {
         Assert.NotNull(number);

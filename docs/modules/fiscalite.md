@@ -37,6 +37,12 @@ Rôles du jeu de sécurité : le profil financier reçoit `finance.fiscal.read` 
   stock s'il y en a une) : une facture émise figure au registre, ou rien n'est émis. Si l'écriture
   au registre échoue, la facture reste un brouillon sans numéro et le stock n'a pas bougé
   (`InvoiceIssuanceVatRegisterTests`, corrigé le 2026-12-07).
+- **Avoirs** : une ligne `Avoir` est écrite par `BillingService.IssueCreditNoteAsync`, **dans la
+  transaction de l'avoir** (corrigé le 2026-12-08, P1-15). Ses montants sont ceux de l'avoir
+  (positifs), sa pièce est le numéro `AV-…`, sa date est **la date d'émission de l'avoir** (jour
+  UTC) : l'avoir diminue le mois où il est émis, pas le mois de la facture corrigée. La ligne
+  reste rattachée à la facture d'origine (`InvoiceId`). Si l'écriture échoue, ni l'avoir ni le
+  nouveau statut de la facture ne sont enregistrés (`CreditNoteServiceTests`).
 - **Achats** : une ligne `Achats` est écrite à **chaque réception** de bon de commande
   (`PurchasingService.ReceiveOrderAsync`), sur la base réellement reçue ; l'import par lot ignore
   tout bon déjà présent au registre (clé `PurchaseOrderId`), il ne double donc jamais une ligne ; la
@@ -70,9 +76,12 @@ SOLDE_A_PAYER`) et des montants au point décimal, **quelle que soit la culture 
    de la DGI, puis reporte la référence obtenue.
 3. **La liasse est simplifiée** : le résultat « simplifié » (15 % du CA) et l'IBS estimé ne sont pas
    une liquidation officielle.
-4. **Pas encore d'avoir dans la facturation** : le registre sait porter une ligne `Avoir`, mais
-   aucun écran n'en crée. L'**annulation d'une facture émise** ne contre-passe pas sa ligne du
-   registre (voir `docs/reorganisation/12-etat-des-lieux-decembre-2026.md`, P1-1).
+4. **Avoirs : règles à faire valider** (facture d'avoir livrée le 2026-12-08, P1-1 / P1-15) :
+   rattachement au mois d'émission de l'avoir (et non à celui de la facture), TVA d'un avoir
+   partiel calculée au prorata puis bornée au reste (le dernier avoir prend le reste exact au
+   centime), mentions du PDF « FACTURE D'AVOIR ». Les **factures émises puis annulées avant le
+   2026-12-08** gardent leur ligne `Vente` : à régulariser par un avoir, après décision de
+   l'expert-comptable si le mois est déjà déclaré. Les avoirs ne sont pas transmis à SIFEC.
 5. **TVA déductible à la réception** : elle naît de la réception du bon de commande, pas de la
    facture fournisseur. À faire valider par un expert-comptable.
 6. **Les taux, la règle de crédit et les codes G50/G4/G29** reprennent l'ancien produit ; ils
@@ -87,7 +96,7 @@ SOLDE_A_PAYER`) et des montants au point décimal, **quelle que soit la culture 
 | API | `src/RaqmiSystem.Api/Endpoints/FiscaliteEndpoints.cs` |
 | PostgreSQL | `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905214542_FiscaliteModule.cs` (schéma `fiscalite`) |
 | Desktop | `src/RaqmiSystem.Desktop/Views/FiscaliteView.xaml` |
-| Tests | `tests/RaqmiSystem.Tests/FiscaliteDomainTests.cs`, `tests/RaqmiSystem.Tests/FiscaliteServiceTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs` |
+| Tests | `tests/RaqmiSystem.Tests/FiscaliteDomainTests.cs`, `tests/RaqmiSystem.Tests/FiscaliteServiceTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs`, `tests/RaqmiSystem.Tests/CreditNoteServiceTests.cs` (avoir au registre et déclaration du mois diminuée) |
 
 Les tests de service tournent sur SQLite en mémoire : contraintes, clés étrangères vers les
 factures, agrégations par période, avoir, report de crédit, mois déclaré figé, export G50 et QR

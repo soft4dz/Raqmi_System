@@ -87,9 +87,9 @@ public sealed class QuestPdfInvoiceRenderer : IDocumentRenderer<InvoiceDocumentM
             });
         }).WithMetadata(new DocumentMetadata
         {
-            Title = $"Facture {model.Number}",
+            Title = $"{DocumentLabel(model)} {model.Number}",
             Author = model.Issuer.Name,
-            Subject = $"Facture {model.Number} - {model.Customer.Name}",
+            Subject = $"{DocumentLabel(model)} {model.Number} - {model.Customer.Name}",
             Creator = "Raqmi System",
             Producer = "Raqmi System",
             CreationDate = stamp,
@@ -125,9 +125,17 @@ public sealed class QuestPdfInvoiceRenderer : IDocumentRenderer<InvoiceDocumentM
 
                 row.RelativeItem(2).Column(title =>
                 {
-                    title.Item().AlignRight().Text("FACTURE").FontSize(20).Bold();
+                    title.Item().AlignRight().Text(model.DocumentTitle).FontSize(model.IsCreditNote ? 16 : 20).Bold();
                     title.Item().AlignRight().Text($"N° {model.Number}").FontSize(11).SemiBold();
                     title.Item().AlignRight().Text($"Date : {FormatDate(model.InvoiceDate)}");
+
+                    // Un avoir designe la facture qu'il corrige : sans cette reference, la piece
+                    // ne dit pas ce qu'elle vient diminuer.
+                    if (model.IsCreditNote)
+                    {
+                        var correctedDate = model.CorrectedInvoiceDate is { } date ? $" du {FormatDate(date)}" : string.Empty;
+                        title.Item().AlignRight().Text($"Avoir sur la facture N° {model.CorrectedInvoiceNumber}{correctedDate}").SemiBold();
+                    }
 
                     if (model.IssuedAt is { } issuedAt)
                     {
@@ -179,6 +187,11 @@ public sealed class QuestPdfInvoiceRenderer : IDocumentRenderer<InvoiceDocumentM
                 row.ConstantItem(20);
                 row.RelativeItem(2).Element(totals => ComposeTotals(totals, model));
             });
+
+            if (model.IsCreditNote && !string.IsNullOrWhiteSpace(model.CorrectionReason))
+            {
+                column.Item().PaddingTop(6).Text($"Motif de l'avoir : {model.CorrectionReason}").FontSize(9).SemiBold();
+            }
 
             column.Item().PaddingTop(6).Text(model.PaymentTerms).FontSize(8);
         });
@@ -289,12 +302,17 @@ public sealed class QuestPdfInvoiceRenderer : IDocumentRenderer<InvoiceDocumentM
             column.Item().PaddingTop(2).AlignCenter().Text(text =>
             {
                 text.DefaultTextStyle(style => style.FontSize(7).FontColor(MutedText));
-                text.Span($"Facture {model.Number} - page ");
+                text.Span($"{DocumentLabel(model)} {model.Number} - page ");
                 text.CurrentPageNumber();
                 text.Span(" / ");
                 text.TotalPages();
             });
         });
+    }
+
+    private static string DocumentLabel(InvoiceDocumentModel model)
+    {
+        return model.IsCreditNote ? "Facture d'avoir" : "Facture";
     }
 
     private static IContainer HeaderCell(IContainer container)

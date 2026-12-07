@@ -184,14 +184,17 @@
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829214749_GlobalSettings.cs",
-          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs"
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261208100000_CreditNotes.cs"
         ],
         "desktop": ["src/RaqmiSystem.Desktop/Views/InvoicesView.xaml"],
         "tests": [
           "tests/RaqmiSystem.Tests/BillingTests.cs",
           "tests/RaqmiSystem.Tests/BillingEndpointTests.cs",
           "tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs",
-          "tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs"
+          "tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs",
+          "tests/RaqmiSystem.Tests/CreditNoteTests.cs",
+          "tests/RaqmiSystem.Tests/CreditNoteServiceTests.cs"
         ],
         "documentation": "docs/modules/facturation-clients.md",
         "smoke": null
@@ -753,7 +756,8 @@
         "tests": [
           "tests/RaqmiSystem.Tests/FiscaliteDomainTests.cs",
           "tests/RaqmiSystem.Tests/FiscaliteServiceTests.cs",
-          "tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs"
+          "tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs",
+          "tests/RaqmiSystem.Tests/CreditNoteServiceTests.cs"
         ],
         "documentation": "docs/modules/fiscalite.md",
         "smoke": null

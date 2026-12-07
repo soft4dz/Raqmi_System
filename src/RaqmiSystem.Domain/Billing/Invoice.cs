@@ -104,6 +104,16 @@ public sealed class Invoice : AuditableEntity
 
     public string? CancellationReason { get; private set; }
 
+    /// <summary>
+    /// Cumul TTC des factures d'avoir emises contre cette facture. La facture elle-meme ne change
+    /// jamais (piece legale figee) : ce cumul dit seulement ce qui reste du par le client
+    /// (<see cref="AmountDue"/>). Zero tant qu'aucun avoir n'a ete emis.
+    /// </summary>
+    public decimal CreditedTotalInclVat { get; private set; }
+
+    /// <summary>Reste du : le TTC de la facture diminue des avoirs emis contre elle.</summary>
+    public decimal AmountDue => TotalInclVat - CreditedTotalInclVat;
+
     public IReadOnlyCollection<InvoiceLine> Lines => _lines.AsReadOnly();
 
     public bool CanEdit => Status == InvoiceStatus.Draft;
@@ -276,17 +286,31 @@ public sealed class Invoice : AuditableEntity
                 "Seule une facture payee par cet encaissement peut etre rouverte par son annulation.");
         }
 
-        Status = InvoiceStatus.Issued;
+        // Une facture entierement corrigee par avoir pendant qu'elle etait payee n'est plus due une
+        // fois l'encaissement annule : elle ne redevient pas Emise.
+        Status = CreditedTotalInclVat >= TotalInclVat ? InvoiceStatus.Credited : InvoiceStatus.Issued;
         PaidAt = null;
         PaidBy = null;
         CashReceiptId = null;
     }
 
+    /// <summary>
+    /// Seul un BROUILLON s'annule. Une facture emise (ou payee) est une piece legale numerotee : en
+    /// pratique algerienne elle ne se supprime ni ne s'annule, elle se corrige par une facture
+    /// d'avoir (<see cref="CreditNote.IssueAgainst"/>), qui contre-passe aussi sa TVA au registre.
+    /// Les factures emises annulees avant cette regle restent lisibles telles quelles.
+    /// </summary>
     public void Cancel(string reason, string userName, DateTimeOffset utcNow)
     {
-        if (Status is not (InvoiceStatus.Draft or InvoiceStatus.Issued))
+        if (Status is InvoiceStatus.Issued or InvoiceStatus.Paid or InvoiceStatus.Credited)
         {
-            throw new InvalidOperationException("Only draft or issued invoices can be cancelled.");
+            throw new InvalidOperationException(
+                "Une facture emise ne s'annule pas : emettez une facture d'avoir pour la corriger.");
+        }
+
+        if (Status != InvoiceStatus.Draft)
+        {
+            throw new InvalidOperationException("Only draft invoices can be cancelled.");
         }
 
         var normalizedReason = RequireValue(reason, nameof(reason), 500);
@@ -295,6 +319,43 @@ public sealed class Invoice : AuditableEntity
         CancelledAt = utcNow;
         CancelledBy = RequireActor(userName);
         CancellationReason = normalizedReason;
+    }
+
+    /// <summary>
+    /// Une facture peut recevoir un avoir si elle a ete emise : Emise, Payee, ou deja partiellement
+    /// corrigee. Une facture annulee APRES emission (regle anterieure, qui laissait sa ligne de TVA
+    /// au registre) l'admet aussi : c'est l'avoir de regularisation qui contre-passe enfin sa TVA.
+    /// Un brouillon, ou un brouillon annule, n'a ni numero ni TVA declaree : rien a corriger.
+    /// </summary>
+    public bool CanReceiveCreditNote =>
+        Number is not null &&
+        Status is InvoiceStatus.Issued or InvoiceStatus.Paid or InvoiceStatus.Cancelled;
+
+    /// <summary>
+    /// Enregistre sur la facture un avoir emis contre elle. Appele uniquement par
+    /// <see cref="CreditNote.IssueAgainst"/>, qui a deja verifie les quantites ligne a ligne.
+    /// Une facture Emise entierement corrigee n'est plus due : elle passe a
+    /// <see cref="InvoiceStatus.Credited"/>. Une facture Payee reste Payee (le remboursement du
+    /// client est un fait de tresorerie distinct) ; une facture annulee reste annulee.
+    /// </summary>
+    internal void RegisterCreditNote(decimal creditNoteTotalInclVat, bool fullyCredited)
+    {
+        if (!CanReceiveCreditNote)
+        {
+            throw new InvalidOperationException("Seule une facture emise peut recevoir une facture d'avoir.");
+        }
+
+        if (creditNoteTotalInclVat <= 0m || CreditedTotalInclVat + creditNoteTotalInclVat > TotalInclVat)
+        {
+            throw new InvalidOperationException("Le cumul des avoirs ne peut pas depasser le total de la facture.");
+        }
+
+        CreditedTotalInclVat += creditNoteTotalInclVat;
+
+        if (fullyCredited && Status == InvoiceStatus.Issued)
+        {
+            Status = InvoiceStatus.Credited;
+        }
     }
 
     public static string FormatNumber(int year, int sequence)

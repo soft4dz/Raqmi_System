@@ -148,6 +148,7 @@
                             <ComboBoxItem Content="Émise" Tag="Issued" />
                             <ComboBoxItem Content="Payée" Tag="Paid" />
                             <ComboBoxItem Content="Annulée" Tag="Cancelled" />
+                            <ComboBoxItem Content="Avoirée" Tag="Credited" />
                         </ComboBox>
                     </StackPanel>
                 </Grid>
@@ -203,15 +204,20 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
+                        <!-- Un seul motif pour les deux corrections : l'annulation d'un
+                             brouillon, ou la facture d'avoir d'une facture emise (une facture
+                             emise ne s'annule pas). -->
                         <StackPanel>
-                            <TextBlock Text="Motif d'annulation (facture sélectionnée)"
+                            <TextBlock Text="Motif (annulation d'un brouillon ou avoir)"
                                        Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CancelReasonTextBox"
                                      MaxLength="500"
-                                     Tag="Obligatoire pour annuler"
-                                     ToolTip="Motif conservé dans le dossier de la facture et dans le journal d'audit" />
+                                     Tag="Obligatoire pour annuler ou émettre un avoir"
+                                     ToolTip="Motif conservé dans le dossier de la facture (ou sur l'avoir) et dans le journal d'audit" />
                         </StackPanel>
 
                         <!-- Magasin d'ou sortent, a l'emission, les lignes d'articles suivis en
@@ -257,13 +263,22 @@
                                 Grid.Column="10"
                                 Content="Annuler"
                                 Style="{StaticResource DangerButton}"
-                                ToolTip="Annuler la facture sélectionnée (motif obligatoire)"
+                                ToolTip="Annuler le brouillon sélectionné (motif obligatoire) ; une facture émise se corrige par un avoir"
                                 ToolTipService.ShowOnDisabled="True"
                                 VerticalAlignment="Bottom"
                                 Click="CancelInvoiceButton_Click" />
 
-                        <Button x:Name="PrintInvoiceButton"
+                        <Button x:Name="IssueCreditNoteButton"
                                 Grid.Column="12"
+                                Content="Émettre un avoir"
+                                Style="{StaticResource DangerButton}"
+                                ToolTip="Émettre une facture d'avoir totale sur la facture émise sélectionnée (motif obligatoire) : sa TVA est retranchée du registre"
+                                ToolTipService.ShowOnDisabled="True"
+                                VerticalAlignment="Bottom"
+                                Click="IssueCreditNoteButton_Click" />
+
+                        <Button x:Name="PrintInvoiceButton"
+                                Grid.Column="14"
                                 Content="Imprimer"
                                 Style="{StaticResource SecondaryButton}"
                                 ToolTip="Afficher le PDF de la facture émise (archivé par le serveur, réimprimable à l'identique par son numéro)"

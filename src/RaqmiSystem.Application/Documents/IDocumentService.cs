@@ -25,4 +25,18 @@ public interface IDocumentService
         Guid invoiceId,
         OperationContext context,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Le PDF de la facture d'avoir (gabarit de la facture, titre « FACTURE D'AVOIR », reference a
+    /// la facture corrigee), archive sous le numero de l'avoir. NotFound si l'avoir n'existe pas.
+    /// </summary>
+    Task<ApplicationResult<DocumentContentResponse>> GetCreditNoteDocumentAsync(
+        Guid creditNoteId,
+        OperationContext context,
+        CancellationToken cancellationToken);
+
+    Task<ApplicationResult<DocumentMetadataResponse>> GetCreditNoteDocumentMetadataAsync(
+        Guid creditNoteId,
+        OperationContext context,
+        CancellationToken cancellationToken);
 }

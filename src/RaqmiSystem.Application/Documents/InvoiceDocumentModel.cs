@@ -10,6 +10,11 @@ namespace RaqmiSystem.Application.Documents;
 /// piece archivee est figee au premier rendu, et un statut qui change ensuite (un reglement, une
 /// annulation) ferait mentir une piece qu'on ne re-rend jamais. Le reglement est un fait distinct
 /// de la facture ; il aura sa propre piece.
+///
+/// Le meme gabarit imprime la FACTURE D'AVOIR : <see cref="DocumentTitle"/> vaut alors
+/// « FACTURE D'AVOIR », et <see cref="CorrectedInvoiceNumber"/>, <see cref="CorrectedInvoiceDate"/>
+/// et <see cref="CorrectionReason"/> designent la facture corrigee et le motif. Les montants de
+/// l'avoir sont imprimes positifs : c'est le titre de la piece qui dit qu'ils sont a deduire.
 /// </summary>
 public sealed record InvoiceDocumentModel(
     Guid InvoiceId,
@@ -26,4 +31,15 @@ public sealed record InvoiceDocumentModel(
     decimal TotalVat,
     decimal TotalInclVat,
     string PaymentTerms,
-    string FooterMentions);
+    string FooterMentions,
+    string DocumentTitle = InvoiceDocumentModel.InvoiceTitle,
+    string? CorrectedInvoiceNumber = null,
+    DateOnly? CorrectedInvoiceDate = null,
+    string? CorrectionReason = null)
+{
+    public const string InvoiceTitle = "FACTURE";
+
+    public const string CreditNoteTitle = "FACTURE D'AVOIR";
+
+    public bool IsCreditNote => CorrectedInvoiceNumber is not null;
+}

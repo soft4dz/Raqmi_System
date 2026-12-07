@@ -1004,6 +1004,273 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_logs", "audit");
                 });
 
+            modelBuilder.Entity("RaqmiSystem.Domain.Billing.CreditNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("CreditNoteDate")
+                        .HasColumnType("date")
+                        .HasColumnName("credit_note_date");
+
+                    b.Property<string>("CustomerAddressSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_address_snapshot");
+
+                    b.Property<string>("CustomerAiSnapshot")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("customer_ai_snapshot");
+
+                    b.Property<string>("CustomerCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("customer_code");
+
+                    b.Property<string>("CustomerNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_name_snapshot");
+
+                    b.Property<string>("CustomerNifSnapshot")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("customer_nif_snapshot");
+
+                    b.Property<string>("CustomerNisSnapshot")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("customer_nis_snapshot");
+
+                    b.Property<string>("CustomerRcSnapshot")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("customer_rc_snapshot");
+
+                    b.Property<bool>("FullyCreditsInvoice")
+                        .HasColumnType("boolean")
+                        .HasColumnName("fully_credits_invoice");
+
+                    b.Property<string>("HotelUnitCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("hotel_unit_code");
+
+                    b.Property<DateTimeOffset>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<string>("IssuedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("issued_by");
+
+                    b.Property<int>("IssuedSequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("issued_sequence");
+
+                    b.Property<int>("IssuedYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("issued_year");
+
+                    b.Property<string>("IssuerAddressSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("issuer_address_snapshot");
+
+                    b.Property<string>("IssuerAiSnapshot")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("issuer_ai_snapshot");
+
+                    b.Property<string>("IssuerNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("issuer_name_snapshot");
+
+                    b.Property<string>("IssuerNifSnapshot")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("issuer_nif_snapshot");
+
+                    b.Property<string>("IssuerNisSnapshot")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("issuer_nis_snapshot");
+
+                    b.Property<string>("IssuerRcSnapshot")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("issuer_rc_snapshot");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("number");
+
+                    b.Property<DateOnly>("OriginalInvoiceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("original_invoice_date");
+
+                    b.Property<Guid>("OriginalInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("original_invoice_id");
+
+                    b.Property<string>("OriginalInvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("original_invoice_number");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<decimal>("TotalExclVat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_excl_vat");
+
+                    b.Property<decimal>("TotalInclVat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_incl_vat");
+
+                    b.Property<decimal>("TotalVat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_vat");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreditNoteDate")
+                        .HasDatabaseName("ix_credit_notes_credit_note_date");
+
+                    b.HasIndex("CustomerCode")
+                        .HasDatabaseName("ix_credit_notes_customer_code");
+
+                    b.HasIndex("HotelUnitCode")
+                        .HasDatabaseName("ix_credit_notes_hotel_unit_code");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ux_credit_notes_number");
+
+                    b.HasIndex("OriginalInvoiceId")
+                        .HasDatabaseName("ix_credit_notes_original_invoice_id");
+
+                    b.HasIndex("IssuedYear", "IssuedSequence")
+                        .IsUnique()
+                        .HasDatabaseName("ux_credit_notes_issued_year_sequence");
+
+                    b.ToTable("credit_notes", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_credit_notes_amounts", "CAST(total_excl_vat AS numeric) >= 0 AND CAST(total_vat AS numeric) >= 0 AND CAST(total_incl_vat AS numeric) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Billing.CreditNoteLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ArticleCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("article_code");
+
+                    b.Property<Guid>("CreditNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("credit_note_id");
+
+                    b.Property<string>("Designation")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("designation");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_number");
+
+                    b.Property<decimal>("LineTotalExclVat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("line_total_excl_vat");
+
+                    b.Property<Guid>("OriginalLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("original_line_id");
+
+                    b.Property<int>("OriginalLineNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("original_line_number");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("unit_price");
+
+                    b.Property<decimal>("VatAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("vat_amount");
+
+                    b.Property<decimal>("VatRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("vat_rate");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreditNoteId")
+                        .HasDatabaseName("ix_credit_note_lines_credit_note_id");
+
+                    b.HasIndex("OriginalLineId")
+                        .HasDatabaseName("ix_credit_note_lines_original_line_id");
+
+                    b.ToTable("credit_note_lines", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_credit_note_lines_line_number_positive", "line_number >= 1");
+                        });
+                });
+
             modelBuilder.Entity("RaqmiSystem.Domain.Billing.Customer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1142,6 +1409,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)")
                         .HasColumnName("created_by");
+
+                    b.Property<decimal>("CreditedTotalInclVat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("credited_total_incl_vat");
 
                     b.Property<string>("CustomerAddressSnapshot")
                         .HasMaxLength(200)
@@ -1307,7 +1579,7 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
 
                     b.ToTable("invoices", "finance", t =>
                         {
-                            t.HasCheckConstraint("ck_invoices_status", "status IN ('Draft', 'Issued', 'Paid', 'Cancelled')");
+                            t.HasCheckConstraint("ck_invoices_status", "status IN ('Draft', 'Issued', 'Paid', 'Cancelled', 'Credited')");
                         });
                 });
 
@@ -2320,7 +2592,7 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_rendered_documents_size_bytes", "size_bytes > 0");
 
-                            t.HasCheckConstraint("ck_rendered_documents_type", "type IN ('Invoice')");
+                            t.HasCheckConstraint("ck_rendered_documents_type", "type IN ('Invoice', 'CreditNote')");
                         });
                 });
 
@@ -9598,6 +9870,44 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RaqmiSystem.Domain.Billing.CreditNote", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Billing.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerCode")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RaqmiSystem.Domain.Organization.HotelUnit", null)
+                        .WithMany()
+                        .HasForeignKey("HotelUnitCode")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RaqmiSystem.Domain.Billing.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("OriginalInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Billing.CreditNoteLine", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Billing.CreditNote", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("CreditNoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RaqmiSystem.Domain.Billing.InvoiceLine", null)
+                        .WithMany()
+                        .HasForeignKey("OriginalLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RaqmiSystem.Domain.Billing.Invoice", b =>
                 {
                     b.HasOne("RaqmiSystem.Domain.Treasury.CashReceipt", null)
@@ -10531,6 +10841,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.Navigation("Decisions");
 
                     b.Navigation("Steps");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Billing.CreditNote", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("RaqmiSystem.Domain.Billing.Invoice", b =>

@@ -142,6 +142,7 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 | 2026-12-08 | P1-12 : `BusinessClock` (Africa/Algiers, repli +01:00) ; une trentaine de « date du jour » UTC remplacées dans `src` et les tests | ✅ sauf `BillingService` (lot facture d'avoir en cours) |
 | 2026-12-08 | Même défaut que le housekeeping dans `UpdateRoomAsync` (code interne en double → 500) | ✅ 409, test |
 | 2026-12-08 | P1-7 : `restore-raqmi.ps1` (sur site), `pg-restore.sh` (Docker), `update-server.ps1`, exercice sauvegarde → restauration en CI ; connexion des migrations de `install-server.ps1` corrigée | ✅ scripté et exercé en CI ; **restauration sur le serveur pilote encore à jouer** (`docs/modules/sauvegarde.md`) |
+| 2026-12-08 | P1-1 / P1-15 : facture d'avoir (`AV-année-séquence`, totale ou partielle), ligne `Avoir` au registre TVA dans la même transaction, annulation réservée aux brouillons, PDF « FACTURE D'AVOIR » ; migration `20261208100000_CreditNotes` | ⏳ compilé (0 avertissement) ; tests écrits, à jouer en CI (hôte de test bloqué sur le poste) |
 
 **Écarté pour l'instant, avec la raison :**
 

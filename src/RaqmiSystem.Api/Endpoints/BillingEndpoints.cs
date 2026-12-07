@@ -209,6 +209,44 @@ internal static class BillingEndpoints
             var result = await service.CancelInvoiceAsync(id, request, httpContext.ToOperationContext(), cancellationToken);
             return result.ToHttpResult();
         }).RequireAuthorization(PermissionCatalog.BillingInvoiceManage);
+
+        // FACTURE D'AVOIR : une facture emise ne s'annule plus, elle se corrige par un avoir. Meme
+        // droit que l'emission (billing.invoice.issue) : un avoir est une piece legale numerotee
+        // qui diminue la TVA declaree, il ne peut pas etre plus accessible que la facture elle-meme.
+        invoices.MapPost("/{id:guid}/credit-notes", async (
+            Guid id,
+            IssueCreditNoteRequest request,
+            IBillingService service,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.IssueCreditNoteAsync(id, request, httpContext.ToOperationContext(), cancellationToken);
+
+            return result.Succeeded && result.Value is not null
+                ? Results.Created($"/api/v1/billing/credit-notes/{result.Value.Id}", result.Value)
+                : result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.BillingInvoiceIssue);
+
+        invoices.MapGet("/{id:guid}/credit-notes", async (
+            Guid id,
+            IBillingService service,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.ListCreditNotesForInvoiceAsync(id, cancellationToken);
+            return result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.BillingInvoiceRead);
+
+        var creditNotes = api.MapGroup("/billing/credit-notes")
+            .WithTags("Credit notes");
+
+        creditNotes.MapGet("/{id:guid}", async (
+            Guid id,
+            IBillingService service,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.GetCreditNoteAsync(id, cancellationToken);
+            return result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.BillingInvoiceRead);
     }
 
     private static bool TryParseStatus(string? status, out InvoiceStatus? parsedStatus, out string error)
@@ -228,7 +266,7 @@ internal static class BillingEndpoints
             return true;
         }
 
-        error = "Invoice status must be Draft, Issued, Paid or Cancelled.";
+        error = "Invoice status must be Draft, Issued, Paid, Cancelled or Credited.";
         return false;
     }
 }
