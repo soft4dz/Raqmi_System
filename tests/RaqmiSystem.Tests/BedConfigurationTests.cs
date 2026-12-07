@@ -217,6 +217,40 @@ public sealed class BedConfigurationTests
         Assert.Equal(nameof(BedType.Single), Assert.Single(updated.Value.Beds).BedType);
     }
 
+    [Fact]
+    public async Task Reprendre_le_code_interne_d_une_autre_chambre_est_un_conflit_sans_trace_d_audit()
+    {
+        await using var harness = await HarnessAsync();
+
+        await CreateTypeAsync(harness, "TWIN", 2, [new BedCompositionLine(nameof(BedType.Single), 2)]);
+
+        var first = await harness.Service.CreateRoomAsync(
+            new CreateRoomRequest(Unit, "105", "TWIN", InternalCode: "A-105"),
+            Context,
+            CancellationToken.None);
+        var second = await harness.Service.CreateRoomAsync(
+            new CreateRoomRequest(Unit, "106", "TWIN", InternalCode: "A-106"),
+            Context,
+            CancellationToken.None);
+
+        Assert.True(first.Succeeded, first.Error);
+        Assert.True(second.Succeeded, second.Error);
+
+        var auditBefore = await harness.DbContext.AuditLogs.CountAsync();
+
+        // Avant correction, l'audit enregistrait le contexte HORS du try : le doublon sortait
+        // en exception (500) au lieu d'un conflit.
+        var updated = await harness.Service.UpdateRoomAsync(
+            second.Value!.Id,
+            new UpdateRoomRequest("TWIN", InternalCode: "A-105"),
+            Context,
+            CancellationToken.None);
+
+        Assert.False(updated.Succeeded);
+        Assert.Equal(ApplicationErrorType.Conflict, updated.ErrorType);
+        Assert.Equal(auditBefore, await harness.DbContext.AuditLogs.CountAsync());
+    }
+
     // ==================== Champs autrefois ignores par le service ====================
 
     [Fact]
