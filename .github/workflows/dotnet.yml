@@ -145,6 +145,9 @@ jobs:
           RAQMI_CONNECTION_STRING: "Host=localhost;Port=5432;Database=raqmi_system;Username=raqmi;Password=change-me"
         run: |
           dotnet tool restore
+          # dotnet-ef lit les metadonnees du projet AVANT de le construire : sans restauration
+          # NuGet prealable, project.assets.json manque (NETSDK1004).
+          dotnet restore src/RaqmiSystem.Api/RaqmiSystem.Api.csproj
           dotnet tool run dotnet-ef -- database update \
             --project src/RaqmiSystem.Infrastructure/RaqmiSystem.Infrastructure.csproj \
             --startup-project src/RaqmiSystem.Api/RaqmiSystem.Api.csproj
