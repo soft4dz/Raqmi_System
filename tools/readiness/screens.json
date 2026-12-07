@@ -348,7 +348,8 @@
         "api": ["src/RaqmiSystem.Api/Endpoints/TariffsEndpoints.cs"],
         "postgresql": [
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830210555_WaveHotel.cs",
-          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830214657_WaveHotelHardening.cs"
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830214657_WaveHotelHardening.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261208120000_RatePlansEnumBackfill.cs"
         ],
         "desktop": ["src/RaqmiSystem.Desktop/Views/TariffsView.xaml"],
         "tests": [
