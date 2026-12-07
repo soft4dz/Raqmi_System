@@ -212,28 +212,30 @@ public sealed class HousekeepingService(
 
         condition.MarkUpdated(context.UserName, now);
 
-        await WriteAuditAsync(
-            "housekeeping.room_condition.set",
-            ConditionsEntity,
-            condition.Id,
-            context,
-            new
-            {
-                condition.HotelUnitCode,
-                condition.RoomId,
-                room.Number,
-                Status = condition.Status.ToString(),
-                condition.OutOfOrderReason,
-                condition.OutOfOrderUntil
-            },
-            cancellationToken);
-
         try
         {
+            await WriteAuditAsync(
+                "housekeeping.room_condition.set",
+                ConditionsEntity,
+                condition.Id,
+                context,
+                new
+                {
+                    condition.HotelUnitCode,
+                    condition.RoomId,
+                    room.Number,
+                    Status = condition.Status.ToString(),
+                    condition.OutOfOrderReason,
+                    condition.OutOfOrderUntil
+                },
+                cancellationToken);
+
             await dbContext.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
+            DiscardRefusedChanges();
+
             // Two first-declarations on the same room raced past the exists-check and collided
             // on ux_room_conditions_room_id. Nothing was written; the caller reloads and retries.
             return ApplicationResult<RoomConditionResponse>.Conflict(
@@ -351,27 +353,31 @@ public sealed class HousekeepingService(
         task.MarkCreated(context.UserName, now);
         dbContext.Set<HousekeepingTask>().Add(task);
 
-        await WriteAuditAsync(
-            "housekeeping.task.created",
-            TasksEntity,
-            task.Id,
-            context,
-            new
-            {
-                task.HotelUnitCode,
-                task.RoomNumber,
-                task.ServiceDate,
-                TaskType = task.TaskType.ToString(),
-                task.AssignedTo
-            },
-            cancellationToken);
-
         try
         {
+            await WriteAuditAsync(
+                "housekeeping.task.created",
+                TasksEntity,
+                task.Id,
+                context,
+                new
+                {
+                    task.HotelUnitCode,
+                    task.RoomNumber,
+                    task.ServiceDate,
+                    TaskType = task.TaskType.ToString(),
+                    task.AssignedTo
+                },
+                cancellationToken);
+
             await dbContext.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
+            // No exists-check precedes this insert: ux_housekeeping_tasks_room_date_type IS the
+            // check, so a duplicate is an expected outcome, answered 409 and never audited.
+            DiscardRefusedChanges();
+
             return ApplicationResult<HousekeepingTaskResponse>.Conflict(
                 "This room already carries a task of this type for this date.");
         }
@@ -484,27 +490,29 @@ public sealed class HousekeepingService(
             created.Add(task);
         }
 
-        await WriteAuditAsync(
-            "housekeeping.day_sheet.generated",
-            TasksEntity,
-            Guid.Empty,
-            context,
-            new
-            {
-                HotelUnitCode = unit.UnitCode,
-                ServiceDate = serviceDate,
-                Created = created.Count,
-                SkippedExisting = skippedExisting,
-                SkippedOutOfOrder = skippedOutOfOrder
-            },
-            cancellationToken);
-
         try
         {
+            await WriteAuditAsync(
+                "housekeeping.day_sheet.generated",
+                TasksEntity,
+                Guid.Empty,
+                context,
+                new
+                {
+                    HotelUnitCode = unit.UnitCode,
+                    ServiceDate = serviceDate,
+                    Created = created.Count,
+                    SkippedExisting = skippedExisting,
+                    SkippedOutOfOrder = skippedOutOfOrder
+                },
+                cancellationToken);
+
             await dbContext.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
+            DiscardRefusedChanges();
+
             // Two supervisors generated the same sheet at the same time: both passed the
             // exists-check, one lost on ux_housekeeping_tasks_room_date_type. Nothing was
             // written by this call, and the sheet the winner produced is already complete.
@@ -737,20 +745,22 @@ public sealed class HousekeepingService(
         item.MarkCreated(context.UserName, DateTimeOffset.UtcNow);
         dbContext.Set<MinibarItem>().Add(item);
 
-        await WriteAuditAsync(
-            "housekeeping.minibar_item.created",
-            MinibarItemsEntity,
-            item.Id,
-            context,
-            new { item.HotelUnitCode, item.Code, item.Label, item.UnitPrice },
-            cancellationToken);
-
         try
         {
+            await WriteAuditAsync(
+                "housekeeping.minibar_item.created",
+                MinibarItemsEntity,
+                item.Id,
+                context,
+                new { item.HotelUnitCode, item.Code, item.Label, item.UnitPrice },
+                cancellationToken);
+
             await dbContext.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
+            DiscardRefusedChanges();
+
             return ApplicationResult<MinibarItemResponse>.Conflict(
                 "A minibar item with this code already exists in this hotel unit.");
         }
@@ -1149,27 +1159,29 @@ public sealed class HousekeepingService(
             }
         }
 
-        await WriteAuditAsync(
-            auditAction,
-            TasksEntity,
-            task.Id,
-            context,
-            new
-            {
-                task.HotelUnitCode,
-                task.RoomNumber,
-                task.ServiceDate,
-                Status = task.Status.ToString(),
-                Details = details
-            },
-            cancellationToken);
-
         try
         {
+            await WriteAuditAsync(
+                auditAction,
+                TasksEntity,
+                task.Id,
+                context,
+                new
+                {
+                    task.HotelUnitCode,
+                    task.RoomNumber,
+                    task.ServiceDate,
+                    Status = task.Status.ToString(),
+                    Details = details
+                },
+                cancellationToken);
+
             await dbContext.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
+            DiscardRefusedChanges();
+
             return ApplicationResult<HousekeepingTaskResponse>.Conflict(ConcurrentTaskMutationRefused);
         }
 
@@ -1331,6 +1343,24 @@ public sealed class HousekeepingService(
             consumption.CreatedBy);
     }
 
+    /// <summary>
+    /// Called when a save was refused by a unique index. The refused rows AND the audit line
+    /// that described them stay tracked as Added after a failed SaveChanges; dropping them keeps
+    /// any later save on this scoped context from replaying a change - or an audit entry - the
+    /// database already turned down.
+    /// </summary>
+    private void DiscardRefusedChanges()
+    {
+        dbContext.ChangeTracker.Clear();
+    }
+
+    /// <summary>
+    /// Records the audit line. <see cref="IAuditLogWriter"/> FLUSHES the context: the audit row
+    /// is committed in the same SaveChanges as the business rows still pending, so every call
+    /// that can hit a unique index must sit INSIDE the try that maps the violation to a 409 -
+    /// otherwise the violation escapes from here as a 500 before the catch is ever reached, and
+    /// the audit is written together with the change or not at all.
+    /// </summary>
     private async Task WriteAuditAsync(
         string action,
         string entityName,
