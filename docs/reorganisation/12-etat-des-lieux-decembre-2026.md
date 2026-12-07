@@ -137,6 +137,11 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 | 2026-12-07 | P0-3 : 21 fiches de module (18 fichiers), grâce documentaire vidée, preuves de migration corrigées | ✅ garde vert, y compris avec `-AsOf 2027-01-01` |
 | 2026-12-07 | Défauts du § 5 bis : HACCP, périmètre de la clôture, purge d'audit | ✅ corrigés avec tests |
 | 2026-12-07 | Défauts vérifiés du § 5 bis : encaissement annulé, ligne TVA, inspection, occupation PDG, audit MICE | ✅ 1 326 tests verts ; 8 des 14 défauts du § 5 bis traités |
+| 2026-12-08 | Défauts signalés du § 5 bis : housekeeping (409 sans audit orphelin), reprise des plans tarifaires (migration `20261208120000_RatePlansEnumBackfill`), délai de sauvegarde du poste (17 min pour la sauvegarde, 30 s ailleurs) | ✅ confirmés et corrigés avec tests ; CI verte |
+| 2026-12-08 | Défauts signalés du § 5 bis : chiffres de trésorerie et de créances retirés sans la permission source (dashboards, rapports « encaissements » et « balance âgée » en 403), facturation MICE atomique, approbation d'un bon de commande en transaction | ✅ confirmés et corrigés avec tests ; **14 des 14 défauts du § 5 bis traités** |
+| 2026-12-08 | P1-12 : `BusinessClock` (Africa/Algiers, repli +01:00) ; une trentaine de « date du jour » UTC remplacées dans `src` et les tests | ✅ sauf `BillingService` (lot facture d'avoir en cours) |
+| 2026-12-08 | Même défaut que le housekeeping dans `UpdateRoomAsync` (code interne en double → 500) | ✅ 409, test |
+| 2026-12-08 | P1-7 : `restore-raqmi.ps1` (sur site), `pg-restore.sh` (Docker), `update-server.ps1`, exercice sauvegarde → restauration en CI ; connexion des migrations de `install-server.ps1` corrigée | ✅ scripté et exercé en CI ; **restauration sur le serveur pilote encore à jouer** (`docs/modules/sauvegarde.md`) |
 
 **Écarté pour l'instant, avec la raison :**
 
@@ -147,11 +152,19 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 
 **Prochains lots proposés, par ordre :**
 
-1. **Défauts signalés du § 5 bis** — à confirmer puis corriger : permissions sources du pilotage,
-   facturation MICE non atomique, approbation d'un bon de commande, conflits housekeeping en 500,
-   migration des plans tarifaires, délai de sauvegarde du poste.
-2. **P1-1 / P1-15** — facture d'avoir : contre-passation au registre TVA, interdiction d'annuler
-   une facture émise sans avoir.
-3. **P1-12** — « date du jour » à l'heure d'Alger (18 occurrences).
-4. **P1-7** — script de restauration de la base et restauration réellement jouée.
-5. **P0-5** — décision du propriétaire sur la branche `feat/appels-offres-materiels-et-systeme-design`.
+1. **P1-1 / P1-15** — facture d'avoir : contre-passation au registre TVA, interdiction d'annuler
+   une facture émise sans avoir (en cours), puis « date du jour » à l'heure d'Alger dans
+   `BillingService`.
+2. **P0-5** — décision du propriétaire (8 décembre) : **découper** la branche
+   `feat/appels-offres-materiels-et-systeme-design`. Un lot par migration, dans l'ordre
+   chronologique, puis la passe du système de design, sur `feature/decoupage-modules`, un commit
+   poussé et vérifié par la CI par lot.
+3. **P1-7** — jouer la restauration sur le serveur pilote et en consigner le relevé.
+
+**À décider par le propriétaire :**
+
+- Les plans tarifaires antérieurs à septembre sont repris en « remboursable » (valeur par défaut
+  de l'entité) : à confirmer.
+- Les rapports TVA facturée, chiffre d'affaires et occupation ne demandent que `reports.read` ;
+  les restreindre à leur permission source changerait les rôles existants.
+- Les colonnes budget du tableau de bord groupe s'affichent sans `budget.read`.
