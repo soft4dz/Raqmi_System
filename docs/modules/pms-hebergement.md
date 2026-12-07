@@ -358,6 +358,14 @@ creation des index uniques et des contraintes, sans laquelle elle echouerait sur
 
 Chaque instruction ne touche que les lignes encore vides : la migration est rejouable.
 
+Cette reprise oubliait les **plans tarifaires** : `board`, `required_guarantee` et `currency_code`
+y ont recu `''` (illisible par EF pour les deux enums, si bien que tout plan existant faisait
+echouer sa lecture) et `is_refundable` y valait `false`. La migration corrective
+`20261208120000_RatePlansEnumBackfill` (donnees seulement, modele inchange) remet ces plans sur les
+valeurs par defaut de l'entite : pension `RoomOnly`, garantie `None`, devise `DZD`, remboursable.
+Elle aussi ne touche que les lignes encore vides ; `WavePmsFrontOffice`, deja appliquee, n'est pas
+modifiee.
+
 ---
 
 ## 9. Ce qui n'est PAS livre

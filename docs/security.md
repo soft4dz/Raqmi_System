@@ -381,6 +381,12 @@ Chaque appel du client est borné à **30 secondes** (`RaqmiApiClient.DefaultReq
 par la variable `RAQMI_DESKTOP_HTTP_TIMEOUT_SECONDS`, de 5 à 300 s) : une coupure réseau est annoncée à
 l'opérateur en une demi-minute au lieu des 100 secondes par défaut de `HttpClient`.
 
+Ce délai est appliqué **par appel** (`RequestDeadline`, `HttpClient.Timeout` étant laissé infini) et
+non comme plafond global : une seule exception l'utilise, le déclenchement d'une sauvegarde
+(`POST /maintenance/backups/trigger`), qui attend `BackupPolicy.TriggerRequestTimeout` (17 minutes,
+soit les 15 minutes que le serveur accorde à `pg_dump` plus deux de marge). Un poste qui raccrochait
+au bout de 30 s coupait la requête, et le serveur tuait alors le dump en cours.
+
 La déconnexion (`Logout`) reste locale : l'API n'expose pas de route de révocation, le jeton de
 rafraîchissement reste valable côté serveur jusqu'à son expiration ou sa rotation. Le changement de mot
 de passe révoque toutes les sessions du compte, y compris celle du poste qui le demande : elle prend fin

@@ -49,10 +49,11 @@ public sealed class BackupService(
     private const string BackupDirectoryKey = "BACKUP_DIR";
     private const string PgBinKey = "PG_BIN";
 
-    // Timeout genereux : un pg_dump local de la base pilote se compte en secondes, mais une
-    // base devenue volumineuse ou un disque lent ne doivent pas transformer une sauvegarde
-    // legitime en echec. Au-dela, le processus est tue et le .part supprime.
-    private static readonly TimeSpan DumpTimeout = TimeSpan.FromMinutes(15);
+    // Timeout genereux, defini dans BackupPolicy pour que le poste client aligne sur lui son
+    // propre delai d'attente (BackupPolicy.TriggerRequestTimeout) : un client qui abandonne avant
+    // la fin annule la requete, et cette annulation tue pg_dump. Au-dela, le processus est tue et
+    // le .part supprime.
+    private static readonly TimeSpan DumpTimeout = BackupPolicy.DumpTimeout;
 
     public Task<BackupListResponse> ListBackupsAsync(CancellationToken cancellationToken)
     {

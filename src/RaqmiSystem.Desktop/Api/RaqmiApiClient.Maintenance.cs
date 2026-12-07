@@ -43,6 +43,11 @@ public sealed partial class RaqmiApiClient
     /// <summary>
     /// Declenche une sauvegarde immediate (permission maintenance.backup). Aucun parametre :
     /// le serveur genere lui-meme le nom et l'emplacement du fichier.
+    ///
+    /// Seul appel du client a ne PAS suivre le delai general (30 s) : le serveur laisse jusqu'a
+    /// <see cref="BackupPolicy.DumpTimeout"/> a pg_dump, et un poste qui raccroche avant coupe la
+    /// requete - le serveur tue alors le dump et supprime le fichier. L'attente est donc alignee
+    /// sur le serveur (<see cref="BackupPolicy.TriggerRequestTimeout"/>), pour cet appel seulement.
     /// </summary>
     public async Task<TriggerBackupResponse> TriggerBackupAsync(
         string apiBaseUrl,
@@ -50,7 +55,14 @@ public sealed partial class RaqmiApiClient
     {
         EnsureAuthenticated();
 
-        var response = await SendAsync(apiBaseUrl, HttpMethod.Post, $"{BackupsPath}/trigger", null, includeAuthorization: true, cancellationToken);
+        var response = await SendAsync(
+            apiBaseUrl,
+            HttpMethod.Post,
+            $"{BackupsPath}/trigger",
+            null,
+            includeAuthorization: true,
+            BackupPolicy.TriggerRequestTimeout,
+            cancellationToken);
 
         return await ReadResponseAsync<TriggerBackupResponse>(response, cancellationToken);
     }

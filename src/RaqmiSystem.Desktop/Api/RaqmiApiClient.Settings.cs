@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Http;
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Application.Settings;
 
@@ -129,9 +130,16 @@ public sealed partial class RaqmiApiClient
         string relativePath,
         CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, BuildUri(apiBaseUrl, relativePath));
-
-        return await httpClient.SendAsync(request, cancellationToken);
+        // HttpClient.Timeout est infini (voir le constructeur) : la sonde est bornee ici par le
+        // delai general, comme tout appel.
+        return await RequestDeadline.RunAsync(
+            RequestTimeout,
+            async token =>
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, BuildUri(apiBaseUrl, relativePath));
+                return await httpClient.SendAsync(request, token);
+            },
+            cancellationToken);
     }
 
     // Corps commun des deux sondes : /health porte application et version,
