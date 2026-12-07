@@ -32,8 +32,10 @@ Rôles du jeu de sécurité : le profil financier reçoit `finance.fiscal.read` 
 
 ## Comment les registres sont alimentés
 
-- **Ventes** : une ligne `Vente` est écrite par `BillingService.IssueInvoiceAsync`, dans la même
-  transaction que l'émission de la facture, une fois son numéro définitif connu.
+- **Ventes** : une ligne `Vente` est écrite par `BillingService.IssueInvoiceAsync` une fois le
+  numéro définitif de la facture connu, **après** l'enregistrement de la facture et dans une
+  seconde sauvegarde : si celle-ci échoue, la facture reste émise sans ligne au registre (voir
+  « Limites connues »).
 - **Achats** : une ligne `Achats` est écrite à **chaque réception** de bon de commande
   (`PurchasingService.ReceiveOrderAsync`), sur la base réellement reçue ; l'import par lot ignore
   tout bon déjà présent au registre (clé `PurchaseOrderId`), il ne double donc jamais une ligne ; la
@@ -72,7 +74,12 @@ SOLDE_A_PAYER`) et des montants au point décimal, **quelle que soit la culture 
    registre (voir `docs/reorganisation/12-etat-des-lieux-decembre-2026.md`, P1-1).
 5. **TVA déductible à la réception** : elle naît de la réception du bon de commande, pas de la
    facture fournisseur. À faire valider par un expert-comptable.
-6. **Les taux, la règle de crédit et les codes G50/G4/G29** reprennent l'ancien produit ; ils
+6. **Ligne de vente hors de la transaction d'émission** : la facture est enregistrée d'abord, la
+   ligne du registre ensuite (`BillingService.IssueInvoiceAsync`). Un échec entre les deux laisse
+   une facture émise absente du registre, et elle ne peut plus être réémise. Aucun test ne vérifie
+   encore la ligne écrite à l'émission. Côté achats, la ligne est bien écrite dans la transaction
+   de la réception (`PurchasingService.ReceiveOrderAsync`).
+7. **Les taux, la règle de crédit et les codes G50/G4/G29** reprennent l'ancien produit ; ils
    doivent être validés par un expert-comptable avant le premier dépôt réel.
 
 ## Preuves

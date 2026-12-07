@@ -6,9 +6,12 @@ namespace RaqmiSystem.Application.Fiscalite;
 
 /// <summary>
 /// VAT sales and purchases registers. <see cref="RegisterSaleAsync"/> and
-/// <see cref="RegisterPurchaseAsync"/> are called internally, in the same transaction, by
-/// BillingService.IssueInvoiceAsync and PurchasingService.ReceiveOrderAsync - a chronological
-/// legal register, written once at the source event, never recomputed from a report query.
+/// <see cref="RegisterPurchaseAsync"/> are called internally by BillingService.IssueInvoiceAsync
+/// and PurchasingService.ReceiveOrderAsync - a chronological legal register, written once at the
+/// source event, never recomputed from a report query. The purchase line is written in the
+/// receipt's transaction; the sale line is NOT: it is saved after the invoice has been committed
+/// (its final number is only known then), so a failure in between leaves an issued invoice
+/// missing from the register (docs/modules/fiscalite.md, known limits).
 /// </summary>
 public interface IVatRegisterService
 {

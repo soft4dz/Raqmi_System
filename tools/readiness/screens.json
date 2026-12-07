@@ -1,7 +1,7 @@
 {
   "version": 1,
   "reference": "reorg/phase-1 - lot 1.3 (readiness par ecran)",
-  "updatedOn": "2026-09-01",
+  "updatedOn": "2026-12-07",
   "conventions": {
     "key": "x:Name de l'onglet MainWindow.xaml (un ecran = un onglet ; l'onglet 4 sert les ordres 22 et 30)",
     "orders": "ordres ModuleCatalog Disponible servis par l'ecran ; verifies contre ModuleCatalog.cs",
@@ -15,30 +15,8 @@
   },
   "documentationGrace": {
     "until": "2026-12-31",
-    "reason": "Ecrans Disponibles avant le lot 1.3 dont la fiche docs/modules/*.md n'existe pas encore. La preuve Documentation est MANQUANTE pour eux ; la grace maintient le niveau Functional jusqu'a la date ci-dessus pour ne pas casser la CI sur ce seul motif. Passe cette date, chaque ecran encore liste retombe en TechnicalPreview et le garde echoue. Prolonger la date exige un commit motive sur ce fichier.",
-    "screens": [
-      "DashboardTabItem",
-      "AuditTabItem",
-      "ClosingTabItem",
-      "TreasuryTabItem",
-      "CustomersTabItem",
-      "InvoicesTabItem",
-      "SettingsTabItem",
-      "BudgetTabItem",
-      "ReceivablesTabItem",
-      "TariffsTabItem",
-      "ApprovalsTabItem",
-      "ReportsTabItem",
-      "BackupTabItem",
-      "GroupDashboardTabItem",
-      "DecCockpitTabItem",
-      "HousekeepingTabItem",
-      "InventoryTabItem",
-      "PurchasingTabItem",
-      "KitchenTabItem",
-      "SyncTabItem",
-      "MiceTabItem"
-    ]
+    "reason": "Ecrans Disponibles avant le lot 1.3 dont la fiche docs/modules/*.md n'existait pas. La grace maintenait le niveau Functional jusqu'a la date ci-dessus pour ne pas casser la CI sur ce seul motif. Liste videe le 2026-12-07 : les 21 ecrans ont recu leur fiche. Un ecran nouveau sans fiche n'en beneficie pas ; y ajouter un ecran ou prolonger la date exige un commit motive sur ce fichier.",
+    "screens": []
   },
   "screens": {
     "UnitsTabItem": {
@@ -96,11 +74,11 @@
           "tests/RaqmiSystem.Tests/UnitDashboardTests.cs",
           "tests/RaqmiSystem.Tests/RevenueSummaryServiceTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/pilotage.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
-      "notes": "Ecran inline dans MainWindow.xaml, route GET /revenue/dashboard. La fiche recettes-journalieres.md ne decrit pas le tableau de bord : documentation manquante (grace)."
+      "notes": "Ecran inline dans MainWindow.xaml, route GET /api/v1/revenue/daily/dashboard. Seul le calculateur est teste (UnitDashboardTests) ; RevenueSummaryServiceTests couvre le resume, pas le tableau. Fiche partagee avec GroupDashboardTabItem et DecCockpitTabItem (pilotage.md)."
     },
     "AuditTabItem": {
       "title": "Journal d'audit",
@@ -116,13 +94,15 @@
         "tests": [
           "tests/RaqmiSystem.Tests/AuthenticationServiceTests.cs",
           "tests/RaqmiSystem.Tests/UserAdministrationEndpointTests.cs",
-          "tests/RaqmiSystem.Tests/SettingsEndpointTests.cs"
+          "tests/RaqmiSystem.Tests/SettingsEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/AuditPurgeEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/Postgres/PostgresAuditPurgeTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/journal-audit.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
-      "notes": "Ecran partage par 22 (vue metier, domaine 15) et 30 (vue technique, domaine 22) sous la meme permission. Les tests cites verifient l'ecriture du journal comme effet de bord ; aucun test ne couvre la route de consultation GET /audit ni la purge."
+      "notes": "Ecran partage par 22 (vue metier, domaine 15) et 30 (vue technique, domaine 22) sous la meme permission. La purge est couverte depuis le 2026-12-07 (refus sous 30 jours et 403 en SQLite, purge tracee sur PostgreSQL reel en CI) ; la route de consultation GET /audit n'a toujours aucun test dedie."
     },
     "ClosingTabItem": {
       "title": "Cloture journaliere & Night Audit",
@@ -139,7 +119,7 @@
           "tests/RaqmiSystem.Tests/ClosingTests.cs",
           "tests/RaqmiSystem.Tests/ClosingEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/cloture-journaliere.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -156,7 +136,7 @@
         "api": ["src/RaqmiSystem.Api/Endpoints/TreasuryEndpoints.cs"],
         "postgresql": [
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs",
-          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs"
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs"
         ],
         "desktop": ["src/RaqmiSystem.Desktop/Views/TreasuryView.xaml"],
         "tests": [
@@ -164,7 +144,7 @@
           "tests/RaqmiSystem.Tests/TreasuryEndpointTests.cs",
           "tests/RaqmiSystem.Tests/TreasuryApprovalGateTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/tresorerie.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -185,7 +165,7 @@
           "tests/RaqmiSystem.Tests/BillingTests.cs",
           "tests/RaqmiSystem.Tests/BillingEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/facturation-clients.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -202,7 +182,9 @@
         "api": ["src/RaqmiSystem.Api/Endpoints/BillingEndpoints.cs"],
         "postgresql": [
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs",
-          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs"
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829214749_GlobalSettings.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs"
         ],
         "desktop": ["src/RaqmiSystem.Desktop/Views/InvoicesView.xaml"],
         "tests": [
@@ -210,7 +192,7 @@
           "tests/RaqmiSystem.Tests/BillingEndpointTests.cs",
           "tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/facturation-clients.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -232,7 +214,7 @@
           "tests/RaqmiSystem.Tests/SettingsEndpointTests.cs",
           "tests/RaqmiSystem.Tests/SettingsDefaultsEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/parametrage.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -304,13 +286,16 @@
         "domain": ["src/RaqmiSystem.Domain/Budgeting"],
         "application": ["src/RaqmiSystem.Application/Budgeting", "src/RaqmiSystem.Infrastructure/Budgeting"],
         "api": ["src/RaqmiSystem.Api/Endpoints/BudgetEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830192522_WaveAccounting.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830192522_WaveAccounting.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905200553_RevenueCategories.cs"
+        ],
         "desktop": ["src/RaqmiSystem.Desktop/Views/BudgetView.xaml"],
         "tests": [
           "tests/RaqmiSystem.Tests/BudgetingTests.cs",
           "tests/RaqmiSystem.Tests/BudgetEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/budget.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -331,7 +316,7 @@
           "tests/RaqmiSystem.Tests/ReceivablesAgingTests.cs",
           "tests/RaqmiSystem.Tests/ReceivablesServiceTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/creances-recouvrement.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -348,7 +333,8 @@
         "api": ["src/RaqmiSystem.Api/Endpoints/TariffsEndpoints.cs"],
         "postgresql": [
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830210555_WaveHotel.cs",
-          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830214657_WaveHotelHardening.cs"
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260830214657_WaveHotelHardening.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260901130154_WavePmsFrontOffice.cs"
         ],
         "desktop": ["src/RaqmiSystem.Desktop/Views/TariffsView.xaml"],
         "tests": [
@@ -357,7 +343,7 @@
           "tests/RaqmiSystem.Tests/TariffResolutionServiceTests.cs",
           "tests/RaqmiSystem.Tests/TariffDefaultPlanConcurrencyTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/tarifs-conventions.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -417,7 +403,7 @@
           "tests/RaqmiSystem.Tests/ApprovalsEndpointTests.cs",
           "tests/RaqmiSystem.Tests/ApprovalsGateTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/workflows-validations.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -439,7 +425,7 @@
           "tests/RaqmiSystem.Tests/ReportingExecutionTests.cs",
           "tests/RaqmiSystem.Tests/ReportingEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/rapports-automatiques.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -461,11 +447,11 @@
           "tests/RaqmiSystem.Tests/MaintenanceBackupServiceTests.cs",
           "tests/RaqmiSystem.Tests/MaintenanceEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/sauvegarde.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
-      "notes": "La restauration reste volontairement hors ecran (acte d'administration serveur, docs/deployment-onpremise.md section Backups). Aucune fiche de module : la procedure d'exploitation ne decrit pas l'ecran."
+      "notes": "La restauration reste volontairement hors ecran (acte d'administration serveur, docs/deployment-onpremise.md section Backups) ; aucun script de restauration n'existe encore (P1-7 de l'etat des lieux de decembre 2026)."
     },
     "GroupDashboardTabItem": {
       "title": "Tableau de bord PDG",
@@ -482,7 +468,7 @@
           "tests/RaqmiSystem.Tests/GroupDashboardCalculatorTests.cs",
           "tests/RaqmiSystem.Tests/PilotageGroupEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/pilotage.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -503,7 +489,7 @@
           "tests/RaqmiSystem.Tests/DecCockpitCalculatorTests.cs",
           "tests/RaqmiSystem.Tests/PilotageDecEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/pilotage.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -524,7 +510,7 @@
           "tests/RaqmiSystem.Tests/HousekeepingTests.cs",
           "tests/RaqmiSystem.Tests/HousekeepingEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/housekeeping.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -583,7 +569,10 @@
         "domain": ["src/RaqmiSystem.Domain/Inventory"],
         "application": ["src/RaqmiSystem.Application/Inventory", "src/RaqmiSystem.Infrastructure/Inventory"],
         "api": ["src/RaqmiSystem.Api/Endpoints/InventoryEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094736_WaveInventory.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094736_WaveInventory.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs"
+        ],
         "desktop": ["src/RaqmiSystem.Desktop/Views/InventoryView.xaml"],
         "tests": [
           "tests/RaqmiSystem.Tests/InventoryTests.cs",
@@ -591,7 +580,7 @@
           "tests/RaqmiSystem.Tests/InventoryEndpointTests.cs",
           "tests/RaqmiSystem.Tests/InventoryStockConcurrencyTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/stocks.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -606,14 +595,17 @@
         "domain": ["src/RaqmiSystem.Domain/Purchasing"],
         "application": ["src/RaqmiSystem.Application/Purchasing", "src/RaqmiSystem.Infrastructure/Purchasing"],
         "api": ["src/RaqmiSystem.Api/Endpoints/PurchasingEndpoints.cs"],
-        "postgresql": ["src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094736_WaveInventory.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260831094736_WaveInventory.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905214542_FiscaliteModule.cs"
+        ],
         "desktop": ["src/RaqmiSystem.Desktop/Views/PurchasingView.xaml"],
         "tests": [
           "tests/RaqmiSystem.Tests/PurchasingTests.cs",
           "tests/RaqmiSystem.Tests/PurchasingServiceTests.cs",
           "tests/RaqmiSystem.Tests/PurchasingEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/achats.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -635,7 +627,7 @@
           "tests/RaqmiSystem.Tests/KitchenServiceTests.cs",
           "tests/RaqmiSystem.Tests/KitchenEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/cuisine-haccp.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
@@ -656,11 +648,11 @@
           "tests/RaqmiSystem.Tests/SyncSupervisionTests.cs",
           "tests/RaqmiSystem.Tests/SyncEndpointTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/registre-postes.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
-      "notes": "Supervision seule, aucune file de synchronisation (docs/modules-catalog.md, section Module 29). Cette section n'est pas une fiche de module : documentation manquante (grace)."
+      "notes": "Supervision seule, aucune file de synchronisation (docs/modules-catalog.md, section Module 29 ; fiche registre-postes.md)."
     },
     "MiceTabItem": {
       "title": "Groupes & MICE",
@@ -681,7 +673,7 @@
           "tests/RaqmiSystem.Tests/MiceEndpointTests.cs",
           "tests/RaqmiSystem.Tests/RoomAllotmentTests.cs"
         ],
-        "documentation": null,
+        "documentation": "docs/modules/groupes-mice.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
