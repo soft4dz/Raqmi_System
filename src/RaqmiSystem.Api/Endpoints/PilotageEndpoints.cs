@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using RaqmiSystem.Application.Pilotage;
 using RaqmiSystem.Domain.Identity;
 
@@ -20,6 +21,12 @@ namespace RaqmiSystem.Api.Endpoints;
 /// donc la cle DEJA existante <see cref="PermissionCatalog.DashboardRead"/> (semee pour
 /// direction, exploitation.control, unit.manager et reader) : aucune cle nouvelle n'est creee
 /// pour ce module.
+///
+/// dashboard.read OUVRE les ecrans, il n'ouvre pas les modules sources : les chiffres de
+/// tresorerie (encaissements, ordres de paiement) et de creances (encours, factures impayees
+/// de plus de 60 jours) sont retires de la reponse quand l'appelant ne detient pas
+/// finance.treasury.read / finance.receivable.read (ou leurs cles historiques treasury.read /
+/// receivables.read) - voir <see cref="PilotageFigureAccess"/>.
 /// </summary>
 internal static class PilotageEndpoints
 {
@@ -34,11 +41,18 @@ internal static class PilotageEndpoints
         pilotage.MapGet("/group-dashboard", async (
             DateOnly from,
             DateOnly to,
+            ClaimsPrincipal user,
             IGroupDashboardService service,
             CancellationToken cancellationToken) =>
         {
             var result = await service.GetGroupDashboardAsync(from, to, cancellationToken);
-            return result.ToHttpResult();
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                return result.ToHttpResult();
+            }
+
+            return Results.Ok(BuildFigureAccess(user).Apply(result.Value));
         }).RequireAuthorization(PermissionCatalog.DashboardRead);
 
         // Cockpit DEC. La date est optionnelle et vaut alors le jour metier UTC - convention
@@ -47,6 +61,7 @@ internal static class PilotageEndpoints
         // controleur un cockpit qu'il n'a pas demande.
         pilotage.MapGet("/dec-cockpit", async (
             string? date,
+            ClaimsPrincipal user,
             IDecCockpitService service,
             CancellationToken cancellationToken) =>
         {
@@ -56,10 +71,22 @@ internal static class PilotageEndpoints
             }
 
             var result = await service.GetCockpitAsync(cockpitDate, cancellationToken);
-            return Results.Ok(result);
+            return Results.Ok(BuildFigureAccess(user).Apply(result));
         }).RequireAuthorization(PermissionCatalog.DashboardRead);
 
         return api;
+    }
+
+    /// <summary>
+    /// Les droits de lecture des modules sources, evalues avec la regle des politiques
+    /// d'autorisation (SecurityContextExtensions.HasPermission) : la cle cible accepte aussi la
+    /// cle historique qui la couvre.
+    /// </summary>
+    private static PilotageFigureAccess BuildFigureAccess(ClaimsPrincipal user)
+    {
+        return new PilotageFigureAccess(
+            CanReadTreasury: user.HasPermission(PermissionCatalog.FinanceTreasuryRead),
+            CanReadReceivables: user.HasPermission(PermissionCatalog.FinanceReceivableRead));
     }
 
     private static bool TryParseCockpitDate(string? date, out DateOnly cockpitDate, out string error)

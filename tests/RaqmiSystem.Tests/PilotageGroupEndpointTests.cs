@@ -28,6 +28,8 @@ public sealed class PilotageGroupEndpointTests : IClassFixture<RaqmiApiFactory>
 {
     private const string Password = "Correct-Horse-Battery-42!";
     private const string DashboardRead = "dashboard.read";
+    private const string TreasuryRead = "treasury.read";
+    private const string ReceivablesRead = "receivables.read";
 
     private readonly RaqmiApiFactory _factory;
 
@@ -47,7 +49,7 @@ public sealed class PilotageGroupEndpointTests : IClassFixture<RaqmiApiFactory>
 
         var unitCode = await _factory.CreateHotelUnitAsync("PDGHTL", "Hotel du Groupe");
 
-        await CreateRoleWithPermissionsAsync("pdg.dashboard.reader.role", DashboardRead);
+        await CreateRoleWithPermissionsAsync("pdg.dashboard.reader.role", DashboardRead, TreasuryRead, ReceivablesRead);
         await _factory.CreateUserAsync(
             "pdg.dashboard.reader",
             "pdg.dashboard.reader@example.com",
@@ -207,6 +209,86 @@ public sealed class PilotageGroupEndpointTests : IClassFixture<RaqmiApiFactory>
         Assert.False(string.IsNullOrWhiteSpace(dashboard.Basis.Occupancy));
 
         Assert.NotEqual(Guid.Empty, roomId);
+    }
+
+    /// <summary>
+    /// dashboard.read ouvre l'ecran, pas la tresorerie ni les creances : sans treasury.read ni
+    /// receivables.read, les encaissements, l'encours clients, leurs variations et l'alerte des
+    /// factures impayees sont RETENUS (null, jamais zero) alors que le reste reste servi.
+    /// </summary>
+    [Fact]
+    public async Task Group_dashboard_withholds_treasury_and_receivables_without_their_read_permissions()
+    {
+        // Periode posterieure a celle du test nominal (avril) et facture datee apres sa fin :
+        // rien ici ne peut entrer dans les totaux de groupe que ce test-la verifie.
+        var from = new DateOnly(2026, 7, 20);
+        var to = new DateOnly(2026, 7, 22);
+        var utcNow = DateTimeOffset.UtcNow;
+
+        var unitCode = await _factory.CreateHotelUnitAsync("PDGWHD", "Hotel Retenu");
+
+        await CreateRoleWithPermissionsAsync("pdg.dashboard.limited.role", DashboardRead);
+        await _factory.CreateUserAsync(
+            "pdg.dashboard.limited",
+            "pdg.dashboard.limited@example.com",
+            "Pdg Dashboard Limited",
+            Password,
+            "pdg.dashboard.limited.role");
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<RaqmiDbContext>();
+
+            var validated = new DailyRevenue(from, unitCode, 500m, 0m, 0m, 0m);
+            validated.Submit("pdg.dashboard.limited", utcNow.AddDays(-5));
+            validated.Validate("pdg.dashboard.limited", utcNow.AddDays(-4));
+            dbContext.Set<DailyRevenue>().Add(validated);
+
+            var confirmed = new CashReceipt(from, unitCode, PaymentMethod.Cash, 410m);
+            confirmed.Confirm("pdg.dashboard.limited", utcNow.AddDays(-4));
+            dbContext.Set<CashReceipt>().Add(confirmed);
+
+            dbContext.Set<Customer>().Add(new Customer("PDG-WHD", "Client Retenu", CustomerType.Company));
+
+            var issued = new Invoice("PDG-WHD", unitCode, new DateOnly(2026, 5, 1));
+            issued.ReplaceLines([new InvoiceLine("Séjour", 1m, 700m, 0m)]);
+            issued.CaptureCustomerSnapshot("Client Retenu", "1", null, null, null, null);
+            issued.CaptureIssuerSnapshot("Hotel Retenu", "2", null, null, null, null);
+            issued.Issue(2026, 90, "pdg.dashboard.limited", utcNow.AddDays(-80));
+            dbContext.Set<Invoice>().Add(issued);
+
+            await dbContext.SaveChangesAsync();
+        }
+
+        using var client = await _factory.CreateAuthenticatedClientAsync("pdg.dashboard.limited", Password);
+
+        var response = await client.GetAsync(
+            $"/api/v1/pilotage/group-dashboard?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}");
+
+        Assert.True(
+            response.StatusCode == HttpStatusCode.OK,
+            $"{response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+
+        var dashboard = await response.Content.ReadFromJsonAsync<GroupDashboardResponse>(RaqmiApiFactory.JsonOptions);
+        Assert.NotNull(dashboard);
+
+        // Retenus : tresorerie et creances, sur les deux periodes, et leurs variations.
+        Assert.Null(dashboard!.Kpis.ConfirmedReceipts);
+        Assert.Null(dashboard.Kpis.OutstandingReceivables);
+        Assert.Null(dashboard.Kpis.OutstandingInvoiceCount);
+        Assert.Null(dashboard.PreviousKpis.ConfirmedReceipts);
+        Assert.Null(dashboard.PreviousKpis.OutstandingReceivables);
+        Assert.Null(dashboard.Variations.ReceiptsPercent);
+        Assert.Null(dashboard.Variations.ReceivablesPercent);
+        Assert.All(dashboard.Units, row => Assert.Null(row.ConfirmedReceipts));
+        Assert.DoesNotContain(dashboard.Alerts, alert => alert.Type == GroupAlertType.OverdueInvoices);
+
+        // Servis : ce que dashboard.read couvre (revenu, occupation, clotures).
+        var row = Assert.Single(dashboard.Units, unit => unit.HotelUnitCode == unitCode);
+        Assert.Equal(500m, row.ValidatedRevenue);
+        Assert.Contains(
+            dashboard.Alerts,
+            alert => alert.Type == GroupAlertType.UnclosedDays && alert.HotelUnitCode == unitCode);
     }
 
     [Fact]

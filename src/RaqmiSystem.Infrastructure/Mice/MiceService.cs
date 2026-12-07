@@ -750,13 +750,59 @@ public sealed partial class MiceService(
         OperationContext context,
         CancellationToken cancellationToken)
     {
-        var booking = await LoadEventAsync(id, tracking: true, cancellationToken);
+        // Le controle "pas encore facture" et le rattachement de la facture tiennent dans une
+        // transaction Serializable, avec un claim conditionnel (invoice_id IS NULL et statut
+        // Confirme) evalue par la base : deux demandes concurrentes liraient toutes deux un
+        // evenement non facture et creeraient deux factures - deux numeros legaux pour une seule
+        // prestation. Le perdant repart en 409 sans rien avoir ecrit (meme patron que
+        // FolioInvoicingService.InvoiceFolioAsync).
+        EventBooking booking;
 
-        if (booking is null)
+        try
         {
-            return ApplicationResult<EventBookingResponse>.NotFound(EventNotFound);
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+            var loaded = await LoadEventAsync(id, tracking: true, cancellationToken);
+
+            if (loaded is null)
+            {
+                return ApplicationResult<EventBookingResponse>.NotFound(EventNotFound);
+            }
+
+            booking = loaded;
+
+            var refusal = await InvoiceClaimedEventAsync(booking, context, cancellationToken);
+
+            if (refusal is not null)
+            {
+                return refusal;
+            }
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception.IsSerializationFailure())
+        {
+            return ApplicationResult<EventBookingResponse>.Conflict(
+                "Cet evenement etait facture par une operation concurrente : la facturation a ete annulee et rien n'a ete ecrit.");
         }
 
+        return ApplicationResult<EventBookingResponse>.Success(await MapAsync(booking, cancellationToken));
+    }
+
+    /// <summary>
+    /// Le corps de la facturation, DANS la transaction ouverte par <see cref="InvoiceEventAsync"/> :
+    /// controles, claim conditionnel, creation de la facture par le module Facturation et
+    /// rattachement. Rend le refus a renvoyer, ou null si l'evenement est facture (reste a
+    /// enregistrer et a valider la transaction).
+    /// </summary>
+    private async Task<ApplicationResult<EventBookingResponse>?> InvoiceClaimedEventAsync(
+        EventBooking booking,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
         if (booking.IsInvoiced)
         {
             return ApplicationResult<EventBookingResponse>.Conflict(
@@ -773,6 +819,14 @@ public sealed partial class MiceService(
         {
             return ApplicationResult<EventBookingResponse>.Validation(
                 "Cet evenement ne porte aucune ligne chiffree : il n'y a rien a facturer.");
+        }
+
+        var now = DateTimeOffset.UtcNow;
+
+        if (!await TryClaimUninvoicedEventAsync(booking.Id, now, cancellationToken))
+        {
+            return ApplicationResult<EventBookingResponse>.Conflict(
+                "Cet evenement vient d'etre facture ou modifie par une operation concurrente : rien n'a ete ecrit.");
         }
 
         // La facture est creee PAR LE MODULE FACTURATION. On ne reimplemente ni la numerotation, ni
@@ -811,7 +865,10 @@ public sealed partial class MiceService(
             return ApplicationResult<EventBookingResponse>.Conflict(ex.Message);
         }
 
-        booking.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
+        booking.MarkUpdated(context.UserName, now);
+
+        // La ligne d'audit part dans la transaction de facturation ouverte par l'appelant : une
+        // facturation refusee par la concurrence ne laisse aucune trace d'evenement facture.
         await WriteAuditAsync(
             "mice.event.invoiced",
             EventBookingsEntity,
@@ -819,9 +876,26 @@ public sealed partial class MiceService(
             context,
             new { booking.Reference, InvoiceId = invoice.Value.Id, invoice.Value.TotalInclVat },
             cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
 
-        return ApplicationResult<EventBookingResponse>.Success(await MapAsync(booking, cancellationToken));
+        return null;
+    }
+
+    /// <summary>
+    /// Forme atomique de "cet evenement confirme n'est pas encore facture" : la clause WHERE d'un
+    /// UPDATE conditionnel, evaluee par la base a l'instant du claim. La seule colonne ecrite est
+    /// celle que le rattachement estampille de toute facon.
+    /// </summary>
+    private async Task<bool> TryClaimUninvoicedEventAsync(Guid bookingId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var claimedRows = await dbContext.EventBookings
+            .Where(current => current.Id == bookingId
+                && current.InvoiceId == null
+                && current.Status == EventBookingStatus.Confirmed)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(current => current.UpdatedAt, now),
+                cancellationToken);
+
+        return claimedRows == 1;
     }
 
     // ------------------------------------ Interne ------------------------------------

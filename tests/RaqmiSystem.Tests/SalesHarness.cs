@@ -31,7 +31,7 @@ namespace RaqmiSystem.Tests;
 /// </summary>
 internal static class SalesTestServices
 {
-    public static BillingService CreateBillingService(RaqmiDbContext dbContext, AuditLogWriter auditWriter)
+    public static BillingService CreateBillingService(RaqmiDbContext dbContext, IAuditLogWriter auditWriter)
     {
         var inventory = new InventoryService(dbContext, auditWriter);
 

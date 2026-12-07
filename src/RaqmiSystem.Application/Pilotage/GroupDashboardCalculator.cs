@@ -111,8 +111,8 @@ public sealed class GroupDashboardCalculator
 
         var variations = new GroupKpiVariations(
             Percentage(previousKpis.ValidatedRevenue, kpis.ValidatedRevenue - previousKpis.ValidatedRevenue),
-            Percentage(previousKpis.ConfirmedReceipts, kpis.ConfirmedReceipts - previousKpis.ConfirmedReceipts),
-            Percentage(previousKpis.OutstandingReceivables, kpis.OutstandingReceivables - previousKpis.OutstandingReceivables),
+            Variation(previousKpis.ConfirmedReceipts, kpis.ConfirmedReceipts),
+            Variation(previousKpis.OutstandingReceivables, kpis.OutstandingReceivables),
             previousKpis.OccupancyRatePercent is null or 0m || kpis.OccupancyRatePercent is null
                 ? null
                 : Percentage(previousKpis.OccupancyRatePercent.Value, kpis.OccupancyRatePercent.Value - previousKpis.OccupancyRatePercent.Value));
@@ -444,6 +444,18 @@ public sealed class GroupDashboardCalculator
     /// Taken verbatim from BudgetVarianceCalculator.Percentage; see that method's comment for
     /// the full reasoning behind the null.
     /// </summary>
+    /// <summary>
+    /// Variation N/N-1 d'un chiffre que le calculateur renseigne toujours, mais que le contrat
+    /// declare nullable (chiffre retenu faute de permission) : sans l'une des deux valeurs, il
+    /// n'y a pas de variation.
+    /// </summary>
+    private static decimal? Variation(decimal? previous, decimal? current)
+    {
+        return previous is { } reference && current is { } value
+            ? Percentage(reference, value - reference)
+            : null;
+    }
+
     private static decimal? Percentage(decimal reference, decimal difference)
     {
         if (reference == 0m)

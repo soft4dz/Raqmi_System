@@ -8,6 +8,11 @@ namespace RaqmiSystem.Application.Pilotage;
 /// over the existing modules' data - every figure obeys the owning module's rule (validated
 /// revenue only counts as realised, Closed closings only count as closed, Draft payment orders
 /// only are pending, non-cancelled / non-no-show reservations block rooms).
+///
+/// La file des ordres de paiement est une donnee de TRESORERIE : quand l'appelant ne detient
+/// pas la lecture de la tresorerie (<see cref="PilotageFigureAccess"/>), la liste
+/// <see cref="PendingPaymentOrders"/> est vide et <see cref="PendingPaymentOrderCount"/> /
+/// <see cref="PendingPaymentOrderAmount"/> sont null - retenus, ce qui n'est pas « aucun ordre ».
 /// </summary>
 public sealed record DecCockpitResponse(
     DateOnly Date,
@@ -21,6 +26,6 @@ public sealed record DecCockpitResponse(
     decimal PendingValidationAmount,
     int ClosingBacklogDayCount,
     int RejectedCount,
-    int PendingPaymentOrderCount,
-    decimal PendingPaymentOrderAmount,
+    int? PendingPaymentOrderCount,
+    decimal? PendingPaymentOrderAmount,
     DecClosingDelay? OldestClosingDelay);

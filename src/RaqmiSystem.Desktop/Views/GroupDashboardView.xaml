@@ -320,7 +320,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Encaissements"
-                                                    Binding="{Binding ConfirmedReceipts, StringFormat={}{0:N2}}"
+                                                    Binding="{Binding ConfirmedReceipts, StringFormat={}{0:N2}, TargetNullValue=—}"
                                                     Width="115"
                                                     ElementStyle="{StaticResource AmountCellText}"
                                                     HeaderStyle="{StaticResource RightAlignedColumnHeader}" />

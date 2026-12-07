@@ -216,7 +216,15 @@ public static class HomeProjection
             case "dec-po":
             {
                 var dec = r.DecCockpit!;
-                return Count(dec.PendingPaymentOrderCount, "ordres de paiement en attente d'approbation", FormatAmount(dec.PendingPaymentOrderAmount, currency, culture));
+
+                // File retenue par le serveur (pas de lecture de la tresorerie) : la carte
+                // n'existe pas, plutot qu'un zero qui laisserait croire qu'aucun ordre n'attend.
+                if (dec.PendingPaymentOrderCount is not { } orderCount)
+                {
+                    return Count(0, "ordres de paiement en attente d'approbation", hidden: true);
+                }
+
+                return Count(orderCount, "ordres de paiement en attente d'approbation", FormatAmount(dec.PendingPaymentOrderAmount ?? 0m, currency, culture));
             }
 
             case "revenue-yesterday":

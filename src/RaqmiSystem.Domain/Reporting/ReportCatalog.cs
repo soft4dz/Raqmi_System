@@ -1,3 +1,5 @@
+using RaqmiSystem.Domain.Identity;
+
 namespace RaqmiSystem.Domain.Reporting;
 
 /// <summary>
@@ -69,7 +71,8 @@ public static class ReportCatalog
                 new ReportParameterDefinition(FromParameter, "Période du", ReportParameterType.Date, Required: true),
                 new ReportParameterDefinition(ToParameter, "Période au", ReportParameterType.Date, Required: true),
                 new ReportParameterDefinition(UnitCodeParameter, "Unité (facultatif)", ReportParameterType.HotelUnit, Required: false)
-            }),
+            },
+            SourceReadPermission: PermissionCatalog.FinanceTreasuryRead),
 
         new ReportDefinition(
             AgedBalance,
@@ -80,7 +83,8 @@ public static class ReportCatalog
             new[]
             {
                 new ReportParameterDefinition(AsOfDateParameter, "Date d'arrêté", ReportParameterType.Date, Required: true)
-            }),
+            },
+            SourceReadPermission: PermissionCatalog.FinanceReceivableRead),
 
         new ReportDefinition(
             InvoicedVat,
