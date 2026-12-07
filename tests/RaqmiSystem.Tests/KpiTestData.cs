@@ -48,9 +48,14 @@ internal static class KpiTestData
     /// </summary>
     public static Guid RoomId(int index, string unit = UnitA)
     {
+        // Pas de string.GetHashCode : il est tire au hasard a chaque processus, et son octet bas
+        // donnait le meme identifiant aux chambres de deux hotels une execution sur 256 (CI rouge
+        // sur KpiEngineTests, un sejour de l'hotel B absorbe par l'hotel A). Les octets du code
+        // d'unite eux-memes sont stables et distincts.
         var bytes = new byte[16];
         bytes[0] = (byte)index;
-        bytes[1] = (byte)unit.GetHashCode(StringComparison.Ordinal);
+        var unitBytes = System.Text.Encoding.UTF8.GetBytes(unit);
+        Array.Copy(unitBytes, 0, bytes, 1, Math.Min(unitBytes.Length, 15));
         return new Guid(bytes);
     }
 
