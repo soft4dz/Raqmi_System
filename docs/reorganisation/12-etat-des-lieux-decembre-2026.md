@@ -65,6 +65,8 @@ action, la CI cassera sur 21 écrans de plus le 1er janvier.
 | P1-11 | Version écrite en dur `1.0.0-alpha` | `Api/Program.cs:120` |
 | P1-12 | « Date du jour » en UTC au lieu de l'heure d'Alger (décalage d'une heure, journée fausse entre 23 h et minuit) | 18 occurrences |
 | P1-13 | Pas de session de caisse | flux d'encaissement |
+| P1-14 | Derrière le proxy Caddy, l'API ne lit pas l'adresse transmise (`X-Forwarded-For`) : le journal d'audit enregistre l'adresse du proxy pour tout le monde | `Api/Program.cs` sans `UseForwardedHeaders`, `deploy/Caddyfile` |
+| P1-15 | L'**annulation d'une facture émise** ne contre-passe pas sa ligne du registre TVA : la TVA reste déclarée | `BillingService.CancelInvoiceAsync` n'écrit rien au registre ; à traiter avec l'avoir (P1-1) |
 
 ### 🟡 P2 — Dans la durée
 
@@ -96,12 +98,29 @@ facturable · aucun document imprimable · utilisateurs non rattachés à une un
 
 ## 6. Journal d'avancement
 
-Chaque ligne correspond à un commit poussé sur la branche `claude/project-analysis-progress-b54f57`.
+Chaque ligne correspond à un commit de la branche `claude/project-analysis-progress-b54f57`.
 
-| Date | Lot | Statut |
+| Date | Lot | Résultat |
 |---|---|---|
-| 2026-12-07 | Rapport d'analyse (ce document) | ✅ poussé |
-| 2026-12-07 | P0-1 / P0-2 : tests Fiscalité et correction des 4 défauts | ⏳ en cours |
-| 2026-12-07 | P0-1 : fiche `docs/modules/fiscalite.md`, entrée `screens.json`, garde au vert | ⏳ à faire |
-| 2026-12-07 | P0-4 : garde de maturité sur `push` vers `main` | ⏳ à faire |
-| 2026-12-07 | P1-8 / P1-9 / P1-10 : purge d'audit tracée, limitation de débit, hôtes autorisés | ⏳ à faire |
+| 2026-12-07 | Rapport d'analyse (ce document) | ✅ |
+| 2026-12-07 | P0-1 / P0-2 : 26 tests Fiscalité, correction des 4 défauts du § 4 | ✅ 1 309 tests verts |
+| 2026-12-07 | P0-1 : fiche `docs/modules/fiscalite.md`, entrée `screens.json` | ✅ garde de maturité **vert** : 31 écrans Functional, 0 échec |
+| 2026-12-07 | P0-4 : garde de maturité à chaque `push` sur `main` | ✅ `.github/workflows/stabilization.yml` |
+| 2026-12-07 | P1-8 : purge d'audit bornée à 30 jours côté serveur et tracée (`audit.purged`) | ✅ testée (refus en SQLite, purge réussie en PostgreSQL CI) |
+| 2026-12-07 | P1-9 : limitation des tentatives de connexion par adresse (429 + `Retry-After`) | ✅ 1 313 tests verts |
+
+**Écarté pour l'instant, avec la raison :**
+
+- **P1-10 `AllowedHosts`** : le serveur on-premise est joint par un nom ou une adresse propre à chaque
+  hôtel ; une valeur restrictive écrite dans le dépôt casserait les installations. La bonne place est
+  le script d'installation (`deploy/onpremise/install-server.ps1`), qui connaît le nom du serveur.
+  À traiter avec P1-14 (adresses transmises par le proxy).
+
+**Prochains lots proposés, par ordre :**
+
+1. **P0-3** — écrire les 21 fiches de module avant le 31/12/2026 (sinon la CI casse le 1er janvier).
+2. **P1-1 / P1-15** — facture d'avoir : contre-passation au registre TVA, interdiction d'annuler
+   une facture émise sans avoir.
+3. **P1-12** — « date du jour » à l'heure d'Alger (18 occurrences).
+4. **P1-7** — script de restauration de la base et restauration réellement jouée.
+5. **P0-5** — décision du propriétaire sur la branche `feat/appels-offres-materiels-et-systeme-design`.
