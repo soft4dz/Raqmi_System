@@ -107,11 +107,11 @@ encore corrigé) ; *signalé* (relevé pendant la rédaction, à confirmer avant
 | Un relevé HACCP transcrit à l'heure locale (+01:00) part en erreur 500 sur PostgreSQL | `KitchenService.CreateReadingAsync` | corrigé |
 | Un compte restreint à une unité lit la clôture journalière de toutes les autres (paramètre de route mal nommé, ignoré par le filtre de périmètre) | `ClosingEndpoints.cs`, `GET /closing/daily/{date}/{unité}` | corrigé |
 | Purge d'audit : erreur 500 au-delà d'environ 739 000 jours ; trace écrite sous une entité inexistante (`security.audit_logs`) | `AuditEndpoints.cs`, `AuditQueryService.cs` | corrigé |
-| La ligne `Vente` du registre TVA est écrite **après** l'enregistrement de la facture : un échec entre les deux laisse une facture émise absente du registre | `BillingService.IssueInvoiceAsync` | vérifié (fiche Fiscalité et commentaire de `IVatRegisterService` rectifiés) |
-| Annuler un encaissement rattaché à une facture laisse la facture « Payée » | `TreasuryService.CancelReceiptAsync` | vérifié |
-| L'état « Inspectée » d'une chambre s'obtient sans la permission d'inspection | `HousekeepingService.SetRoomConditionAsync` | vérifié |
-| L'occupation du tableau de bord PDG compte les demandes (`Inquiry`) comme des chambres occupées | `GroupDashboardCalculator`, `GroupDashboardService` | vérifié |
-| Le module MICE n'écrit rien au journal d'audit | `Infrastructure/Mice` | vérifié |
+| La ligne `Vente` du registre TVA est écrite **après** l'enregistrement de la facture : un échec entre les deux laisse une facture émise absente du registre | `BillingService.IssueInvoiceAsync` | corrigé (ligne écrite dans la transaction d'émission) |
+| Annuler un encaissement rattaché à une facture laisse la facture « Payée » | `TreasuryService.CancelReceiptAsync` | corrigé (la facture est rouverte) |
+| L'état « Inspectée » d'une chambre s'obtient sans la permission d'inspection | `HousekeepingEndpoints.cs`, `POST rooms/{roomId}/condition` | corrigé |
+| L'occupation du tableau de bord PDG compte les demandes (`Inquiry`) comme des chambres occupées | `GroupDashboardCalculator`, `GroupDashboardService` | corrigé |
+| Le module MICE n'écrit rien au journal d'audit | `Infrastructure/Mice` | corrigé |
 | `dashboard.read` et `reports.read` exposent des chiffres de trésorerie et de créances à des rôles qui n'ont pas `treasury.read` ni `receivables.read` | `PilotageEndpoints`, `ReportingService` | signalé |
 | Facturation d'un événement MICE non atomique (deux appels simultanés, deux factures) | `MiceService.InvoiceEventAsync` | signalé |
 | Approbation d'un bon de commande sans transaction ni contrôle du statut en base | `PurchasingService.ApproveOrderAsync` | signalé |
@@ -136,6 +136,7 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 | 2026-12-07 | P1-9 : limitation des tentatives de connexion par adresse (429 + `Retry-After`) | ✅ 1 313 tests verts |
 | 2026-12-07 | P0-3 : 21 fiches de module (18 fichiers), grâce documentaire vidée, preuves de migration corrigées | ✅ garde vert, y compris avec `-AsOf 2027-01-01` |
 | 2026-12-07 | Défauts du § 5 bis : HACCP, périmètre de la clôture, purge d'audit | ✅ corrigés avec tests |
+| 2026-12-07 | Défauts vérifiés du § 5 bis : encaissement annulé, ligne TVA, inspection, occupation PDG, audit MICE | ✅ 1 326 tests verts ; 8 des 14 défauts du § 5 bis traités |
 
 **Écarté pour l'instant, avec la raison :**
 
@@ -146,8 +147,9 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 
 **Prochains lots proposés, par ordre :**
 
-1. **Défauts vérifiés du § 5 bis** — encaissement annulé sur facture payée, ligne TVA hors
-   transaction, inspection sans permission, occupation du PDG, audit MICE.
+1. **Défauts signalés du § 5 bis** — à confirmer puis corriger : permissions sources du pilotage,
+   facturation MICE non atomique, approbation d'un bon de commande, conflits housekeeping en 500,
+   migration des plans tarifaires, délai de sauvegarde du poste.
 2. **P1-1 / P1-15** — facture d'avoir : contre-passation au registre TVA, interdiction d'annuler
    une facture émise sans avoir.
 3. **P1-12** — « date du jour » à l'heure d'Alger (18 occurrences).
