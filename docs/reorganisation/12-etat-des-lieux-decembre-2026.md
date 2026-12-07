@@ -96,6 +96,32 @@ Session qui expirait à 60 minutes · droits PostgreSQL manquants sur 4 schémas
 facturable · aucun document imprimable · utilisateurs non rattachés à une unité · délai HTTP de
 100 s · CI absente des branches de travail · balance auxiliaire fausse et périodes comptables.
 
+## 5 bis. Défauts trouvés en écrivant les 21 fiches de module (P0-3)
+
+Écrire chaque fiche a obligé à relire le code de l'écran de bout en bout. Les défauts ci-dessous en
+sont sortis. **État** : *corrigé* (dans ce lot, avec un test) ; *vérifié* (relu dans le code, pas
+encore corrigé) ; *signalé* (relevé pendant la rédaction, à confirmer avant correction).
+
+| Défaut | Où | État |
+|---|---|---|
+| Un relevé HACCP transcrit à l'heure locale (+01:00) part en erreur 500 sur PostgreSQL | `KitchenService.CreateReadingAsync` | corrigé |
+| Un compte restreint à une unité lit la clôture journalière de toutes les autres (paramètre de route mal nommé, ignoré par le filtre de périmètre) | `ClosingEndpoints.cs`, `GET /closing/daily/{date}/{unité}` | corrigé |
+| Purge d'audit : erreur 500 au-delà d'environ 739 000 jours ; trace écrite sous une entité inexistante (`security.audit_logs`) | `AuditEndpoints.cs`, `AuditQueryService.cs` | corrigé |
+| La ligne `Vente` du registre TVA est écrite **après** l'enregistrement de la facture : un échec entre les deux laisse une facture émise absente du registre | `BillingService.IssueInvoiceAsync` | vérifié (fiche Fiscalité et commentaire de `IVatRegisterService` rectifiés) |
+| Annuler un encaissement rattaché à une facture laisse la facture « Payée » | `TreasuryService.CancelReceiptAsync` | vérifié |
+| L'état « Inspectée » d'une chambre s'obtient sans la permission d'inspection | `HousekeepingService.SetRoomConditionAsync` | vérifié |
+| L'occupation du tableau de bord PDG compte les demandes (`Inquiry`) comme des chambres occupées | `GroupDashboardCalculator`, `GroupDashboardService` | vérifié |
+| Le module MICE n'écrit rien au journal d'audit | `Infrastructure/Mice` | vérifié |
+| `dashboard.read` et `reports.read` exposent des chiffres de trésorerie et de créances à des rôles qui n'ont pas `treasury.read` ni `receivables.read` | `PilotageEndpoints`, `ReportingService` | signalé |
+| Facturation d'un événement MICE non atomique (deux appels simultanés, deux factures) | `MiceService.InvoiceEventAsync` | signalé |
+| Approbation d'un bon de commande sans transaction ni contrôle du statut en base | `PurchasingService.ApproveOrderAsync` | signalé |
+| Housekeeping : l'audit est écrit avant la capture des conflits d'unicité, qui sortent en 500 | `HousekeepingService` | signalé |
+| Migration `WavePmsFrontOffice` : les plans tarifaires existants reçoivent des énumérations vides | `20260901130154_WavePmsFrontOffice.cs` | signalé |
+| Une sauvegarde de plus de 30 s est abandonnée par le poste alors que le serveur accorde 15 min | `RaqmiApiClient.cs`, `BackupService.cs` | signalé |
+
+Chaque fiche (`docs/modules/*.md`, section « Limites connues ») détaille aussi les manques
+fonctionnels de son écran ; ils ne sont pas recopiés ici.
+
 ## 6. Journal d'avancement
 
 Chaque ligne correspond à un commit de la branche `claude/project-analysis-progress-b54f57`.
@@ -108,6 +134,8 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 | 2026-12-07 | P0-4 : garde de maturité à chaque `push` sur `main` | ✅ `.github/workflows/stabilization.yml` |
 | 2026-12-07 | P1-8 : purge d'audit bornée à 30 jours côté serveur et tracée (`audit.purged`) | ✅ testée (refus en SQLite, purge réussie en PostgreSQL CI) |
 | 2026-12-07 | P1-9 : limitation des tentatives de connexion par adresse (429 + `Retry-After`) | ✅ 1 313 tests verts |
+| 2026-12-07 | P0-3 : 21 fiches de module (18 fichiers), grâce documentaire vidée, preuves de migration corrigées | ✅ garde vert, y compris avec `-AsOf 2027-01-01` |
+| 2026-12-07 | Défauts du § 5 bis : HACCP, périmètre de la clôture, purge d'audit | ✅ corrigés avec tests |
 
 **Écarté pour l'instant, avec la raison :**
 
@@ -118,7 +146,8 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 
 **Prochains lots proposés, par ordre :**
 
-1. **P0-3** — écrire les 21 fiches de module avant le 31/12/2026 (sinon la CI casse le 1er janvier).
+1. **Défauts vérifiés du § 5 bis** — encaissement annulé sur facture payée, ligne TVA hors
+   transaction, inspection sans permission, occupation du PDG, audit MICE.
 2. **P1-1 / P1-15** — facture d'avoir : contre-passation au registre TVA, interdiction d'annuler
    une facture émise sans avoir.
 3. **P1-12** — « date du jour » à l'heure d'Alger (18 occurrences).
