@@ -98,6 +98,107 @@ jobs:
           --configuration Release --no-build --verbosity normal
           --filter "Category=Postgres"
 
+  backup-restore-drill:
+    name: Backup / restore drill
+    runs-on: ubuntu-latest
+
+    # Exercice de restauration joue a chaque poussee (P1-7) : une sauvegarde jamais relue n'est
+    # pas une sauvegarde. Les VRAIS scripts de deploy/backup tournent contre le service postgres
+    # du docker-compose.yml de developpement (meme image postgres:16-alpine que la production) :
+    # migrations -> pg-backup.sh -> base abimee -> pg-restore.sh -> verification, puis la meme
+    # chose avec une archive pg_dump -Fc, le format des sauvegardes sur site (backup-raqmi.ps1,
+    # BackupService). Le compose n'a pas de service api : le script saute l'arret/redemarrage.
+    # Les scripts PowerShell sur site (taches planifiees Windows) ne sont pas joues ici.
+    env:
+      RAQMI_COMPOSE_FILE: ${{ github.workspace }}/docker-compose.yml
+      RAQMI_BACKUP_DIR: ${{ github.workspace }}/.drill-backups
+      RAQMI_POSTGRES__DATABASE: raqmi_system
+      RAQMI_POSTGRES_ADMIN_USER: raqmi
+      # Le role applicatif est cree par create-app-role.sql au moment de la restauration ;
+      # mot de passe jetable propre a ce job.
+      RAQMI_POSTGRES__USER: raqmi_app
+      RAQMI_POSTGRES__PASSWORD: drill-only-not-a-secret
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Start PostgreSQL (docker-compose.yml)
+        run: |
+          docker compose -f "$RAQMI_COMPOSE_FILE" up -d postgres
+          for attempt in $(seq 1 30); do
+            if docker compose -f "$RAQMI_COMPOSE_FILE" exec -T postgres psql -U raqmi -d raqmi_system -c 'SELECT 1' > /dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f "$RAQMI_COMPOSE_FILE" logs postgres
+          exit 1
+
+      - name: Apply migrations (admin account)
+        env:
+          # Variable lue par DesignTimeRaqmiDbContextFactory (et non RAQMI_POSTGRES__*).
+          RAQMI_CONNECTION_STRING: "Host=localhost;Port=5432;Database=raqmi_system;Username=raqmi;Password=change-me"
+        run: |
+          dotnet tool restore
+          dotnet tool run dotnet-ef -- database update \
+            --project src/RaqmiSystem.Infrastructure/RaqmiSystem.Infrastructure.csproj \
+            --startup-project src/RaqmiSystem.Api/RaqmiSystem.Api.csproj
+
+      - name: Drill 1 - pg-backup.sh, damage, pg-restore.sh (.sql.gz)
+        run: |
+          set -euo pipefail
+          q() { docker compose -f "$RAQMI_COMPOSE_FILE" exec -T postgres psql -X -tA -v ON_ERROR_STOP=1 -U raqmi -d "${2:-raqmi_system}" -c "$1"; }
+          TABLES_SQL="SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')"
+          tables_before="$(q "$TABLES_SQL")"
+          migrations_before="$(q 'SELECT count(*) FROM public."__EFMigrationsHistory"')"
+          echo "Before: $tables_before tables, $migrations_before migrations"
+
+          bash deploy/backup/pg-backup.sh
+          backup="$(ls -1 "$RAQMI_BACKUP_DIR"/daily/raqmi_raqmi_system_*.sql.gz | tail -n 1)"
+
+          # Degats volontaires APRES la sauvegarde : un schema entier et l'historique EF.
+          q 'DROP SCHEMA crm CASCADE'
+          q 'DELETE FROM public."__EFMigrationsHistory"'
+
+          bash deploy/backup/pg-restore.sh --force --drop-previous "$backup"
+
+          test "$(q "$TABLES_SQL")" = "$tables_before"
+          test "$(q 'SELECT count(*) FROM public."__EFMigrationsHistory"')" = "$migrations_before"
+          test "$(q "SELECT count(*) FROM pg_namespace WHERE nspname = 'crm'")" = "1"
+          # Le role applicatif lit chaque table restauree (GRANT rejoues), et se connecte.
+          test "$(q "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema') AND NOT has_table_privilege('raqmi_app', format('%I.%I', schemaname, tablename), 'SELECT')")" = "0"
+          docker compose -f "$RAQMI_COMPOSE_FILE" exec -T postgres psql -X -v ON_ERROR_STOP=1 -U raqmi_app -d raqmi_system -c 'SELECT count(*) FROM security.users'
+          # La sauvegarde de securite contient l'etat abime, pas l'etat restaure.
+          ls -1 "$RAQMI_BACKUP_DIR"/pre-restore/raqmi_raqmi_system_*.sql.gz
+          # Aucune base temporaire ou precedente ne reste (--drop-previous).
+          test "$(q "SELECT count(*) FROM pg_database WHERE datname LIKE 'raqmi_system\_%'" postgres)" = "0"
+
+      - name: Drill 2 - pg_dump -Fc archive (on-premise format), pg-restore.sh (.dump)
+        run: |
+          set -euo pipefail
+          q() { docker compose -f "$RAQMI_COMPOSE_FILE" exec -T postgres psql -X -tA -v ON_ERROR_STOP=1 -U raqmi -d raqmi_system -c "$1"; }
+          migrations_before="$(q 'SELECT count(*) FROM public."__EFMigrationsHistory"')"
+          # Memes options que backup-raqmi.ps1 et BackupService : -Fc --no-owner --no-privileges
+          # -f <fichier> (archive ecrite dans un fichier, donc avec ses positions de blocs).
+          dump="$RAQMI_BACKUP_DIR/raqmi_raqmi_system_$(date +%Y%m%d_%H%M%S).dump"
+          docker compose -f "$RAQMI_COMPOSE_FILE" exec -T postgres \
+            pg_dump -U raqmi -d raqmi_system -Fc --no-owner --no-privileges -f /tmp/drill.dump
+          docker compose -f "$RAQMI_COMPOSE_FILE" exec -T postgres cat /tmp/drill.dump > "$dump"
+          q 'DROP SCHEMA hr CASCADE'
+          bash deploy/backup/pg-restore.sh --force --drop-previous "$dump"
+          test "$(q "SELECT count(*) FROM pg_namespace WHERE nspname = 'hr'")" = "1"
+          test "$(q 'SELECT count(*) FROM public."__EFMigrationsHistory"')" = "$migrations_before"
+          test "$(q "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema') AND NOT has_table_privilege('raqmi_app', format('%I.%I', schemaname, tablename), 'SELECT')")" = "0"
+
+      - name: PostgreSQL logs on failure
+        if: failure()
+        run: docker compose -f "$RAQMI_COMPOSE_FILE" logs postgres
+
   build-desktop:
     name: Build WPF desktop
     runs-on: windows-latest
