@@ -66,7 +66,8 @@ public sealed class ReceivablesService(
                 invoice.CustomerCode,
                 invoice.Number,
                 invoice.InvoiceDate,
-                invoice.TotalInclVat))
+                // Reste du : le TTC diminue des factures d'avoir deja emises contre la facture.
+                invoice.TotalInclVat - invoice.CreditedTotalInclVat))
             .ToArrayAsync(cancellationToken);
 
         var customerNames = await LoadCustomerNamesAsync(
@@ -327,7 +328,8 @@ public sealed class ReceivablesService(
                 invoice.CustomerCode,
                 invoice.Number,
                 invoice.InvoiceDate,
-                invoice.TotalInclVat))
+                // Reste du : le TTC diminue des factures d'avoir deja emises contre la facture.
+                invoice.TotalInclVat - invoice.CreditedTotalInclVat))
             .ToArrayAsync(cancellationToken);
 
         var reminders = await dbContext.Set<Reminder>()

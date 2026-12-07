@@ -721,7 +721,8 @@ public sealed class BillingService(
                     request.ReceiptDate ?? DateOnly.FromDateTime(now.UtcDateTime),
                     invoice.HotelUnitCode,
                     request.Method.Value,
-                    invoice.TotalInclVat,
+                    // Le reste du, pas le TTC : un avoir partiel deja emis a diminue la creance.
+                    invoice.AmountDue,
                     string.IsNullOrWhiteSpace(request.Reference) ? invoice.Number : request.Reference,
                     request.BankAccountCode,
                     notes),
@@ -835,6 +836,207 @@ public sealed class BillingService(
             "finance.invoice.cancelled",
             invoice => invoice.Cancel(request.Reason, context.UserName, DateTimeOffset.UtcNow),
             cancellationToken);
+    }
+
+    /// <summary>
+    /// FACTURE D'AVOIR. Tout tient dans UNE transaction Serializable : l'avoir et son numero, le
+    /// cumul credite (et le statut) de la facture, la ligne <c>Avoir</c> du registre TVA ventes et
+    /// la trace d'audit - un avoir emis figure au registre, ou rien n'est ecrit.
+    ///
+    /// Concurrence : deux avoirs simultanes sur la meme facture liraient le meme reste a crediter.
+    /// Le claim conditionnel sur le statut de la facture (meme motif que le reglement) les fait
+    /// ecrire la meme ligne : PostgreSQL refuse le second en erreur de serialisation, SQLite en base
+    /// verrouillee, rendus en 409 rejouable. Comme pour l'emission avec sortie de stock, une
+    /// collision de numero n'est pas retentee dans la transaction : 409 rejouable, rien d'ecrit.
+    ///
+    /// Ce que l'avoir NE fait PAS (limites documentees dans la fiche du module) : il ne reintegre
+    /// pas le stock sorti a l'emission et ne cree aucun decaissement de remboursement.
+    /// </summary>
+    public async Task<ApplicationResult<CreditNoteResponse>> IssueCreditNoteAsync(
+        Guid invoiceId,
+        IssueCreditNoteRequest request,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
+        if (request is null)
+        {
+            return ApplicationResult<CreditNoteResponse>.Validation("Le motif de l'avoir est obligatoire.");
+        }
+
+        try
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+            var invoice = await dbContext.Set<Invoice>()
+                .Include(current => current.Lines)
+                .SingleOrDefaultAsync(current => current.Id == invoiceId, cancellationToken);
+
+            if (invoice is null)
+            {
+                return ApplicationResult<CreditNoteResponse>.NotFound("Invoice was not found.");
+            }
+
+            var previouslyCredited = await dbContext.Set<CreditNote>()
+                .AsNoTracking()
+                .Where(note => note.OriginalInvoiceId == invoiceId)
+                .SelectMany(note => note.Lines)
+                .ToArrayAsync(cancellationToken);
+
+            var statusBefore = invoice.Status;
+            var now = DateTimeOffset.UtcNow;
+
+            // Meme regle que la facture : numero par annee d'EMISSION, date de piece = jour
+            // d'emission (c'est aussi la date de la ligne au registre TVA).
+            var year = now.Year;
+            var creditNoteDate = DateOnly.FromDateTime(now.UtcDateTime);
+
+            CreditNote creditNote;
+
+            try
+            {
+                creditNote = CreditNote.IssueAgainst(
+                    invoice,
+                    previouslyCredited,
+                    request.Lines?
+                        .Select(line => new CreditedQuantity(line.InvoiceLineNumber, line.Quantity))
+                        .ToArray(),
+                    request.Reason,
+                    creditNoteDate,
+                    year,
+                    await NextCreditNoteSequenceAsync(year, cancellationToken),
+                    context.UserName,
+                    now);
+            }
+            catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException or InvalidOperationException)
+            {
+                return ApplicationResult<CreditNoteResponse>.Validation(ex.Message);
+            }
+
+            if (!await TryClaimInvoiceStatusAsync(invoice.Id, statusBefore, now, cancellationToken))
+            {
+                return ApplicationResult<CreditNoteResponse>.Conflict(
+                    "Cette facture vient d'etre modifiee par une operation concurrente : rien n'a ete ecrit. Reessayez.");
+            }
+
+            invoice.MarkUpdated(context.UserName, now);
+            dbContext.Set<CreditNote>().Add(creditNote);
+
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+            {
+                return ApplicationResult<CreditNoteResponse>.Conflict(
+                    "Conflit d'attribution du numero d'avoir : rien n'a ete ecrit. Reessayez.");
+            }
+
+            // Ligne du registre TVA ventes, type Avoir : montants positifs, le TYPE porte le signe
+            // (VatSalesTotals la retranche de la base et de la TVA collectee). Rattachee a la
+            // facture d'origine (cle etrangere invoice_id), sous le numero de l'avoir.
+            await vatRegisterService.RegisterSaleAsync(
+                new RegisterVatSaleRequest(
+                    invoice.Id,
+                    creditNote.Number,
+                    creditNote.CreditNoteDate,
+                    VatMovementType.Avoir,
+                    creditNote.CustomerNameSnapshot,
+                    creditNote.CustomerNifSnapshot,
+                    creditNote.TotalExclVat,
+                    creditNote.TotalVat),
+                context,
+                cancellationToken);
+
+            await WriteAuditAsync(
+                "finance.credit_note.issued",
+                "finance.credit_notes",
+                creditNote.Id,
+                context,
+                new
+                {
+                    creditNote.Number,
+                    OriginalInvoiceId = invoice.Id,
+                    creditNote.OriginalInvoiceNumber,
+                    creditNote.CustomerCode,
+                    creditNote.Reason,
+                    creditNote.FullyCreditsInvoice,
+                    creditNote.TotalExclVat,
+                    creditNote.TotalVat,
+                    creditNote.TotalInclVat,
+                    InvoiceStatus = invoice.Status.ToString()
+                },
+                cancellationToken);
+
+            await SaveAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return ApplicationResult<CreditNoteResponse>.Success(Map(creditNote));
+        }
+        catch (Exception ex) when (ex.IsSerializationFailure())
+        {
+            return ApplicationResult<CreditNoteResponse>.Conflict(
+                "Une autre operation ecrivait cette facture au meme instant : l'avoir n'a pas ete emis et rien " +
+                "n'a ete ecrit. Reessayez.");
+        }
+    }
+
+    public async Task<ApplicationResult<IReadOnlyCollection<CreditNoteResponse>>> ListCreditNotesForInvoiceAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken)
+    {
+        var exists = await dbContext.Set<Invoice>()
+            .AsNoTracking()
+            .AnyAsync(invoice => invoice.Id == invoiceId, cancellationToken);
+
+        if (!exists)
+        {
+            return ApplicationResult<IReadOnlyCollection<CreditNoteResponse>>.NotFound("Invoice was not found.");
+        }
+
+        var notes = await dbContext.Set<CreditNote>()
+            .AsNoTracking()
+            .Include(note => note.Lines)
+            .Where(note => note.OriginalInvoiceId == invoiceId)
+            .ToArrayAsync(cancellationToken);
+
+        // Tri en memoire par le numero (annee puis sequence) : SQLite ne sait pas ordonner sur un
+        // DateTimeOffset, et la sequence dit deja l'ordre d'emission.
+        return ApplicationResult<IReadOnlyCollection<CreditNoteResponse>>.Success(
+            notes
+                .OrderBy(note => note.IssuedYear)
+                .ThenBy(note => note.IssuedSequence)
+                .Select(Map)
+                .ToArray());
+    }
+
+    public async Task<ApplicationResult<CreditNoteResponse>> GetCreditNoteAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var note = await dbContext.Set<CreditNote>()
+            .AsNoTracking()
+            .Include(current => current.Lines)
+            .SingleOrDefaultAsync(current => current.Id == id, cancellationToken);
+
+        return note is null
+            ? ApplicationResult<CreditNoteResponse>.NotFound("La facture d'avoir est introuvable.")
+            : ApplicationResult<CreditNoteResponse>.Success(Map(note));
+    }
+
+    /// <summary>
+    /// Sequence des avoirs, propre et independante de celle des factures (AV- et FAC- ne se
+    /// partagent aucun numero), meme regle : max + 1 sur l'annee d'emission, garantie en base par
+    /// ux_credit_notes_issued_year_sequence.
+    /// </summary>
+    private async Task<int> NextCreditNoteSequenceAsync(int year, CancellationToken cancellationToken)
+    {
+        var maxSequence = await dbContext.Set<CreditNote>()
+            .Where(note => note.IssuedYear == year)
+            .MaxAsync(note => (int?)note.IssuedSequence, cancellationToken);
+
+        return (maxSequence ?? 0) + 1;
     }
 
     /// <summary>
@@ -1258,7 +1460,58 @@ public sealed class BillingService(
             invoice.CreatedBy,
             invoice.UpdatedAt,
             invoice.UpdatedBy,
-            invoice.CashReceiptId);
+            invoice.CashReceiptId,
+            invoice.CreditedTotalInclVat,
+            invoice.AmountDue);
+    }
+
+    private static CreditNoteResponse Map(CreditNote note)
+    {
+        var lines = note.Lines
+            .OrderBy(line => line.LineNumber)
+            .Select(line => new CreditNoteLineResponse(
+                line.Id,
+                line.LineNumber,
+                line.OriginalLineNumber,
+                line.Designation,
+                line.ArticleCode,
+                line.Quantity,
+                line.UnitPrice,
+                line.VatRate,
+                line.LineTotalExclVat,
+                line.VatAmount,
+                line.LineTotalInclVat))
+            .ToArray();
+
+        return new CreditNoteResponse(
+            note.Id,
+            note.Number,
+            note.OriginalInvoiceId,
+            note.OriginalInvoiceNumber,
+            note.OriginalInvoiceDate,
+            note.CustomerCode,
+            note.CustomerNameSnapshot,
+            note.HotelUnitCode,
+            note.CreditNoteDate,
+            note.Reason,
+            note.FullyCreditsInvoice,
+            note.TotalExclVat,
+            note.TotalVat,
+            note.TotalInclVat,
+            lines,
+            note.IssuedAt,
+            note.IssuedBy,
+            note.CustomerNifSnapshot,
+            note.CustomerRcSnapshot,
+            note.CustomerAiSnapshot,
+            note.CustomerNisSnapshot,
+            note.CustomerAddressSnapshot,
+            note.IssuerNameSnapshot,
+            note.IssuerNifSnapshot,
+            note.IssuerRcSnapshot,
+            note.IssuerAiSnapshot,
+            note.IssuerNisSnapshot,
+            note.IssuerAddressSnapshot);
     }
 
     private static string NormalizeCodeOrEmpty(string code)

@@ -14,7 +14,7 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         {
             table.HasCheckConstraint(
                 "ck_invoices_status",
-                "status IN ('Draft', 'Issued', 'Paid', 'Cancelled')");
+                "status IN ('Draft', 'Issued', 'Paid', 'Cancelled', 'Credited')");
         });
 
         builder.HasKey(invoice => invoice.Id);
@@ -127,7 +127,14 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(invoice => invoice.CancelledBy).HasColumnName("cancelled_by").HasMaxLength(160);
         builder.Property(invoice => invoice.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(500);
 
+        // Cumul TTC des factures d'avoir emises contre la facture (0 sans avoir).
+        builder.Property(invoice => invoice.CreditedTotalInclVat)
+            .HasColumnName("credited_total_incl_vat")
+            .HasPrecision(18, 2);
+
         builder.Ignore(invoice => invoice.CanEdit);
+        builder.Ignore(invoice => invoice.AmountDue);
+        builder.Ignore(invoice => invoice.CanReceiveCreditNote);
 
         // Drafts carry NULL number/year/sequence; both PostgreSQL and SQLite treat NULLs as
         // distinct in unique indexes, so only issued invoices are constrained.

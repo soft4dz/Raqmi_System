@@ -79,9 +79,33 @@ public interface IBillingService
         OperationContext context,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Annule un BROUILLON. Une facture emise est refusee (validation) : elle se corrige par une
+    /// facture d'avoir (<see cref="IssueCreditNoteAsync"/>).
+    /// </summary>
     Task<ApplicationResult<InvoiceResponse>> CancelInvoiceAsync(
         Guid id,
         CancelInvoiceRequest request,
         OperationContext context,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Emet une facture d'avoir (totale ou partielle) contre une facture emise : numero AV-AAAA-NNNNNN,
+    /// cumul credite et statut de la facture, ligne <c>Avoir</c> au registre TVA ventes et trace
+    /// d'audit, dans UNE transaction. Ni stock ni tresorerie ne bougent (voir la fiche du module).
+    /// </summary>
+    Task<ApplicationResult<CreditNoteResponse>> IssueCreditNoteAsync(
+        Guid invoiceId,
+        IssueCreditNoteRequest request,
+        OperationContext context,
+        CancellationToken cancellationToken);
+
+    /// <summary>Les avoirs emis contre une facture, du plus ancien au plus recent.</summary>
+    Task<ApplicationResult<IReadOnlyCollection<CreditNoteResponse>>> ListCreditNotesForInvoiceAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken);
+
+    Task<ApplicationResult<CreditNoteResponse>> GetCreditNoteAsync(
+        Guid id,
         CancellationToken cancellationToken);
 }

@@ -100,13 +100,22 @@ public sealed class ReceivablesServiceTests
         var paid = IssuedInvoice("CLI-A", new DateOnly(2026, 6, 2), 8_888m, 2);
         paid.MarkPaid("tests", DateTimeOffset.UtcNow);
 
-        var cancelled = IssuedInvoice("CLI-A", new DateOnly(2026, 6, 3), 7_777m, 3);
+        // Only a draft can be cancelled (an issued invoice is corrected by a credit note).
+        var cancelled = new Invoice("CLI-A", HotelUnitCode, new DateOnly(2026, 6, 3));
+        cancelled.ReplaceLines(new[] { new InvoiceLine("Hebergement", 1m, 7_777m, 0m) });
         cancelled.Cancel("Erreur de saisie", "tests", DateTimeOffset.UtcNow);
+
+        // Issued, then entirely corrected by a credit note: no longer owed.
+        var credited = IssuedInvoice("CLI-A", new DateOnly(2026, 6, 3), 5_555m, 3);
+        CreditNote.IssueAgainst(
+            credited, Array.Empty<CreditNoteLine>(), null, "Prestation non rendue",
+            new DateOnly(2026, 6, 4), 2026, 1, "tests", DateTimeOffset.UtcNow);
+        Assert.Equal(InvoiceStatus.Credited, credited.Status);
 
         // Issued, but dated after the reporting date: it did not exist yet on that date.
         var afterTheReportingDate = IssuedInvoice("CLI-A", new DateOnly(2026, 7, 5), 6_666m, 4);
 
-        dbContext.AddRange(counted, draft, paid, cancelled, afterTheReportingDate);
+        dbContext.AddRange(counted, draft, paid, cancelled, credited, afterTheReportingDate);
         await dbContext.SaveChangesAsync();
 
         var balance = await service.GetAgingBalanceAsync(asOfDate, customerCode: null, CancellationToken.None);
