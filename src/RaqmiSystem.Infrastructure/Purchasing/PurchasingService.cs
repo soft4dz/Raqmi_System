@@ -488,108 +488,127 @@ public sealed class PurchasingService(
         OperationContext context,
         CancellationToken cancellationToken)
     {
-        var order = await dbContext.Set<PurchaseOrder>()
-            .Include(current => current.Lines)
-            .SingleOrDefaultAsync(current => current.Id == id, cancellationToken);
-
-        if (order is null)
-        {
-            return ApplicationResult<PurchaseOrderResponse>.NotFound("Purchase order was not found.");
-        }
-
-        var supplier = await dbContext.Set<Supplier>()
-            .AsNoTracking()
-            .SingleOrDefaultAsync(current => current.Code == order.SupplierCode, cancellationToken);
-
-        if (supplier is null)
-        {
-            return ApplicationResult<PurchaseOrderResponse>.Validation("The order's supplier no longer exists.");
-        }
-
-        // Approval engages the expense, so the references are re-checked here and not only at
-        // capture time: a supplier may have been deactivated, an item removed from the stock
-        // referential, while the order sat in the drafts.
-        if (!supplier.IsActive)
-        {
-            return ApplicationResult<PurchaseOrderResponse>.Validation(
-                "A purchase order cannot be approved for a supplier that has been deactivated.");
-        }
-
-        var unknownItemFailure = await DescribeUnknownItemsAsync(
-            order.Lines.Select(line => line.ItemCode),
-            cancellationToken);
-
-        if (unknownItemFailure is not null)
-        {
-            return ApplicationResult<PurchaseOrderResponse>.Validation(unknownItemFailure);
-        }
-
-        var now = DateTimeOffset.UtcNow;
-
-        // The numbering follows the APPROVAL year, not the (backdatable) order date: BC-{year}-
-        // sequences are per approval year, because that is the year the expense was engaged.
-        var year = now.Year;
-
+        // Read, check and write inside one Serializable transaction with the draft status
+        // re-asserted by the atomic claim. Without them the approval re-checked nothing in the
+        // database: a cancellation or a line update committed between the read and the save was
+        // silently overwritten (a Cancelled order came back Approved, an approved order carried
+        // lines nobody approved), and two approvals of the same order arriving a moment apart
+        // could both succeed, the second one renumbering the order. The audit row now lands in
+        // the same transaction as the approval it records.
         try
         {
-            order.Approve(
-                year,
-                await NextApprovalSequenceAsync(year, cancellationToken),
-                context.UserName,
-                now);
-        }
-        catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException or InvalidOperationException)
-        {
-            return ApplicationResult<PurchaseOrderResponse>.Validation(ex.Message);
-        }
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
 
-        order.MarkUpdated(context.UserName, now);
+            var order = await dbContext.Set<PurchaseOrder>()
+                .Include(current => current.Lines)
+                .SingleOrDefaultAsync(current => current.Id == id, cancellationToken);
 
-        // The number is allocated as SELECT max(sequence)+1 protected by the unique index
-        // ux_purchase_orders_approved_year_sequence - the exact mechanic of
-        // BillingService.IssueInvoiceAsync. On a collision we re-check the row's status in the
-        // database: when the collision was caused by the SAME order having been approved by a
-        // concurrent request, the caller gets a clean 409 instead of a second number; otherwise
-        // we retry exactly once with a freshly computed sequence.
-        try
-        {
-            await dbContext.SaveChangesAsync(cancellationToken);
+            if (order is null)
+            {
+                return ApplicationResult<PurchaseOrderResponse>.NotFound("Purchase order was not found.");
+            }
+
+            // Checked here first so an order that is no longer a draft surfaces as a 409 Conflict
+            // (the state of the resource forbids the operation), like UpdateOrderLinesAsync.
+            if (order.Status != PurchaseOrderStatus.Draft)
+            {
+                return ApplicationResult<PurchaseOrderResponse>.Conflict(
+                    "Only draft purchase orders can be approved: this order has already been approved or cancelled.");
+            }
+
+            var supplier = await dbContext.Set<Supplier>()
+                .AsNoTracking()
+                .SingleOrDefaultAsync(current => current.Code == order.SupplierCode, cancellationToken);
+
+            if (supplier is null)
+            {
+                return ApplicationResult<PurchaseOrderResponse>.Validation("The order's supplier no longer exists.");
+            }
+
+            // Approval engages the expense, so the references are re-checked here and not only at
+            // capture time: a supplier may have been deactivated, an item removed from the stock
+            // referential, while the order sat in the drafts.
+            if (!supplier.IsActive)
+            {
+                return ApplicationResult<PurchaseOrderResponse>.Validation(
+                    "A purchase order cannot be approved for a supplier that has been deactivated.");
+            }
+
+            var unknownItemFailure = await DescribeUnknownItemsAsync(
+                order.Lines.Select(line => line.ItemCode),
+                cancellationToken);
+
+            if (unknownItemFailure is not null)
+            {
+                return ApplicationResult<PurchaseOrderResponse>.Validation(unknownItemFailure);
+            }
+
+            var now = DateTimeOffset.UtcNow;
+
+            // The draft status is re-asserted as the WHERE clause of one conditional UPDATE: a
+            // concurrent approval, cancellation or line update makes the claim miss.
+            if (!await TryClaimOrderAsync(order.Id, PurchaseOrderStatus.Draft, now, cancellationToken))
+            {
+                return ApplicationResult<PurchaseOrderResponse>.Conflict(ConcurrentOrderMutationRefused);
+            }
+
+            // The numbering follows the APPROVAL year, not the (backdatable) order date: BC-{year}-
+            // sequences are per approval year, because that is the year the expense was engaged.
+            var year = now.Year;
+
+            try
+            {
+                order.Approve(
+                    year,
+                    await NextApprovalSequenceAsync(year, cancellationToken),
+                    context.UserName,
+                    now);
+            }
+            catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException or InvalidOperationException)
+            {
+                return ApplicationResult<PurchaseOrderResponse>.Validation(ex.Message);
+            }
+
+            order.MarkUpdated(context.UserName, now);
+
+            await WriteAuditAsync(
+                "purchasing.order.approved",
+                OrdersEntity,
+                order.Id,
+                context,
+                new { order.Number, order.SupplierCode, order.WarehouseCode, order.TotalExclVat },
+                cancellationToken);
+
+            await SaveAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return ApplicationResult<PurchaseOrderResponse>.Success(Map(order, supplier.Name));
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
+            // The number is allocated as SELECT max(sequence)+1 protected by the unique index
+            // ux_purchase_orders_approved_year_sequence. No retry inside the transaction: once a
+            // statement has failed, PostgreSQL refuses every further statement of the block (same
+            // reasoning as BillingService.IssueWithStockOutflowAsync). Nothing was written; the
+            // collision - rare - is answered as a retryable 409.
             var statusInDatabase = await dbContext.Set<PurchaseOrder>()
                 .AsNoTracking()
                 .Where(current => current.Id == id)
                 .Select(current => current.Status)
                 .SingleAsync(cancellationToken);
 
-            if (statusInDatabase != PurchaseOrderStatus.Draft)
-            {
-                return ApplicationResult<PurchaseOrderResponse>.Conflict(
-                    "The purchase order has already been approved by a concurrent operation.");
-            }
-
-            try
-            {
-                order.ReassignApprovalNumber(year, await NextApprovalSequenceAsync(year, cancellationToken));
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException retryEx) when (retryEx.IsUniqueViolation())
-            {
-                return ApplicationResult<PurchaseOrderResponse>.Conflict(
+            return statusInDatabase != PurchaseOrderStatus.Draft
+                ? ApplicationResult<PurchaseOrderResponse>.Conflict(
+                    "The purchase order has already been approved by a concurrent operation.")
+                : ApplicationResult<PurchaseOrderResponse>.Conflict(
                     "Purchase order number allocation conflict. Please retry the operation.");
-            }
         }
-
-        await WriteAuditAsync(
-            "purchasing.order.approved",
-            OrdersEntity,
-            order.Id,
-            context,
-            new { order.Number, order.SupplierCode, order.WarehouseCode, order.TotalExclVat },
-            cancellationToken);
-
-        return ApplicationResult<PurchaseOrderResponse>.Success(Map(order, supplier.Name));
+        catch (Exception exception) when (exception.IsSerializationFailure())
+        {
+            return ApplicationResult<PurchaseOrderResponse>.Conflict(ConcurrentOrderMutationRefused);
+        }
     }
 
     public async Task<ApplicationResult<PurchaseOrderResponse>> ReceiveOrderAsync(
