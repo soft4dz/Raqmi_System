@@ -232,6 +232,18 @@ $env:RAQMI_POSTGRES__PASSWORD = $adminPassword
 # JwtOptions.Validate() does not abort the design-time host outside Development.
 $env:RAQMI_JWT__SIGNINGKEY = $jwtSigningKey
 $env:ASPNETCORE_ENVIRONMENT = 'Production'
+# dotnet-ef builds the context through DesignTimeRaqmiDbContextFactory, which
+# reads RAQMI_CONNECTION_STRING (or single-underscore RAQMI_POSTGRES_*), never
+# the RAQMI_POSTGRES__* variables above: without this it would connect as the
+# factory's default user 'raqmi' with an empty password. Quoted by
+# DbConnectionStringBuilder; lives only in this process's environment.
+$efConnection = New-Object System.Data.Common.DbConnectionStringBuilder
+$efConnection['Host'] = $PgServerHost
+$efConnection['Port'] = "$PgPort"
+$efConnection['Database'] = $Database
+$efConnection['Username'] = $PgAdminUser
+$efConnection['Password'] = $adminPassword
+$env:RAQMI_CONNECTION_STRING = $efConnection.ConnectionString
 
 Push-Location $repoRoot
 try {
@@ -243,6 +255,8 @@ try {
 }
 finally {
     Pop-Location
+    Remove-Item Env:RAQMI_CONNECTION_STRING -ErrorAction SilentlyContinue
+    $efConnection = $null
 }
 
 # --- 5. Application role (create-app-role.sql) --------------------------------
@@ -364,6 +378,10 @@ finally {
 Copy-Item -Path (Join-Path $PSScriptRoot 'start-api.ps1') -Destination $scriptsDir -Force
 Copy-Item -Path (Join-Path $PSScriptRoot 'backup-raqmi.ps1') -Destination $scriptsDir -Force
 Copy-Item -Path (Join-Path $PSScriptRoot 'check-health.ps1') -Destination $scriptsDir -Force
+# restore-raqmi.ps1 re-applies the grants from the copy of create-app-role.sql
+# placed next to it, so a restore never depends on the cloned repository.
+Copy-Item -Path (Join-Path $PSScriptRoot 'restore-raqmi.ps1') -Destination $scriptsDir -Force
+Copy-Item -Path $createRoleSql -Destination $scriptsDir -Force
 
 # --- 10. Scheduled task: API at boot ------------------------------------------
 
