@@ -1725,6 +1725,22 @@
                     <TabItem x:Name="DataProtectionTabItem" Header="Protection des données">
                         <views:DataProtectionView x:Name="DataProtectionView" />
                     </TabItem>
+
+                    <!-- Onglets 40 a 43 - lot « registres autonomes ». Meme regle : un nouveau
+                         module s'ajoute TOUJOURS a la fin, sa place metier lui etant donnee par
+                         ModuleCatalog dans la barre laterale. -->
+                    <TabItem x:Name="AnomalyTabItem" Header="Journal des anomalies">
+                        <views:AnomalyView x:Name="AnomalyView" />
+                    </TabItem>
+                    <TabItem x:Name="FixedAssetTabItem" Header="Immobilisations">
+                        <views:FixedAssetView x:Name="FixedAssetView" />
+                    </TabItem>
+                    <TabItem x:Name="SupplierContractTabItem" Header="Contrats fournisseurs">
+                        <views:SupplierContractView x:Name="SupplierContractView" />
+                    </TabItem>
+                    <TabItem x:Name="OpportunityTabItem" Header="Prospection">
+                        <views:OpportunityView x:Name="OpportunityView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

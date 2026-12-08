@@ -30,6 +30,7 @@ seul.
 |-----|---------|------------|---------|------------------|
 | 1-2 | Opérations V1 (POS, maintenance technique, checklists) et encaissement POS | `20261209000100_OperationsV1`, `20261209000200_PosSettlement` | 32 à 34 | `pos`, `technical_maintenance`, `control` |
 | 3 | Modules autonomes (PortMaster, veille juridique, instructions, pointeuses, protection des données) | `20261209000300_AutonomousModules` | 35 à 39 | `marina`, `compliance`, `timeclock` |
+| 4 | Registres autonomes (anomalies, immobilisations, contrats fournisseurs, prospection) | `20261209000400_AutonomousRegisters` | 40 à 43 | `assets` |
 
 ### Lot 1-2 - Opérations V1 et encaissement POS
 
@@ -57,3 +58,11 @@ chaque lot suivant y ajoute les siennes. Les pièces jointes des instructions et
 réglementaires ne sont pas reprises ici : elles arrivent avec la GED (lot 8), qui les branche.
 Le domaine 16 (Juridique & Conformité) passe en aperçu technique, puisqu'il porte deux écrans
 sans être complet ; il devient fonctionnel avec la conformité hôtelière (lot 6).
+
+### Lot 4 - Registres autonomes
+
+Journal des anomalies, immobilisations, contrats fournisseurs et pipeline de prospection. Le
+domaine 14 devient fonctionnel avec les immobilisations. Deux branchements du commit source sont
+volontairement absents de ce lot : la notification de la personne à qui l'on affecte une anomalie
+(elle suppose les alertes, lot 9 - d'ici là, l'affectation se dit de vive voix, et le code le
+dit) et les pièces jointes des anomalies et des contrats (GED, lot 8).

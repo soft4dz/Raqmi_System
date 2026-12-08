@@ -1054,6 +1054,150 @@
         "e2e": null
       },
       "notes": "ENREGISTRE ET REND COMPTE, N'EXECUTE RIEN : aucune purge a l'echeance de la duree de conservation, aucun blocage technique d'un traitement apres retrait. Pas de registre des violations ni des demandes d'acces. Les categories de donnees sont du texte libre, non rattachees aux tables reelles."
+    },
+    "AnomalyTabItem": {
+      "title": "Journal des anomalies",
+      "orders": [
+        "22.6"
+      ],
+      "permission": "AnomalyRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Anomalies"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Anomalies",
+          "src/RaqmiSystem.Infrastructure/Anomalies"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/AnomalyEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000400_AutonomousRegisters.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/AnomalyView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/AnomalyTests.cs"
+        ],
+        "documentation": "docs/modules/anomalies.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "Corriger et cloturer sont deux gestes, deux cles (quality.anomaly.manage et .close), deux noms et deux dates - mais AUCUN refus quand c'est la meme personne : ingerable a dix salaries, et un garde qu'on contourne en se pretant un compte est pire que pas de garde. La separation se LIT, elle ne bloque pas. Pas de rattachement en dur a une checklist ni a une reclamation : la reference d'origine est du texte libre. Pas de relance ni d'alerte (dependance 25.2)."
+    },
+    "FixedAssetTabItem": {
+      "title": "Immobilisations et amortissements",
+      "orders": [
+        "23.4"
+      ],
+      "permission": "FixedAssetRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Assets"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Assets",
+          "src/RaqmiSystem.Infrastructure/Assets"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/FixedAssetEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000400_AutonomousRegisters.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/FixedAssetView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/FixedAssetTests.cs"
+        ],
+        "documentation": "docs/modules/immobilisations.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PERIMETRE REDUIT : seules les immobilisations et leur plan d'amortissement sont livrees. CASNOS et inventaire legal, annonces par le tableau source sous le meme ordre 23.4, ne le sont PAS, et la description du catalogue a ete reduite en consequence. Un seul mode, le LINEAIRE ; le degressif depend de coefficients par duree que ce lot n'a pas verifies. Convention de prorata 30/360, ecrite dans le domaine et a faire valider par un comptable avant usage fiscal. Le plan est CALCULE a chaque lecture, aucune annuite stockee. Aucune ecriture comptable : la dotation se saisit a la main en 5.2, comme pour tous les modules du produit."
+    },
+    "SupplierContractTabItem": {
+      "title": "Contrats fournisseurs",
+      "orders": [
+        "20"
+      ],
+      "permission": "SupplierContractRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Purchasing"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Purchasing",
+          "src/RaqmiSystem.Infrastructure/Purchasing"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/SupplierContractEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000400_AutonomousRegisters.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/SupplierContractView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/SupplierContractTests.cs"
+        ],
+        "documentation": "docs/modules/contrats-fournisseurs.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PERIMETRE REDUIT ET ENTREE RENOMMEE : l'ordre 20 annoncait « contrats, allotements et echeances ». Les conventions clients vivent en 14.5 (CustomerConvention), les allotements en 10.6 (RoomAllotment), les echeances en 23.6 : les redevelopper aurait fait trois doublons. Seul le contrat FOURNISSEUR, absent partout, est livre. Ni facturation, ni rapprochement des factures recues au contrat, ni suivi des engagements consommes - le montant annuel sert a trier. Le referentiel fournisseur est LU, jamais ecrit. Pas d'alerte avant preavis (dependance 25.2) : l'ecran le montre, il ne le notifie pas."
+    },
+    "OpportunityTabItem": {
+      "title": "Pipeline de prospection",
+      "orders": [
+        "20.2"
+      ],
+      "permission": "OpportunityRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Crm"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Crm",
+          "src/RaqmiSystem.Infrastructure/Crm"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/OpportunityEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000400_AutonomousRegisters.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/OpportunityView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/OpportunityTests.cs"
+        ],
+        "documentation": "docs/modules/prospection.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "ENTREE RENOMMEE : « Commercial & partenariats » annoncait large ; le CRM (10.4) tient deja segmentation, fidelite, campagnes et NPS. Ce qui manquait entierement est le chainon AMONT - l'affaire non encore gagnee - et c'est lui qui est livre. Gagner ne cree AUCUNE fiche client, reservation ni allotement : la suite reste un geste humain en 10.4, 10 et 10.6. Pas de lien dur vers le client (le code est du texte indexe) : une affaire naît souvent avant la fiche. Pas de relance automatique (dependance 25.2), pas de prevision ponderee par etape."
     }
   }
 }

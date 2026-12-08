@@ -160,7 +160,9 @@ public static partial class FunctionalArchitectureCatalog
             Module("reclamations", "Réclamations", ["18"],
                 Sub("reclamations", "Réclamations clients")),
             Module("commercial", "Commercial et partenariats", ["20.2"],
-                Sub("partenariats", "Prospection et partenariats"))
+                Sub("partenariats", "Pipeline de prospection",
+                    Screen("prospection", 43, "20.2", "Pipeline de prospection", PermissionCatalog.OpportunityRead,
+                        "Affaires en cours, étapes, relances et motifs de perte")))
         ]),
 
         ("05",
@@ -326,7 +328,9 @@ public static partial class FunctionalArchitectureCatalog
                         "Équipements, affectations, interventions et échéances préventives")),
                 Sub("preventif", "Maintenance préventive", Alias("interventions", 33))),
             Module("patrimoine", "Patrimoine", ["23.4"],
-                Sub("immobilisations", "Immobilisations et inventaire légal"))
+                Sub("immobilisations", "Immobilisations et amortissements",
+                    Screen("immobilisations", 41, "23.4", "Immobilisations", PermissionCatalog.FixedAssetRead,
+                        "Registre des biens et plan d'amortissement linéaire")))
         ]),
 
         ("15",
@@ -339,7 +343,9 @@ public static partial class FunctionalArchitectureCatalog
                 Sub("checklists", "Checklists de contrôle",
                     Screen("checklists", 34, "22.4", "Checklists de contrôle", PermissionCatalog.ChecklistsRead,
                         "Modèles, exécution des contrôles et suivi des écarts")),
-                Sub("anomalies", "Journal des anomalies")),
+                Sub("anomalies", "Journal des anomalies",
+                    Screen("anomalies", 40, "22.6", "Journal des anomalies", PermissionCatalog.AnomalyRead,
+                        "Signalement, affectation, correction et clôture"))),
             Module("decisions", "Décisions et instructions", ["22.8"],
                 Sub("instructions", "Décisions, instructions et accusés de réception",
                     Screen("instructions", 37, "22.8", "Décisions & instructions", PermissionCatalog.InstructionRead,
@@ -350,8 +356,10 @@ public static partial class FunctionalArchitectureCatalog
 
         ("16",
         [
-            Module("contrats", "Contrats et conventions", ["20"],
-                Sub("contrats", "Contrats, allotements et échéances")),
+            Module("contrats", "Contrats fournisseurs", ["20"],
+                Sub("contrats", "Contrats et préavis de dénonciation",
+                    Screen("contrats-fournisseurs", 42, "20", "Contrats fournisseurs", PermissionCatalog.SupplierContractRead,
+                        "Contrats, échéances et préavis de dénonciation"))),
             Module("conformite", "Conformité hôtelière", ["23"],
                 Sub("police", "Fiches police, taxe de séjour et tourisme")),
             Module("donnees", "Protection des données", ["23.2"],

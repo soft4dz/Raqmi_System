@@ -429,6 +429,18 @@ public partial class MainWindow
             case 39:
                 await DataProtectionView.LoadAsync();
                 break;
+            case 40:
+                await AnomalyView.LoadAsync();
+                break;
+            case 41:
+                await FixedAssetView.LoadAsync();
+                break;
+            case 42:
+                await SupplierContractView.LoadAsync();
+                break;
+            case 43:
+                await OpportunityView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -583,6 +595,10 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.InstructionRead, DirectiveTabItem);
         ApplyModuleAccess(PermissionCatalog.ClockingRead, TimeClockTabItem);
         ApplyModuleAccess(PermissionCatalog.PrivacyRead, DataProtectionTabItem);
+        ApplyModuleAccess(PermissionCatalog.AnomalyRead, AnomalyTabItem);
+        ApplyModuleAccess(PermissionCatalog.FixedAssetRead, FixedAssetTabItem);
+        ApplyModuleAccess(PermissionCatalog.SupplierContractRead, SupplierContractTabItem);
+        ApplyModuleAccess(PermissionCatalog.OpportunityRead, OpportunityTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();

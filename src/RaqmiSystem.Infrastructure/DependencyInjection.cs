@@ -89,6 +89,10 @@ public static class DependencyInjection
         services.AddScoped<RaqmiSystem.Application.Directives.IDirectiveService, RaqmiSystem.Infrastructure.Directives.DirectiveService>();
         services.AddScoped<RaqmiSystem.Application.TimeClock.ITimeClockService, RaqmiSystem.Infrastructure.TimeClock.TimeClockService>();
         services.AddScoped<RaqmiSystem.Application.DataProtection.IDataProtectionService, RaqmiSystem.Infrastructure.DataProtection.DataProtectionService>();
+        services.AddScoped<RaqmiSystem.Application.Anomalies.IAnomalyService, RaqmiSystem.Infrastructure.Anomalies.AnomalyService>();
+        services.AddScoped<RaqmiSystem.Application.Assets.IFixedAssetService, RaqmiSystem.Infrastructure.Assets.FixedAssetService>();
+        services.AddScoped<RaqmiSystem.Application.Purchasing.ISupplierContractService, RaqmiSystem.Infrastructure.Purchasing.SupplierContractService>();
+        services.AddScoped<RaqmiSystem.Application.Crm.IOpportunityService, RaqmiSystem.Infrastructure.Crm.OpportunityService>();
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IUserAdministrationService, UserAdministrationService>();

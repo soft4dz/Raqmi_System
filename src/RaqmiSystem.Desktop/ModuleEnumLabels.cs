@@ -1,8 +1,12 @@
 ﻿using System.Globalization;
 using System.Windows.Data;
+using RaqmiSystem.Domain.Anomalies;
+using RaqmiSystem.Domain.Assets;
+using RaqmiSystem.Domain.Crm;
 using RaqmiSystem.Domain.DataProtection;
 using RaqmiSystem.Domain.Directives;
 using RaqmiSystem.Domain.Marina;
+using RaqmiSystem.Domain.Purchasing;
 using RaqmiSystem.Domain.Regulatory;
 using RaqmiSystem.Domain.TimeClock;
 
@@ -63,6 +67,44 @@ public static class ModuleEnumLabels
         [ProcessingLegalBasis.Contract] = "Exécution du contrat",
         [ProcessingLegalBasis.LegalObligation] = "Obligation légale",
         [ProcessingLegalBasis.LegitimateInterest] = "Intérêt légitime",
+
+        // ------------------------------------------------------ Journal des anomalies
+        [AnomalySource.Client] = "Client",
+        [AnomalySource.Collaborateur] = "Collaborateur",
+        [AnomalySource.Controle] = "Contrôle",
+        [AnomalySource.Maintenance] = "Maintenance",
+        [AnomalySource.Autre] = "Autre",
+        [AnomalySeverity.Mineure] = "Mineure",
+        [AnomalySeverity.Majeure] = "Majeure",
+        [AnomalySeverity.Critique] = "Critique",
+        [AnomalyStatus.Declaree] = "Déclarée",
+        [AnomalyStatus.Affectee] = "Affectée",
+        [AnomalyStatus.Corrigee] = "Corrigée",
+        [AnomalyStatus.Cloturee] = "Clôturée",
+        [AnomalyStatus.SansSuite] = "Sans suite",
+
+        // ---------------------------------------------------------- Immobilisations
+        [DepreciationMethod.Lineaire] = "Linéaire",
+        [FixedAssetStatus.EnService] = "En service",
+        [FixedAssetStatus.Cedee] = "Cédée",
+        [FixedAssetStatus.MiseAuRebut] = "Mise au rebut",
+
+        // ----------------------------------------------------- Contrats fournisseurs
+        [ContractRenewal.Aucune] = "Sans reconduction",
+        [ContractRenewal.Tacite] = "Reconduction tacite",
+        [ContractRenewal.Expresse] = "Reconduction expresse",
+        [SupplierContractStatus.Brouillon] = "Brouillon",
+        [SupplierContractStatus.EnCours] = "En cours",
+        [SupplierContractStatus.Termine] = "Terminé",
+        [SupplierContractStatus.Resilie] = "Résilié",
+
+        // ------------------------------------------------------------- Prospection
+        [OpportunityStage.Nouveau] = "Nouveau",
+        [OpportunityStage.Qualifie] = "Qualifié",
+        [OpportunityStage.Proposition] = "Proposition",
+        [OpportunityStage.Negociation] = "Négociation",
+        [OpportunityStage.Gagne] = "Gagné",
+        [OpportunityStage.Perdu] = "Perdu",
 
     };
 

@@ -31,6 +31,21 @@ public static class PermissionCatalog
     public const string PrivacyRead = "legal.privacy.read";
     public const string PrivacyManage = "legal.privacy.manage";
 
+    // ---- Lot « registres autonomes » : anomalies, immobilisations, contrats fournisseurs,
+    // prospection. Une cle de lecture et une cle d'ecriture par module, plus CLOTURER une
+    // anomalie - separee de « corriger » a dessein : celui qui repare declare la correction,
+    // quelqu'un d'autre constate qu'elle tient. Le module ne bloque pas le cas ou c'est la meme
+    // personne (ingerable a dix salaries), il le rend visible : deux noms, deux dates, deux cles.
+    public const string AnomalyRead = "quality.anomaly.read";
+    public const string AnomalyManage = "quality.anomaly.manage";
+    public const string AnomalyClose = "quality.anomaly.close";
+    public const string FixedAssetRead = "maintenance.asset.read";
+    public const string FixedAssetManage = "maintenance.asset.manage";
+    public const string SupplierContractRead = "legal.contract.read";
+    public const string SupplierContractManage = "legal.contract.manage";
+    public const string OpportunityRead = "commercial.opportunity.read";
+    public const string OpportunityManage = "commercial.opportunity.manage";
+
     public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
     public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";
     public const string ChecklistsRead = "quality.checklist.read";

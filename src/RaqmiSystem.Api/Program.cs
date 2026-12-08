@@ -238,6 +238,10 @@ api.MapRegulatoryEndpoints();
 api.MapDirectiveEndpoints();
 api.MapTimeClockEndpoints();
 api.MapDataProtectionEndpoints();
+api.MapAnomalyEndpoints();
+api.MapFixedAssetEndpoints();
+api.MapSupplierContractEndpoints();
+api.MapOpportunityEndpoints();
 
 app.Run();
 

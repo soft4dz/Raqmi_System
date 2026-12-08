@@ -43,10 +43,10 @@ public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
     public const int ExpectedTotal = 50;
-    public const int ExpectedAvailable = 40;
+    public const int ExpectedAvailable = 44;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
-    public const int ExpectedPlanned = 10;
+    public const int ExpectedPlanned = 6;
 
     // Libelles affiches des groupes fonctionnels (ordre d'apparition).
     public static class Groups
@@ -111,6 +111,13 @@ public static class ModuleCatalog
         // moment - « sans facturation », « n'alimente pas la paie », « n'execute aucune purge » -
         // parce que la carte du module est ce qu'un exploitant lit avant d'ouvrir l'ecran, et
         // qu'un module annonce plus large qu'il n'est laisse un trou que personne ne comble.
+        // Le lot « registres autonomes » fait passer QUATRE entrees de Planifie a Disponible
+        // (40 -> 44 Disponible, 10 -> 6 Planifie), onglets 40 a 43 : 22.6 Journal des anomalies,
+        // 23.4 Immobilisations, 20 Contrats fournisseurs, 20.2 Pipeline de prospection. DEUX
+        // d'entre elles ont ete RENOMMEES et trois ont vu leur description reduite : 20 ne
+        // couvre plus que le contrat fournisseur - conventions, allotements et echeances
+        // existaient deja ailleurs - et 23.4 ne couvre que les immobilisations. Le catalogue dit
+        // ce qui est livre, pas ce que le tableau source annoncait.
         // Toute edition qui casse ces totaux doit etre volontaire et reportee ici.
         EnsureCount("total", Entries.Count, ExpectedTotal);
         EnsureCount("Disponible", CountOf(ModuleStatus.Disponible), ExpectedAvailable);
@@ -228,12 +235,17 @@ public static class ModuleCatalog
             "P2", ModuleStatus.Planifie),
 
         // ------------------------------------------------- Juridique & commercial
-        new ModuleCatalogEntry("20", Groups.Juridique, "Contrats & conventions",
-            "Contrats, allotements et échéances",
-            "P2", ModuleStatus.Planifie),
-        new ModuleCatalogEntry("20.2", Groups.Juridique, "Commercial & partenariats",
-            "Prospection, partenariats et suivi commercial",
-            "P2", ModuleStatus.Planifie),
+        // PERIMETRE REDUIT A CE QUI MANQUAIT VRAIMENT. Les conventions clients vivent en 14.5,
+        // les allotements en 10.6, les echeances en 23.6 : les redevelopper aurait fait trois
+        // doublons. Le contrat FOURNISSEUR, lui, n'existait nulle part.
+        new ModuleCatalogEntry("20", Groups.Juridique, "Contrats fournisseurs",
+            "Contrats, échéances et préavis de dénonciation (sans facturation)",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.SupplierContractRead, 42),
+        // Le chainon AMONT du CRM (10.4), qui ne tient que les clients acquis : rien n'y
+        // representait une affaire non encore gagnee.
+        new ModuleCatalogEntry("20.2", Groups.Juridique, "Pipeline de prospection",
+            "Affaires en cours, étapes, relances et motifs de perte",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.OpportunityRead, 43),
 
         // -------------------------------------------------- Ressources humaines
         new ModuleCatalogEntry("21", Groups.RessourcesHumaines, "RH & paie",
@@ -256,9 +268,12 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("22.4", Groups.Controle, "Checklists de contrôle",
             "Modèles, exécution et suivi des écarts",
             "P2", ModuleStatus.Disponible, PermissionCatalog.ChecklistsRead, 34),
+        // Complete les checklists (22.4) au lieu de les doubler : une checklist ne voit que ce
+        // qu'elle inspecte, quand elle est jouee. Ce registre recoit aussi ce qu'un client
+        // rapporte et ce qu'un collaborateur remonte - l'essentiel de ce qui se signale.
         new ModuleCatalogEntry("22.6", Groups.Controle, "Journal des anomalies",
-            "Déclaration, affectation et corrections",
-            "P2", ModuleStatus.Planifie),
+            "Signalement, affectation, correction et clôture par un tiers",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.AnomalyRead, 40),
         new ModuleCatalogEntry("22.8", Groups.Controle, "Décisions & instructions",
             "Instructions de direction, diffusion et accusés de réception",
             "P2", ModuleStatus.Disponible, PermissionCatalog.InstructionRead, 37),
@@ -274,9 +289,12 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("23.2", Groups.Conformite, "Protection des données",
             "Registre des traitements et des consentements (n'exécute aucune purge)",
             "P2", ModuleStatus.Disponible, PermissionCatalog.PrivacyRead, 39),
+        // La description a PERDU « CASNOS » et « inventaire legal » : seules les immobilisations
+        // et leur plan d'amortissement sont livrees. Annoncer les trois ferait chercher deux
+        // ecrans qui n'existent pas (voir docs/modules/immobilisations.md).
         new ModuleCatalogEntry("23.4", Groups.Conformite, "Modules légaux",
-            "Immobilisations, CASNOS, inventaire légal",
-            "P2", ModuleStatus.Planifie),
+            "Immobilisations et plan d'amortissement (hors CASNOS et inventaire légal)",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.FixedAssetRead, 41),
         // « Registre » et non « veille » : aucun texte n'est collecte automatiquement, quelqu'un
         // les saisit. Le mot est dans la description parce que la confusion inverse laisserait un
         // exploitant croire sa veille assuree.
