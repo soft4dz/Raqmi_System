@@ -16,6 +16,8 @@ Référence d'audit : branche `feature/accounting-scf-core` (= `main` + 10 commi
 | 6 | Risques | [06-risques.md](06-risques.md) | registre des risques et parades |
 | 7 | Plan de migration | [07-plan-migration.md](07-plan-migration.md) | 6 phases, lots, critères de sortie, stratégie de tests, readiness |
 | 12 | État des lieux de décembre 2026 | [12-etat-des-lieux-decembre-2026.md](12-etat-des-lieux-decembre-2026.md) | mesures rejouées, ce qui manque par priorité, journal d'avancement |
+| 13 | Découpage du commit « appels d'offres, matériels et système de design » | [13-decoupage-appels-offres.md](13-decoupage-appels-offres.md) | P0-5 rejoué en 12 lots, relecture après fusion |
+| 14 | Cahier des charges de « Mon espace » | [14-cahier-des-charges-mon-espace.md](14-cahier-des-charges-mon-espace.md) | sécurité du compte, préférences, favoris, délégations, messagerie, agenda ; décisions à valider |
 
 Synthèse de décision : [../architecture-fonctionnelle-cible.md](../architecture-fonctionnelle-cible.md).
 

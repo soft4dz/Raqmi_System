@@ -146,6 +146,8 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 | 2026-12-08 | Test KPI instable (identifiants de chambre tirés de `string.GetHashCode`, collision 1 fois sur 256) ; exercice de restauration en CI sans `dotnet restore` | ✅ corrigés, CI verte |
 | 2026-12-08 | P0-5 : branche `feat/appels-offres-materiels-et-systeme-design` découpée en 12 commits sur `feature/decoupage-modules` (migrations renumérotées `20261209000100` à `…1200`, après celles du 8 décembre) ; 54 modules, 53 écrans fonctionnels | ✅ CI verte à chaque lot ; journal détaillé dans `13-decoupage-appels-offres.md` ; fusionnée dans la branche de travail (`7265bfb`), CI verte |
 | 2026-12-08 | P0-5, relecture des cinq points ouverts : Designers intermédiaires vérifiés contre le comparateur d'EF (test permanent) ; remappage des anciens identifiants `20260909…` (`remap-decoupage-migrations.sql`, joué par `update-server.ps1`) ; test PostgreSQL du convertisseur `UtcInstant` ; date du pointage et trois autres dates UTC passées à `BusinessClock` ; textes POS | ✅ détail dans `13-decoupage-appels-offres.md` § « Relecture après fusion » |
+| 2026-12-08 | Jeu de démonstration : trois défauts du script de semis corrigés (collisions de variables PowerShell, débordement des numéros RH, POST sans corps refusés en 415 qui laissaient les factures en brouillon) | ✅ base de démonstration recréée et semée de bout en bout |
+| 2026-12-08 | Cahier des charges des six sous-modules planifiés de « Mon espace » (sécurité du compte, préférences, favoris, délégations, messagerie, agenda) | 📝 proposition dans `14-cahier-des-charges-mon-espace.md`, **à valider avant tout développement** (8 décisions en § 8) |
 
 **Écarté pour l'instant, avec la raison :**
 
