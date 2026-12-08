@@ -63,6 +63,14 @@ public static class PermissionCatalog
     public const string TouristTaxAssess = "legal.tourist_tax.assess";
     public const string TouristTaxConfigure = "legal.tourist_tax.configure";
 
+    // ---- Reclamations clients. Meme decoupage qu'au journal des anomalies, et pour la meme
+    // raison : celui qui repond au client declare que c'est traite, quelqu'un d'autre constate que
+    // la reponse a tenu. Le module ne bloque pas le cas ou c'est la meme personne - ingerable a
+    // dix salaries - il le rend visible : deux noms, deux dates, deux cles.
+    public const string ComplaintRead = "quality.complaint.read";
+    public const string ComplaintManage = "quality.complaint.manage";
+    public const string ComplaintClose = "quality.complaint.close";
+
     public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
     public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";
     public const string ChecklistsRead = "quality.checklist.read";

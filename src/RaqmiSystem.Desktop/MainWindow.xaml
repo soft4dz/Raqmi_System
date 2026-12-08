@@ -1755,6 +1755,13 @@
                     <TabItem x:Name="HotelComplianceTabItem" Header="Conformité hôtelière">
                         <views:HotelComplianceView x:Name="HotelComplianceView" />
                     </TabItem>
+
+                    <!-- Onglet 46 - qualite et reclamations clients. Il ALIMENTE le journal
+                         des anomalies (onglet 32) au lieu d'ouvrir un second registre de
+                         choses a reparer. -->
+                    <TabItem x:Name="QualityTabItem" Header="Qualité &amp; réclamations">
+                        <views:QualityView x:Name="QualityView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

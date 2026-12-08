@@ -1270,6 +1270,42 @@
         "e2e": null
       },
       "notes": "PREMIER MODULE DE CES LOTS QUI ECRIT DANS UN AUTRE : la taxe de sejour se pose sur la note du client, par ILodgingService.PostModuleFolioChargeAsync en ChargeKind.Tax, avec une cle d'idempotence serveur et un index unique (une liquidation par sejour). AUCUNE TRANSMISSION automatique - ni aux services de police, ni au ministere du Tourisme : il n'existe aucun canal dans le produit (dependance 25.2). Le formulaire de declaration au ministere n'est PAS produit ; seule la frequentation par nationalite est rendue, lue dans le registre. Le bareme ne connait pas les AGES : le PMS tient des comptes (adultes, enfants, bebes) et aucune date de naissance d'occupant, donc l'exoneration se declare par categorie et non par age. Pas de contre-passation d'une taxe liquidee a tort : la ligne de folio s'annule cote hebergement."
+    },
+    "QualityTabItem": {
+      "title": "Qualite et reclamations clients - delais et analyse des causes",
+      "orders": [
+        "18"
+      ],
+      "permission": "ComplaintRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Quality"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Quality",
+          "src/RaqmiSystem.Infrastructure/Quality"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/QualityEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000700_CustomerComplaints.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/QualityView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/CustomerComplaintTests.cs"
+        ],
+        "documentation": "docs/modules/qualite-reclamations.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "DEUX HORLOGES DISTINCTES : premiere reponse au client et resolution sont deux dates separees, parce que ne mesurer que la seconde masque le pire des deux cas - le silence. La premiere reponse NE SE REECRIT PAS (date de performance). LA CAUSE EST OBLIGATOIRE pour declarer une reclamation traitee : sans elle on traite cent fois le meme incident sans voir qu'il est le meme ; cause et sujet sont deux listes distinctes. Les moyennes ne portent que sur ce qui a ete fait, et le nombre de clients SANS REPONSE est rendu a cote d'elles - seul, le delai moyen mentirait par omission. AUCUNE NOTIFICATION ni au client ni au collaborateur affecte (dependance 25.2), donc AUCUN ENGAGEMENT DE DELAI : le module mesure, il ne promet pas. Le GESTE COMMERCIAL est enregistre et totalise, JAMAIS pose sur la note - la remise se fait en facturation. Le module ALIMENTE le journal des anomalies (22.6) via son service, une anomalie par reclamation, et le geste exige les deux cles. Analyse sans filtre par unite : pour un groupe, les chiffres agregent les hotels."
     }
   }
 }

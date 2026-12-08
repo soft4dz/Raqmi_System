@@ -43,10 +43,10 @@ public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
     public const int ExpectedTotal = 51;
-    public const int ExpectedAvailable = 46;
+    public const int ExpectedAvailable = 47;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
-    public const int ExpectedPlanned = 5;
+    public const int ExpectedPlanned = 4;
 
     // Libelles affiches des groupes fonctionnels (ordre d'apparition).
     public static class Groups
@@ -125,6 +125,11 @@ public static class ModuleCatalog
         // La conformite hoteliere (23, onglet 45) passe Disponible : registre des voyageurs,
         // taxe de sejour posee sur la note du client, frequentation par nationalite. Elle est en
         // P1 - une fiche de police n'est pas optionnelle pour un hotel.
+        // La qualite et les reclamations clients (18, onglet 46) passe Disponible (46 -> 47
+        // Disponible, 5 -> 4 Planifie). Sa description a ete REDUITE au passage : elle annonce
+        // desormais que le geste commercial est ENREGISTRE et non pose sur la note, parce qu'un
+        // exploitant qui lit « reclamations » suppose qu'une remise s'y accorde, et qu'un module
+        // annonce plus large qu'il n'est laisse un trou que personne ne comble.
         // Toute edition qui casse ces totaux doit etre volontaire et reportee ici.
         EnsureCount("total", Entries.Count, ExpectedTotal);
         EnsureCount("Disponible", CountOf(ModuleStatus.Disponible), ExpectedAvailable);
@@ -245,8 +250,8 @@ public static class ModuleCatalog
             "Plans tarifaires, périodes de tarif et conventions clients",
             "P1", ModuleStatus.Disponible, PermissionCatalog.TariffsRead, 14),
         new ModuleCatalogEntry("18", Groups.Exploitation, "Qualité & réclamations clients",
-            "Réclamations, délais et analyse des causes",
-            "P2", ModuleStatus.Planifie),
+            "Réclamations, délais de première réponse et de traitement, analyse des causes (geste commercial enregistré, pas posé sur la note)",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.ComplaintRead, 46),
 
         // ------------------------------------------------- Juridique & commercial
         // PERIMETRE REDUIT A CE QUI MANQUAIT VRAIMENT. Les conventions clients vivent en 14.5,

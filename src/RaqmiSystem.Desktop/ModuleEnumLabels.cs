@@ -8,6 +8,7 @@ using RaqmiSystem.Domain.DataProtection;
 using RaqmiSystem.Domain.Directives;
 using RaqmiSystem.Domain.Marina;
 using RaqmiSystem.Domain.Purchasing;
+using RaqmiSystem.Domain.Quality;
 using RaqmiSystem.Domain.Regulatory;
 using RaqmiSystem.Domain.TimeClock;
 
@@ -113,6 +114,38 @@ public static class ModuleEnumLabels
         [IdentityDocumentKind.PermisConduire] = "Permis de conduire",
         [IdentityDocumentKind.TitreSejour] = "Titre de séjour",
         [IdentityDocumentKind.Autre] = "Autre",
+
+        // ------------------------------------------------- Réclamations clients
+        // DEUX LISTES DISTINCTES, et c'est le sujet du module : la CATÉGORIE dit ce dont le
+        // client se plaint, la CAUSE dit ce qu'il faut changer pour que ça cesse.
+        [ComplaintSource.Reception] = "Réception",
+        [ComplaintSource.Telephone] = "Téléphone",
+        [ComplaintSource.Courriel] = "Courriel",
+        [ComplaintSource.AvisEnLigne] = "Avis en ligne",
+        [ComplaintSource.QuestionnaireSejour] = "Questionnaire de séjour",
+        [ComplaintSource.Autre] = "Autre",
+        [ComplaintCategory.Chambre] = "Chambre",
+        [ComplaintCategory.Proprete] = "Propreté",
+        [ComplaintCategory.Restauration] = "Restauration",
+        [ComplaintCategory.Bruit] = "Bruit",
+        [ComplaintCategory.Accueil] = "Accueil",
+        [ComplaintCategory.Facturation] = "Facturation",
+        [ComplaintCategory.Equipement] = "Équipement",
+        [ComplaintCategory.Autre] = "Autre",
+        [ComplaintRootCause.DefautEquipement] = "Défaut d'équipement",
+        [ComplaintRootCause.ErreurHumaine] = "Erreur humaine",
+        [ComplaintRootCause.ProcedureAbsente] = "Procédure absente",
+        [ComplaintRootCause.ProcedureNonSuivie] = "Procédure non suivie",
+        [ComplaintRootCause.SousEffectif] = "Sous-effectif",
+        [ComplaintRootCause.Prestataire] = "Prestataire",
+        [ComplaintRootCause.AttenteNonTenue] = "Attente non tenue",
+        [ComplaintRootCause.HorsControle] = "Hors contrôle",
+        [ComplaintRootCause.Autre] = "Autre",
+        [ComplaintStatus.Recue] = "Reçue",
+        [ComplaintStatus.Affectee] = "Affectée",
+        [ComplaintStatus.Resolue] = "Traitée",
+        [ComplaintStatus.Cloturee] = "Clôturée",
+        [ComplaintStatus.SansSuite] = "Sans suite",
 
     };
 

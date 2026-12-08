@@ -33,6 +33,7 @@ seul.
 | 4 | Registres autonomes (anomalies, immobilisations, contrats fournisseurs, prospection) | `20261209000400_AutonomousRegisters` | 40 à 43 | `assets` |
 | 5 | Alimentation comptable | `20261209000500_AccountingFeed` | 44 | - |
 | 6 | Conformité hôtelière | `20261209000600_HotelCompliance` | 45 | - |
+| 7 | Qualité et réclamations clients | `20261209000700_CustomerComplaints` | 46 | - |
 
 ### Lot 1-2 - Opérations V1 et encaissement POS
 
@@ -78,3 +79,8 @@ tables vivent dans les schémas comptables existants. 51e entrée du catalogue.
 
 Fiches de police, taxe de séjour et fréquentation. La taxe passe par
 `PostModuleFolioChargeAsync`, repris au lot 1-2. Le domaine 16 devient fonctionnel.
+
+### Lot 7 - Qualité et réclamations clients
+
+Réclamations et analyse des causes. Comme au lot 4, la notification à l'affectation et les
+pièces jointes sont différées à leurs lots (9 et 8).
