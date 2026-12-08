@@ -114,7 +114,7 @@ public sealed class BillingEndpointTests : IClassFixture<RaqmiApiFactory>
 
         // The legal number follows the ISSUE year (UtcNow), not the invoice date.
         Assert.NotNull(issued.Number);
-        Assert.Matches($@"^FAC-{DateTime.UtcNow.Year}-\d{{6}}$", issued.Number!);
+        Assert.Matches($@"^FAC-BILHTL-{DateTime.UtcNow.Year}-\d{{6}}$", issued.Number!);
 
         // Legal immutability: renaming the customer after issuance must not rewrite the
         // issued invoice, which keeps rendering the identification frozen at issue time.
@@ -249,7 +249,7 @@ public sealed class BillingEndpointTests : IClassFixture<RaqmiApiFactory>
 
         var creditNote = await creditResponse.Content.ReadFromJsonAsync<CreditNoteResponse>(RaqmiApiFactory.JsonOptions);
         Assert.NotNull(creditNote);
-        Assert.Matches($@"^AV-{DateTime.UtcNow.Year}-\d{{6}}$", creditNote!.Number);
+        Assert.Matches($@"^AV-AVOHTL-{DateTime.UtcNow.Year}-\d{{6}}$", creditNote!.Number);
         Assert.Equal(19_620.00m, creditNote.TotalInclVat);
 
         var reloaded = await writerClient.GetFromJsonAsync<InvoiceResponse>(
@@ -265,9 +265,9 @@ public sealed class BillingEndpointTests : IClassFixture<RaqmiApiFactory>
     private static int ParseSequence(string? number, int expectedYear)
     {
         Assert.NotNull(number);
-        Assert.Matches($@"^FAC-{expectedYear}-\d{{6}}$", number!);
+        Assert.Matches($@"^FAC-SEQHTL-{expectedYear}-\d{{6}}$", number!);
 
-        return int.Parse(number!.Split('-')[2], CultureInfo.InvariantCulture);
+        return int.Parse(number!.Split('-')[3], CultureInfo.InvariantCulture);
     }
 
     private static async Task<string?> CreateAndIssueAsync(

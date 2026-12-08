@@ -29,6 +29,10 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .HasColumnName("number")
             .HasMaxLength(30);
 
+        builder.Property(invoice => invoice.NumberPrefix)
+            .HasColumnName("number_prefix")
+            .HasMaxLength(HotelUnit.DocumentPrefixMaxLength);
+
         builder.Property(invoice => invoice.IssuedYear)
             .HasColumnName("issued_year");
 
@@ -142,11 +146,21 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .IsUnique()
             .HasDatabaseName("ux_invoices_number");
 
-        // The concurrency guard behind the issue-time number allocation: two concurrent issues
-        // computing the same next sequence collide here and one of them retries.
+        // The concurrency guard behind the issue-time number allocation: one series per
+        // establishment and issuance year, so two concurrent issues of the same establishment
+        // computing the same next sequence collide here and one of them retries. Only invoices of
+        // the per-establishment series (number_prefix set) are constrained here.
+        builder.HasIndex(invoice => new { invoice.HotelUnitCode, invoice.IssuedYear, invoice.IssuedSequence })
+            .IsUnique()
+            .HasFilter("number_prefix IS NOT NULL")
+            .HasDatabaseName("ux_invoices_unit_year_sequence");
+
+        // Invoices issued before the per-establishment series keep their number and the guarantee
+        // they were issued under: a single gapless series per year, all establishments together.
         builder.HasIndex(invoice => new { invoice.IssuedYear, invoice.IssuedSequence })
             .IsUnique()
-            .HasDatabaseName("ux_invoices_issued_year_sequence");
+            .HasFilter("number_prefix IS NULL")
+            .HasDatabaseName("ux_invoices_legacy_year_sequence");
 
         builder.HasIndex(invoice => invoice.Status)
             .HasDatabaseName("ix_invoices_status");
@@ -168,6 +182,11 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .HasPrincipalKey(unit => unit.Code)
             .HasForeignKey(invoice => invoice.HotelUnitCode)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Index de la cle etrangere, declare explicitement (meme nom que celui de la convention,
+        // IX_invoices_hotel_unit_code) : ux_invoices_unit_year_sequence commence par la meme
+        // colonne, et la convention retirerait sinon l'index qu'elle avait cree.
+        builder.HasIndex(invoice => invoice.HotelUnitCode);
 
         // Un encaissement solde UNE facture : l'index unique (les NULL restent distincts sur les
         // deux fournisseurs) est la garantie en base de ce que le domaine promet en memoire.

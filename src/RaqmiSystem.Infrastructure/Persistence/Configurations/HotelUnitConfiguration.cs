@@ -62,6 +62,19 @@ public sealed class HotelUnitConfiguration : IEntityTypeConfiguration<HotelUnit>
         builder.Property(unit => unit.DisplayOrder)
             .HasColumnName("display_order");
 
+        // Nul = préfixe dérivé du code (HotelUnit.EffectiveDocumentPrefix). Deux établissements ne
+        // choisissent pas le même préfixe : leurs numéros de pièces se confondraient.
+        builder.Property(unit => unit.DocumentPrefix)
+            .HasColumnName("document_prefix")
+            .HasMaxLength(HotelUnit.DocumentPrefixMaxLength);
+
+        builder.Ignore(unit => unit.EffectiveDocumentPrefix);
+
+        builder.HasIndex(unit => unit.DocumentPrefix)
+            .IsUnique()
+            .HasFilter("document_prefix IS NOT NULL")
+            .HasDatabaseName("ux_hotel_units_document_prefix");
+
         builder.Property(unit => unit.IsActive)
             .HasColumnName("is_active");
 

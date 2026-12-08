@@ -185,7 +185,8 @@
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829214749_GlobalSettings.cs",
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs",
-          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261208100000_CreditNotes.cs"
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261208100000_CreditNotes.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261211000100_InvoiceNumberingPerUnit.cs"
         ],
         "desktop": ["src/RaqmiSystem.Desktop/Views/InvoicesView.xaml"],
         "tests": [
@@ -194,7 +195,9 @@
           "tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs",
           "tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs",
           "tests/RaqmiSystem.Tests/CreditNoteTests.cs",
-          "tests/RaqmiSystem.Tests/CreditNoteServiceTests.cs"
+          "tests/RaqmiSystem.Tests/CreditNoteServiceTests.cs",
+          "tests/RaqmiSystem.Tests/InvoiceNumberingPerUnitTests.cs",
+          "tests/RaqmiSystem.Tests/Postgres/PostgresInvoiceNumberingConcurrencyTests.cs"
         ],
         "documentation": "docs/modules/facturation-clients.md",
         "smoke": null

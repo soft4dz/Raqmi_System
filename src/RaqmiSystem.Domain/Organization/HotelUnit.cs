@@ -46,6 +46,72 @@ public sealed class HotelUnit : AuditableEntity
 
     public bool IsActive { get; private set; }
 
+    /// <summary>Longueur maximale d'un préfixe de numérotation (« FAC-{préfixe}-2026-000001 » tient en 30).</summary>
+    public const int DocumentPrefixMaxLength = 8;
+
+    /// <summary>
+    /// Préfixe de l'établissement dans les numéros légaux de ses pièces (factures
+    /// <c>FAC-{préfixe}-{année}-{séquence}</c>, avoirs <c>AV-{préfixe}-{année}-{séquence}</c>).
+    /// Nul = non choisi : <see cref="EffectiveDocumentPrefix"/> le dérive alors du code. Chaque
+    /// établissement tient sa propre série par année ; le préfixe rend le numéro lisible et unique
+    /// d'un établissement à l'autre. Il se choisit avant la première pièce numérotée et se fige
+    /// ensuite (règle tenue par le service, qui seul voit les pièces).
+    /// </summary>
+    public string? DocumentPrefix { get; private set; }
+
+    /// <summary>Le préfixe réellement utilisé : celui choisi, sinon celui dérivé du code.</summary>
+    public string EffectiveDocumentPrefix => DocumentPrefix ?? DeriveDocumentPrefix(Code);
+
+    /// <param name="prefix">Nul ou vide = revenir au préfixe dérivé du code.</param>
+    public void ChangeDocumentPrefix(string? prefix)
+    {
+        DocumentPrefix = string.IsNullOrWhiteSpace(prefix) ? null : NormalizeDocumentPrefix(prefix);
+    }
+
+    /// <summary>
+    /// Un préfixe : 1 à <see cref="DocumentPrefixMaxLength"/> lettres latines ou chiffres, en
+    /// majuscules. Pas de tiret : il sépare déjà les parties du numéro.
+    /// </summary>
+    public static string NormalizeDocumentPrefix(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new ArgumentException("Le préfixe de numérotation est obligatoire.", nameof(value));
+        }
+
+        var normalized = value.Trim().ToUpperInvariant();
+
+        if (normalized.Length > DocumentPrefixMaxLength || !normalized.All(IsPrefixCharacter))
+        {
+            throw new ArgumentException(
+                $"Le préfixe de numérotation doit compter 1 à {DocumentPrefixMaxLength} lettres (A-Z) ou chiffres.",
+                nameof(value));
+        }
+
+        return normalized;
+    }
+
+    /// <summary>
+    /// Préfixe par défaut : les lettres et chiffres du code, tronqués à
+    /// <see cref="DocumentPrefixMaxLength"/> (« HOT-A » donne « HOTA »). Deux codes peuvent donner
+    /// le même préfixe : l'émission le refuse alors et demande d'en choisir un.
+    /// </summary>
+    public static string DeriveDocumentPrefix(string code)
+    {
+        var characters = (code ?? string.Empty)
+            .ToUpperInvariant()
+            .Where(IsPrefixCharacter)
+            .Take(DocumentPrefixMaxLength)
+            .ToArray();
+
+        return characters.Length == 0 ? "ETAB" : new string(characters);
+    }
+
+    private static bool IsPrefixCharacter(char character)
+    {
+        return character is >= 'A' and <= 'Z' or >= '0' and <= '9';
+    }
+
     /// <param name="sector">
     /// Nul = inchangé. Un client qui ne connaît pas encore le secteur (ancien écran, script
     /// d'import) ne doit pas le remettre à l'hôtellerie en corrigeant un libellé.

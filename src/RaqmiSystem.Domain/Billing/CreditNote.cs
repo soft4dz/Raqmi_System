@@ -1,4 +1,5 @@
 using RaqmiSystem.Domain.Common;
+using RaqmiSystem.Domain.Organization;
 
 namespace RaqmiSystem.Domain.Billing;
 
@@ -60,8 +61,18 @@ public sealed class CreditNote : AuditableEntity
         IssuerAddressSnapshot = original.IssuerAddressSnapshot;
     }
 
-    /// <summary>Numero legal de l'avoir (<c>AV-{annee}-{sequence:D6}</c>).</summary>
+    /// <summary>
+    /// Numero legal de l'avoir : <c>AV-{prefixe}-{annee}-{sequence:D6}</c>, ou
+    /// <c>AV-{annee}-{sequence:D6}</c> pour les avoirs emis avant la serie par etablissement.
+    /// </summary>
     public string Number { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Prefixe d'etablissement fige dans le numero : non nul, l'avoir appartient a la serie de son
+    /// etablissement (<see cref="HotelUnitCode"/>, <see cref="IssuedYear"/>), distincte de celle des
+    /// factures. Nul sur les avoirs emis avant la numerotation par etablissement.
+    /// </summary>
+    public string? NumberPrefix { get; private set; }
 
     public int IssuedYear { get; private set; }
 
@@ -144,7 +155,8 @@ public sealed class CreditNote : AuditableEntity
         int year,
         int sequence,
         string userName,
-        DateTimeOffset utcNow)
+        DateTimeOffset utcNow,
+        string? numberPrefix = null)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(previouslyCreditedLines);
@@ -280,7 +292,7 @@ public sealed class CreditNote : AuditableEntity
         creditNote.FullyCreditsInvoice = originalLines.All(line =>
             AlreadyCredited(line).Quantity + creditedNow.GetValueOrDefault(line.Id) >= line.Quantity);
 
-        creditNote.SetNumber(year, sequence);
+        creditNote.SetNumber(numberPrefix is null ? null : HotelUnit.NormalizeDocumentPrefix(numberPrefix), year, sequence);
         creditNote.IssuedAt = utcNow;
         creditNote.IssuedBy = string.IsNullOrWhiteSpace(userName) ? "system" : userName.Trim();
         creditNote.MarkCreated(userName, utcNow);
@@ -290,12 +302,19 @@ public sealed class CreditNote : AuditableEntity
         return creditNote;
     }
 
+    /// <summary>Ancien format, sans prefixe d'etablissement (avoirs emis avant la serie par etablissement).</summary>
     public static string FormatNumber(int year, int sequence)
     {
         return $"AV-{year}-{sequence:D6}";
     }
 
-    private void SetNumber(int year, int sequence)
+    /// <summary>Numero d'un avoir de la serie d'un etablissement : <c>AV-{prefixe}-{annee}-{sequence:D6}</c>.</summary>
+    public static string FormatNumber(string? prefix, int year, int sequence)
+    {
+        return prefix is null ? FormatNumber(year, sequence) : $"AV-{prefix}-{year}-{sequence:D6}";
+    }
+
+    private void SetNumber(string? prefix, int year, int sequence)
     {
         if (year is < 2000 or > 2999)
         {
@@ -307,9 +326,10 @@ public sealed class CreditNote : AuditableEntity
             throw new ArgumentOutOfRangeException(nameof(sequence), sequence, "Sequence must be between 1 and 999999.");
         }
 
+        NumberPrefix = prefix;
         IssuedYear = year;
         IssuedSequence = sequence;
-        Number = FormatNumber(year, sequence);
+        Number = FormatNumber(prefix, year, sequence);
     }
 
     private static string RequireReason(string reason)

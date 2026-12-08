@@ -20,11 +20,20 @@ public sealed class Invoice : AuditableEntity
     }
 
     /// <summary>
-    /// Definitive invoice number ("FAC-{year}-{sequence:D6}"). Null while the invoice is a
+    /// Definitive invoice number ("FAC-{prefix}-{year}-{sequence:D6}", or "FAC-{year}-{sequence:D6}"
+    /// for invoices issued before the per-establishment series). Null while the invoice is a
     /// draft: the number is only allocated at issue time so that abandoned drafts never burn
     /// a slot in the legal numbering sequence.
     /// </summary>
     public string? Number { get; private set; }
+
+    /// <summary>
+    /// Prefixe d'etablissement fige dans le numero. Non nul : la facture appartient a la serie de
+    /// son etablissement (<see cref="HotelUnitCode"/>, <see cref="IssuedYear"/>). Nul sur un
+    /// brouillon et sur les factures emises avant la numerotation par etablissement, qui gardent
+    /// leur numero et leur place dans l'ancienne serie unique par annee.
+    /// </summary>
+    public string? NumberPrefix { get; private set; }
 
     public int? IssuedYear { get; private set; }
 
@@ -192,7 +201,13 @@ public sealed class Invoice : AuditableEntity
         IssuerAddressSnapshot = address;
     }
 
-    public void Issue(int year, int sequence, string userName, DateTimeOffset utcNow)
+    /// <param name="numberPrefix">
+    /// Préfixe de l'établissement émetteur (<see cref="HotelUnit.EffectiveDocumentPrefix"/>) : le
+    /// numéro devient <c>FAC-{préfixe}-{année}-{séquence}</c>, dans la série de l'établissement.
+    /// Nul = ancien format sans préfixe (<c>FAC-{année}-{séquence}</c>), série unique d'avant la
+    /// numérotation par établissement ; le service d'émission passe toujours un préfixe.
+    /// </param>
+    public void Issue(int year, int sequence, string userName, DateTimeOffset utcNow, string? numberPrefix = null)
     {
         if (Status != InvoiceStatus.Draft)
         {
@@ -214,7 +229,7 @@ public sealed class Invoice : AuditableEntity
                 "An invoice cannot be issued before the issuing establishment is identified (name and NIF).");
         }
 
-        SetNumber(year, sequence);
+        SetNumber(numberPrefix is null ? null : HotelUnit.NormalizeDocumentPrefix(numberPrefix), year, sequence);
         Status = InvoiceStatus.Issued;
         IssuedAt = utcNow;
         IssuedBy = RequireActor(userName);
@@ -232,7 +247,8 @@ public sealed class Invoice : AuditableEntity
             throw new InvalidOperationException("Only issued invoices can be renumbered.");
         }
 
-        SetNumber(year, sequence);
+        // Meme serie, meme prefixe : seule la sequence est recalculee.
+        SetNumber(NumberPrefix, year, sequence);
     }
 
     public void MarkPaid(string userName, DateTimeOffset utcNow)
@@ -358,12 +374,19 @@ public sealed class Invoice : AuditableEntity
         }
     }
 
+    /// <summary>Ancien format, sans prefixe d'etablissement (factures emises avant la serie par etablissement).</summary>
     public static string FormatNumber(int year, int sequence)
     {
         return $"FAC-{year}-{sequence:D6}";
     }
 
-    private void SetNumber(int year, int sequence)
+    /// <summary>Numero d'une facture de la serie d'un etablissement : <c>FAC-{prefixe}-{annee}-{sequence:D6}</c>.</summary>
+    public static string FormatNumber(string? prefix, int year, int sequence)
+    {
+        return prefix is null ? FormatNumber(year, sequence) : $"FAC-{prefix}-{year}-{sequence:D6}";
+    }
+
+    private void SetNumber(string? prefix, int year, int sequence)
     {
         if (year is < 2000 or > 2999)
         {
@@ -375,9 +398,10 @@ public sealed class Invoice : AuditableEntity
             throw new ArgumentOutOfRangeException(nameof(sequence), sequence, "Sequence must be between 1 and 999999.");
         }
 
+        NumberPrefix = prefix;
         IssuedYear = year;
         IssuedSequence = sequence;
-        Number = FormatNumber(year, sequence);
+        Number = FormatNumber(prefix, year, sequence);
     }
 
     private void RecalculateTotals()
