@@ -22,14 +22,14 @@ public sealed class AutomaticPostingRulesTests
     [Fact]
     public void Une_facture_equilibre_et_ventile_par_taux()
     {
-        var draft = AutomaticPostingRules.Sales(Scheme, "Facture F1", 11_090m,
+        var draft = AutomaticPostingRules.Sales(Scheme, "Facture F1", 12_090m,
             [new VatBreakdown(9m, 10_000m, 900m), new VatBreakdown(19m, 1_000m, 190m)], isCreditNote: false);
 
         Assert.True(draft.CanBeWritten, string.Join(" ", draft.Blocking));
         Assert.Equal("VE", draft.JournalCode);
-        Assert.Equal(11_090m, draft.TotalDebit);
+        Assert.Equal(12_090m, draft.TotalDebit);
         Assert.Equal(draft.TotalDebit, draft.TotalCredit);
-        Assert.Contains(draft.Lines, line => line.AccountCode == "411000" && line.Debit == 11_090m);
+        Assert.Contains(draft.Lines, line => line.AccountCode == "411000" && line.Debit == 12_090m);
         Assert.Contains(draft.Lines, line => line.AccountCode == "445719" && line.Credit == 190m);
     }
 

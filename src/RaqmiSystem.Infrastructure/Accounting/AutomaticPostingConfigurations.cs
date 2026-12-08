@@ -53,8 +53,8 @@ public sealed class AutomaticPostingConfiguration : IEntityTypeConfiguration<Aut
             table.HasCheckConstraint(
                 "ck_automatic_postings_closure",
                 "(\"Closure\" IS NULL AND \"ClosedAt\" IS NULL AND \"ReversalEntryId\" IS NULL) "
-                + "OR (\"Closure\" IN (1, 3) AND \"ClosedAt\" IS NOT NULL AND \"ReversalEntryId\" IS NULL) "
-                + "OR (\"Closure\" = 2 AND \"ClosedAt\" IS NOT NULL AND \"ReversalEntryId\" IS NOT NULL)");
+                + "OR (COALESCE(\"Closure\", 0) IN (1, 3) AND \"ClosedAt\" IS NOT NULL AND \"ReversalEntryId\" IS NULL) "
+                + "OR (COALESCE(\"Closure\", 0) = 2 AND \"ClosedAt\" IS NOT NULL AND \"ReversalEntryId\" IS NOT NULL)");
         });
 
         builder.HasKey(row => row.Id);

@@ -74,7 +74,7 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_automatic_postings", x => x.Id);
                     table.CheckConstraint("ck_automatic_postings_amount", "\"Amount\" >= 0");
-                    table.CheckConstraint("ck_automatic_postings_closure", "(\"Closure\" IS NULL AND \"ClosedAt\" IS NULL AND \"ReversalEntryId\" IS NULL) OR (\"Closure\" IN (1, 3) AND \"ClosedAt\" IS NOT NULL AND \"ReversalEntryId\" IS NULL) OR (\"Closure\" = 2 AND \"ClosedAt\" IS NOT NULL AND \"ReversalEntryId\" IS NOT NULL)");
+                    table.CheckConstraint("ck_automatic_postings_closure", "(\"Closure\" IS NULL AND \"ClosedAt\" IS NULL AND \"ReversalEntryId\" IS NULL) OR (COALESCE(\"Closure\", 0) IN (1, 3) AND \"ClosedAt\" IS NOT NULL AND \"ReversalEntryId\" IS NULL) OR (COALESCE(\"Closure\", 0) = 2 AND \"ClosedAt\" IS NOT NULL AND \"ReversalEntryId\" IS NOT NULL)");
                     table.CheckConstraint("ck_automatic_postings_source_type", "\"SourceType\" BETWEEN 1 AND 4");
                     table.ForeignKey(
                         name: "fk_automatic_postings_journal_entry",
