@@ -26,6 +26,7 @@ public sealed record EmployeeResponse(
     string? BankAccountNumber,
     string? BadgeId,
     int DependentChildren,
+    bool IrgSpecialRegime,
     DateTimeOffset CreatedAt,
     string CreatedBy,
     DateTimeOffset? UpdatedAt,

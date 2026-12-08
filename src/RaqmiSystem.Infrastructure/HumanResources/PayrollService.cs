@@ -86,6 +86,29 @@ public sealed class PayrollService(
             set.ReplaceBrackets(request.Brackets
                 .Select(bracket => new IncomeTaxBracket(bracket.UpperBound, bracket.Rate))
                 .ToArray());
+
+            // Les règles de l'article 104 sont exigées explicitement : un jeu saisi sans elles
+            // calculerait sans abattement ni exonération, sans que rien ne le signale.
+            if (request.IncomeTaxRules is null)
+            {
+                return ApplicationResult<PayrollParameterSetResponse>.Validation(
+                    "The IRG rules (abatement, exemption, smoothing) are required; send zeros to disable them.");
+            }
+
+            set.SetIncomeTaxRules(new IncomeTaxRules
+            {
+                BaseRoundingStep = request.IncomeTaxRules.BaseRoundingStep,
+                TaxAbatementRate = request.IncomeTaxRules.TaxAbatementRate,
+                TaxAbatementMinimum = request.IncomeTaxRules.TaxAbatementMinimum,
+                TaxAbatementMaximum = request.IncomeTaxRules.TaxAbatementMaximum,
+                ExemptionThreshold = request.IncomeTaxRules.ExemptionThreshold,
+                SmoothingUpperBound = request.IncomeTaxRules.SmoothingUpperBound,
+                SmoothingMultiplier = request.IncomeTaxRules.SmoothingMultiplier,
+                SmoothingDeduction = request.IncomeTaxRules.SmoothingDeduction,
+                SpecialSmoothingUpperBound = request.IncomeTaxRules.SpecialSmoothingUpperBound,
+                SpecialSmoothingMultiplier = request.IncomeTaxRules.SpecialSmoothingMultiplier,
+                SpecialSmoothingDeduction = request.IncomeTaxRules.SpecialSmoothingDeduction
+            });
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {
@@ -118,6 +141,7 @@ public sealed class PayrollService(
                     set.EmployeeSocialRate,
                     set.EmployerSocialRate,
                     set.IncomeTaxAbatement,
+                    IncomeTaxRules = set.IncomeTaxRules,
                     set.MinimumWage,
                     BracketCount = set.Brackets.Count
                 },
@@ -384,7 +408,8 @@ public sealed class PayrollService(
                     unpaidDays,
                     bonuses,
                     employee.DependentChildren,
-                    parameters);
+                    parameters,
+                    employee.IrgSpecialRegime);
 
                 if (computation.BelowMinimumWage)
                 {
@@ -907,6 +932,18 @@ public sealed class PayrollService(
                     bracket.UpperBound,
                     bracket.Rate))
                 .ToArray(),
+            new IncomeTaxRulesResponse(
+                set.IrgBaseRoundingStep,
+                set.IrgTaxAbatementRate,
+                set.IrgTaxAbatementMinimum,
+                set.IrgTaxAbatementMaximum,
+                set.IrgExemptionThreshold,
+                set.IrgSmoothingUpperBound,
+                set.IrgSmoothingMultiplier,
+                set.IrgSmoothingDeduction,
+                set.IrgSpecialSmoothingUpperBound,
+                set.IrgSpecialSmoothingMultiplier,
+                set.IrgSpecialSmoothingDeduction),
             set.CreatedAt,
             set.CreatedBy);
     }

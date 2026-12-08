@@ -69,6 +69,25 @@ public sealed class HumanResourcesEndpointTests : IClassFixture<RaqmiApiFactory>
 
         Assert.Equal(HttpStatusCode.Created, parametersResponse.StatusCode);
 
+        // The IRG rules of article 104 are stored with the set and read back unchanged.
+        var savedParameters = await parametersResponse.Content
+            .ReadFromJsonAsync<PayrollParameterSetResponse>(RaqmiApiFactory.JsonOptions);
+        Assert.NotNull(savedParameters);
+        Assert.Equal(6, savedParameters!.Brackets.Count);
+        Assert.Equal(0.40m, savedParameters.IncomeTaxRules.TaxAbatementRate);
+        Assert.Equal(1_500m, savedParameters.IncomeTaxRules.TaxAbatementMaximum);
+        Assert.Equal(30_000m, savedParameters.IncomeTaxRules.ExemptionThreshold);
+        Assert.Equal(2.686274509804m, savedParameters.IncomeTaxRules.SmoothingMultiplier);
+        Assert.Equal(42_500m, savedParameters.IncomeTaxRules.SpecialSmoothingUpperBound);
+
+        // A set sent without its IRG rules is refused rather than silently computed without them.
+        var withoutRules = await hr.PostAsJsonAsync(
+            "/api/v1/hr/payroll/parameters",
+            StatutoryParameters("2026-02") with { IncomeTaxRules = null! },
+            RaqmiApiFactory.JsonOptions);
+
+        Assert.Equal(HttpStatusCode.BadRequest, withoutRules.StatusCode);
+
         // --- Employee and contract ------------------------------------------------------
         var employee = await CreateEmployeeAsync(hr, "EMP-100", "Amina", "Belkacem", unitCode);
 
@@ -167,8 +186,10 @@ public sealed class HumanResourcesEndpointTests : IClassFixture<RaqmiApiFactory>
         //   base 60 000, only the VALIDATED 8 hours count (the 7 draft hours do not),
         //   3 unpaid days at 60 000 / 30 = 2 000 deduct 6 000,
         //   bonus 10 000, so gross = 60 000 + 10 000 - 6 000 = 64 000;
-        //   CNAS 9% = 5 760; IRG base = 64 000 - 5 760 - 40 000 = 18 240, taxed at 23% = 4 195.20;
-        //   net = 64 000 - 5 760 - 4 195.20 = 54 044.80.
+        //   CNAS 9% = 5 760; IRG base = 64 000 - 5 760 = 58 240;
+        //   scale 20 000 x 23% + 18 240 x 27% = 4 600 + 4 924.80 = 9 524.80, abatement capped at
+        //   1 500 (article 104, LF 2022), IRG = 8 024.80;
+        //   net = 64 000 - 5 760 - 8 024.80 = 50 215.20.
         Assert.Equal(60_000m, payslip.BaseGross);
         Assert.Equal(8m, payslip.HoursWorked);
         Assert.Equal(0m, payslip.OvertimeHours);
@@ -177,9 +198,9 @@ public sealed class HumanResourcesEndpointTests : IClassFixture<RaqmiApiFactory>
         Assert.Equal(10_000m, payslip.BonusTotal);
         Assert.Equal(64_000m, payslip.TaxableGross);
         Assert.Equal(5_760m, payslip.EmployeeSocialContribution);
-        Assert.Equal(18_240m, payslip.IncomeTaxBase);
-        Assert.Equal(4_195.20m, payslip.IncomeTax);
-        Assert.Equal(54_044.80m, payslip.NetPay);
+        Assert.Equal(58_240m, payslip.IncomeTaxBase);
+        Assert.Equal(8_024.80m, payslip.IncomeTax);
+        Assert.Equal(50_215.20m, payslip.NetPay);
         Assert.Equal(16_640m, payslip.EmployerSocialContribution);
         Assert.Equal(2_400m, payslip.EmployerPayrollTaxes);
         Assert.Equal(83_040m, payslip.EmployerCost);
@@ -220,7 +241,7 @@ public sealed class HumanResourcesEndpointTests : IClassFixture<RaqmiApiFactory>
         Assert.Equal(1, closed.PayslipCount);
         Assert.Equal(0, closed.DraftPayslipCount);
         Assert.Equal(64_000m, closed.TotalTaxableGross);
-        Assert.Equal(54_044.80m, closed.TotalNetPay);
+        Assert.Equal(50_215.20m, closed.TotalNetPay);
 
         // --- The lock -------------------------------------------------------------------
         var lockedRun = await hr.PostAsync($"/api/v1/hr/payroll/periods/{Period}/generate", content: null);
@@ -329,7 +350,7 @@ public sealed class HumanResourcesEndpointTests : IClassFixture<RaqmiApiFactory>
     {
         return new CreatePayrollParameterSetRequest(
             effectiveFrom,
-            "Parametres portes depuis Hotel Metrics Pro",
+            "LF 2022 - article 104 du CIDTA",
             MonthlyReferenceHours: 173.33m,
             OvertimeMultiplier: 1.5m,
             ReferenceDaysPerMonth: 30,
@@ -338,15 +359,30 @@ public sealed class HumanResourcesEndpointTests : IClassFixture<RaqmiApiFactory>
             WorkAccidentRate: 0.0125m,
             UnemploymentInsuranceRate: 0.015m,
             VocationalTrainingRate: 0.01m,
-            IncomeTaxAbatement: 40_000m,
-            IncomeTaxAbatementPerChild: 1_000m,
+            IncomeTaxAbatement: 0m,
+            IncomeTaxAbatementPerChild: 0m,
             MinimumWage: 20_000m,
             Brackets: new[]
             {
-                new IncomeTaxBracketRequest(30_000m, 0.23m),
-                new IncomeTaxBracketRequest(120_000m, 0.27m),
-                new IncomeTaxBracketRequest(null, 0.33m)
-            });
+                new IncomeTaxBracketRequest(20_000m, 0m),
+                new IncomeTaxBracketRequest(40_000m, 0.23m),
+                new IncomeTaxBracketRequest(80_000m, 0.27m),
+                new IncomeTaxBracketRequest(160_000m, 0.30m),
+                new IncomeTaxBracketRequest(320_000m, 0.33m),
+                new IncomeTaxBracketRequest(null, 0.35m)
+            },
+            IncomeTaxRules: new IncomeTaxRulesRequest(
+                BaseRoundingStep: 10m,
+                TaxAbatementRate: 0.40m,
+                TaxAbatementMinimum: 1_000m,
+                TaxAbatementMaximum: 1_500m,
+                ExemptionThreshold: 30_000m,
+                SmoothingUpperBound: 35_000m,
+                SmoothingMultiplier: 2.686274509804m,
+                SmoothingDeduction: 3_490.625m,
+                SpecialSmoothingUpperBound: 42_500m,
+                SpecialSmoothingMultiplier: 1.524590163934m,
+                SpecialSmoothingDeduction: 1_980.804878m));
     }
 
     private static async Task<EmployeeResponse> CreateEmployeeAsync(

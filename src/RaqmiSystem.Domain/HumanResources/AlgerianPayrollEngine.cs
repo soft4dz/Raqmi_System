@@ -15,8 +15,10 @@ namespace RaqmiSystem.Domain.HumanResources;
 /// <list type="number">
 ///   <item>gross = contractual base + overtime + bonuses - unpaid-absence deduction;</item>
 ///   <item>the employee social contribution is withheld on that gross;</item>
-///   <item>the IRG base is the gross MINUS that contribution, minus the abatement;</item>
-///   <item>the progressive scale applies to that base;</item>
+///   <item>the IRG base is the gross MINUS that contribution (minus the legacy base abatement,
+///   0 by default), rounded down to the step of <see cref="IncomeTaxRules.BaseRoundingStep"/>;</item>
+///   <item>the progressive scale applies to that base, then article 104 of the CIDTA: exemption,
+///   abatement on the TAX (40% bounded), smoothing of low wages (<see cref="ComputeIncomeTax"/>);</item>
 ///   <item>net = gross - contribution - IRG.</item>
 /// </list>
 /// Employer charges are computed on the same gross and never touch the net.
@@ -38,7 +40,8 @@ public static class AlgerianPayrollEngine
         decimal unpaidAbsenceDays,
         decimal bonusTotal,
         int dependentChildren,
-        PayrollParameters parameters)
+        PayrollParameters parameters,
+        bool irgSpecialRegime = false)
     {
         ArgumentNullException.ThrowIfNull(parameters);
         RequireNotNegative(contractualGrossSalary, nameof(contractualGrossSalary));
@@ -83,13 +86,21 @@ public static class AlgerianPayrollEngine
         var training = RoundMoney(taxableGross * parameters.VocationalTrainingRate);
         var employerPayrollTaxes = workAccident + unemployment + training;
 
-        var abatement = parameters.IncomeTaxAbatement
+        // Legacy base abatement (0 in the statutory default since P1-4, kept so that a parameter set
+        // that used it still recomputes to the centime).
+        var baseAbatement = parameters.IncomeTaxAbatement
             + (parameters.IncomeTaxAbatementPerChild * dependentChildren);
 
         // The IRG base is computed from the ALREADY ROUNDED contribution, so the figure can be
         // recomputed by hand from the printed lines of the payslip.
-        var incomeTaxBase = Math.Max(0m, taxableGross - employeeSocial - abatement);
-        var incomeTax = RoundMoney(ComputeProgressiveTax(incomeTaxBase, parameters.IncomeTaxBrackets));
+        var incomeTaxBase = RoundDown(
+            Math.Max(0m, taxableGross - employeeSocial - baseAbatement),
+            parameters.IncomeTaxRules.BaseRoundingStep);
+        var incomeTax = ComputeIncomeTax(
+            incomeTaxBase,
+            parameters.IncomeTaxBrackets,
+            parameters.IncomeTaxRules,
+            irgSpecialRegime);
 
         return new PayslipComputation
         {
@@ -103,8 +114,11 @@ public static class AlgerianPayrollEngine
             TaxableGross = taxableGross,
             EmployeeSocialContribution = employeeSocial,
             IncomeTaxBase = RoundMoney(incomeTaxBase),
-            IncomeTax = incomeTax,
-            NetPay = taxableGross - employeeSocial - incomeTax,
+            IncomeTaxBeforeAbatement = incomeTax.BeforeAbatement,
+            IncomeTaxAbatement = incomeTax.Abatement,
+            IncomeTaxSmoothed = incomeTax.Smoothed,
+            IncomeTax = incomeTax.Amount,
+            NetPay = taxableGross - employeeSocial - incomeTax.Amount,
             EmployerSocialContribution = employerSocial,
             EmployerWorkAccident = workAccident,
             EmployerUnemploymentInsurance = unemployment,
@@ -113,6 +127,51 @@ public static class AlgerianPayrollEngine
             EmployerCost = taxableGross + employerSocial + employerPayrollTaxes,
             BelowMinimumWage = baseGross < parameters.MinimumWage
         };
+    }
+
+    /// <summary>
+    /// IRG du mois sur un revenu imposable R déjà arrondi : exonération, barème, abattement sur
+    /// l'impôt borné, puis lissage (régime général ou régime particulier des travailleurs
+    /// handicapés et des retraités). Chaque étape publiée est arrondie au centime, pour que le
+    /// détail se refasse à la main ligne à ligne. Voir <see cref="IncomeTaxRules"/>.
+    /// </summary>
+    public static IncomeTaxResult ComputeIncomeTax(
+        decimal taxableIncome,
+        IReadOnlyList<IncomeTaxBracket> brackets,
+        IncomeTaxRules rules,
+        bool irgSpecialRegime = false)
+    {
+        ArgumentNullException.ThrowIfNull(brackets);
+        ArgumentNullException.ThrowIfNull(rules);
+
+        if (taxableIncome <= 0m || (rules.ExemptionThreshold > 0m && taxableIncome <= rules.ExemptionThreshold))
+        {
+            return IncomeTaxResult.Zero;
+        }
+
+        var beforeAbatement = RoundMoney(ComputeProgressiveTax(taxableIncome, brackets));
+
+        // L'abattement porte sur l'IMPÔT, pas sur la base : 40 % de l'IRG du barème, ramené dans
+        // [plancher ; plafond], et jamais plus que l'impôt lui-même.
+        var abatement = RoundMoney(Math.Clamp(
+            beforeAbatement * rules.TaxAbatementRate,
+            rules.TaxAbatementMinimum,
+            rules.TaxAbatementMaximum));
+        abatement = Math.Min(abatement, beforeAbatement);
+
+        var afterAbatement = beforeAbatement - abatement;
+
+        var (upperBound, multiplier, deduction) = irgSpecialRegime && rules.SpecialSmoothingUpperBound > 0m
+            ? (rules.SpecialSmoothingUpperBound, rules.SpecialSmoothingMultiplier, rules.SpecialSmoothingDeduction)
+            : (rules.SmoothingUpperBound, rules.SmoothingMultiplier, rules.SmoothingDeduction);
+
+        if (upperBound > 0m && taxableIncome < upperBound)
+        {
+            var smoothed = RoundMoney(Math.Max(0m, (afterAbatement * multiplier) - deduction));
+            return new IncomeTaxResult(beforeAbatement, abatement, Smoothed: true, smoothed);
+        }
+
+        return new IncomeTaxResult(beforeAbatement, abatement, Smoothed: false, afterAbatement);
     }
 
     /// <summary>
@@ -192,6 +251,11 @@ public static class AlgerianPayrollEngine
     private static decimal RoundMoney(decimal value)
     {
         return Math.Round(value, MoneyScale, MidpointRounding.AwayFromZero);
+    }
+
+    private static decimal RoundDown(decimal value, decimal step)
+    {
+        return step <= 0m ? value : Math.Floor(value / step) * step;
     }
 
     private static decimal RoundHours(decimal value)

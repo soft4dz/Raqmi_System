@@ -11,10 +11,11 @@ namespace RaqmiSystem.Domain.HumanResources;
 /// The set is therefore persisted and versioned by effective period (see
 /// <see cref="PayrollParameterSet"/>); the engine is a pure function of (facts, parameters).
 ///
-/// The defaults shipped by <see cref="PayrollParameterSet.CreateStatutoryDefault"/> reflect the
-/// rules the legacy Hotel Metrics Pro payroll engine implemented. They are a STARTING POINT to be
-/// confirmed against the finance act in force before the first real payroll run, not an assertion
-/// that they are current.
+/// The defaults shipped by <see cref="PayrollParameterSet.CreateStatutoryDefault"/> carry the
+/// contribution rates of the legacy Hotel Metrics Pro engine and, for the IRG, article 104 of the
+/// CIDTA as worded by the 2022 finance act (docs/modules/paie-irg-controle.md). They are a
+/// STARTING POINT to be confirmed by a chartered accountant before the first real payroll run,
+/// not an assertion that they are current.
 /// </summary>
 public sealed record PayrollParameters
 {
@@ -36,10 +37,25 @@ public sealed record PayrollParameters
 
     public required decimal VocationalTrainingRate { get; init; }
 
-    /// <summary>Flat monthly IRG abatement, before the per-child part.</summary>
+    /// <summary>
+    /// Montant mensuel retranché du REVENU IMPOSABLE avant le barème - la règle de l'ancien moteur
+    /// Hotel Metrics Pro, qui n'existe pas dans l'article 104 du CIDTA (l'abattement légal porte
+    /// sur l'IMPÔT, voir <see cref="IncomeTaxRules"/>). Conservé pour recalculer à l'identique les
+    /// périodes des jeux qui l'utilisaient ; 0 dans le jeu par défaut.
+    /// </summary>
     public required decimal IncomeTaxAbatement { get; init; }
 
+    /// <summary>
+    /// Part par enfant à charge du montant ci-dessus, même statut : 0 dans le jeu par défaut,
+    /// l'IRG sur salaires ne connaissant pas d'abattement pour enfant à charge.
+    /// </summary>
     public required decimal IncomeTaxAbatementPerChild { get; init; }
+
+    /// <summary>
+    /// Abattement sur l'impôt, exonération, lissage et régime particulier de l'article 104.
+    /// <see cref="IncomeTaxRules.None"/> (la valeur par défaut) les désactive tous.
+    /// </summary>
+    public IncomeTaxRules IncomeTaxRules { get; init; } = IncomeTaxRules.None;
 
     /// <summary>Statutory minimum monthly wage, used as a compliance alert threshold only.</summary>
     public required decimal MinimumWage { get; init; }

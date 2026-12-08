@@ -275,7 +275,7 @@ public sealed class HumanResourcesDomainTests
         }));
 
         // The refused scales left the valid one untouched.
-        Assert.Equal(3, set.Brackets.Count);
+        Assert.Equal(6, set.Brackets.Count);
     }
 
     [Fact]
@@ -290,11 +290,28 @@ public sealed class HumanResourcesDomainTests
         Assert.Equal(30, parameters.ReferenceDaysPerMonth);
         Assert.Equal(0.09m, parameters.EmployeeSocialRate);
         Assert.Equal(0.26m, parameters.EmployerSocialRate);
-        Assert.Equal(40_000m, parameters.IncomeTaxAbatement);
-        Assert.Equal(1_000m, parameters.IncomeTaxAbatementPerChild);
+        // P1-4: the legacy base abatement is gone, the IRG follows article 104 (LF 2022).
+        Assert.Equal(0m, parameters.IncomeTaxAbatement);
+        Assert.Equal(0m, parameters.IncomeTaxAbatementPerChild);
         Assert.Equal(20_000m, parameters.MinimumWage);
-        Assert.Equal(3, parameters.IncomeTaxBrackets.Count);
-        Assert.Null(parameters.IncomeTaxBrackets[^1].UpperBound);
+        Assert.Equal(
+            new decimal?[] { 20_000m, 40_000m, 80_000m, 160_000m, 320_000m, null },
+            parameters.IncomeTaxBrackets.Select(bracket => bracket.UpperBound));
+        Assert.Equal(
+            new[] { 0m, 0.23m, 0.27m, 0.30m, 0.33m, 0.35m },
+            parameters.IncomeTaxBrackets.Select(bracket => bracket.Rate));
+        Assert.Equal(IncomeTaxRules.FinanceAct2022, parameters.IncomeTaxRules);
+        Assert.Equal(0.40m, parameters.IncomeTaxRules.TaxAbatementRate);
+        Assert.Equal(1_000m, parameters.IncomeTaxRules.TaxAbatementMinimum);
+        Assert.Equal(1_500m, parameters.IncomeTaxRules.TaxAbatementMaximum);
+        Assert.Equal(30_000m, parameters.IncomeTaxRules.ExemptionThreshold);
+        Assert.Equal(35_000m, parameters.IncomeTaxRules.SmoothingUpperBound);
+        Assert.Equal(42_500m, parameters.IncomeTaxRules.SpecialSmoothingUpperBound);
+        Assert.Equal(3_490.625m, parameters.IncomeTaxRules.SmoothingDeduction);
+        Assert.Equal(2.686274509804m, parameters.IncomeTaxRules.SmoothingMultiplier);
+        Assert.Equal(1.524590163934m, parameters.IncomeTaxRules.SpecialSmoothingMultiplier);
+        Assert.Equal(1_980.804878m, parameters.IncomeTaxRules.SpecialSmoothingDeduction);
+        Assert.Equal(10m, parameters.IncomeTaxRules.BaseRoundingStep);
     }
 
     private static EmploymentContract NewPermanentContract()

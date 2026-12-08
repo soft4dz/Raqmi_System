@@ -11,4 +11,5 @@ public sealed record UpdateEmployeeRequest(
     string? SocialSecurityNumber,
     string? BankAccountNumber,
     string? BadgeId,
-    int DependentChildren);
+    int DependentChildren,
+    bool? IrgSpecialRegime = null);

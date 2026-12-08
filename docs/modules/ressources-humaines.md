@@ -36,8 +36,12 @@ Ordre des opérations, qui est la partie fixée par la loi :
 
 1. brut = base contractuelle + heures supplémentaires + primes − retenue d'absence sans solde ;
 2. la cotisation salariale CNAS est retenue sur ce brut ;
-3. la base IRG est le brut **moins** cette cotisation, moins l'abattement ;
-4. le barème progressif s'applique à cette base ;
+3. la base IRG (revenu imposable) est le brut **moins** cette cotisation, arrondie à la dizaine
+   de dinars inférieure ;
+4. article 104 du CIDTA (LF 2022) : exonération jusqu'à 30 000 DA, barème progressif, abattement
+   de 40 % **sur l'impôt** borné à 1 000 / 1 500 DA, lissage des bas salaires (régime général
+   jusqu'à 35 000 DA, travailleurs handicapés et retraités jusqu'à 42 500 DA) — détail, exemples
+   chiffrés et questions ouvertes dans [paie-irg-controle.md](paie-irg-controle.md) ;
 5. net = brut − cotisation − IRG.
 
 Les charges patronales sont calculées sur le même brut et ne touchent jamais le net.
@@ -62,17 +66,27 @@ prenant effet à ou avant la période calculée ». Deux conséquences directes 
 C'est la correction du principal défaut de maintenance du système d'origine, où ces valeurs étaient
 des constantes du code.
 
-Le jeu livré par `PayrollParameterSet.CreateStatutoryDefault` reprend fidèlement ce que calculait
-l'ancien moteur : 173,33 h de référence mensuelle (semaine de 40 h), heures supplémentaires
-majorées de 50 %, retenue d'absence sur un mois de 30 jours, CNAS 9 % salariale et 26 % patronale,
-parafiscales patronales de 1,25 % (accident du travail), 1,5 % (chômage) et 1 % (formation),
-abattement IRG de 40 000 DZD plus 1 000 par enfant à charge, barème 23 / 27 / 33 %, SMIG à
-20 000 DZD.
+Le jeu livré par `PayrollParameterSet.CreateStatutoryDefault` reprend de l'ancien moteur :
+173,33 h de référence mensuelle (semaine de 40 h), heures supplémentaires majorées de 50 %, retenue
+d'absence sur un mois de 30 jours, CNAS 9 % salariale et 26 % patronale, parafiscales patronales de
+1,25 % (accident du travail), 1,5 % (chômage) et 1 % (formation), SMIG à 20 000 DZD. Pour l'IRG, il
+applique l'article 104 du CIDTA (LF 2022) : barème mensuel 0 / 23 / 27 / 30 / 33 / 35 % (bornes
+20 000, 40 000, 80 000, 160 000, 320 000 DA) et les règles de `IncomeTaxRules.FinanceAct2022`.
 
-> **À confirmer avant la première paie réelle.** Ces valeurs sont un portage fidèle de ce que
-> calculait le système précédent, ce qui n'est pas la même affirmation que « elles sont à jour ».
-> Elles doivent être vérifiées contre la loi de finances en vigueur — et c'est précisément pour
-> que cette vérification soit une saisie et non un correctif que les paramètres sont des données.
+**Correction P1-4 (décembre 2026).** L'ancien moteur retranchait un abattement de 40 000 DZD
+(+ 1 000 par enfant) de la **base** et appliquait un barème 23 / 27 / 33 % dès le premier dinar ;
+aucune de ces règles n'existe dans le code des impôts. Ces deux réglages (`income_tax_abatement`,
+`income_tax_abatement_per_child`) restent en base pour recalculer à l'identique les périodes des
+jeux qui les utilisaient, mais valent 0 dans le jeu livré. Un jeu enregistré avant la migration
+`20261211000300_PayrollIrg` garde l'ancien calcul : pour appliquer la règle légale, il faut
+**saisir un nouveau jeu** prenant effet au mois voulu. La fiche salarié porte le régime particulier
+de l'IRG (`irg_special_regime`, API seulement pour l'instant : la case n'est pas encore à l'écran).
+
+> **À confirmer avant la première paie réelle.** La règle IRG et ses valeurs sont soumises à
+> l'expert-comptable dans [paie-irg-controle.md](paie-irg-controle.md) ; les autres taux restent un
+> portage du système précédent à vérifier contre la loi de finances en vigueur — et c'est
+> précisément pour que cette vérification soit une saisie et non un correctif que les paramètres
+> sont des données.
 
 ## Le verrou de clôture
 
