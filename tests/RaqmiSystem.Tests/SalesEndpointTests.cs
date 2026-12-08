@@ -188,7 +188,10 @@ public sealed class SalesEndpointTests : IClassFixture<RaqmiApiFactory>
         Assert.NotNull(payment);
         Assert.Equal(InvoiceStatus.Paid, payment!.Invoice.Status);
         Assert.NotNull(payment.Receipt);
-        Assert.Equal(1_190m, payment.Receipt!.Amount);
+        // 1 190 DA TTC regles en especes : 12 tranches de 100 DA a 1 DA = 12 DA de droit de timbre
+        // (Code du timbre, art. 100-I), verses avec le reglement.
+        Assert.Equal(12m, payment.Invoice.StampDutyAmount);
+        Assert.Equal(1_202m, payment.Receipt!.Amount);
         Assert.Equal(payment.Receipt.Id, payment.Invoice.CashReceiptId);
         Assert.Equal(payment.Invoice.Number, payment.Receipt.Reference);
         Assert.Null(payment.Notice);

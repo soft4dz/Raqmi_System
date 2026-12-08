@@ -1,4 +1,5 @@
 using RaqmiSystem.Domain.Common;
+using RaqmiSystem.Domain.Fiscalite;
 
 namespace RaqmiSystem.Domain.Billing;
 
@@ -92,6 +93,20 @@ public sealed class CreditNote : AuditableEntity
 
     public decimal TotalInclVat { get; private set; }
 
+    /// <summary>
+    /// Droit de timbre CONTRE-PASSE par cet avoir (positif, comme ses autres montants). Zero quand
+    /// la facture ne portait pas de droit. Il n'est pas de la TVA et n'entre pas au registre TVA :
+    /// il diminue le droit encore du sur la facture (<see cref="Invoice.CreditedStampDuty"/>).
+    ///
+    /// Regle retenue (a faire valider par un expert-comptable) : apres l'avoir, le droit restant
+    /// sur la facture est celui que le bareme donne pour la somme NETTE encore due ; l'avoir
+    /// contre-passe la difference. Un avoir qui solde la facture contre-passe donc tout le droit.
+    /// </summary>
+    public decimal StampDutyAmount { get; private set; }
+
+    /// <summary>Total de l'avoir : TTC + droit de timbre contre-passe.</summary>
+    public decimal TotalToRefund => TotalInclVat + StampDutyAmount;
+
     public DateTimeOffset IssuedAt { get; private set; }
 
     public string IssuedBy { get; private set; } = string.Empty;
@@ -144,7 +159,8 @@ public sealed class CreditNote : AuditableEntity
         int year,
         int sequence,
         string userName,
-        DateTimeOffset utcNow)
+        DateTimeOffset utcNow,
+        StampDutySchedule? stampDutySchedule = null)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(previouslyCreditedLines);
@@ -285,7 +301,19 @@ public sealed class CreditNote : AuditableEntity
         creditNote.IssuedBy = string.IsNullOrWhiteSpace(userName) ? "system" : userName.Trim();
         creditNote.MarkCreated(userName, utcNow);
 
-        original.RegisterCreditNote(creditNote.TotalInclVat, creditNote.FullyCreditsInvoice);
+        // Contre-passation du droit de timbre : le droit qui reste sur la facture est celui du bareme
+        // sur la somme nette encore due apres cet avoir (zero quand l'avoir la solde).
+        if (original.StampDutyDue > 0m)
+        {
+            var netAfter = Math.Max(0m, original.AmountDue - creditNote.TotalInclVat);
+            var remainingDuty = netAfter == 0m
+                ? 0m
+                : (stampDutySchedule ?? StampDutySchedule.CreateDefault()).ComputeDuty(netAfter);
+
+            creditNote.StampDutyAmount = Math.Clamp(original.StampDutyDue - remainingDuty, 0m, original.StampDutyDue);
+        }
+
+        original.RegisterCreditNote(creditNote.TotalInclVat, creditNote.StampDutyAmount, creditNote.FullyCreditsInvoice);
 
         return creditNote;
     }

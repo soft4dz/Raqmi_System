@@ -1,6 +1,7 @@
 using RaqmiSystem.Application.Billing;
 using RaqmiSystem.Application.Settings;
 using RaqmiSystem.Domain.Billing;
+using RaqmiSystem.Domain.Treasury;
 
 namespace RaqmiSystem.Application.Documents;
 
@@ -67,8 +68,15 @@ public static class InvoiceDocumentModelBuilder
             invoice.TotalExclVat,
             invoice.TotalVat,
             invoice.TotalInclVat,
-            InvoiceDocumentDefaults.PaymentTermsMention,
-            InvoiceDocumentDefaults.FooterMention);
+            invoice.SettlementMethod == PaymentMethod.Cash
+                ? InvoiceDocumentDefaults.CashPaymentTermsMention
+                : InvoiceDocumentDefaults.PaymentTermsMention,
+            InvoiceDocumentDefaults.FooterMention,
+            // Droit de timbre : recopie de la facture (determine par le serveur), ligne distincte
+            // hors TVA, et « Net a payer » = TotalToPay de la facture.
+            StampDutyAmount: invoice.StampDutyAmount,
+            NetTotal: invoice.StampDutyAmount > 0m ? invoice.TotalToPay : null,
+            StampDutyLabel: invoice.StampDutyAmount > 0m ? InvoiceDocumentDefaults.StampDutyInvoiceLabel : null);
     }
 
     /// <summary>
@@ -150,7 +158,10 @@ public static class InvoiceDocumentModelBuilder
             InvoiceDocumentModel.CreditNoteTitle,
             creditNote.OriginalInvoiceNumber,
             creditNote.OriginalInvoiceDate,
-            creditNote.Reason);
+            creditNote.Reason,
+            creditNote.StampDutyAmount,
+            creditNote.StampDutyAmount > 0m ? creditNote.TotalToRefund : null,
+            creditNote.StampDutyAmount > 0m ? InvoiceDocumentDefaults.StampDutyCreditNoteLabel : null);
     }
 
     /// <summary>

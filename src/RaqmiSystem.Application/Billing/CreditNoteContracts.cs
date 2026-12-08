@@ -52,4 +52,9 @@ public sealed record CreditNoteResponse(
     string? IssuerRc,
     string? IssuerAi,
     string? IssuerNis,
-    string? IssuerAddress);
+    string? IssuerAddress,
+    decimal StampDutyAmount = 0m)
+{
+    /// <summary>Total de l'avoir : TTC + droit de timbre contre-passe (hors TVA).</summary>
+    public decimal TotalToRefund => TotalInclVat + StampDutyAmount;
+}

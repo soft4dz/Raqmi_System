@@ -20,8 +20,11 @@ namespace RaqmiSystem.Infrastructure.Documents;
 /// </summary>
 public sealed class QuestPdfInvoiceRenderer : IDocumentRenderer<InvoiceDocumentModel>
 {
-    /// <summary>A incrementer a chaque changement de mise en page (archive avec chaque document).</summary>
-    public const int CurrentTemplateVersion = 1;
+    /// <summary>
+    /// A incrementer a chaque changement de mise en page (archive avec chaque document).
+    /// Version 2 (P1-3) : ligne « Droit de timbre » et « Net a payer » / « Total de l'avoir » apres le TTC.
+    /// </summary>
+    public const int CurrentTemplateVersion = 2;
 
     // Format francais explicite plutot que fr-FR de la machine : le separateur de milliers ICU de
     // fr-FR est une espace fine insecable (U+202F) que la police pourrait ne pas couvrir, et le
@@ -288,6 +291,22 @@ public sealed class QuestPdfInvoiceRenderer : IDocumentRenderer<InvoiceDocumentM
                 row.RelativeItem().Text("Total TTC").FontSize(11).Bold();
                 row.ConstantItem(95).AlignRight().Text(FormatAmount(model.TotalInclVat)).FontSize(11).Bold();
             });
+
+            // Droit de timbre : ligne distincte APRES le TTC (il n'est pas de la TVA), puis le net.
+            if (model.HasStampDuty)
+            {
+                column.Item().PaddingTop(2).Row(row =>
+                {
+                    row.RelativeItem().Text(model.StampDutyLabel ?? "Droit de timbre");
+                    row.ConstantItem(95).AlignRight().Text(FormatAmount(model.StampDutyAmount));
+                });
+
+                column.Item().PaddingTop(4).BorderTop(1).BorderColor(RuleColor).PaddingTop(4).Row(row =>
+                {
+                    row.RelativeItem().Text(model.IsCreditNote ? "Total de l'avoir" : "Net à payer").FontSize(11).Bold();
+                    row.ConstantItem(95).AlignRight().Text(FormatAmount(model.NetTotal!.Value)).FontSize(11).Bold();
+                });
+            }
 
             column.Item().PaddingTop(2).AlignRight().Text($"Montants en {model.CurrencyLabel}").FontSize(7).Italic().FontColor(MutedText);
         });

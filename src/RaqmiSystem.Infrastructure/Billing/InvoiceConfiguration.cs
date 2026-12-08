@@ -132,6 +132,31 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .HasColumnName("credited_total_incl_vat")
             .HasPrecision(18, 2);
 
+        // Droit de timbre (P1-3) : mode de reglement retenu et droit determine, hors TVA.
+        builder.Property(invoice => invoice.SettlementMethod)
+            .HasColumnName("settlement_method")
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        builder.Property(invoice => invoice.StampDutyBase)
+            .HasColumnName("stamp_duty_base")
+            .HasPrecision(18, 2);
+
+        builder.Property(invoice => invoice.StampDutyAmount)
+            .HasColumnName("stamp_duty_amount")
+            .HasPrecision(18, 2);
+
+        builder.Property(invoice => invoice.CreditedStampDuty)
+            .HasColumnName("credited_stamp_duty")
+            .HasPrecision(18, 2);
+
+        builder.Property(invoice => invoice.StampDutyAppliedAtPayment)
+            .HasColumnName("stamp_duty_applied_at_payment");
+
+        builder.Ignore(invoice => invoice.StampDutyDue);
+        builder.Ignore(invoice => invoice.TotalToPay);
+        builder.Ignore(invoice => invoice.AmountDueWithStampDuty);
+
         builder.Ignore(invoice => invoice.CanEdit);
         builder.Ignore(invoice => invoice.AmountDue);
         builder.Ignore(invoice => invoice.CanReceiveCreditNote);
