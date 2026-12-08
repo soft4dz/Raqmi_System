@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using RaqmiSystem.Api.Endpoints;
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Identity;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Identity;
@@ -131,11 +132,18 @@ app.UseRateLimiter();
 
 app.MapGet("/", () => Results.Redirect("/health"));
 
+// Version lue dans les attributs de l'assembly, gravee a la compilation depuis
+// Directory.Build.props (P1-11) : plus aucune chaine de version ecrite en dur. « commit » porte le
+// SHA court quand la compilation l'a connu (depot git, ou argument SOURCE_REVISION de l'image).
+// Le client WPF compare « version » a la sienne et signale un ecart (ecran Parametres).
+var productVersion = ProductVersion.Of(typeof(Program).Assembly);
+
 app.MapGet("/health", () => Results.Ok(new
 {
     status = "healthy",
     application = "Raqmi System",
-    version = "1.0.0-alpha"
+    version = productVersion.Version,
+    commit = productVersion.ShortCommit
 }));
 
 app.MapGet("/health/database", async (RaqmiDbContext db, CancellationToken cancellationToken) =>

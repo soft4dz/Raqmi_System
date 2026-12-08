@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Settings;
 using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Identity;
@@ -660,6 +661,11 @@ public partial class SettingsView : UserControl
 
         var server = await active.ApiClient.GetServerHealthAsync(active.ApiBaseUrl);
 
+        // Ecart de version poste / serveur (P1-11) : signale, sans bloquer. Les deux numeros
+        // viennent de Directory.Build.props au moment de leur compilation respective ; un ecart
+        // veut dire qu'un des deux n'a pas ete mis a jour avec l'autre.
+        var sameRelease = ProductVersion.IsSameRelease(server.Version, StationIdentity.Product.Version);
+
         SetHealthIndicator(
             ServerHealthDot,
             ServerHealthStateTextBlock,
@@ -667,7 +673,12 @@ public partial class SettingsView : UserControl
             server.IsReachable ? HealthIndicator.Healthy : HealthIndicator.Unhealthy,
             server.IsReachable ? "Opérationnel" : "En erreur",
             server.IsReachable
-                ? $"{server.Application ?? "Raqmi System"} — version {server.Version ?? "inconnue"}."
+                ? $"{server.Application ?? "Raqmi System"} — version {server.Version ?? "inconnue"}"
+                    + (server.Commit is null ? "." : $" ({server.Commit}).")
+                    + (sameRelease
+                        ? $" Ce poste : {StationIdentity.Product.Display}."
+                        : $" Attention : ce poste est en version {StationIdentity.Product.Display} : "
+                            + "versions différentes, mettez à jour le poste ou le serveur.")
                 : $"Le serveur a répondu HTTP {server.StatusCode}.");
 
         var database = await active.ApiClient.GetDatabaseHealthAsync(active.ApiBaseUrl);

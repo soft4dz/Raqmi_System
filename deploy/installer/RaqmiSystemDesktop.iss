@@ -27,9 +27,27 @@
 ; "x64compatible" keyword used below does not exist in Inno Setup 6.0-6.2.
 
 #define MyAppName "Raqmi System"
-#define MyAppVersion "1.0.0"
 #define MyAppPublisher "Raqmi System"
 #define MyAppExeName "RaqmiSystem.Desktop.exe"
+
+; The version is NOT written here (P1-11): it is read from the published executable, which
+; carries the version compiled from Directory.Build.props (ProductVersion = the assembly's
+; InformationalVersion, e.g. "1.0.0-alpha+<commit sha>"). The build metadata after '+' is
+; dropped for AppVersion (shown in Windows "Apps & features"). See docs/versionnage.md.
+#define MyAppExePath SourcePath + "..\..\publish\desktop\" + MyAppExeName
+#if !FileExists(MyAppExePath)
+  #error "publish\desktop\RaqmiSystem.Desktop.exe not found: run the dotnet publish command above first."
+#endif
+#define MyAppFullVersion GetStringFileInfo(MyAppExePath, "ProductVersion")
+#if MyAppFullVersion == ""
+  #error "The published executable has no ProductVersion."
+#endif
+#define MyAppPlusPos Pos("+", MyAppFullVersion)
+#if MyAppPlusPos > 0
+  #define MyAppVersion Copy(MyAppFullVersion, 1, MyAppPlusPos - 1)
+#else
+  #define MyAppVersion MyAppFullVersion
+#endif
 
 [Setup]
 AppId={{8F4A6C2E-2B7D-4E6A-9C1F-3D5E8A9B6C41}

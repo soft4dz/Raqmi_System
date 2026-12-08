@@ -88,6 +88,11 @@ public partial class MainWindow : Window
 
         InitializeComponent();
 
+        // Version du client dans la barre de titre (P1-11) : lue dans l'assembly, gravee depuis
+        // Directory.Build.props, SHA du commit compris. C'est le premier endroit ou un support
+        // regarde pour savoir quel livrable tourne sur ce poste.
+        Title = $"Raqmi System — {StationIdentity.Product.Display}";
+
         // Aligne les StringFormat du XAML (montants N2, dates) sur la culture du
         // poste : sans cela WPF formate en en-US pendant que le code-behind formate
         // en culture courante, et deux formats coexistent sur le meme ecran.

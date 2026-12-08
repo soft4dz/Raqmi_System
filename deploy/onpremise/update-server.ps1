@@ -397,7 +397,19 @@ finally {
             try {
                 $api = Invoke-WebRequest -UseBasicParsing -Uri "http://localhost:$apiPort/health" -TimeoutSec 5
                 $db = Invoke-WebRequest -UseBasicParsing -Uri "http://localhost:$apiPort/health/database" -TimeoutSec 5
-                if ($api.StatusCode -eq 200 -and $db.StatusCode -eq 200) { $healthy = $true; break }
+                if ($api.StatusCode -eq 200 -and $db.StatusCode -eq 200) {
+                    $healthy = $true
+                    # The version the API reports is the one compiled from Directory.Build.props
+                    # (P1-11): record it next to the git label, it is what clients compare against.
+                    try {
+                        $reported = $api.Content | ConvertFrom-Json
+                        if ($reported.version) { $commit = '{0} / API {1}' -f $commit, $reported.version }
+                    }
+                    catch {
+                        # Informational only.
+                    }
+                    break
+                }
             }
             catch {
                 # Not up yet.
