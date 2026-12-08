@@ -199,7 +199,7 @@ public sealed class HotelComplianceTests(RaqmiApiFactory factory) : IClassFixtur
         var incomplete = await client.PostAsJsonAsync(
             "/api/v1/compliance/records",
             new CreatePoliceRecordRequest(
-                stay.Id, "Benali", "Karim", new DateOnly(1985, 4, 12), "Algérienne",
+                stay.Id, "Benali", "Karim", new DateOnly(1985, 4, 12), "Marocaine",
                 IdentityDocumentKind.CarteIdentite, "ID-100", IsPrimary: true),
             RaqmiApiFactory.JsonOptions);
 
@@ -208,7 +208,7 @@ public sealed class HotelComplianceTests(RaqmiApiFactory factory) : IClassFixtur
         // Une piece ne se delivre pas avant la naissance de son titulaire.
         var issuedBeforeBirth = await client.PostAsJsonAsync(
             "/api/v1/compliance/records",
-            Fiche(stay.Id, "Benali", "Karim", new DateOnly(1985, 4, 12), "Algérienne",
+            Fiche(stay.Id, "Benali", "Karim", new DateOnly(1985, 4, 12), "Marocaine",
                 IdentityDocumentKind.CarteIdentite, "ID-100", isPrimary: true) with
             {
                 DocumentIssuedOn = new DateOnly(1980, 1, 1)
@@ -219,7 +219,7 @@ public sealed class HotelComplianceTests(RaqmiApiFactory factory) : IClassFixtur
 
         var complete = await Read<PoliceRecordResponse>(await client.PostAsJsonAsync(
             "/api/v1/compliance/records",
-            Fiche(stay.Id, "Benali", "Karim", new DateOnly(1985, 4, 12), "Algérienne",
+            Fiche(stay.Id, "Benali", "Karim", new DateOnly(1985, 4, 12), "Marocaine",
                 IdentityDocumentKind.CarteIdentite, "ID-100", isPrimary: true),
             RaqmiApiFactory.JsonOptions));
 
@@ -266,7 +266,7 @@ public sealed class HotelComplianceTests(RaqmiApiFactory factory) : IClassFixtur
 
         await Succeeds(await client.PostAsJsonAsync(
             "/api/v1/compliance/records",
-            Fiche(stay.Id, "Haddad", "Amine", new DateOnly(1979, 2, 8), "Algérienne",
+            Fiche(stay.Id, "Haddad", "Amine", new DateOnly(1979, 2, 8), "Malienne",
                 IdentityDocumentKind.CarteIdentite, "ID-777", isPrimary: true,
                 exemption: "Mission officielle — ordre de mission n° 12/2026"),
             RaqmiApiFactory.JsonOptions));
@@ -330,8 +330,16 @@ public sealed class HotelComplianceTests(RaqmiApiFactory factory) : IClassFixtur
 
         Assert.Single(folio.Charges, charge => charge.Kind == ChargeKind.Tax);
 
-        // SECOND CAS : la reception a deja liquide ; le depart n'ajoute rien.
-        var assessed = await CheckedInStayAsync(client, unit, adults: 1, children: 0, nights: 1);
+        // SECOND CAS : la reception a deja liquide ; le depart n'ajoute rien. Une autre unite :
+        // l'outil de sejour cree la grille par defaut de l'unite, qui n'en admet qu'une.
+        var otherUnit = await UnitAsync();
+
+        await Succeeds(await client.PostAsJsonAsync(
+            "/api/v1/compliance/tourist-tax/tariffs/legal",
+            new CreateLegalTouristTaxTariffRequest(otherUnit, HotelClassification.QuatreEtoiles),
+            RaqmiApiFactory.JsonOptions));
+
+        var assessed = await CheckedInStayAsync(client, otherUnit, adults: 1, children: 0, nights: 1);
 
         var first = await Read<TouristTaxAssessmentResponse>(await client.PostAsync(
             $"/api/v1/compliance/tourist-tax/reservations/{assessed.Id}", content: null));
