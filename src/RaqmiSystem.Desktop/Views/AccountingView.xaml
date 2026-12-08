@@ -1048,6 +1048,93 @@
                     </TabItem>
                 </TabControl>
             </TabItem>
+            <!-- ======================= États financiers SCF ======================= -->
+            <!-- Calcules par le serveur a partir de la balance (ecritures comptabilisees seulement) :
+                 l'ecran n'additionne rien lui-meme, il montre ce que la balance donne. -->
+            <TabItem Header="États financiers">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="12" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="12" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <WrapPanel>
+                        <TextBlock Text="Du" Style="{StaticResource FilterRowLabelText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <DatePicker x:Name="StatementsFromDatePicker" Width="140" Margin="0,0,8,0"
+                                    ToolTip="Début du compte de résultat. Vide : ouverture de l'exercice." AutomationProperties.Name="Début de période" />
+                        <TextBlock Text="au" Style="{StaticResource FilterRowLabelText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <DatePicker x:Name="StatementsToDatePicker" Width="140" Margin="0,0,12,0"
+                                    ToolTip="Date du bilan et fin du compte de résultat" AutomationProperties.Name="Date d'arrêté" />
+                        <Button Content="Calculer" Style="{StaticResource PrimaryButton}" Click="RefreshStatementsButton_Click" />
+                    </WrapPanel>
+
+                    <Border Grid.Row="2" Style="{StaticResource SubtleCardBorder}">
+                        <TextBlock x:Name="StatementsSummaryTextBlock" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                   Text="Présentation SCF simplifiée, calculée sur les écritures comptabilisées : elle ne remplace ni la liasse fiscale ni le visa d'un expert-comptable." />
+                    </Border>
+
+                    <Grid Grid.Row="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="14" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Style="{StaticResource CardBorder}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Bilan — actif" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                                <DataGrid x:Name="AssetsDataGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Rubrique" Binding="{Binding Label}" Width="*" />
+                                        <DataGridTextColumn Header="Brut" Binding="{Binding Gross, StringFormat={}{0:N2}}" Width="120"
+                                                            ElementStyle="{StaticResource AmountCellText}" HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                        <DataGridTextColumn Header="Amort./prov." Binding="{Binding Depreciation, StringFormat={}{0:N2}}" Width="120"
+                                                            ElementStyle="{StaticResource AmountCellText}" HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                        <DataGridTextColumn Header="Net" Binding="{Binding Net, StringFormat={}{0:N2}}" Width="120"
+                                                            ElementStyle="{StaticResource TotalCellText}" HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Bilan — passif" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                                <DataGrid x:Name="LiabilitiesDataGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Rubrique" Binding="{Binding Label}" Width="*" />
+                                        <DataGridTextColumn Header="Montant" Binding="{Binding Net, StringFormat={}{0:N2}}" Width="140"
+                                                            ElementStyle="{StaticResource TotalCellText}" HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource CardBorder}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Compte de résultat (par nature)" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                                <DataGrid x:Name="IncomeStatementDataGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Rubrique" Binding="{Binding Label}" Width="*" />
+                                        <DataGridTextColumn Header="Comptes" Binding="{Binding AccountsText}" Width="260"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+                                        <DataGridTextColumn Header="Montant" Binding="{Binding Net, StringFormat={}{0:N2}}" Width="150"
+                                                            ElementStyle="{StaticResource TotalCellText}" HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
         </TabControl>
     </Grid>
 </UserControl>

@@ -104,6 +104,11 @@ disparaître silencieusement du journal des ventes.
 **Ne sont pas centralisés** : les encaissements de trésorerie, les tickets de point de vente, les
 achats, la paie. Ils suivront sur le même mécanisme.
 
+**Mise à jour P1-6.** Les encaissements, les avoirs et les factures fournisseurs sont désormais portés
+par les [écritures automatiques](ecritures-automatiques.md), pièce par pièce, à partir d'une date de
+départ par unité. Une unité est soit centralisée par journée, soit en écritures automatiques : les
+deux mécanismes s'excluent sur une même journée.
+
 ## Limites dites
 
 1. **Pas de rattachement auxiliaire.** Le domaine comptable expose un `PartyId` sur les lignes, mais

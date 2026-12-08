@@ -433,6 +433,100 @@ public sealed class PostgresConstraintTests(PostgresDatabaseFixture fixture)
         }
     }
 
+    [PostgresFact]
+    public async Task Une_piece_n_a_qu_une_ecriture_automatique_vivante_et_le_lien_reste_coherent()
+    {
+        var suffix = Suffix();
+        var journalCode = $"T{suffix}";
+        var accountCode = $"7{Random.Shared.Next(10_000, 100_000)}";
+        var unitCode = $"U{suffix}";
+        var sourceId = Guid.NewGuid();
+        Guid entryId;
+        Guid otherEntryId;
+
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            dbContext.AccountingJournals.Add(new AccountingJournal(journalCode, "Journal de test"));
+            dbContext.ChartAccounts.Add(new ChartAccount(accountCode, "Produit de test", AccountKind.Revenue));
+
+            JournalEntry NewEntry()
+            {
+                var entry = new JournalEntry(new DateOnly(2030, 1, 15), journalCode, "Ecriture automatique");
+                entry.ReplaceLines(
+                [
+                    new JournalEntryLine(accountCode, "Debit", 100m, 0m),
+                    new JournalEntryLine(accountCode, "Credit", 0m, 100m)
+                ]);
+                dbContext.JournalEntries.Add(entry);
+                return entry;
+            }
+
+            entryId = NewEntry().Id;
+            otherEntryId = NewEntry().Id;
+
+            dbContext.Set<AutomaticPosting>().Add(new AutomaticPosting(
+                AutomaticPostingSource.SalesInvoice, sourceId, "F-1", unitCode, new DateOnly(2030, 1, 15), 100m,
+                entryId, DateTimeOffset.UtcNow, "tests"));
+            await dbContext.SaveChangesAsync();
+        }
+
+        // Deux passages concurrents : le second lien ouvert sur la meme piece est refuse par la base.
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            dbContext.Set<AutomaticPosting>().Add(new AutomaticPosting(
+                AutomaticPostingSource.SalesInvoice, sourceId, "F-1", unitCode, new DateOnly(2030, 1, 15), 100m,
+                otherEntryId, DateTimeOffset.UtcNow, "tests"));
+
+            var exception = await Assert.ThrowsAsync<DbUpdateException>(() => dbContext.SaveChangesAsync());
+
+            AssertPostgresViolation(exception, PostgresErrorCodes.UniqueViolation, "ux_automatic_postings_open_source");
+            Assert.True(exception.IsUniqueViolation("ux_automatic_postings_open_source"));
+        }
+
+        // Ce que le domaine refuse de construire, ecrit en SQL brut : la base le refuse aussi.
+        var illegal = new (int SourceType, int? Closure, bool ClosedAt, bool Reversal, decimal Amount, string Constraint)[]
+        {
+            (9, null, false, false, 100m, "ck_automatic_postings_source_type"),
+            (2, null, false, false, -1m, "ck_automatic_postings_amount"),
+            (2, 2, true, false, 100m, "ck_automatic_postings_closure"),
+            (2, null, true, false, 100m, "ck_automatic_postings_closure"),
+            (2, 1, true, true, 100m, "ck_automatic_postings_closure")
+        };
+
+        foreach (var (sourceType, closure, closedAt, reversal, amount, constraint) in illegal)
+        {
+            await using var dbContext = fixture.CreateDbContext();
+            DateTime? closedAtValue = closedAt ? DateTime.UtcNow : null;
+            Guid? reversalValue = reversal ? otherEntryId : null;
+
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => dbContext.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO accounting.automatic_postings
+                    ("Id", "SourceType", "SourceId", "SourceNumber", "HotelUnitCode", "SourceDate", "Amount",
+                     "JournalEntryId", "GeneratedAt", "GeneratedBy", "Closure", "ReversalEntryId", "ClosedAt", "ClosedBy",
+                     "CreatedAt", "CreatedBy")
+                VALUES
+                    ({Guid.NewGuid()}, {sourceType}, {Guid.NewGuid()}, {"F-ILLEGAL"}, {unitCode}, {new DateOnly(2030, 1, 15)}, {amount},
+                     {otherEntryId}, {DateTime.UtcNow}, {"tests"}, {closure}, {reversalValue}, {closedAtValue}, {"tests"},
+                     {DateTime.UtcNow}, {"tests"})
+                """));
+
+            Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
+            Assert.Equal(constraint, exception.ConstraintName);
+        }
+
+        // Une ecriture liee ne disparait pas sous le lien.
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            var failure = await Assert.ThrowsAnyAsync<Exception>(() =>
+                dbContext.Database.ExecuteSqlAsync($"DELETE FROM accounting.journal_entries WHERE id = {entryId}"));
+
+            var postgres = Assert.IsType<PostgresException>(failure.GetBaseException());
+            Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, postgres.SqlState);
+            Assert.Equal("fk_automatic_postings_journal_entry", postgres.ConstraintName);
+        }
+    }
+
     private static Invoice BuildIssuedInvoice(string customerCode, string unitCode, int year, int sequence)
     {
         var invoice = new Invoice(customerCode, unitCode, new DateOnly(2030, 3, 1));

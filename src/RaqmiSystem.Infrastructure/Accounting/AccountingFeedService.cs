@@ -286,7 +286,9 @@ public sealed class AccountingFeedService(
         var scheme = await db.Set<SalesPostingScheme>()
             .AsNoTracking()
             .Where(current => current.IsActive && (current.HotelUnitCode == unit || current.HotelUnitCode == null))
-            .OrderByDescending(current => current.HotelUnitCode)
+            // PostgreSQL range les NULL EN TETE d'un tri descendant : le tri sur le code laissait le
+            // schema du groupe passer devant celui de l'unite. Le critere est donc explicite.
+            .OrderBy(current => current.HotelUnitCode == null ? 1 : 0)
             .FirstOrDefaultAsync(ct);
 
         var invoices = await db.Set<Invoice>()
@@ -329,6 +331,21 @@ public sealed class AccountingFeedService(
         if (already is not null)
         {
             blocking.Add($"Journee deja centralisee le {already.CentralisedAt.ToLocalTime():dd/MM/yyyy HH:mm} par {already.CentralisedBy}.");
+        }
+
+        // Les ecritures automatiques (P1-6) portent deja chaque facture de cette unite a partir de
+        // leur date de depart : centraliser la meme journee compterait le chiffre d'affaires deux fois.
+        var automatic = await db.Set<AutomaticPostingSettings>()
+            .AsNoTracking()
+            .Where(current => current.HotelUnitCode == unit || current.HotelUnitCode == null)
+            .OrderBy(current => current.HotelUnitCode == null ? 1 : 0)
+            .FirstOrDefaultAsync(ct);
+
+        if (automatic is { IsEnabled: true } && businessDate >= automatic.StartsOn)
+        {
+            blocking.Add(
+                $"Les écritures automatiques sont actives pour {unit} depuis le {automatic.StartsOn:dd/MM/yyyy} : "
+                + "chaque facture y est déjà portée une à une, la centralisation journalière ferait double emploi.");
         }
 
         await AddClosedPeriodWarningAsync(businessDate, blocking, ct);

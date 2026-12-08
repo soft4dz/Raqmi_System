@@ -176,6 +176,9 @@ public partial class AccountingView : UserControl
         EntriesDataGrid.ItemsSource = null;
         EntryLinesDataGrid.ItemsSource = null;
         TrialBalanceDataGrid.ItemsSource = null;
+        AssetsDataGrid.ItemsSource = null;
+        LiabilitiesDataGrid.ItemsSource = null;
+        IncomeStatementDataGrid.ItemsSource = null;
 
         AccountsCountTextBlock.Text = "Plan comptable non chargé.";
         EntriesCountTextBlock.Text = "Écritures non chargées.";
@@ -1173,6 +1176,44 @@ public partial class AccountingView : UserControl
         await active.RunAsync(async()=>{var request=new CreateReconciliationRequest(ReconcileCodeTextBox.Text,partyId,[new(debitId,amount)],[new(creditId,amount)]);await active.ApiClient.CreateReconciliationAsync(active.ApiBaseUrl,request);active.SetStatus("Lettrage enregistré.");});
     }
 
+    /// <summary>
+    /// Bilan a la date d'arrete et compte de resultat de la periode. Les deux viennent du serveur,
+    /// calcules sur la balance : l'ecran n'additionne rien, il affiche et signale les alertes.
+    /// </summary>
+    private async void RefreshStatementsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (context is not { } active)
+        {
+            return;
+        }
+
+        var to = SelectedDate(StatementsToDatePicker) ?? DateOnly.FromDateTime(DateTime.Today);
+        var from = SelectedDate(StatementsFromDatePicker);
+
+        await active.RunAsync(async () =>
+        {
+            var sheet = await active.ApiClient.GetBalanceSheetAsync(active.ApiBaseUrl, to);
+            var income = await active.ApiClient.GetIncomeStatementAsync(active.ApiBaseUrl, from, to);
+
+            AssetsDataGrid.ItemsSource = sheet.Assets;
+            LiabilitiesDataGrid.ItemsSource = sheet.EquityAndLiabilities;
+            IncomeStatementDataGrid.ItemsSource = income.Lines
+                .Select(line => new StatementLineView(line.Label, string.Join(", ", line.Accounts), line.Net))
+                .ToList();
+
+            var warnings = sheet.Warnings.Concat(income.Warnings).ToList();
+            StatementsSummaryTextBlock.Text =
+                $"Bilan au {to:dd/MM/yyyy} : actif {sheet.TotalAssets.ToString("N2", CultureInfo.CurrentCulture)}, "
+                + $"passif {sheet.TotalEquityAndLiabilities.ToString("N2", CultureInfo.CurrentCulture)}"
+                + (sheet.IsBalanced ? " — équilibré." : " — DÉSÉQUILIBRÉ.")
+                + $" Résultat net de la période : {income.NetResult.ToString("N2", CultureInfo.CurrentCulture)}."
+                + (warnings.Count > 0 ? "  " + string.Join("  ", warnings) : string.Empty)
+                + "  Présentation SCF simplifiée, sur écritures comptabilisées seulement.";
+
+            active.SetStatus("États financiers calculés.");
+        });
+    }
+
     // ==================================== Formats ====================================
 
     private static DateOnly? SelectedDate(DatePicker picker) =>
@@ -1355,3 +1396,6 @@ public sealed class JournalEntryLineEditorRow : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }
+
+/// <summary>Une rubrique du compte de resultat, avec ses comptes en une colonne lisible.</summary>
+public sealed record StatementLineView(string Label, string AccountsText, decimal Net);

@@ -95,6 +95,8 @@ public static class DependencyInjection
         services.AddScoped<RaqmiSystem.Application.Purchasing.ISupplierInvoiceService, RaqmiSystem.Infrastructure.Purchasing.SupplierInvoiceService>();
         services.AddScoped<RaqmiSystem.Application.Crm.IOpportunityService, RaqmiSystem.Infrastructure.Crm.OpportunityService>();
         services.AddScoped<RaqmiSystem.Application.Accounting.IAccountingFeedService, RaqmiSystem.Infrastructure.Accounting.AccountingFeedService>();
+        services.AddScoped<RaqmiSystem.Application.Accounting.IAutomaticPostingService, RaqmiSystem.Infrastructure.Accounting.AutomaticPostingService>();
+        services.AddScoped<RaqmiSystem.Application.Accounting.IFinancialStatementService, RaqmiSystem.Infrastructure.Accounting.FinancialStatementService>();
         services.AddScoped<RaqmiSystem.Application.Compliance.IHotelComplianceService, RaqmiSystem.Infrastructure.Compliance.HotelComplianceService>();
         services.AddScoped<RaqmiSystem.Application.Quality.IQualityService, RaqmiSystem.Infrastructure.Quality.QualityService>();
         services.AddScoped<RaqmiSystem.Application.Ged.IGedService, RaqmiSystem.Infrastructure.Ged.GedService>();
