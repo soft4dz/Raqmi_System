@@ -54,6 +54,15 @@ public static class PermissionCatalog
     public const string PostingConfigure = "finance.posting.configure";
     public const string PostingRun = "finance.posting.run";
 
+    // ---- Conformite hoteliere. Tenir le registre est un geste de RECEPTION, repete a chaque
+    // arrivee. Liquider la taxe TOUCHE LA NOTE d'un client. Definir le bareme est une decision de
+    // direction, prise une fois par exercice : la donner au comptoir laisserait rerouter le
+    // montant que paient tous les clients.
+    public const string PoliceRegisterRead = "legal.police_register.read";
+    public const string PoliceRegisterManage = "legal.police_register.manage";
+    public const string TouristTaxAssess = "legal.tourist_tax.assess";
+    public const string TouristTaxConfigure = "legal.tourist_tax.configure";
+
     public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
     public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";
     public const string ChecklistsRead = "quality.checklist.read";

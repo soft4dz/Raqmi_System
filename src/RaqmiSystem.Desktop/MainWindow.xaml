@@ -1749,6 +1749,12 @@
                     <TabItem x:Name="AccountingFeedTabItem" Header="Alimentation comptable">
                         <views:AccountingFeedView x:Name="AccountingFeedView" />
                     </TabItem>
+
+                    <!-- Onglet 45 - conformite hoteliere. Premier module de ces lots a ECRIRE
+                         dans un autre : la taxe de sejour se pose sur la note du client. -->
+                    <TabItem x:Name="HotelComplianceTabItem" Header="Conformité hôtelière">
+                        <views:HotelComplianceView x:Name="HotelComplianceView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

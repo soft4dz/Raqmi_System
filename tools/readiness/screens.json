@@ -1234,6 +1234,42 @@
         "e2e": null
       },
       "notes": "PERIMETRE : les FACTURES DE VENTE emises et payees. Les encaissements de tresorerie, les tickets de point de vente et la paie ne sont PAS centralises - ils suivront sur le meme mecanisme. Le module produit des BROUILLONS : rien n'entre au livre sans qu'un humain comptabilise. Idempotent par (unite, journee), index unique. Les lignes de tiers ne portent PAS de PartyId : le domaine comptable expose ce champ mais aucune entite « tiers » ne le relie au client de facturation, et inventer ce lien serait affirmer une correspondance qui n'existe pas - le lettrage se fait donc sur le libelle (numero de facture + client). Une facture ANNULEE apres centralisation reste dans le brouillon : le brouillon est relu avant comptabilisation, mais aucun avoir n'est genere automatiquement."
+    },
+    "HotelComplianceTabItem": {
+      "title": "Conformite hoteliere - registre des voyageurs et taxe de sejour",
+      "orders": [
+        "23"
+      ],
+      "permission": "PoliceRegisterRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Compliance"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Compliance",
+          "src/RaqmiSystem.Infrastructure/Compliance"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/HotelComplianceEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000600_HotelCompliance.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/HotelComplianceView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/HotelComplianceTests.cs"
+        ],
+        "documentation": "docs/modules/conformite-hoteliere.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PREMIER MODULE DE CES LOTS QUI ECRIT DANS UN AUTRE : la taxe de sejour se pose sur la note du client, par ILodgingService.PostModuleFolioChargeAsync en ChargeKind.Tax, avec une cle d'idempotence serveur et un index unique (une liquidation par sejour). AUCUNE TRANSMISSION automatique - ni aux services de police, ni au ministere du Tourisme : il n'existe aucun canal dans le produit (dependance 25.2). Le formulaire de declaration au ministere n'est PAS produit ; seule la frequentation par nationalite est rendue, lue dans le registre. Le bareme ne connait pas les AGES : le PMS tient des comptes (adultes, enfants, bebes) et aucune date de naissance d'occupant, donc l'exoneration se declare par categorie et non par age. Pas de contre-passation d'une taxe liquidee a tort : la ligne de folio s'annule cote hebergement."
     }
   }
 }

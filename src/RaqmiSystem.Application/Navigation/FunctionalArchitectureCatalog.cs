@@ -53,7 +53,7 @@ public static partial class FunctionalArchitectureCatalog
         Domain("13", "Ressources Humaines & Paie", "RessourcesHumaines", FunctionalMaturity.Functional, "21"),
         Domain("14", "Maintenance & Patrimoine", "Maintenance", FunctionalMaturity.Functional, "13", "23.4"),
         Domain("15", "Qualité, Audit & Contrôle interne", "Qualite", FunctionalMaturity.Functional, "22", "22.4", "22.6", "22.8"),
-        Domain("16", "Juridique & Conformité", "Juridique", FunctionalMaturity.TechnicalPreview, "20", "23", "23.2", "23.6"),
+        Domain("16", "Juridique & Conformité", "Juridique", FunctionalMaturity.Functional, "20", "23", "23.2", "23.6"),
         Domain("17", "GED / Gestion documentaire", "Documentaire", FunctionalMaturity.Planned, "27"),
         Domain("18", "PortMaster / Marina", "Marina", FunctionalMaturity.Functional, "26"),
         Domain("19", "Parking & Contrôle d'accès", "Parking", FunctionalMaturity.Planned),

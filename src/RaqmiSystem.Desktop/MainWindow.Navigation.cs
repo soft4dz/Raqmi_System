@@ -444,6 +444,9 @@ public partial class MainWindow
             case 44:
                 await AccountingFeedView.LoadAsync();
                 break;
+            case 45:
+                await HotelComplianceView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -603,6 +606,7 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.SupplierContractRead, SupplierContractTabItem);
         ApplyModuleAccess(PermissionCatalog.OpportunityRead, OpportunityTabItem);
         ApplyModuleAccess(PermissionCatalog.PostingRead, AccountingFeedTabItem);
+        ApplyModuleAccess(PermissionCatalog.PoliceRegisterRead, HotelComplianceTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();

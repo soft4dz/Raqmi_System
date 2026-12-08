@@ -43,10 +43,10 @@ public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
     public const int ExpectedTotal = 51;
-    public const int ExpectedAvailable = 45;
+    public const int ExpectedAvailable = 46;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
-    public const int ExpectedPlanned = 6;
+    public const int ExpectedPlanned = 5;
 
     // Libelles affiches des groupes fonctionnels (ordre d'apparition).
     public static class Groups
@@ -122,6 +122,9 @@ public static class ModuleCatalog
         // n'ecrivait en comptabilite, et un exploitant qui facturait devait ressaisir l'ecriture a
         // la main. Elle est en P1 et non P2 - c'est le chainon qui manquait au produit, pas un
         // module de plus.
+        // La conformite hoteliere (23, onglet 45) passe Disponible : registre des voyageurs,
+        // taxe de sejour posee sur la note du client, frequentation par nationalite. Elle est en
+        // P1 - une fiche de police n'est pas optionnelle pour un hotel.
         // Toute edition qui casse ces totaux doit etre volontaire et reportee ici.
         EnsureCount("total", Entries.Count, ExpectedTotal);
         EnsureCount("Disponible", CountOf(ModuleStatus.Disponible), ExpectedAvailable);
@@ -290,9 +293,12 @@ public static class ModuleCatalog
             "P2", ModuleStatus.Disponible, PermissionCatalog.InstructionRead, 37),
 
         // --------------------------------------------------- Conformité & légal
+        // La description a PERDU « tourisme » au sens de la DECLARATION : la frequentation par
+        // nationalite est rendue, le formulaire du ministere ne l'est pas. Et rien n'est transmis
+        // automatiquement - ni a la police, ni au tourisme.
         new ModuleCatalogEntry("23", Groups.Conformite, "Conformité hôtelière",
-            "Fiches police, taxe de séjour, tourisme",
-            "P2", ModuleStatus.Planifie),
+            "Registre des voyageurs, taxe de séjour et fréquentation (sans transmission)",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.PoliceRegisterRead, 45),
         // Le module ENREGISTRE et rend compte ; il ne purge rien a l'echeance de la duree de
         // conservation et n'empeche techniquement aucun traitement apres un retrait. La
         // description le dit, parce qu'un exploitant qui croirait ses purges automatiques ne les

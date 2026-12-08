@@ -243,6 +243,7 @@ api.MapFixedAssetEndpoints();
 api.MapSupplierContractEndpoints();
 api.MapOpportunityEndpoints();
 api.MapAccountingFeedEndpoints();
+api.MapHotelComplianceEndpoints();
 
 app.Run();
 

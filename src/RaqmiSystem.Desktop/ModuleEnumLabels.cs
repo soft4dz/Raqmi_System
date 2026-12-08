@@ -2,6 +2,7 @@
 using System.Windows.Data;
 using RaqmiSystem.Domain.Anomalies;
 using RaqmiSystem.Domain.Assets;
+using RaqmiSystem.Domain.Compliance;
 using RaqmiSystem.Domain.Crm;
 using RaqmiSystem.Domain.DataProtection;
 using RaqmiSystem.Domain.Directives;
@@ -105,6 +106,13 @@ public static class ModuleEnumLabels
         [OpportunityStage.Negociation] = "Négociation",
         [OpportunityStage.Gagne] = "Gagné",
         [OpportunityStage.Perdu] = "Perdu",
+
+        // -------------------------------------------------------- Conformité hôtelière
+        [IdentityDocumentKind.CarteIdentite] = "Carte d'identité",
+        [IdentityDocumentKind.Passeport] = "Passeport",
+        [IdentityDocumentKind.PermisConduire] = "Permis de conduire",
+        [IdentityDocumentKind.TitreSejour] = "Titre de séjour",
+        [IdentityDocumentKind.Autre] = "Autre",
 
     };
 

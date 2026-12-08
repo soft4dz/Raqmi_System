@@ -32,6 +32,7 @@ seul.
 | 3 | Modules autonomes (PortMaster, veille juridique, instructions, pointeuses, protection des données) | `20261209000300_AutonomousModules` | 35 à 39 | `marina`, `compliance`, `timeclock` |
 | 4 | Registres autonomes (anomalies, immobilisations, contrats fournisseurs, prospection) | `20261209000400_AutonomousRegisters` | 40 à 43 | `assets` |
 | 5 | Alimentation comptable | `20261209000500_AccountingFeed` | 44 | - |
+| 6 | Conformité hôtelière | `20261209000600_HotelCompliance` | 45 | - |
 
 ### Lot 1-2 - Opérations V1 et encaissement POS
 
@@ -72,3 +73,8 @@ dit) et les pièces jointes des anomalies et des contrats (GED, lot 8).
 
 Le versement des factures de vente en écritures de brouillon (5.6). Aucun schéma nouveau : les
 tables vivent dans les schémas comptables existants. 51e entrée du catalogue.
+
+### Lot 6 - Conformité hôtelière
+
+Fiches de police, taxe de séjour et fréquentation. La taxe passe par
+`PostModuleFolioChargeAsync`, repris au lot 1-2. Le domaine 16 devient fonctionnel.
