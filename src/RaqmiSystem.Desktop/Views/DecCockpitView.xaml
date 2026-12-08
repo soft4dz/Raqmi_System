@@ -44,7 +44,7 @@
                 <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
                     <TextBlock Text="Date du cockpit" Style="{StaticResource LabelText}" />
                     <DatePicker x:Name="CockpitDatePicker"
-                                ToolTip="Journée observée (aujourd'hui par défaut)" />
+                                ToolTip="Journée observée (aujourd'hui par défaut)" AutomationProperties.Name="Date du cockpit"/>
                 </StackPanel>
 
                 <Button x:Name="RefreshButton"
@@ -481,16 +481,10 @@
                                     <DataGridTemplateColumn Header="Statut recette" Width="120" SortMemberPath="RevenueStatus">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <Border x:Name="RevenueBadge"
-                                                        CornerRadius="10"
-                                                        Padding="10,3"
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Center"
+                                                <Border x:Name="RevenueBadge" Style="{StaticResource StatusPill}"
                                                         Background="{StaticResource StatusDraftBackgroundBrush}">
                                                     <TextBlock x:Name="RevenueBadgeText"
                                                                Text="Aucune"
-                                                               FontSize="11.5"
-                                                               FontWeight="SemiBold"
                                                                Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                                 </Border>
                                                 <DataTemplate.Triggers>
@@ -519,16 +513,10 @@
                                     <DataGridTemplateColumn Header="Journée d'hier" Width="130" SortMemberPath="YesterdayClosed">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <Border x:Name="ClosedBadge"
-                                                        CornerRadius="10"
-                                                        Padding="10,3"
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Center"
+                                                <Border x:Name="ClosedBadge" Style="{StaticResource StatusPill}"
                                                         Background="{StaticResource StatusSubmittedBackgroundBrush}">
                                                     <TextBlock x:Name="ClosedBadgeText"
                                                                Text="Non clôturée"
-                                                               FontSize="11.5"
-                                                               FontWeight="SemiBold"
                                                                Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
                                                 </Border>
                                                 <DataTemplate.Triggers>

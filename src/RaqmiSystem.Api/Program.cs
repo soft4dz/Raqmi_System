@@ -37,6 +37,9 @@ var jwtOptions = JwtOptions.FromConfiguration(
 
 builder.Services.AddRaqmiInfrastructure(builder.Configuration, jwtOptions);
 builder.Services.AddRaqmiUnitScope();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUnitScope, RaqmiSystem.Api.Security.HttpCurrentUnitScope>();
+builder.Services.AddScoped<RaqmiSystem.Application.Security.ICurrentPermissions, RaqmiSystem.Api.Security.HttpCurrentPermissions>();
 builder.Services.AddRaqmiDocuments();
 RaqmiSystem.Infrastructure.Catalog.CatalogDependencyInjection.AddRaqmiCatalog(builder.Services);
 
@@ -99,6 +102,17 @@ builder.Services.AddAuthorization(options =>
             permission.Key,
             policy => policy.RequireClaim(SecurityClaimTypes.Permission, acceptedClaims));
     }
+
+    // La seule politique qui n'est pas une clef du catalogue : le catalogue des roles est une
+    // collection unique lue par deux ecrans, sous deux clefs differentes. Voir
+    // RoleEndpoints.ReadRoleCatalogPolicy pour le pourquoi.
+    options.AddPolicy(
+        RoleEndpoints.ReadRoleCatalogPolicy,
+        policy => policy.RequireClaim(
+            SecurityClaimTypes.Permission,
+            PermissionRegistry.AcceptedClaims(PermissionCatalog.RolesRead)
+                .Concat(PermissionRegistry.AcceptedClaims(PermissionCatalog.UsersRead))
+                .Distinct(StringComparer.Ordinal)));
 });
 
 var app = builder.Build();
@@ -195,6 +209,9 @@ api.MapGet("/me", (ClaimsPrincipal user) =>
 }).RequireAuthorization();
 
 api.MapSecurityEndpoints();
+api.MapRoleEndpoints();
+api.MapTenderEndpoints();
+api.MapDeviceEndpoints();
 api.MapOrganizationEndpoints();
 api.MapRevenueEndpoints();
 api.MapAuditEndpoints();
@@ -227,6 +244,25 @@ api.MapKitchenEndpoints();
 api.MapMiceEndpoints();
 api.MapSyncEndpoints();
 api.MapDocumentsEndpoints();
+api.MapPosEndpoints();
+api.MapTechnicalMaintenanceEndpoints();
+api.MapChecklistEndpoints();
+api.MapMarinaEndpoints();
+api.MapRegulatoryEndpoints();
+api.MapDirectiveEndpoints();
+api.MapTimeClockEndpoints();
+api.MapDataProtectionEndpoints();
+api.MapAnomalyEndpoints();
+api.MapFixedAssetEndpoints();
+api.MapSupplierContractEndpoints();
+api.MapSupplierInvoiceEndpoints();
+api.MapOpportunityEndpoints();
+api.MapAccountingFeedEndpoints();
+api.MapHotelComplianceEndpoints();
+api.MapQualityEndpoints();
+api.MapGedEndpoints();
+api.MapAlertEndpoints();
+api.MapWorkspaceEndpoints();
 
 app.Run();
 

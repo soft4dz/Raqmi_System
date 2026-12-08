@@ -108,16 +108,11 @@
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="VERSIONS EN SERVICE"
                                        Style="{StaticResource MetricLabelText}" />
-                            <Border x:Name="VersionBadgeBorder"
-                                    CornerRadius="10"
-                                    Padding="12,4"
-                                    HorizontalAlignment="Left"
+                            <Border x:Name="VersionBadgeBorder" Style="{StaticResource StatusPill}"
                                     Margin="0,6,0,0"
                                     Background="{StaticResource StatusDraftBackgroundBrush}">
                                 <TextBlock x:Name="VersionBadgeTextBlock"
                                            Text="—"
-                                           FontSize="11.5"
-                                           FontWeight="SemiBold"
                                            Foreground="{StaticResource StatusDraftForegroundBrush}" />
                             </Border>
                             <TextBlock x:Name="VersionCaptionTextBlock"
@@ -209,16 +204,10 @@
                                     <DataTemplate>
                                         <!-- Etat neutre par defaut : un poste eteint la nuit n'est
                                              PAS une erreur, donc jamais de teinte Rejected ici. -->
-                                        <Border x:Name="FreshnessBadge"
-                                                CornerRadius="10"
-                                                Padding="10,3"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Center"
+                                        <Border x:Name="FreshnessBadge" Style="{StaticResource StatusPill}"
                                                 Background="{StaticResource StatusValidatedBackgroundBrush}">
                                             <TextBlock x:Name="FreshnessBadgeText"
                                                        Text="{Binding FreshnessLabel}"
-                                                       FontSize="11.5"
-                                                       FontWeight="SemiBold"
                                                        Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                         </Border>
                                         <DataTemplate.Triggers>

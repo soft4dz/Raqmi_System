@@ -34,31 +34,31 @@ public sealed record FunctionalDomainDefinition(
 public static partial class FunctionalArchitectureCatalog
 {
     public const int ExpectedDomainCount = 22;
-    public const int ExpectedLegacyModuleCount = 50;
+    public const int ExpectedLegacyModuleCount = 54;
 
     public static IReadOnlyList<FunctionalDomainDefinition> Domains { get; } =
     [
-        Domain("01", "Mon Espace", "MonEspace", FunctionalMaturity.Planned, "22.2", "25.2"),
-        Domain("02", "Administration & Socle ERP", "Administration", FunctionalMaturity.Functional, "1", "2", "3"),
-        Domain("03", "Finance & Comptabilité", "Finance", FunctionalMaturity.Functional, "4", "5", "5.2", "5.4", "6", "9"),
+        Domain("01", "Mon Espace", "MonEspace", FunctionalMaturity.Functional, "1.5", "22.2", "25.2"),
+        Domain("02", "Administration & Socle ERP", "Administration", FunctionalMaturity.Functional, "1", "1.2", "2", "3"),
+        Domain("03", "Finance & Comptabilité", "Finance", FunctionalMaturity.Functional, "4", "5", "5.2", "5.4", "5.6", "6", "9"),
         Domain("04", "Commercial, Clients & CRM", "Commercial", FunctionalMaturity.Functional, "9.2", "10.4", "18", "20.2"),
         Domain("05", "Facturation & Ventes", "Facturation", FunctionalMaturity.Functional, "8"),
         Domain("06", "PMS / Hébergement", "Hebergement", FunctionalMaturity.Functional, "4.5", "10", "10.1"),
-        Domain("07", "Revenue Management & Distribution", "Revenue", FunctionalMaturity.TechnicalPreview, "14.5"),
+        Domain("07", "Revenue Management & Distribution", "Revenue", FunctionalMaturity.Functional, "14.5"),
         Domain("08", "Housekeeping", "Housekeeping", FunctionalMaturity.Functional, "10.2"),
         Domain("09", "Groupes, MICE & Événementiel", "Evenementiel", FunctionalMaturity.Functional, "10.6"),
-        Domain("10", "F&B / Restauration", "Restauration", FunctionalMaturity.TechnicalPreview, "11.5", "11.6"),
+        Domain("10", "F&B / Restauration", "Restauration", FunctionalMaturity.Functional, "11.5", "11.6"),
         Domain("11", "Stocks & Économat", "Stocks", FunctionalMaturity.Functional, "11"),
-        Domain("12", "Achats & Fournisseurs", "Achats", FunctionalMaturity.TechnicalPreview, "12", "12.5"),
+        Domain("12", "Achats & Fournisseurs", "Achats", FunctionalMaturity.Functional, "12", "12.2", "12.5"),
         Domain("13", "Ressources Humaines & Paie", "RessourcesHumaines", FunctionalMaturity.Functional, "21"),
-        Domain("14", "Maintenance & Patrimoine", "Maintenance", FunctionalMaturity.Planned, "13", "23.4"),
-        Domain("15", "Qualité, Audit & Contrôle interne", "Qualite", FunctionalMaturity.TechnicalPreview, "22", "22.4", "22.6", "22.8"),
-        Domain("16", "Juridique & Conformité", "Juridique", FunctionalMaturity.Planned, "20", "23", "23.2", "23.6"),
-        Domain("17", "GED / Gestion documentaire", "Documentaire", FunctionalMaturity.Planned, "27"),
-        Domain("18", "PortMaster / Marina", "Marina", FunctionalMaturity.Planned, "26"),
+        Domain("14", "Maintenance & Patrimoine", "Maintenance", FunctionalMaturity.Functional, "13", "23.4"),
+        Domain("15", "Qualité, Audit & Contrôle interne", "Qualite", FunctionalMaturity.Functional, "22", "22.4", "22.6", "22.8"),
+        Domain("16", "Juridique & Conformité", "Juridique", FunctionalMaturity.Functional, "20", "23", "23.2", "23.6"),
+        Domain("17", "GED / Gestion documentaire", "Documentaire", FunctionalMaturity.Functional, "27"),
+        Domain("18", "PortMaster / Marina", "Marina", FunctionalMaturity.Functional, "26"),
         Domain("19", "Parking & Contrôle d'accès", "Parking", FunctionalMaturity.Planned),
         Domain("20", "Pilotage, KPI & BI", "Pilotage", FunctionalMaturity.Functional, "24", "24.2", "24.4", "25", "25.4"),
-        Domain("21", "Intégrations & Matériels", "Integrations", FunctionalMaturity.TechnicalPreview, "13.5", "21.2"),
+        Domain("21", "Intégrations & Matériels", "Integrations", FunctionalMaturity.Functional, "13.5", "21.2"),
         Domain("22", "Administration Système", "Systeme", FunctionalMaturity.Functional, "28", "29", "30")
     ];
 

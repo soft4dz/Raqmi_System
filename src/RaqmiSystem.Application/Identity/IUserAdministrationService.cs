@@ -65,6 +65,4 @@ public interface IUserAdministrationService
         Guid id,
         OperationContext context,
         CancellationToken cancellationToken);
-
-    Task<IReadOnlyCollection<RoleSummary>> ListRolesAsync(CancellationToken cancellationToken);
 }

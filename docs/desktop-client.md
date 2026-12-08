@@ -89,7 +89,7 @@ dans le client.
 |---|---|---|
 | **Mon Espace** | rangée du domaine 01 (retour à l'onglet 0, état actif quand on y est), puis ses écrans ouvrables (« Workflows & validations » si `approvals.read`) ; le domaine 01 n'apparaît pas une seconde fois dans la liste | non |
 | **Recherche** | « Rechercher un écran… » : nom, description, famille, numéro d'ordre et libellé court, sans accent ni casse ; `Échap` efface, `Entrée` ouvre le premier résultat ; sans résultat, un bouton « Ouvrir le catalogue » | non |
-| **Domaines 02 → 21** puis, en pied, **22 Administration Système** épinglée | un en-tête par domaine (icône, libellé court, chevron) et, déplié, ses écrans **à plat** — deux niveaux, Domaine › Écran ; le libellé de module ne subsiste que comme séparateur d'un module qui regroupe au moins deux écrans, le sous-module vit dans le fil d'Ariane. Le pied n'existe que pour les profils qui détiennent un écran du domaine 22 | oui (la liste seule) |
+| **Domaines 02 → 21** puis, en pied, **22 Administration Système** épinglée | un en-tête par domaine (icône, libellé court, chevron) et, déplié, ses écrans **à plat** — deux niveaux, Domaine › Écran ; ni le module ni le sous-module n'y paraissent, ils vivent dans le fil d'Ariane. Le pied n'existe que pour les profils qui détiennent un écran du domaine 22 | oui (la liste seule) |
 
 Le vocabulaire est celui des cartes de l'accueil et du fil d'Ariane : `ShortLabel` est une contraction
 du nom officiel portée par le catalogue (« Admin & Socle ERP », « Revenue Management », « Groupes &
@@ -115,7 +115,7 @@ comptoir partagé, l'état laissé par l'équipe du matin s'applique au soir. L'
 la fin de la recherche écrit une fois l'état restauré) ; au démarrage, un identifiant inconnu est
 ignoré, un domaine sans écran ouvrable pour le profil reste masqué (son état déplié est inerte), puis
 le domaine de l'écran courant est ouvert en plus, sans replier les autres. La densité Compact
-(Paramétrage global › Poste de travail) ramène les rangées à 32 px et le séparateur de module à 22 px.
+(Paramétrage global › Poste de travail) ramène les rangées à 32 px.
 
 ### Info-bulle de permission
 

@@ -385,7 +385,8 @@ public partial class MainWindow : Window
             SetStatus,
             RunApiActionAsync,
             HasModulePermission,
-            () => currentUserId);
+            () => currentUserId,
+            NavigateToModule);
 
         ClosingView.Initialize(context);
         TreasuryView.Initialize(context);
@@ -407,6 +408,28 @@ public partial class MainWindow : Window
         KpiView.Initialize(context);
         PmsView.Initialize(context);
         FiscaliteView.Initialize(context);
+        PosView.Initialize(context);
+        TechnicalMaintenanceView.Initialize(context);
+        ChecklistsView.Initialize(context);
+        MarinaView.Initialize(context);
+        RegulatoryView.Initialize(context);
+        DirectiveView.Initialize(context);
+        TimeClockView.Initialize(context);
+        DataProtectionView.Initialize(context);
+        AnomalyView.Initialize(context);
+        FixedAssetView.Initialize(context);
+        SupplierContractView.Initialize(context);
+        SupplierInvoiceView.Initialize(context);
+        RolesView.Initialize(context);
+        TendersView.Initialize(context);
+        DevicesView.Initialize(context);
+        OpportunityView.Initialize(context);
+        AccountingFeedView.Initialize(context);
+        HotelComplianceView.Initialize(context);
+        QualityView.Initialize(context);
+        GedView.Initialize(context);
+        AlertsView.Initialize(context);
+        WorkspaceView.Initialize(context);
         DecCockpitView.Initialize(context);
         HousekeepingView.Initialize(context);
         HumanResourcesView.Initialize(context);
@@ -500,6 +523,28 @@ public partial class MainWindow : Window
         MiceView.ResetState();
         PmsView.ResetState();
         FiscaliteView.ResetState();
+        PosView.ResetState();
+        TechnicalMaintenanceView.ResetState();
+        ChecklistsView.ResetState();
+        MarinaView.ResetState();
+        RegulatoryView.ResetState();
+        DirectiveView.ResetState();
+        TimeClockView.ResetState();
+        DataProtectionView.ResetState();
+        AnomalyView.ResetState();
+        FixedAssetView.ResetState();
+        SupplierContractView.ResetState();
+        SupplierInvoiceView.ResetState();
+        RolesView.ResetState();
+        TendersView.ResetState();
+        DevicesView.ResetState();
+        OpportunityView.ResetState();
+        AccountingFeedView.ResetState();
+        HotelComplianceView.ResetState();
+        QualityView.ResetState();
+        GedView.ResetState();
+        AlertsView.ResetState();
+        WorkspaceView.ResetState();
 
         // Remis a zero pour que la prochaine session batte immediatement : le registre doit
         // refleter le NOUVEL utilisateur du poste sans attendre cinq minutes.

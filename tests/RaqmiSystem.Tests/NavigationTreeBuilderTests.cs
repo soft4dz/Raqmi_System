@@ -85,8 +85,8 @@ public sealed class NavigationTreeBuilderTests
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar);
 
-        Assert.Equal(31, tree.OpenableTabOrder.Count);
-        Assert.Equal(Enumerable.Range(1, 31).OrderBy(tab => tab), tree.OpenableTabOrder.OrderBy(tab => tab));
+        Assert.Equal(53, tree.OpenableTabOrder.Count);
+        Assert.Equal(Enumerable.Range(1, 53).OrderBy(tab => tab), tree.OpenableTabOrder.OrderBy(tab => tab));
         Assert.Equal(
             FunctionalArchitectureCatalog.PrimaryPaths.Select(path => path.Screen.LegacyTabIndex!.Value),
             tree.OpenableTabOrder);
@@ -100,7 +100,7 @@ public sealed class NavigationTreeBuilderTests
     {
         var sidebar = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar);
         Assert.Equal(Tabs(sidebar).Count(), Tabs(sidebar).Distinct().Count());
-        Assert.Null(sidebar.FindDomain("15"));
+        Assert.NotNull(sidebar.FindDomain("15"));
 
         var withAliases = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar with { IncludeAliases = true });
         Assert.True(Tabs(withAliases).Count() > 30);
@@ -108,7 +108,7 @@ public sealed class NavigationTreeBuilderTests
         Assert.NotNull(withAliases.FindDomain("15"));
 
         // Même avec les alias, l'ordre clavier ne compte chaque onglet qu'une fois.
-        Assert.Equal(31, withAliases.OpenableTabOrder.Count);
+        Assert.Equal(53, withAliases.OpenableTabOrder.Count);
     }
 
     // ---------------------------------------------------------------- recherche
@@ -169,7 +169,7 @@ public sealed class NavigationTreeBuilderTests
     public void Empty_search_is_no_filter()
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar with { SearchText = "   " });
-        Assert.Equal(31, tree.OpenableTabOrder.Count);
+        Assert.Equal(53, tree.OpenableTabOrder.Count);
     }
 
     // ------------------------------------------------------------------ filtres
@@ -181,7 +181,7 @@ public sealed class NavigationTreeBuilderTests
 
         var domain = Assert.Single(tree.Domains);
         Assert.Equal("03", domain.Id);
-        Assert.Equal([11, 6, 13, 12, 31, 2], tree.OpenableTabOrder);
+        Assert.Equal([11, 44, 6, 13, 12, 31, 2], tree.OpenableTabOrder);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class NavigationTreeBuilderTests
             AllPermissions,
             NavigationFilter.Home with { Maturities = new HashSet<FunctionalMaturity> { FunctionalMaturity.Functional } });
 
-        Assert.Equal(31, functionalOnly.OpenableTabOrder.Count);
+        Assert.Equal(53, functionalOnly.OpenableTabOrder.Count);
         Assert.All(
             functionalOnly.Domains.SelectMany(domain => domain.Modules).SelectMany(module => module.Submodules),
             submodule => Assert.NotEmpty(submodule.Screens));
@@ -317,8 +317,10 @@ public sealed class NavigationTreeBuilderTests
         var first = order[0];
         var last = order[^1];
 
-        // Le premier écran de l'arbre est celui de Mon Espace (validations), pas l'onglet 1.
-        Assert.Equal(16, first);
+        // Le premier écran de l'arbre est celui de Mon Espace, pas l'onglet 1. C'est désormais
+        // « Mon espace » (49) et non plus « Mes validations » (16) : le module 1.5 se place en tête
+        // de « Mon travail », ce qui est sa place — on ouvre sa journée avant ses validations.
+        Assert.Equal(49, first);
         Assert.Equal(first, NavigationKeyboardOrder.Next(order, HomeTab, HomeTab, +1));
         Assert.Equal(last, NavigationKeyboardOrder.Next(order, HomeTab, HomeTab, -1));
         Assert.Equal(HomeTab, NavigationKeyboardOrder.Next(order, HomeTab, last, +1));
@@ -388,15 +390,14 @@ public sealed class NavigationTreeBuilderTests
         rows.OfType<SidebarScreenRow>().Select(row => row.TabIndex);
 
     [Fact]
-    public void Flattening_labels_a_module_only_when_it_keeps_at_least_two_screens()
+    public void Flattening_lists_every_screen_flat_under_its_domain()
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar);
 
-        // Pilotage : Dashboards (3 écrans) porte un séparateur ; KPI Engine et BI (1 écran) sont à plat.
+        // Pilotage : les trois écrans de Dashboards, puis KPI Engine et BI — tout à plat.
         var pilotage = SidebarProjection.FlattenForSidebar(tree.FindDomain("20")!);
         Assert.Collection(
             pilotage,
-            row => Assert.Equal("Dashboards", Assert.IsType<SidebarSectionRow>(row).Label),
             row => Assert.Equal(3, Assert.IsType<SidebarScreenRow>(row).TabIndex),
             row => Assert.Equal(19, Assert.IsType<SidebarScreenRow>(row).TabIndex),
             row => Assert.Equal(20, Assert.IsType<SidebarScreenRow>(row).TabIndex),
@@ -404,21 +405,27 @@ public sealed class NavigationTreeBuilderTests
             row => Assert.Equal(17, Assert.IsType<SidebarScreenRow>(row).TabIndex));
         Assert.All(pilotage.OfType<SidebarScreenRow>().Take(3), row => Assert.Equal("20.dashboards", row.Module.Id));
 
-        // Finance : six modules à un écran (Fiscalité comprise), six rangées, aucun titre
-        // de module mort.
+        // Finance : les deux écrans de « Comptabilité » depuis l'alimentation comptable (la tenue
+        // des livres et le versement de l'exploitation vers eux) ouvrent la liste, puis les cinq
+        // autres modules, un écran chacun.
         var finance = SidebarProjection.FlattenForSidebar(tree.FindDomain("03")!);
-        Assert.All(finance, row => Assert.IsType<SidebarScreenRow>(row));
-        Assert.Equal([11, 6, 13, 12, 31, 2], Tabs(finance));
+        Assert.Collection(
+            finance,
+            row => Assert.Equal(11, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(44, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(6, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(13, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(12, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(31, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(2, Assert.IsType<SidebarScreenRow>(row).TabIndex));
 
-        // Administration Système : Maintenance (2 écrans) séparée, Diagnostic (1 écran) à plat.
+        // Administration Système : les deux écrans de Maintenance, puis Diagnostic.
         var system = SidebarProjection.FlattenForSidebar(tree.FindDomain("22")!);
-        Assert.Equal(["Maintenance"], system.OfType<SidebarSectionRow>().Select(row => row.Label));
         Assert.Equal([18, 4, 27], Tabs(system));
-        Assert.IsType<SidebarSectionRow>(system[0]);
     }
 
     [Fact]
-    public void Flattening_drops_the_section_label_when_a_search_leaves_a_single_screen()
+    public void Flattening_keeps_the_last_screen_of_a_search_alone()
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar with { SearchText = "PDG" });
 
@@ -431,10 +438,9 @@ public sealed class NavigationTreeBuilderTests
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar with { IncludeAliases = true });
 
-        // L'hébergement atteint le PMS par cinq chemins : une rangée, et aucun séparateur né des alias.
+        // L'hébergement atteint le PMS par cinq chemins : une seule rangée.
         var lodging = SidebarProjection.FlattenForSidebar(tree.FindDomain("06")!);
         Assert.Equal([15, 30, 5], Tabs(lodging));
-        Assert.DoesNotContain(lodging, row => row is SidebarSectionRow);
     }
 
     [Fact]
@@ -445,7 +451,10 @@ public sealed class NavigationTreeBuilderTests
         Assert.NotNull(layout.Home);
         Assert.Equal("01", layout.Home!.Id);
         Assert.True(layout.Home.IsHome);
-        Assert.Equal([16], layout.Home.Screens.Select(screen => screen.TabIndex));
+        // 48 rejoint 16 : « Mon Espace » n'avait qu'un écran (Workflows & validations) ; le module
+        // 25.2 lui donne le second, la boîte d'alertes. C'est sa place naturelle - une boîte
+        // d'alertes est personnelle avant d'être un module de pilotage.
+        Assert.Equal([49, 16, 48], layout.Home.Screens.Select(screen => screen.TabIndex));
 
         // Le domaine 01 élagué ne contient que des écrans ouvrables, jamais un alias.
         Assert.All(
@@ -463,8 +472,17 @@ public sealed class NavigationTreeBuilderTests
         Assert.True(layout.Pinned.Owns(18));
         Assert.False(layout.Pinned.Owns(16));
 
-        // Treize domaines dans la liste pour l'administrateur : ni 01, ni 22, ni un domaine sans écran (15 n'a qu'un alias).
-        Assert.Equal(["02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "20"], layout.Domains.Select(domain => domain.Id));
+        // Les domaines Maintenance et Qualité ont désormais leur propre écran. Les lots
+        // « modules autonomes » et « registres autonomes » ajoutent 16 (juridique et conformité),
+        // 18 (PortMaster) et 21 (intégrations) : leurs écrans etaient dans MainWindow et dans le
+        // catalogue d'accueil, mais PAS dans l'arbre - ils n'apparaissaient donc nulle part dans
+        // la barre laterale. C'est ce rattachement qui les y fait entrer.
+        // 17 (GED) entre a son tour : le module 27 lui donne son premier ecran, donc son premier
+        // rattachement dans l'arbre. Un domaine sans ecran n'apparait pas dans la barre laterale -
+        // c'est la regle, pas un oubli.
+        Assert.Equal(
+            ["02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "20", "21"],
+            layout.Domains.Select(domain => domain.Id));
         Assert.DoesNotContain(layout.Domains, domain => domain.IsHome || domain.IsPinned);
         Assert.All(layout.Domains, domain => Assert.True(domain.ScreenCount > 0));
     }
@@ -504,13 +522,13 @@ public sealed class NavigationTreeBuilderTests
         Assert.DoesNotContain(layout.Domains, domain => domain.Id is "13" or "22");
         Assert.Null(layout.Pinned);
 
-        // Mon Espace : « Workflows & validations » (approvals.read), sous la rangée fixe.
+        // Mon Espace : « Workflows & validations » (approvals.read) et « Mes alertes »
+        // (notification.inbox.read, semée dans TOUS les profils), sous la rangée fixe.
         Assert.NotNull(layout.Home);
-        Assert.Equal([16], layout.Home!.Screens.Select(screen => screen.TabIndex));
+        Assert.Equal([49, 16, 48], layout.Home!.Screens.Select(screen => screen.TabIndex));
 
         // Finance = Budget + CA journalier seulement, à plat.
         var finance = layout.Domains.Single(domain => domain.Id == "03");
         Assert.Equal([12, 2], finance.Screens.Select(screen => screen.TabIndex));
-        Assert.DoesNotContain(finance.Rows, row => row is SidebarSectionRow);
     }
 }

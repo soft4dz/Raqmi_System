@@ -57,13 +57,13 @@
                     <StackPanel>
                         <TextBlock Text="Du" Style="{StaticResource LabelText}" />
                         <DatePicker x:Name="FromDatePicker"
-                                    ToolTip="Début de la période analysée (le mois courant par défaut)" />
+                                    ToolTip="Début de la période analysée (le mois courant par défaut)" AutomationProperties.Name="Du"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Au" Style="{StaticResource LabelText}" />
                         <DatePicker x:Name="ToDatePicker"
-                                    ToolTip="Fin de la période analysée" />
+                                    ToolTip="Fin de la période analysée" AutomationProperties.Name="Au"/>
                     </StackPanel>
 
                     <TextBlock x:Name="PeriodSummaryTextBlock"
@@ -414,16 +414,10 @@
                                                         SortMemberPath="Severity">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border x:Name="SeverityBadge"
-                                                    CornerRadius="10"
-                                                    Padding="10,3"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Center"
+                                            <Border x:Name="SeverityBadge" Style="{StaticResource StatusPill}"
                                                     Background="{StaticResource StatusSubmittedBackgroundBrush}">
                                                 <TextBlock x:Name="SeverityBadgeText"
                                                            Text="{Binding SeverityLabel}"
-                                                           FontSize="11.5"
-                                                           FontWeight="SemiBold"
                                                            Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
                                             </Border>
                                             <DataTemplate.Triggers>

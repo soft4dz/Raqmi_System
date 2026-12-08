@@ -81,9 +81,54 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddScoped<RaqmiSystem.Application.Pos.IPosService, RaqmiSystem.Infrastructure.Pos.PosService>();
+        services.AddScoped<RaqmiSystem.Application.TechnicalMaintenance.ITechnicalMaintenanceService, RaqmiSystem.Infrastructure.TechnicalMaintenance.TechnicalMaintenanceService>();
+        services.AddScoped<RaqmiSystem.Application.Checklists.IChecklistService, RaqmiSystem.Infrastructure.Checklists.ChecklistService>();
+        services.AddScoped<RaqmiSystem.Application.Marina.IMarinaService, RaqmiSystem.Infrastructure.Marina.MarinaService>();
+        services.AddScoped<RaqmiSystem.Application.Regulatory.IRegulatoryWatchService, RaqmiSystem.Infrastructure.Regulatory.RegulatoryWatchService>();
+        services.AddScoped<RaqmiSystem.Application.Directives.IDirectiveService, RaqmiSystem.Infrastructure.Directives.DirectiveService>();
+        services.AddScoped<RaqmiSystem.Application.TimeClock.ITimeClockService, RaqmiSystem.Infrastructure.TimeClock.TimeClockService>();
+        services.AddScoped<RaqmiSystem.Application.DataProtection.IDataProtectionService, RaqmiSystem.Infrastructure.DataProtection.DataProtectionService>();
+        services.AddScoped<RaqmiSystem.Application.Anomalies.IAnomalyService, RaqmiSystem.Infrastructure.Anomalies.AnomalyService>();
+        services.AddScoped<RaqmiSystem.Application.Assets.IFixedAssetService, RaqmiSystem.Infrastructure.Assets.FixedAssetService>();
+        services.AddScoped<RaqmiSystem.Application.Purchasing.ISupplierContractService, RaqmiSystem.Infrastructure.Purchasing.SupplierContractService>();
+        services.AddScoped<RaqmiSystem.Application.Purchasing.ISupplierInvoiceService, RaqmiSystem.Infrastructure.Purchasing.SupplierInvoiceService>();
+        services.AddScoped<RaqmiSystem.Application.Crm.IOpportunityService, RaqmiSystem.Infrastructure.Crm.OpportunityService>();
+        services.AddScoped<RaqmiSystem.Application.Accounting.IAccountingFeedService, RaqmiSystem.Infrastructure.Accounting.AccountingFeedService>();
+        services.AddScoped<RaqmiSystem.Application.Compliance.IHotelComplianceService, RaqmiSystem.Infrastructure.Compliance.HotelComplianceService>();
+        services.AddScoped<RaqmiSystem.Application.Quality.IQualityService, RaqmiSystem.Infrastructure.Quality.QualityService>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IGedService, RaqmiSystem.Infrastructure.Ged.GedService>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertService, RaqmiSystem.Infrastructure.Alerts.AlertService>();
+        services.AddScoped<RaqmiSystem.Application.Workspace.IWorkspaceService, RaqmiSystem.Infrastructure.Workspace.WorkspaceService>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.INotificationDispatcher, RaqmiSystem.Infrastructure.Alerts.NotificationDispatcher>();
+        // Les sources d'alerte sont enregistrees EN LOT : la boite interroge celles dont l'appelant
+        // detient la cle de lecture. En brancher une de plus est une ligne ici.
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.AnomalyAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.ComplaintAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.SupplierContractAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.RegulatoryAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.InstructionAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.OpportunityAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.DocumentAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentSubjectResolver, RaqmiSystem.Infrastructure.Ged.DocumentSubjectResolver>();
+        // Les moteurs d'extraction sont enregistres EN LOT : le service prend le premier qui sait
+        // traiter le type reel du fichier. En ajouter un (OCR d'un autre alphabet, lecture des
+        // fichiers bureautiques) est une ligne ici, et rien d'autre a changer.
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentTextExtractor, RaqmiSystem.Infrastructure.Ged.PlainTextExtractor>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentTextExtractor, RaqmiSystem.Infrastructure.Ged.PdfTextLayerExtractor>();
+        // OCR : SINGLETON, parce que TesseractEngine charge ses donnees de langue a la construction.
+        // Le reconstruire a chaque requete rendrait l'OCR plus lent que la lecture du fichier.
+        services.AddSingleton<RaqmiSystem.Infrastructure.Ged.TesseractImageExtractor>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentTextExtractor>(
+            provider => provider.GetRequiredService<RaqmiSystem.Infrastructure.Ged.TesseractImageExtractor>());
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IUserAdministrationService, UserAdministrationService>();
+        services.AddScoped<IRoleAdministrationService, RoleAdministrationService>();
+        services.AddScoped<RaqmiSystem.Application.Purchasing.ITenderService,
+            RaqmiSystem.Infrastructure.Purchasing.TenderService>();
+        services.AddScoped<RaqmiSystem.Application.Integrations.IDeviceService,
+            RaqmiSystem.Infrastructure.Integrations.DeviceService>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
         services.AddScoped<ISecuritySeeder, SecuritySeeder>();

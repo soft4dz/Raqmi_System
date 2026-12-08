@@ -128,18 +128,6 @@
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
-        <!-- Champs de saisie a l'interieur de la grille des ingredients : plus
-             compacts que les champs de formulaire, memes bordures et memes etats
-             (gabarit d'InvoicesView). -->
-        <Style x:Key="LineEditorTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="MinHeight" Value="28" />
-            <Setter Property="Margin" Value="0,6" />
-            <Setter Property="FontSize" Value="12.5" />
-        </Style>
-
-        <Style x:Key="LineEditorAmountTextBox" TargetType="TextBox" BasedOn="{StaticResource LineEditorTextBox}">
-            <Setter Property="TextAlignment" Value="Right" />
-        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -262,16 +250,10 @@
                                         <DataGridTemplateColumn Header="État" Width="110" SortMemberPath="IsActive">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="RecipeStatusBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="RecipeStatusBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="RecipeStatusBadgeText"
                                                                    Text="Actif"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
@@ -378,7 +360,7 @@
                                         <!-- Bornes du domaine (RecipeSheet.Code : 40 caracteres). -->
                                         <TextBox x:Name="RecipeCodeTextBox"
                                                  MaxLength="40"
-                                                 Tag="ex. FT-0001" />
+                                                 Tag="ex. FT-0001" AutomationProperties.Name="Code" AutomationProperties.IsRequiredForForm="True"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="2">
@@ -386,14 +368,14 @@
                                         <!-- Bornes du domaine (RecipeSheet.Name : 200 caracteres). -->
                                         <TextBox x:Name="RecipeNameTextBox"
                                                  MaxLength="200"
-                                                 Tag="Intitulé de la préparation" />
+                                                 Tag="Intitulé de la préparation" AutomationProperties.Name="Nom" AutomationProperties.IsRequiredForForm="True"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="4">
                                         <TextBlock Text="Catégorie *" Style="{StaticResource LabelText}" />
                                         <ComboBox x:Name="RecipeCategoryComboBox"
                                                   DisplayMemberPath="Label"
-                                                  SelectedValuePath="Value" />
+                                                  SelectedValuePath="Value" AutomationProperties.Name="Catégorie" AutomationProperties.IsRequiredForForm="True"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="6">
@@ -403,7 +385,7 @@
                                                  MaxLength="6"
                                                  ToolTip="Nombre de portions rendues par la recette complète : au moins 1"
                                                  Tag="1"
-                                                 TextChanged="RecipeYieldPortionsTextBox_TextChanged" />
+                                                 TextChanged="RecipeYieldPortionsTextBox_TextChanged" AutomationProperties.Name="Portions" AutomationProperties.IsRequiredForForm="True"/>
                                     </StackPanel>
                                 </Grid>
 
@@ -413,7 +395,7 @@
                                     <!-- Bornes du domaine (RecipeSheet.Allergens : 300 caracteres). -->
                                     <TextBox x:Name="RecipeAllergensTextBox"
                                              MaxLength="300"
-                                             Tag="ex. gluten, lait, fruits à coque" />
+                                             Tag="ex. gluten, lait, fruits à coque" AutomationProperties.Name="Allergènes"/>
                                     <TextBlock Text="Saisie libre : aucune nomenclature réglementaire n'est imposée par l'application. Les mentions écrites ici sont celles dont la cuisine est responsable."
                                                Style="{StaticResource FieldHintText}" />
                                 </StackPanel>
@@ -428,7 +410,7 @@
                                              AcceptsReturn="True"
                                              TextWrapping="Wrap"
                                              VerticalScrollBarVisibility="Auto"
-                                             Tag="Déroulé de la préparation" />
+                                             Tag="Déroulé de la préparation" AutomationProperties.Name="Instructions de préparation"/>
                                 </StackPanel>
 
                                 <!-- Ingredients -->
@@ -443,7 +425,7 @@
                                             Click="AddIngredientButton_Click" />
 
                                     <StackPanel>
-                                        <TextBlock Text="Ingrédients" Style="{StaticResource SectionTitleText}" FontSize="14" />
+                                        <TextBlock Text="Ingrédients" Style="{StaticResource SubsectionTitleText}" />
                                         <TextBlock Text="Chaque ligne référence un article du stock par son code ; un même article n'apparaît qu'une seule fois. Quantités pour la recette complète, 3 décimales au maximum."
                                                    Style="{StaticResource BusinessRuleText}"
                                                    Margin="0,4,0,0" />
@@ -451,7 +433,11 @@
                                 </DockPanel>
 
                                 <Grid Grid.Row="10">
+                                    <!-- LA HAUTEUR DE LIGNE EST REHAUSSEE ICI. Le gabarit general fixe 40 px,
+                                         taille juste d'une ligne de LECTURE ; une ligne de SAISIE porte des
+                                         champs encadres qui, a 40 px, se font rogner par le bas. -->
                                     <DataGrid x:Name="IngredientsDataGrid"
+                                              RowHeight="48"
                                               MinHeight="110"
                                               MaxHeight="200"
                                               CanUserSortColumns="False"
@@ -577,8 +563,7 @@
                                                     Click="RefreshRecipeCostButton_Click" />
 
                                             <TextBlock Text="Coût matière"
-                                                       Style="{StaticResource SectionTitleText}"
-                                                       FontSize="14"
+                                                       Style="{StaticResource SubsectionTitleText}"
                                                        VerticalAlignment="Center" />
                                         </DockPanel>
 
@@ -654,16 +639,10 @@
                                                     <DataGridTemplateColumn Header="Coût connu" Width="*" SortMemberPath="HasCost">
                                                         <DataGridTemplateColumn.CellTemplate>
                                                             <DataTemplate>
-                                                                <Border x:Name="CostBadge"
-                                                                        CornerRadius="10"
-                                                                        Padding="10,3"
-                                                                        HorizontalAlignment="Left"
-                                                                        VerticalAlignment="Center"
+                                                                <Border x:Name="CostBadge" Style="{StaticResource StatusPill}"
                                                                         Background="{StaticResource StatusValidatedBackgroundBrush}">
                                                                     <TextBlock x:Name="CostBadgeText"
                                                                                Text="Coût connu"
-                                                                               FontSize="11.5"
-                                                                               FontWeight="SemiBold"
                                                                                Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                                                 </Border>
                                                                 <DataTemplate.Triggers>
@@ -798,7 +777,7 @@
                                               DisplayMemberPath="Label"
                                               SelectedValuePath="Code"
                                               ToolTip="Équipement ou zone dont la température est relevée"
-                                              SelectionChanged="ReadingCheckpointComboBox_SelectionChanged" />
+                                              SelectionChanged="ReadingCheckpointComboBox_SelectionChanged" AutomationProperties.Name="Point de contrôle" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -808,7 +787,7 @@
                                              MaxLength="8"
                                              ToolTip="Valeur mesurée en degrés Celsius, 1 décimale au maximum"
                                              Tag="0,0"
-                                             TextChanged="ReadingValueTextBox_TextChanged" />
+                                             TextChanged="ReadingValueTextBox_TextChanged" AutomationProperties.Name="Température (°C)" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
@@ -821,7 +800,6 @@
                                         <TextBlock x:Name="ReadingVerdictTextBlock"
                                                    Text="En attente d'une valeur"
                                                    FontSize="12.5"
-                                                   FontWeight="SemiBold"
                                                    Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                     </Border>
                                 </StackPanel>
@@ -848,7 +826,7 @@
                                     <TextBox x:Name="ReadingCorrectiveActionTextBox"
                                              MaxLength="500"
                                              Tag="Ce qui a été fait à la suite du relevé"
-                                             TextChanged="ReadingCorrectiveActionTextBox_TextChanged" />
+                                             TextChanged="ReadingCorrectiveActionTextBox_TextChanged" AutomationProperties.Name="Action corrective"/>
                                     <TextBlock x:Name="ReadingCorrectiveActionHintTextBlock"
                                                Text="Obligatoire dès que la valeur sort de la plage : la traçabilité HACCP est précisément le récit de ce qui a été fait quand un contrôle a échoué."
                                                Style="{StaticResource FieldHintText}" />
@@ -891,7 +869,7 @@
 
                                 <StackPanel x:Name="BackdateDatePanel" Grid.Column="2" Visibility="Collapsed">
                                     <TextBlock Text="Date de la mesure" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ReadingMeasuredOnDatePicker" />
+                                    <DatePicker x:Name="ReadingMeasuredOnDatePicker" AutomationProperties.Name="Date de la mesure"/>
                                 </StackPanel>
 
                                 <StackPanel x:Name="BackdateTimePanel" Grid.Column="4" Visibility="Collapsed">
@@ -899,7 +877,7 @@
                                     <TextBox x:Name="ReadingMeasuredAtTimeTextBox"
                                              MaxLength="5"
                                              ToolTip="Heure locale de la mesure, au format hh:mm"
-                                             Tag="08:00" />
+                                             Tag="08:00" AutomationProperties.Name="Heure (hh:mm)"/>
                                 </StackPanel>
 
                                 <TextBlock Grid.Column="6"
@@ -950,19 +928,19 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ReadingFromDatePicker" />
+                                    <DatePicker x:Name="ReadingFromDatePicker" AutomationProperties.Name="Du"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ReadingToDatePicker" />
+                                    <DatePicker x:Name="ReadingToDatePicker" AutomationProperties.Name="Au"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Point de contrôle" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReadingFilterCheckpointComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Point de contrôle"/>
                                 </StackPanel>
 
                                 <CheckBox x:Name="NonCompliantOnlyCheckBox"
@@ -1012,16 +990,10 @@
                                         <DataGridTemplateColumn Header="Verdict" Width="130" SortMemberPath="IsCompliant">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="ComplianceBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="ComplianceBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="ComplianceBadgeText"
                                                                    Text="Conforme"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
@@ -1133,7 +1105,7 @@
                                     <!-- Bornes du domaine (TemperatureCheckpoint.Code : 40). -->
                                     <TextBox x:Name="CheckpointCodeTextBox"
                                              MaxLength="40"
-                                             Tag="ex. CF-01" />
+                                             Tag="ex. CF-01" AutomationProperties.Name="Code" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -1141,7 +1113,7 @@
                                     <!-- Bornes du domaine (TemperatureCheckpoint.Label : 200). -->
                                     <TextBox x:Name="CheckpointLabelTextBox"
                                              MaxLength="200"
-                                             Tag="Chambre froide viandes" />
+                                             Tag="Chambre froide viandes" AutomationProperties.Name="Libellé" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
@@ -1150,7 +1122,7 @@
                                              Style="{StaticResource AmountTextBox}"
                                              MaxLength="8"
                                              ToolTip="Borne basse incluse, 1 décimale au maximum"
-                                             Tag="0,0" />
+                                             Tag="0,0" AutomationProperties.Name="Seuil minimum (°C)" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
@@ -1159,7 +1131,7 @@
                                              Style="{StaticResource AmountTextBox}"
                                              MaxLength="8"
                                              ToolTip="Borne haute incluse, strictement au-dessus du seuil minimum"
-                                             Tag="4,0" />
+                                             Tag="4,0" AutomationProperties.Name="Seuil maximum (°C)" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <Button x:Name="SaveCheckpointButton"
@@ -1270,16 +1242,10 @@
                                         <DataGridTemplateColumn Header="État" Width="110" SortMemberPath="IsActive">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="CheckpointStatusBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="CheckpointStatusBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="CheckpointStatusBadgeText"
                                                                    Text="Actif"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>

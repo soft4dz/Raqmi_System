@@ -6,12 +6,12 @@ namespace RaqmiSystem.Tests;
 
 /// <summary>
 /// Forme de l'arbre Domaine → Module → Sous-module → Écran : identifiants, couverture des
-/// 30 onglets, permissions, alias, rattachement des 50 entrées historiques.
+/// 30 onglets, permissions, alias, rattachement des 53 entrées historiques.
 /// </summary>
 public sealed class NavigationTreeTests
 {
     private const int HomeTab = 0;
-    private const int TabCount = 31;
+    private const int TabCount = 53;
 
     private static readonly Regex IdSegment = new("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant);
 
@@ -339,12 +339,39 @@ public sealed class NavigationTreeTests
             path!.Labels);
     }
 
+    /// <summary>
+    /// Photographie de la maturite declaree des 22 domaines : elle empeche qu'un niveau bouge
+    /// par accident. Elle ne prouve RIEN sur la realite - c'est une copie de la declaration - et
+    /// c'est le garde de readiness (<c>tools/check-module-readiness.ps1</c>) qui confronte cette
+    /// declaration a l'etat reel des modules.
+    ///
+    /// Mise a jour du lot « registres autonomes » : CINQ domaines sont passes de « planifie » ou
+    /// « apercu technique » a « fonctionnel » parce que la totalite de leurs modules est
+    /// desormais livree. Trois l'etaient devenus par les deux derniers lots (14 Maintenance,
+    /// 15 Qualite, 18 Marina) ; DEUX derivaient depuis plus longtemps sans que rien ne le
+    /// signale (07 Revenue, 10 Restauration), et c'est cette derive qui a motive le garde.
+    /// </summary>
     [Fact]
     public void Domain_maturity_matches_the_target_cartography()
     {
-        string[] functional = ["02", "03", "04", "05", "06", "08", "09", "11", "13", "20", "22"];
-        string[] preview = ["07", "10", "12", "15", "21"];
-        string[] planned = ["01", "14", "16", "17", "18", "19"];
+        // 17 (GED) passe Planifie -> Fonctionnel : le module 27 est son unique entree, et il est
+        // livre. La passerelle de preparation verifie la meme coherence par un autre chemin - un
+        // domaine entierement livre ne peut pas rester annonce comme planifie.
+        // 01 (Mon Espace) passe Planifie -> Fonctionnel : le module 25.2 lui donne son premier
+        // ecran, et 22.2 (workflows) y etait deja livre - le domaine est desormais entierement
+        // servi. 19 (Parking) reste le seul domaine sans aucun module.
+        // 12 (Achats) et 21 (Integrations) passent Apercu technique -> Fonctionnel : ils ne
+        // s'annoncaient ainsi QUE parce qu'ils portaient les deux derniers modules planifies du
+        // produit - 12.5 (appels d'offres) et 13.5 (materiels declares). Les deux sont livres, donc
+        // PLUS AUCUN DOMAINE N'EST EN APERCU TECHNIQUE, et 19 (Parking) reste le seul domaine sans
+        // aucun module.
+        string[] functional =
+        [
+            "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14",
+            "15", "16", "17", "18", "20", "21", "22"
+        ];
+        string[] preview = [];
+        string[] planned = ["19"];
 
         foreach (var domain in Tree)
         {

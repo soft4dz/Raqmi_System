@@ -1,0 +1,639 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.QualityView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:desktop="clr-namespace:RaqmiSystem.Desktop"
+             xmlns:controls="clr-namespace:RaqmiSystem.Desktop.Controls"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <!-- Qualite et reclamations clients (module 18).
+
+         L'ECRAN OUVRE SUR CE QUI ATTEND UNE PREMIERE REPONSE, pas sur la saisie. C'est le seul
+         chiffre qu'un chef de reception regarde le matin, et le seul que le client ressent
+         directement : on peut mettre trois jours a reparer une climatisation, on ne peut pas
+         mettre trois jours a rappeler.
+
+         DEUX ONGLETS, DEUX QUESTIONS. « Reclamations » repond a « qui attend ». « Analyse des
+         causes » repond a « qu'est-ce qu'il faut changer » : c'est la seule chose qui fait qu'on
+         ne traitera pas cent fois le meme incident sans voir qu'il est le meme. -->
+
+    <UserControl.Resources>
+        <desktop:ModuleEnumLabelConverter x:Key="EnumLabel" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.Qualite}"
+                      Stroke="{StaticResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Qualité &amp; réclamations clients" Style="{StaticResource PageTitleText}" />
+                    <TextBlock Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Deux horloges : le délai pour répondre au client, et le délai pour régler. Une réclamation se traite avec une cause — c'est elle qui dit ce qu'il faut changer pour que ça ne revienne pas." />
+                </StackPanel>
+
+                <Button Grid.Column="2" Content="Actualiser"
+                        Style="{StaticResource SecondaryButton}"
+                        VerticalAlignment="Top"
+                        Click="RefreshClick" />
+
+                <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                        Style="{StaticResource SubtleCardBorder}" Margin="0,16,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="SANS RÉPONSE" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricAwaitingText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0"
+                                       ToolTip="Des clients qui se sont plaints et à qui personne n'a encore parlé" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="1" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="EN COURS" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricOpenText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="3" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="TRAITÉES, À CLÔTURER" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricToCloseText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0"
+                                       ToolTip="Une réponse déclarée que personne n'a encore constatée" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="5" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="1ʳᵉ RÉPONSE, 30 J" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricFirstResponseText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0"
+                                       ToolTip="Délai moyen sur les réclamations reçues ces 30 jours ET auxquelles on a répondu. Les réclamations sans réponse n'y sont pas : elles sont comptées à gauche." />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <TabControl Grid.Row="2" Style="{StaticResource SectionTabControl}">
+
+            <!-- ==================================================================
+                 Onglet 1 : la file de travail
+                 ================================================================== -->
+            <TabItem Header="Réclamations">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="14" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource CardBorder}" x:Name="CreateFormPanel">
+                        <StackPanel>
+                            <TextBlock Text="Enregistrer une réclamation" Style="{StaticResource SectionTitleText}" />
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="150" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Unité *" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="UnitBox" MaxLength="32" AutomationProperties.Name="Unité" AutomationProperties.IsRequiredForForm="True"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Objet *" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="TitleBox" MaxLength="200" AutomationProperties.Name="Objet" AutomationProperties.IsRequiredForForm="True"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Reçue par *" Style="{StaticResource LabelText}" />
+                                    <ComboBox x:Name="SourceBox" DisplayMemberPath="Label" AutomationProperties.Name="Reçue par" AutomationProperties.IsRequiredForForm="True"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="6">
+                                    <TextBlock Text="Porte sur *" Style="{StaticResource LabelText}" />
+                                    <ComboBox x:Name="CategoryBox" DisplayMemberPath="Label"
+                                              ToolTip="Le sujet de la plainte. La cause se renseigne au traitement, et ce n'est pas la même chose." AutomationProperties.Name="Porte sur" AutomationProperties.IsRequiredForForm="True"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="8">
+                                    <TextBlock Text="Code client" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="CustomerBox" MaxLength="40" AutomationProperties.Name="Code client"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="10">
+                                    <TextBlock Text="N° de séjour" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="ReservationBox" MaxLength="24"
+                                             ToolTip="Cherché dans l'unité saisie ci-contre. Le client est alors relu dans le dossier." AutomationProperties.Name="N° de séjour"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="18" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Ce que le client dit *" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="DescriptionBox" MaxLength="4000"
+                                             AcceptsReturn="True" TextWrapping="Wrap" Height="52"
+                                             VerticalScrollBarVisibility="Auto"
+                                             ToolTip="Ses mots, pas leur résumé : c'est ce qu'on relira si l'incident revient" AutomationProperties.Name="Ce que le client dit" AutomationProperties.IsRequiredForForm="True"/>
+                                </StackPanel>
+
+                                <Button x:Name="CreateButton" Grid.Column="2"
+                                        Content="Enregistrer"
+                                        Style="{StaticResource PrimaryButton}"
+                                        VerticalAlignment="Bottom"
+                                        Click="CreateClick" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" Style="{StaticResource CardBorder}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="12" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="File de travail" Style="{StaticResource SectionTitleText}" />
+                                <Border Style="{StaticResource CountPill}">
+                                    <TextBlock Text="{Binding Items.Count, ElementName=ComplaintsGrid}" />
+                                </Border>
+                                <TextBlock Text="Porte sur" Style="{StaticResource CaptionText}"
+                                           VerticalAlignment="Center" Margin="20,0,8,0" />
+                                <ComboBox x:Name="CategoryFilterBox" DisplayMemberPath="Label"
+                                          Width="170" VerticalAlignment="Center"
+                                          SelectionChanged="CategoryFilterChanged" />
+                                <CheckBox x:Name="ShowClosedBox"
+                                          Content="Inclure les clôturées et sans suite"
+                                          VerticalAlignment="Center" Margin="18,0,0,0"
+                                          Click="ShowClosedClick" />
+                            </StackPanel>
+
+                            <Grid Grid.Row="2">
+                                <DataGrid x:Name="ComplaintsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                                          SelectionMode="Single" SelectionChanged="ComplaintSelected">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Numéro" Binding="{Binding Reference}" Width="125" />
+
+                                        <DataGridTemplateColumn Header="État" Width="120" SortMemberPath="Status">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border x:Name="Pill" Style="{StaticResource StatusPill}">
+                                                        <TextBlock x:Name="PillText"
+                                                                   Text="{Binding Status, Converter={StaticResource EnumLabel}}" />
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Resolue">
+                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Cloturee">
+                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                        </DataTrigger>
+                                                        <!-- L'ATTENTE DE PREMIERE REPONSE PRIME SUR TOUT LE RESTE :
+                                                             c'est le seul etat ou un client est en train de se dire
+                                                             qu'on l'ignore. -->
+                                                        <DataTrigger Binding="{Binding IsAwaitingFirstResponse}" Value="True">
+                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Text" Value="Sans réponse" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTextColumn Header="Objet" Binding="{Binding Title}" Width="*" />
+                                        <DataGridTextColumn Header="Porte sur"
+                                                            Binding="{Binding Category, Converter={StaticResource EnumLabel}}" Width="115"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+                                        <DataGridTextColumn Header="Reçue par"
+                                                            Binding="{Binding Source, Converter={StaticResource EnumLabel}}" Width="130"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+                                        <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode}" Width="70"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+                                        <DataGridTextColumn Header="Séjour" Binding="{Binding ReservationNumber}" Width="105"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+
+                                        <DataGridTextColumn Header="Attend depuis"
+                                                            Binding="{Binding HoursToFirstResponse, StringFormat={}{0:N1} h}"
+                                                            Width="105"
+                                                            HeaderStyle="{StaticResource RightAlignedColumnHeader}"
+                                                            ElementStyle="{StaticResource AmountCellText}" />
+                                        <DataGridTextColumn Header="Réglée en"
+                                                            Binding="{Binding HoursToResolution, StringFormat={}{0:N1} h}"
+                                                            Width="95"
+                                                            HeaderStyle="{StaticResource RightAlignedColumnHeader}"
+                                                            ElementStyle="{StaticResource AmountCellText}" />
+
+                                        <DataGridTextColumn Header="Cause"
+                                                            Binding="{Binding RootCause, Converter={StaticResource EnumLabel}}" Width="150"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+                                        <DataGridTextColumn Header="Geste"
+                                                            Binding="{Binding GestureAmount, StringFormat={}{0:N2}}" Width="95"
+                                                            HeaderStyle="{StaticResource RightAlignedColumnHeader}"
+                                                            ElementStyle="{StaticResource AmountCellText}" />
+                                        <DataGridTextColumn Header="Affectée à" Binding="{Binding Assignee}" Width="140" />
+                                        <DataGridTextColumn Header="Anomalie" Binding="{Binding AnomalyReference}" Width="125"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=ComplaintsGrid}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Path Data="{StaticResource ModuleGroupIcon.Qualite}"
+                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                    <TextBlock Text="Aucune réclamation en cours" Style="{StaticResource EmptyStateTitleText}" />
+                                    <TextBlock Text="Personne ne se plaint, ou personne n'enregistre. L'onglet « Analyse des causes » distingue les deux."
+                                               Style="{StaticResource EmptyStateHintText}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- ===================== Traitement de la ligne ===================== -->
+                            <Border Grid.Row="3" Style="{StaticResource SubtleCardBorder}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="SelectionHeaderText"
+                                               Style="{StaticResource MetricLabelText}"
+                                               Text="TRAITER LA RÉCLAMATION SÉLECTIONNÉE" />
+
+                                    <!-- Ligne 1 : parler au client. Elle est en premier parce que
+                                         c'est ce qui se fait en premier. -->
+                                    <Grid Margin="0,10,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="240" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="24" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel>
+                                            <TextBlock Text="Affecter à" Style="{StaticResource LabelText}" />
+                                            <TextBox x:Name="AssigneeBox" MaxLength="160" AutomationProperties.Name="Affecter à"/>
+                                        </StackPanel>
+
+                                        <Button x:Name="AssignButton" Grid.Column="2"
+                                                Content="Affecter"
+                                                Style="{StaticResource SecondaryButton}"
+                                                VerticalAlignment="Bottom"
+                                                Click="AssignClick" />
+
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="Ce qui a été dit au client *" Style="{StaticResource LabelText}" />
+                                            <TextBox x:Name="ResponseBox" MaxLength="2000" AutomationProperties.Name="Ce qui a été dit au client" AutomationProperties.IsRequiredForForm="True"/>
+                                        </StackPanel>
+
+                                        <Button x:Name="RespondButton" Grid.Column="6"
+                                                Content="Première réponse faite"
+                                                Style="{StaticResource PrimaryButton}"
+                                                VerticalAlignment="Bottom"
+                                                ToolTip="Ne s'enregistre qu'une fois : c'est une date de performance, pas une note qu'on réécrit"
+                                                Click="RespondClick" />
+                                    </Grid>
+
+                                    <!-- Ligne 2 : traiter. LA CAUSE EST OBLIGATOIRE, et c'est tout
+                                         le sujet du module. -->
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="185" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="120" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel>
+                                            <TextBlock Text="Ce qui a été fait *" Style="{StaticResource LabelText}" />
+                                            <TextBox x:Name="ResolutionBox" MaxLength="2000" AutomationProperties.Name="Ce qui a été fait" AutomationProperties.IsRequiredForForm="True"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Pourquoi c'est arrivé *" Style="{StaticResource LabelText}" />
+                                            <ComboBox x:Name="RootCauseBox" DisplayMemberPath="Label"
+                                                      ToolTip="La cause, pas le sujet. Sans elle on traite cent fois le même incident sans voir qu'il est le même." AutomationProperties.Name="Pourquoi c'est arrivé" AutomationProperties.IsRequiredForForm="True"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="Geste commercial" Style="{StaticResource LabelText}" />
+                                            <TextBox x:Name="GestureBox" Style="{StaticResource AmountTextBox}"
+                                                     ToolTip="Enregistré ici, jamais posé sur la note : la remise se fait en facturation" AutomationProperties.Name="Geste commercial"/>
+                                        </StackPanel>
+
+                                        <Button x:Name="ResolveButton" Grid.Column="6"
+                                                Content="Déclarer traitée"
+                                                Style="{StaticResource PrimaryButton}"
+                                                VerticalAlignment="Bottom"
+                                                Click="ResolveClick" />
+                                    </Grid>
+
+                                    <!-- Ligne 3 : fermer, ou renvoyer au registre des anomalies. -->
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="24" />
+                                            <ColumnDefinition Width="150" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel>
+                                            <TextBlock Text="Constat de clôture, ou motif du classement sans suite *"
+                                                       Style="{StaticResource LabelText}" />
+                                            <TextBox x:Name="ClosureBox" MaxLength="2000" AutomationProperties.Name="Constat de clôture, ou motif du classement sans suite" AutomationProperties.IsRequiredForForm="True"/>
+                                        </StackPanel>
+
+                                        <Button x:Name="CloseButton" Grid.Column="2"
+                                                Content="Constater et clôturer"
+                                                Style="{StaticResource SecondaryButton}"
+                                                VerticalAlignment="Bottom"
+                                                ToolTip="Le geste qui ferme la boucle — normalement par quelqu'un d'autre que celui qui a répondu"
+                                                Click="CloseClick" />
+
+                                        <Button x:Name="DismissButton" Grid.Column="4"
+                                                Content="Sans suite"
+                                                Style="{StaticResource DangerButton}"
+                                                VerticalAlignment="Bottom"
+                                                ToolTip="Doublon, fait non avéré, hors périmètre. La réclamation reste lisible, avec son motif."
+                                                Click="DismissClick" />
+
+                                        <StackPanel Grid.Column="6">
+                                            <TextBlock Text="Gravité de l'anomalie" Style="{StaticResource LabelText}" />
+                                            <ComboBox x:Name="AnomalySeverityBox" DisplayMemberPath="Label" AutomationProperties.Name="Gravité de l'anomalie"/>
+                                        </StackPanel>
+
+                                        <Button x:Name="OpenAnomalyButton" Grid.Column="8"
+                                                Content="Ouvrir une anomalie"
+                                                Style="{StaticResource GhostButton}"
+                                                VerticalAlignment="Bottom"
+                                                ToolTip="Renvoie le défaut au journal des anomalies (22.6) pour qu'il soit réparé. Une seule par réclamation."
+                                                Click="OpenAnomalyClick" />
+                                    </Grid>
+                                    <controls:AttachmentsPanel x:Name="Attachments" Margin="0,12,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================================================================
+                 Onglet 2 : l'analyse
+                 ================================================================== -->
+            <TabItem Header="Analyse des causes">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="14" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Période analysée" Style="{StaticResource SectionTitleText}" />
+                            <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Text="La période porte sur la date de réception : une réclamation appartient au mois où le client s'est plaint, pas à celui où on a fini par la traiter." />
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="18" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Du" Style="{StaticResource LabelText}" />
+                                    <DatePicker x:Name="FromPicker" AutomationProperties.Name="Du"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Au" Style="{StaticResource LabelText}" />
+                                    <DatePicker x:Name="ToPicker" AutomationProperties.Name="Au"/>
+                                </StackPanel>
+
+                                <Button Grid.Column="4" Content="Analyser"
+                                        Style="{StaticResource SecondaryButton}"
+                                        VerticalAlignment="Bottom"
+                                        Click="AnalyseClick" />
+                            </Grid>
+
+                            <Border Style="{StaticResource SubtleCardBorder}" Margin="0,16,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel>
+                                        <TextBlock Text="REÇUES" Style="{StaticResource MetricLabelText}" />
+                                        <TextBlock x:Name="StatReceivedText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <Rectangle Grid.Column="1" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="SANS RÉPONSE" Style="{StaticResource MetricLabelText}" />
+                                        <TextBlock x:Name="StatAwaitingText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <Rectangle Grid.Column="3" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="DÉLAI 1ʳᵉ RÉPONSE" Style="{StaticResource MetricLabelText}" />
+                                        <TextBlock x:Name="StatFirstResponseText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <Rectangle Grid.Column="5" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Text="DÉLAI DE TRAITEMENT" Style="{StaticResource MetricLabelText}" />
+                                        <TextBlock x:Name="StatResolutionText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <Rectangle Grid.Column="7" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                                    <StackPanel Grid.Column="8">
+                                        <TextBlock Text="GESTES CONSENTIS" Style="{StaticResource MetricLabelText}" />
+                                        <TextBlock x:Name="StatGestureText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0"
+                                                   ToolTip="Ce que les réclamations de la période ont coûté en gestes commerciaux" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Style="{StaticResource CardBorder}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="12" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Text="Par cause" Style="{StaticResource SectionTitleText}" />
+                                <TextBlock Grid.Row="1" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                           Text="Ce qu'il faut changer. Les réclamations non encore traitées n'y figurent pas : leur cause n'est pas connue." />
+
+                                <Grid Grid.Row="3">
+                                    <DataGrid x:Name="CauseGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Cause"
+                                                                Binding="{Binding RootCause, Converter={StaticResource EnumLabel}}" Width="*" />
+                                            <DataGridTextColumn Header="Nombre" Binding="{Binding Count}" Width="90"
+                                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}"
+                                                                ElementStyle="{StaticResource AmountCellText}" />
+                                            <DataGridTextColumn Header="Gestes"
+                                                                Binding="{Binding GestureTotal, StringFormat={}{0:N2}}" Width="120"
+                                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}"
+                                                                ElementStyle="{StaticResource AmountCellText}" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Items.Count, ElementName=CauseGrid}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <TextBlock Text="Aucune cause renseignée" Style="{StaticResource EmptyStateTitleText}" />
+                                        <TextBlock Text="Rien n'a encore été traité sur la période."
+                                                   Style="{StaticResource EmptyStateHintText}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="12" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Text="Par sujet" Style="{StaticResource SectionTitleText}" />
+                                <TextBlock Grid.Row="1" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                           Text="Ce dont les clients se plaignent. Toutes les réclamations de la période y figurent, traitées ou non." />
+
+                                <Grid Grid.Row="3">
+                                    <DataGrid x:Name="CategoryGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Sujet"
+                                                                Binding="{Binding Category, Converter={StaticResource EnumLabel}}" Width="*" />
+                                            <DataGridTextColumn Header="Nombre" Binding="{Binding Count}" Width="90"
+                                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}"
+                                                                ElementStyle="{StaticResource AmountCellText}" />
+                                            <DataGridTextColumn Header="Gestes"
+                                                                Binding="{Binding GestureTotal, StringFormat={}{0:N2}}" Width="120"
+                                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}"
+                                                                ElementStyle="{StaticResource AmountCellText}" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Items.Count, ElementName=CategoryGrid}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <TextBlock Text="Aucune réclamation sur la période" Style="{StaticResource EmptyStateTitleText}" />
+                                        <TextBlock Text="Personne ne s'est plaint, ou personne n'a enregistré."
+                                                   Style="{StaticResource EmptyStateHintText}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

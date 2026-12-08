@@ -187,7 +187,7 @@
                                               DisplayMemberPath="Label"
                                               SelectedValuePath="Code"
                                               ToolTip="Choisir le magasin dont on affiche le stock"
-                                              SelectionChanged="StockWarehouseComboBox_SelectionChanged" />
+                                              SelectionChanged="StockWarehouseComboBox_SelectionChanged" AutomationProperties.Name="Magasin" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <Button x:Name="RefreshStockButton"
@@ -265,16 +265,10 @@
                                         <DataGridTemplateColumn Header="Alerte" Width="120" SortMemberPath="IsBelowMinimum">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="StockBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="StockBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="StockBadgeText"
                                                                    Text="Suffisant"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
@@ -373,21 +367,21 @@
                                     <ComboBox x:Name="MovementKindComboBox"
                                               DisplayMemberPath="Label"
                                               ToolTip="Nature du mouvement à enregistrer"
-                                              SelectionChanged="MovementKindComboBox_SelectionChanged" />
+                                              SelectionChanged="MovementKindComboBox_SelectionChanged" AutomationProperties.Name="Nature" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock x:Name="MovementWarehouseLabel" Text="Magasin *" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="MovementWarehouseComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Magasin" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4" x:Name="MovementDestinationPanel" Visibility="Collapsed">
                                     <TextBlock Text="Magasin destinataire *" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="MovementDestinationComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Magasin destinataire" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
@@ -395,12 +389,12 @@
                                     <ComboBox x:Name="MovementItemComboBox"
                                               DisplayMemberPath="Label"
                                               SelectedValuePath="Code"
-                                              IsEditable="False" />
+                                              IsEditable="False" AutomationProperties.Name="Article" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8">
                                     <TextBlock Text="Date du mouvement *" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="MovementDatePicker" />
+                                    <DatePicker x:Name="MovementDatePicker" AutomationProperties.Name="Date du mouvement" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
                             </Grid>
 
@@ -424,7 +418,7 @@
                                     <TextBox x:Name="MovementQuantityTextBox"
                                              Style="{StaticResource AmountTextBox}"
                                              MaxLength="20"
-                                             ToolTip="Quantité strictement positive, 3 décimales au maximum" />
+                                             ToolTip="Quantité strictement positive, 3 décimales au maximum" AutomationProperties.Name="Quantité" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2" x:Name="MovementUnitCostPanel">
@@ -432,29 +426,29 @@
                                     <TextBox x:Name="MovementUnitCostTextBox"
                                              Style="{StaticResource AmountTextBox}"
                                              MaxLength="20"
-                                             ToolTip="Coût unitaire hors taxes, 2 décimales au maximum" />
+                                             ToolTip="Coût unitaire hors taxes, 2 décimales au maximum" AutomationProperties.Name="Coût unitaire"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4" x:Name="MovementDirectionPanel" Visibility="Collapsed">
                                     <TextBlock Text="Sens de l'ajustement *" Style="{StaticResource LabelText}" />
-                                    <ComboBox x:Name="MovementDirectionComboBox" DisplayMemberPath="Label" />
+                                    <ComboBox x:Name="MovementDirectionComboBox" DisplayMemberPath="Label" AutomationProperties.Name="Sens de l'ajustement" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Référence *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="MovementReferenceTextBox"
                                              MaxLength="80"
-                                             ToolTip="Pièce justificative : bon de livraison, bon de sortie, numéro de commande" />
+                                             ToolTip="Pièce justificative : bon de livraison, bon de sortie, numéro de commande" AutomationProperties.Name="Référence" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8" x:Name="MovementLotPanel">
                                     <TextBlock Text="N° de lot" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="MovementLotTextBox" MaxLength="60" />
+                                    <TextBox x:Name="MovementLotTextBox" MaxLength="60" AutomationProperties.Name="N° de lot"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="10" x:Name="MovementExpiryPanel">
                                     <TextBlock Text="Péremption" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="MovementExpiryDatePicker" />
+                                    <DatePicker x:Name="MovementExpiryDatePicker" AutomationProperties.Name="Péremption"/>
                                 </StackPanel>
                             </Grid>
 
@@ -465,7 +459,7 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Observations" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="MovementNotesTextBox" MaxLength="500" />
+                                    <TextBox x:Name="MovementNotesTextBox" MaxLength="500" AutomationProperties.Name="Observations"/>
                                 </StackPanel>
                             </Grid>
 
@@ -522,31 +516,31 @@
 
                                     <StackPanel>
                                         <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                        <DatePicker x:Name="MovementFilterFromDatePicker" />
+                                        <DatePicker x:Name="MovementFilterFromDatePicker" AutomationProperties.Name="Du"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                        <DatePicker x:Name="MovementFilterToDatePicker" />
+                                        <DatePicker x:Name="MovementFilterToDatePicker" AutomationProperties.Name="Au"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="4">
                                         <TextBlock Text="Magasin" Style="{StaticResource LabelText}" />
                                         <ComboBox x:Name="MovementFilterWarehouseComboBox"
                                                   DisplayMemberPath="Label"
-                                                  SelectedValuePath="Code" />
+                                                  SelectedValuePath="Code" AutomationProperties.Name="Magasin"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="6">
                                         <TextBlock Text="Article" Style="{StaticResource LabelText}" />
                                         <ComboBox x:Name="MovementFilterItemComboBox"
                                                   DisplayMemberPath="Label"
-                                                  SelectedValuePath="Code" />
+                                                  SelectedValuePath="Code" AutomationProperties.Name="Article"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="8">
                                         <TextBlock Text="Nature" Style="{StaticResource LabelText}" />
-                                        <ComboBox x:Name="MovementFilterKindComboBox" DisplayMemberPath="Label" />
+                                        <ComboBox x:Name="MovementFilterKindComboBox" DisplayMemberPath="Label" AutomationProperties.Name="Nature"/>
                                     </StackPanel>
 
                                     <Button x:Name="ApplyMovementFilterButton"
@@ -676,22 +670,22 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Code *" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="ItemCodeTextBox" MaxLength="40" ToolTip="Code unique de l'article (40 caractères au maximum)" />
+                                    <TextBox x:Name="ItemCodeTextBox" MaxLength="40" ToolTip="Code unique de l'article (40 caractères au maximum)" AutomationProperties.Name="Code" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Désignation *" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="ItemDesignationTextBox" MaxLength="200" />
+                                    <TextBox x:Name="ItemDesignationTextBox" MaxLength="200" AutomationProperties.Name="Désignation" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Unité *" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="ItemUnitTextBox" MaxLength="20" ToolTip="kg, L, pièce…" />
+                                    <TextBox x:Name="ItemUnitTextBox" MaxLength="20" ToolTip="kg, L, pièce…" AutomationProperties.Name="Unité" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Catégorie *" Style="{StaticResource LabelText}" />
-                                    <ComboBox x:Name="ItemCategoryComboBox" DisplayMemberPath="Label" />
+                                    <ComboBox x:Name="ItemCategoryComboBox" DisplayMemberPath="Label" AutomationProperties.Name="Catégorie" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8">
@@ -699,7 +693,7 @@
                                     <TextBox x:Name="ItemMinimumTextBox"
                                              Style="{StaticResource AmountTextBox}"
                                              MaxLength="20"
-                                             ToolTip="Quantité en dessous de laquelle l'article est signalé (3 décimales au maximum)" />
+                                             ToolTip="Quantité en dessous de laquelle l'article est signalé (3 décimales au maximum)" AutomationProperties.Name="Seuil d'alerte"/>
                                 </StackPanel>
                             </Grid>
 
@@ -720,7 +714,7 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Rechercher" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="ItemSearchTextBox" MaxLength="80" ToolTip="Filtrer sur le code ou la désignation" />
+                                    <TextBox x:Name="ItemSearchTextBox" MaxLength="80" ToolTip="Filtrer sur le code ou la désignation" AutomationProperties.Name="Rechercher"/>
                                 </StackPanel>
 
                                 <CheckBox x:Name="ItemIncludeInactiveCheckBox"
@@ -784,16 +778,10 @@
                                         <DataGridTemplateColumn Header="État" Width="110" SortMemberPath="IsActive">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="ItemBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="ItemBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="ItemBadgeText"
                                                                    Text="Actif"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
@@ -872,15 +860,15 @@
 
                             <StackPanel Grid.Row="2">
                                 <TextBlock Text="Code *" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="WarehouseCodeTextBox" MaxLength="40" />
+                                <TextBox x:Name="WarehouseCodeTextBox" MaxLength="40" AutomationProperties.Name="Code" AutomationProperties.IsRequiredForForm="True"/>
 
                                 <TextBlock Text="Libellé *" Style="{StaticResource LabelText}" Margin="0,12,0,6" />
-                                <TextBox x:Name="WarehouseLabelTextBox" MaxLength="160" />
+                                <TextBox x:Name="WarehouseLabelTextBox" MaxLength="160" AutomationProperties.Name="Libellé" AutomationProperties.IsRequiredForForm="True"/>
 
                                 <TextBlock Text="Unité hôtelière *" Style="{StaticResource LabelText}" Margin="0,12,0,6" />
                                 <ComboBox x:Name="WarehouseUnitComboBox"
                                           DisplayMemberPath="Label"
-                                          SelectedValuePath="Code" />
+                                          SelectedValuePath="Code" AutomationProperties.Name="Unité hôtelière" AutomationProperties.IsRequiredForForm="True"/>
                             </StackPanel>
 
                             <Grid Grid.Row="4">
@@ -927,16 +915,10 @@
                                         <DataGridTemplateColumn Header="État" Width="110" SortMemberPath="IsActive">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="WarehouseBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="WarehouseBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="WarehouseBadgeText"
                                                                    Text="Actif"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
@@ -1031,17 +1013,17 @@
                                         <TextBlock Text="Magasin *" Style="{StaticResource LabelText}" />
                                         <ComboBox x:Name="CountWarehouseComboBox"
                                                   DisplayMemberPath="Label"
-                                                  SelectedValuePath="Code" />
+                                                  SelectedValuePath="Code" AutomationProperties.Name="Magasin" AutomationProperties.IsRequiredForForm="True"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Date de comptage *" Style="{StaticResource LabelText}" />
-                                        <DatePicker x:Name="CountDatePicker" />
+                                        <DatePicker x:Name="CountDatePicker" AutomationProperties.Name="Date de comptage" AutomationProperties.IsRequiredForForm="True"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="4">
                                         <TextBlock Text="Statut (filtre)" Style="{StaticResource LabelText}" />
-                                        <ComboBox x:Name="CountFilterStatusComboBox" DisplayMemberPath="Label" />
+                                        <ComboBox x:Name="CountFilterStatusComboBox" DisplayMemberPath="Label" AutomationProperties.Name="Statut (filtre)"/>
                                     </StackPanel>
 
                                     <Button x:Name="RefreshCountsButton"
@@ -1080,16 +1062,10 @@
                                         <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="CountBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="CountBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusDraftBackgroundBrush}">
                                                         <TextBlock x:Name="CountBadgeText"
                                                                    Text="Brouillon"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
@@ -1182,7 +1158,7 @@
                                     <TextBlock Text="Article" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="CountLineItemComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Article"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -1190,7 +1166,7 @@
                                     <TextBox x:Name="CountLineQuantityTextBox"
                                              Style="{StaticResource AmountTextBox}"
                                              MaxLength="20"
-                                             ToolTip="Quantité trouvée en rayon : 0 est un comptage valide (« il ne reste rien »)" />
+                                             ToolTip="Quantité trouvée en rayon : 0 est un comptage valide (« il ne reste rien »)" AutomationProperties.Name="Quantité comptée"/>
                                 </StackPanel>
 
                                 <Button x:Name="AddCountLineButton"

@@ -259,14 +259,14 @@
                             <StackPanel>
                                 <TextBlock Text="Date d'arrêté" Style="{StaticResource LabelText}" />
                                 <DatePicker x:Name="AsOfDatePicker"
-                                            ToolTip="Date à laquelle la situation des créances est arrêtée" />
+                                            ToolTip="Date à laquelle la situation des créances est arrêtée" AutomationProperties.Name="Date d'arrêté"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Client" Style="{StaticResource LabelText}" />
                                 <ComboBox x:Name="AgingCustomerComboBox"
                                           DisplayMemberPath="Label"
-                                          ToolTip="Limiter la balance à un seul client (facultatif). La liste propose les clients ayant une créance ou une relance connue." />
+                                          ToolTip="Limiter la balance à un seul client (facultatif). La liste propose les clients ayant une créance ou une relance connue." AutomationProperties.Name="Client"/>
                             </StackPanel>
 
                             <TextBlock Grid.Column="4"
@@ -462,7 +462,7 @@
                                         <TextBlock x:Name="TotalOver90TextBlock"
                                                    Text="—"
                                                    Style="{StaticResource TotalsCellValueText}"
-                                                   FontWeight="Bold"
+                                                   FontWeight="SemiBold"
                                                    Foreground="{StaticResource StatusRejectedForegroundBrush}" />
                                     </StackPanel>
 
@@ -499,8 +499,7 @@
 
                             <TextBlock Text="Mentions renvoyées par le serveur avec ces chiffres :"
                                        Style="{StaticResource BusinessRuleText}"
-                                       Margin="0,12,0,0"
-                                       FontWeight="SemiBold" />
+                                       Margin="0,12,0,0" />
 
                             <TextBlock x:Name="AgingScopeNoticeTextBlock"
                                        Style="{StaticResource ServerNoticeText}"
@@ -574,7 +573,7 @@
                                     <TextBox x:Name="ReminderInvoiceNumberTextBox"
                                              MaxLength="30"
                                              Tag="ex. FAC-2026-000123"
-                                             ToolTip="Numéro définitif de la facture relancée (facture émise)" />
+                                             ToolTip="Numéro définitif de la facture relancée (facture émise)" AutomationProperties.Name="N° de facture" AutomationProperties.IsRequiredForForm="True"/>
                                     <TextBlock Text="Le numéro est enregistré en majuscules."
                                                Style="{StaticResource FieldHintText}" />
                                 </StackPanel>
@@ -585,7 +584,7 @@
                                               DisplayMemberPath="Label"
                                               SelectedValuePath="Value"
                                               ToolTip="Degré d'escalade de la relance effectuée"
-                                              SelectionChanged="ReminderLevelComboBox_SelectionChanged" />
+                                              SelectionChanged="ReminderLevelComboBox_SelectionChanged" AutomationProperties.Name="Niveau" AutomationProperties.IsRequiredForForm="True"/>
                                     <TextBlock x:Name="FormalNoticeHintTextBlock"
                                                Text="Niveau le plus grave : une confirmation sera demandée."
                                                Style="{StaticResource FieldHintText}"
@@ -598,13 +597,13 @@
                                     <ComboBox x:Name="ReminderChannelComboBox"
                                               DisplayMemberPath="Label"
                                               SelectedValuePath="Value"
-                                              ToolTip="Moyen par lequel la relance a été effectuée" />
+                                              ToolTip="Moyen par lequel la relance a été effectuée" AutomationProperties.Name="Canal" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Date de la relance *" Style="{StaticResource LabelText}" />
                                     <DatePicker x:Name="ReminderSentAtPicker"
-                                                ToolTip="Jour où la relance a réellement été effectuée" />
+                                                ToolTip="Jour où la relance a réellement été effectuée" AutomationProperties.Name="Date de la relance" AutomationProperties.IsRequiredForForm="True"/>
                                     <TextBlock Text="Jamais dans le futur."
                                                Style="{StaticResource FieldHintText}" />
                                 </StackPanel>
@@ -615,7 +614,7 @@
                                     <TextBox x:Name="ReminderNotesTextBox"
                                              MaxLength="1000"
                                              Tag="Interlocuteur, engagement obtenu, suite à donner"
-                                             ToolTip="Notes libres conservées avec la trace de la relance (1000 caractères au maximum)" />
+                                             ToolTip="Notes libres conservées avec la trace de la relance (1000 caractères au maximum)" AutomationProperties.Name="Notes"/>
                                 </StackPanel>
                             </Grid>
 
@@ -686,26 +685,26 @@
                                     <TextBlock Text="Client" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReminderCustomerFilterComboBox"
                                               DisplayMemberPath="Label"
-                                              ToolTip="Limiter l'historique à un client" />
+                                              ToolTip="Limiter l'historique à un client" AutomationProperties.Name="Client"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Du" Style="{StaticResource LabelText}" />
                                     <DatePicker x:Name="ReminderFromDatePicker"
-                                                ToolTip="Début de la période (date de la relance)" />
+                                                ToolTip="Début de la période (date de la relance)" AutomationProperties.Name="Du"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Au" Style="{StaticResource LabelText}" />
                                     <DatePicker x:Name="ReminderToDatePicker"
-                                                ToolTip="Fin de la période (date de la relance)" />
+                                                ToolTip="Fin de la période (date de la relance)" AutomationProperties.Name="Au"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Niveau" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReminderLevelFilterComboBox"
                                               DisplayMemberPath="Label"
-                                              ToolTip="Limiter l'historique à un niveau d'escalade" />
+                                              ToolTip="Limiter l'historique à un niveau d'escalade" AutomationProperties.Name="Niveau"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8">
@@ -713,7 +712,7 @@
                                     <TextBox x:Name="ReminderInvoiceFilterTextBox"
                                              MaxLength="30"
                                              Tag="Facultatif"
-                                             ToolTip="Limiter l'historique aux relances d'une facture" />
+                                             ToolTip="Limiter l'historique aux relances d'une facture" AutomationProperties.Name="N° de facture"/>
                                 </StackPanel>
 
                                 <Button Grid.Column="10"
@@ -741,16 +740,10 @@
                                         <DataGridTemplateColumn Header="Niveau" Width="150" SortMemberPath="Level">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="LevelBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="LevelBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusDraftBackgroundBrush}">
                                                         <TextBlock x:Name="LevelBadgeText"
                                                                    Text="{Binding LevelLabel}"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
@@ -827,7 +820,7 @@
                                 <TextBlock Text="Client" Style="{StaticResource LabelText}" />
                                 <ComboBox x:Name="RiskCustomerComboBox"
                                           DisplayMemberPath="Label"
-                                          ToolTip="Client dont le risque est examiné" />
+                                          ToolTip="Client dont le risque est examiné" AutomationProperties.Name="Client"/>
                             </StackPanel>
 
                             <TextBlock Grid.Column="2"
@@ -866,16 +859,11 @@
                                     </Grid.RowDefinitions>
 
                                     <DockPanel>
-                                        <Border x:Name="RiskCustomerStateBadge"
+                                        <Border x:Name="RiskCustomerStateBadge" Style="{StaticResource StatusPill}"
                                                 DockPanel.Dock="Right"
-                                                CornerRadius="10"
-                                                Padding="10,3"
-                                                VerticalAlignment="Center"
                                                 Background="{StaticResource StatusValidatedBackgroundBrush}">
                                             <TextBlock x:Name="RiskCustomerStateBadgeText"
                                                        Text="Actif"
-                                                       FontSize="11.5"
-                                                       FontWeight="SemiBold"
                                                        Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                         </Border>
 
@@ -992,7 +980,7 @@
                                                 <TextBlock x:Name="RiskBucketOver90TextBlock"
                                                            Text="—"
                                                            Style="{StaticResource TotalsCellValueText}"
-                                                           FontWeight="Bold"
+                                                           FontWeight="SemiBold"
                                                            Foreground="{StaticResource StatusRejectedForegroundBrush}" />
                                             </StackPanel>
                                         </Grid>
@@ -1063,8 +1051,7 @@
 
                                             <TextBlock Text="Mentions renvoyées par le serveur avec ces chiffres :"
                                                        Style="{StaticResource BusinessRuleText}"
-                                                       Margin="0,12,0,0"
-                                                       FontWeight="SemiBold" />
+                                                       Margin="0,12,0,0" />
 
                                             <TextBlock x:Name="RiskScopeNoticeTextBlock"
                                                        Style="{StaticResource ServerNoticeText}" />

@@ -1,0 +1,437 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.DirectiveView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:desktop="clr-namespace:RaqmiSystem.Desktop"
+             xmlns:controls="clr-namespace:RaqmiSystem.Desktop.Controls"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <!-- Decisions et instructions de direction (module 22.8).
+
+         L'ECRAN EST COUPE EN DEUX COMME LE GESTE L'EST : a gauche ce qui a ete diffuse et qui
+         l'a lu, a droite le texte lui-meme. Le corps de l'instruction occupe toute la hauteur de
+         sa carte parce que c'est un DOCUMENT - le reduire a un champ de formulaire de trois
+         lignes pousse a ecrire des notes de trois lignes. -->
+
+    <UserControl.Resources>
+        <desktop:ModuleEnumLabelConverter x:Key="EnumLabel" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.Controle}"
+                      Stroke="{StaticResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Décisions &amp; instructions de direction" Style="{StaticResource PageTitleText}" />
+                    <TextBlock Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Le texte se modifie tant qu'il est en brouillon, et plus jamais après diffusion — sans quoi les accusés de réception porteraient sur un texte qui n'existe plus." />
+                </StackPanel>
+
+                <Button Grid.Column="2" Content="Actualiser"
+                        Style="{StaticResource SecondaryButton}"
+                        VerticalAlignment="Top"
+                        Click="RefreshClick" />
+
+                <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                        Style="{StaticResource SubtleCardBorder}" Margin="0,16,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="BROUILLONS" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricDraftsText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="1" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="DIFFUSÉES" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricIssuedText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="3" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="ÉCHÉANCE DÉPASSÉE" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricLateText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="5" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="ACCUSÉS DE RÉCEPTION" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricAckText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <TabControl Grid.Row="2" Style="{StaticResource SectionTabControl}">
+
+            <!-- ============================== Instructions ============================== -->
+            <TabItem Header="Instructions">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="430" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- ============================== Liste ============================== -->
+                    <Border Style="{StaticResource CardBorder}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="12" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Instructions" Style="{StaticResource SectionTitleText}" />
+                                <Border Style="{StaticResource CountPill}">
+                                    <TextBlock Text="{Binding Items.Count, ElementName=InstructionsGrid}" />
+                                </Border>
+                                <CheckBox x:Name="ShowClosedBox"
+                                          Content="Inclure les clôturées et annulées"
+                                          VerticalAlignment="Center" Margin="18,0,0,0"
+                                          Click="ShowClosedClick" />
+                            </StackPanel>
+
+                            <Grid Grid.Row="2">
+                                <DataGrid x:Name="InstructionsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                                          SelectionMode="Single" SelectionChanged="InstructionSelected">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Objet" Binding="{Binding Title}" Width="*" />
+
+                                        <DataGridTemplateColumn Header="Priorité" Width="105" SortMemberPath="Priority">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <!-- Normale reste NEUTRE et sans pastille coloree : si les trois
+                                                         priorites sont peintes, aucune ne ressort, et « urgent » ne
+                                                         veut plus rien dire. -->
+                                                    <Border x:Name="Pill" Style="{StaticResource StatusPill}"
+                                                            Background="Transparent">
+                                                        <TextBlock x:Name="PillText"
+                                                                   Text="{Binding Priority, Converter={StaticResource EnumLabel}}"
+                                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   FontWeight="Normal" />
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding Priority}" Value="Important">
+                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Priority}" Value="Urgent">
+                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTemplateColumn Header="État" Width="110" SortMemberPath="Status">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border x:Name="Pill" Style="{StaticResource StatusPill}">
+                                                        <TextBlock x:Name="PillText"
+                                                                   Text="{Binding Status, Converter={StaticResource EnumLabel}}" />
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Issued">
+                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Cancelled">
+                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode}" Width="75"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+                                        <DataGridTextColumn Header="Pour le" Binding="{Binding DueOn, StringFormat={}{0:dd/MM/yyyy}}" Width="95"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+
+                                        <DataGridTemplateColumn Header="Lecture" Width="105" SortMemberPath="AcknowledgementCount">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <!-- Le point plein dit « moi, j'ai lu » ; le nombre dit combien
+                                                             l'ont lue. Deux informations differentes, deux signes. -->
+                                                        <Ellipse x:Name="Dot" Width="7" Height="7" Margin="0,0,7,0"
+                                                                 Fill="{StaticResource BorderStrongBrush}" />
+                                                        <TextBlock Text="{Binding AcknowledgementCount}"
+                                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                                    </StackPanel>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding AcknowledgedByMe}" Value="True">
+                                                            <Setter TargetName="Dot" Property="Fill" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTextColumn Header="Diffusée par" Binding="{Binding IssuedBy}" Width="130"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=InstructionsGrid}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Path Data="{StaticResource ModuleGroupIcon.Controle}"
+                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                    <TextBlock Text="Aucune instruction" Style="{StaticResource EmptyStateTitleText}" />
+                                    <TextBlock Text="Rédigez un brouillon à droite : il ne partira que lorsque vous le diffuserez."
+                                               Style="{StaticResource EmptyStateHintText}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Grid.Row="3" Style="{StaticResource SubtleCardBorder}" Margin="0,14,0,0" x:Name="InstructionActionsPanel">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Button x:Name="IssueButton"
+                                                Content="Diffuser"
+                                                Style="{StaticResource PrimaryButton}"
+                                                ToolTip="Rend le texte définitif et ouvre les accusés de réception"
+                                                Click="IssueClick" />
+
+                                        <Button x:Name="AcknowledgeButton" Grid.Column="2"
+                                                Content="J'accuse réception"
+                                                Style="{StaticResource SecondaryButton}"
+                                                ToolTip="Une seule fois par personne — l'unicité est garantie en base"
+                                                Click="AcknowledgeClick" />
+                                    </Grid>
+
+                                    <Grid Margin="0,10,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="18" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel>
+                                            <TextBlock Text="Compte rendu de clôture, ou motif d'annulation *" Style="{StaticResource LabelText}" />
+                                            <TextBox x:Name="ClosureNoteBox" MaxLength="2000" AutomationProperties.Name="Compte rendu de clôture, ou motif d'annulation" AutomationProperties.IsRequiredForForm="True"/>
+                                        </StackPanel>
+
+                                        <Button x:Name="CloseButton" Grid.Column="2"
+                                                Content="Clôturer"
+                                                Style="{StaticResource SecondaryButton}"
+                                                VerticalAlignment="Bottom"
+                                                ToolTip="Une instruction diffusée ne s'annule pas : des gens l'ont lue et appliquée"
+                                                Click="CloseClick" />
+
+                                        <Button x:Name="CancelButton" Grid.Column="4"
+                                                Content="Annuler le brouillon"
+                                                Style="{StaticResource DangerButton}"
+                                                VerticalAlignment="Bottom"
+                                                Click="CancelClick" />
+                                    </Grid>
+                                    <controls:AttachmentsPanel x:Name="Attachments" Margin="0,12,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- ============================ Rédaction ============================ -->
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}" x:Name="InstructionFormPanel">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="Rédaction" Style="{StaticResource SectionTitleText}" />
+                                <TextBlock x:Name="FormHintText" Style="{StaticResource CaptionText}"
+                                           Margin="0,4,0,0" TextWrapping="Wrap"
+                                           Text="Nouvelle instruction. Sélectionnez un brouillon pour le reprendre." />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="1" Margin="0,14,0,0">
+                                <TextBlock Text="Objet *" Style="{StaticResource LabelText}" />
+                                <TextBox x:Name="TitleBox" MaxLength="200" AutomationProperties.Name="Objet" AutomationProperties.IsRequiredForForm="True"/>
+                            </StackPanel>
+
+                            <Grid Grid.Row="2" Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Priorité *" Style="{StaticResource LabelText}" />
+                                    <ComboBox x:Name="PriorityBox" DisplayMemberPath="Label" AutomationProperties.Name="Priorité" AutomationProperties.IsRequiredForForm="True"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="À appliquer pour le" Style="{StaticResource LabelText}" />
+                                    <DatePicker x:Name="DuePicker" AutomationProperties.Name="À appliquer pour le"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Unité" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="UnitBox" MaxLength="32"
+                                             ToolTip="Vide = l'instruction vaut pour le groupe entier" AutomationProperties.Name="Unité"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Le corps prend TOUTE la hauteur restante de la carte : c'est un
+                                 document, pas un champ. Une zone de trois lignes produit des
+                                 notes de trois lignes. -->
+                            <Grid Grid.Row="3" Margin="0,12,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Text="Texte de l'instruction *" Style="{StaticResource LabelText}" />
+
+                                <TextBox x:Name="BodyBox" Grid.Row="1"
+                                         MaxLength="20000"
+                                         AcceptsReturn="True" TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto"
+                                         VerticalContentAlignment="Top"
+                                         MinHeight="150" AutomationProperties.Name="Texte de l'instruction" AutomationProperties.IsRequiredForForm="True"/>
+                            </Grid>
+
+                            <Grid Grid.Row="4" Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button x:Name="CreateButton"
+                                        Content="Créer le brouillon"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Click="CreateClick" />
+
+                                <Button x:Name="ReviseButton" Grid.Column="2"
+                                        Content="Enregistrer"
+                                        Style="{StaticResource SecondaryButton}"
+                                        ToolTip="Réservé au brouillon : après diffusion, le texte est figé"
+                                        Click="ReviseClick" />
+
+                                <Button x:Name="ClearFormButton" Grid.Column="4"
+                                        Content="Vider"
+                                        Style="{StaticResource GhostButton}"
+                                        Click="ClearFormClick" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ========================== Accusés de réception ========================== -->
+            <TabItem Header="Accusés de réception">
+                <Border Style="{StaticResource CardBorder}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="12" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="AcknowledgementHeader"
+                                   Style="{StaticResource SectionTitleText}" TextWrapping="Wrap"
+                                   Text="Sélectionnez une instruction dans l'onglet précédent pour voir qui en a accusé réception." />
+
+                        <Grid Grid.Row="2">
+                            <DataGrid x:Name="AcknowledgementsGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Compte" Binding="{Binding Actor}" Width="*" />
+                                    <DataGridTextColumn Header="Accusé le"
+                                                        Binding="{Binding AcknowledgedAt, StringFormat={}{0:dd/MM/yyyy HH:mm}}"
+                                                        Width="180"
+                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Items.Count, ElementName=AcknowledgementsGrid}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <Path Data="{StaticResource ModuleGroupIcon.Controle}"
+                                      Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                      Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                <TextBlock Text="Personne n'a encore accusé réception" Style="{StaticResource EmptyStateTitleText}" />
+                                <TextBlock Text="Un brouillon n'attend aucun accusé : seule une instruction diffusée en reçoit."
+                                           Style="{StaticResource EmptyStateHintText}" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

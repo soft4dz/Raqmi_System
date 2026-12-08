@@ -190,21 +190,21 @@
                             <TextBox x:Name="CompanyNameTextBox"
                                      Tag="Dénomination légale de l'établissement"
                                      ToolTip="Nom porté sur chaque facture émise (obligatoire)"
-                                     MaxLength="200" />
+                                     MaxLength="200" AutomationProperties.Name="Raison sociale"/>
                             <TextBlock Text="Obligatoire — c'est le nom imprimé sur les factures."
                                        Style="{StaticResource FieldHintText}" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Téléphone" Style="{StaticResource LabelText}" />
-                            <TextBox x:Name="CompanyPhoneTextBox" MaxLength="40" />
+                            <TextBox x:Name="CompanyPhoneTextBox" MaxLength="40" AutomationProperties.Name="Téléphone"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="Courriel" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CompanyEmailTextBox"
                                      Tag="contact@exemple.dz"
-                                     MaxLength="160" />
+                                     MaxLength="160" AutomationProperties.Name="Courriel"/>
                         </StackPanel>
                     </Grid>
 
@@ -226,7 +226,7 @@
                             <TextBox x:Name="CompanyNifTextBox"
                                      Tag="Numéro d'identification fiscale"
                                      ToolTip="Numéro d'identification fiscale : exactement 15 chiffres"
-                                     MaxLength="15" />
+                                     MaxLength="15" AutomationProperties.Name="NIF"/>
                             <TextBlock Text="Facultatif — s'il est renseigné, exactement 15 chiffres."
                                        Style="{StaticResource FieldHintText}" />
                         </StackPanel>
@@ -235,21 +235,21 @@
                             <TextBlock Text="RC" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CompanyRcTextBox"
                                      Tag="Registre du commerce"
-                                     MaxLength="20" />
+                                     MaxLength="20" AutomationProperties.Name="RC"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="AI" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CompanyAiTextBox"
                                      Tag="Article d'imposition"
-                                     MaxLength="20" />
+                                     MaxLength="20" AutomationProperties.Name="AI"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="6">
                             <TextBlock Text="NIS" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CompanyNisTextBox"
                                      Tag="Identification statistique"
-                                     MaxLength="20" />
+                                     MaxLength="20" AutomationProperties.Name="NIS"/>
                         </StackPanel>
                     </Grid>
 
@@ -264,12 +264,12 @@
                             <TextBlock Text="Adresse" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CompanyAddressTextBox"
                                      Tag="Adresse du siège de l'établissement"
-                                     MaxLength="200" />
+                                     MaxLength="200" AutomationProperties.Name="Adresse"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Ville" Style="{StaticResource LabelText}" />
-                            <TextBox x:Name="CompanyCityTextBox" MaxLength="80" />
+                            <TextBox x:Name="CompanyCityTextBox" MaxLength="80" AutomationProperties.Name="Ville"/>
                         </StackPanel>
                     </Grid>
 
@@ -296,7 +296,7 @@
                                  hors liste serait refuse a l'enregistrement comme il le
                                  serait sur chaque ligne de facture. -->
                             <ComboBox x:Name="DefaultVatRateComboBox"
-                                      ToolTip="Taux proposé par défaut sur une nouvelle ligne de facture">
+                                      ToolTip="Taux proposé par défaut sur une nouvelle ligne de facture" AutomationProperties.Name="Taux de TVA par défaut">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding StringFormat={}{0:N0} %, Mode=OneWay}" />
@@ -312,7 +312,7 @@
                             <TextBox x:Name="CurrencyLabelTextBox"
                                      Tag="DZD"
                                      ToolTip="Libellé affiché à côté des montants"
-                                     MaxLength="10" />
+                                     MaxLength="10" AutomationProperties.Name="Libellé de devise"/>
                             <TextBlock Text="Vide = DZD."
                                        Style="{StaticResource FieldHintText}" />
                         </StackPanel>
@@ -322,7 +322,7 @@
                             <TextBox x:Name="AuditRetentionDaysTextBox"
                                      Style="{StaticResource AmountTextBox}"
                                      ToolTip="Durée de conservation des traces d'audit"
-                                     MaxLength="4" />
+                                     MaxLength="4" AutomationProperties.Name="Rétention du journal d'audit (jours)"/>
                             <TextBlock x:Name="AuditRetentionHintTextBlock"
                                        Style="{StaticResource FieldHintText}" />
                         </StackPanel>
@@ -362,7 +362,7 @@
                             <TextBox x:Name="ApiBaseUrlTextBox"
                                      Tag="http://localhost:5180"
                                      ToolTip="Adresse du serveur Raqmi System contacté par ce poste"
-                                     MaxLength="300" />
+                                     MaxLength="300" AutomationProperties.Name="URL de l'API"/>
                             <TextBlock Text="Prise en compte au prochain démarrage de l'application : la session ouverte reste connectée au serveur en cours."
                                        Style="{StaticResource FieldHintText}" />
                         </StackPanel>

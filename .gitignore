@@ -16,3 +16,6 @@ deploy/installer/output/
 
 # Brouillons de vagues : miroirs non compiles, integres ensuite dans src/
 staging/
+
+# Depot git imbriqu� (copie de travail) : jamais suivi par le depot parent.
+Raqmi_System/

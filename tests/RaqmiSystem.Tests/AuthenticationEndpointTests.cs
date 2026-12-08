@@ -55,6 +55,12 @@ public sealed class AuthenticationEndpointTests : IClassFixture<RaqmiApiFactory>
 
         var expectedPermissions = new[]
         {
+            // Module 25.2 : la boite d'alertes est PERSONNELLE, donc semee dans tous les
+            // profils. Ce qu'elle montre reste borne par les autres cles du profil.
+            PermissionCatalog.AlertRead,
+            // Module 1.5 : « Mon espace » est personnel, donc dans tous les profils. Il ne
+            // montre que ce qui est deja accessible a celui qui le lit.
+            PermissionCatalog.WorkspaceRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
             PermissionCatalog.TreasuryRead,
@@ -183,6 +189,12 @@ public sealed class AuthenticationEndpointTests : IClassFixture<RaqmiApiFactory>
 
         var expectedPermissions = new[]
         {
+            // Module 25.2 : la boite d'alertes est PERSONNELLE, donc semee dans tous les
+            // profils. Ce qu'elle montre reste borne par les autres cles du profil.
+            PermissionCatalog.AlertRead,
+            // Module 1.5 : « Mon espace » est personnel, donc dans tous les profils. Il ne
+            // montre que ce qui est deja accessible a celui qui le lit.
+            PermissionCatalog.WorkspaceRead,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.DashboardRead,

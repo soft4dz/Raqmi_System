@@ -53,7 +53,7 @@
                             <TextBlock Text="Unité hôtelière" Style="{StaticResource LabelText}" />
                             <ComboBox x:Name="FilterUnitComboBox"
                                       DisplayMemberPath="Label"
-                                      ToolTip="Restreindre les plans tarifaires à une unité hôtelière" />
+                                      ToolTip="Restreindre les plans tarifaires à une unité hôtelière" AutomationProperties.Name="Unité hôtelière"/>
                         </StackPanel>
 
                         <CheckBox x:Name="IncludeInactiveTariffsCheckBox"
@@ -97,8 +97,7 @@
 
                             <TextBlock x:Name="PlanFormTitleTextBlock"
                                        Text="Nouveau plan tarifaire"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14"
+                                       Style="{StaticResource SubsectionTitleText}"
                                        Margin="0,0,0,4" />
 
                             <Grid Grid.Row="2">
@@ -118,18 +117,18 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Code" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="PlanCodeTextBox" MaxLength="40" Tag="ex. STD" />
+                                    <TextBox x:Name="PlanCodeTextBox" MaxLength="40" Tag="ex. STD" AutomationProperties.Name="Code"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Libellé" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="PlanLabelTextBox" MaxLength="160" Tag="Libellé du plan" />
+                                    <TextBox x:Name="PlanLabelTextBox" MaxLength="160" Tag="Libellé du plan" AutomationProperties.Name="Libellé"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Unité hôtelière" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="PlanUnitComboBox"
-                                              ToolTip="Unité hôtelière du plan (obligatoire à la création)">
+                                              ToolTip="Unité hôtelière du plan (obligatoire à la création)" AutomationProperties.Name="Unité hôtelière">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
                                                 <TextBlock>
@@ -288,22 +287,22 @@
 
                         <StackPanel>
                             <TextBlock Text="Type de chambre" Style="{StaticResource LabelText}" />
-                            <TextBox x:Name="PeriodRoomTypeTextBox" MaxLength="40" Tag="ex. STD" />
+                            <TextBox x:Name="PeriodRoomTypeTextBox" MaxLength="40" Tag="ex. STD" AutomationProperties.Name="Type de chambre"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                            <DatePicker x:Name="PeriodFromDatePicker" />
+                            <DatePicker x:Name="PeriodFromDatePicker" AutomationProperties.Name="Du"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                            <DatePicker x:Name="PeriodToDatePicker" />
+                            <DatePicker x:Name="PeriodToDatePicker" AutomationProperties.Name="Au"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="6">
                             <TextBlock Text="Montant nuitée" Style="{StaticResource LabelText}" />
-                            <TextBox x:Name="PeriodAmountTextBox" Style="{StaticResource AmountTextBox}" />
+                            <TextBox x:Name="PeriodAmountTextBox" Style="{StaticResource AmountTextBox}" AutomationProperties.Name="Montant nuitée"/>
                         </StackPanel>
 
                         <Button x:Name="AddPeriodButton"
@@ -402,8 +401,7 @@
 
                             <TextBlock x:Name="ConventionFormTitleTextBlock"
                                        Text="Nouvelle convention"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14"
+                                       Style="{StaticResource SubsectionTitleText}"
                                        Margin="0,0,0,4" />
 
                             <Grid Grid.Row="2">
@@ -425,13 +423,13 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Code client" Style="{StaticResource LabelText}" />
-                                    <TextBox x:Name="ConventionCustomerTextBox" MaxLength="40" Tag="ex. C0001" />
+                                    <TextBox x:Name="ConventionCustomerTextBox" MaxLength="40" Tag="ex. C0001" AutomationProperties.Name="Code client"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Plan tarifaire" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ConventionPlanComboBox"
-                                              ToolTip="Plan tarifaire appliqué par la convention">
+                                              ToolTip="Plan tarifaire appliqué par la convention" AutomationProperties.Name="Plan tarifaire">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
                                                 <TextBlock>
@@ -452,17 +450,17 @@
                                     <TextBox x:Name="ConventionDiscountTextBox"
                                              Style="{StaticResource AmountTextBox}"
                                              Tag="Facultatif"
-                                             ToolTip="Remise facultative en pourcentage, appliquée au tarif résolu" />
+                                             ToolTip="Remise facultative en pourcentage, appliquée au tarif résolu" AutomationProperties.Name="Remise %"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ConventionFromDatePicker" />
+                                    <DatePicker x:Name="ConventionFromDatePicker" AutomationProperties.Name="Du"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8">
                                     <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ConventionToDatePicker" />
+                                    <DatePicker x:Name="ConventionToDatePicker" AutomationProperties.Name="Au"/>
                                 </StackPanel>
 
                                 <Button x:Name="NewConventionButton"
@@ -600,7 +598,7 @@
 
                         <StackPanel>
                             <TextBlock Text="Unité hôtelière" Style="{StaticResource LabelText}" />
-                            <ComboBox x:Name="ResolveUnitComboBox">
+                            <ComboBox x:Name="ResolveUnitComboBox" AutomationProperties.Name="Unité hôtelière">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock>
@@ -618,12 +616,12 @@
 
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Type de chambre" Style="{StaticResource LabelText}" />
-                            <TextBox x:Name="ResolveRoomTypeTextBox" MaxLength="40" Tag="ex. STD" />
+                            <TextBox x:Name="ResolveRoomTypeTextBox" MaxLength="40" Tag="ex. STD" AutomationProperties.Name="Type de chambre"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="Nuit du" Style="{StaticResource LabelText}" />
-                            <DatePicker x:Name="ResolveNightDatePicker" />
+                            <DatePicker x:Name="ResolveNightDatePicker" AutomationProperties.Name="Nuit du"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="6">
@@ -631,7 +629,7 @@
                             <TextBox x:Name="ResolveCustomerTextBox"
                                      MaxLength="40"
                                      Tag="Facultatif"
-                                     ToolTip="Applique la convention active de ce client, si elle existe" />
+                                     ToolTip="Applique la convention active de ce client, si elle existe" AutomationProperties.Name="Code client"/>
                         </StackPanel>
 
                         <Button x:Name="ResolveTariffButton"
