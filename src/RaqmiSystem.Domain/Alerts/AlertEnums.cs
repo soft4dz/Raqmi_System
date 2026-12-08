@@ -31,7 +31,13 @@ public enum AlertSourceKind
     Document = 7,
 
     /// <summary>Un fait qu'un module a signale : affectation, depot, decision.</summary>
-    Event = 8
+    Event = 8,
+
+    /// <summary>
+    /// Mon agenda (1.11) : le rappel d'un evenement personnel. Comme <see cref="Event"/>, il ne se
+    /// regle pas au niveau du groupe - son delai est choisi evenement par evenement par son auteur.
+    /// </summary>
+    Agenda = 9
 }
 
 /// <summary>

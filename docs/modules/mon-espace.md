@@ -87,18 +87,17 @@ Le convertisseur est posé. **La migration générée est vide** : côté Postgr
 `DateTime` UTC en `timestamp with time zone`, comme il écrivait le `DateTimeOffset`. Rien ne change
 en base.
 
-## Ce qui reste planifié dans ce domaine
+## Les autres sous-modules du domaine
 
-| Sous-module | Pourquoi il n'est pas là |
-|---|---|
-| **Mon agenda** | un vrai module, hors agrégation — il créerait des données |
-
-**Ma sécurité** (module 1.6, onglet 54, [fiche](ma-securite.md)), **Mes préférences** (module 1.7,
-onglet 55, [fiche](mes-preferences.md)), **Mes favoris** (module 1.8, onglet 56,
-[fiche](mes-favoris.md)), **Mes délégations** (module 1.9, onglet 57,
-[fiche](mes-delegations.md)) et la **Messagerie interne** (module 1.10, onglet 58,
-[fiche](messagerie-interne.md)) sont livrés. L'agenda suit, selon le
-[cahier des charges](../reorganisation/14-cahier-des-charges-mon-espace.md).
+Les six sous-modules planifiés par le
+[cahier des charges](../reorganisation/14-cahier-des-charges-mon-espace.md) sont livrés, chacun
+comme un module à part, hors de cette agrégation : **Ma sécurité** (module 1.6, onglet 54,
+[fiche](ma-securite.md)), **Mes préférences** (module 1.7, onglet 55, [fiche](mes-preferences.md)),
+**Mes favoris** (module 1.8, onglet 56, [fiche](mes-favoris.md)), **Mes délégations** (module 1.9,
+onglet 57, [fiche](mes-delegations.md)), la **Messagerie interne** (module 1.10, onglet 58,
+[fiche](messagerie-interne.md)) et **Mon agenda** (module 1.11, onglet 59,
+[fiche](mon-agenda.md)). L'agenda crée des données (ses rendez-vous) : c'est pourquoi il n'est pas
+une carte de cet écran.
 
 Depuis la messagerie, **l'en-tête de cet écran annonce les messages non lus** (« 3 messages non lus
 dans 2 conversation(s) ») ; un clic ouvre la messagerie. Le chiffre vient du relevé de 60 s de la
@@ -139,6 +138,5 @@ la clé de lecture est retirée entièrement, l'écran répondant quand même.
 
 1. Présélectionner l'unité par défaut du compte dans les autres listes d'unités (voir
    `mes-preferences.md`).
-2. Mon agenda — un module, pas une agrégation.
-3. Étendre « mes tâches » aux interventions de maintenance (13) et aux checklists (22.4), qui n'ont
+2. Étendre « mes tâches » aux interventions de maintenance (13) et aux checklists (22.4), qui n'ont
    pas de porteur nommé aujourd'hui.

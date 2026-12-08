@@ -220,7 +220,8 @@ public sealed class SecuritySeederTests
             // Meme raison : « Mon espace » regroupe par personne ce que le comptoir voit deja,
             // et il est borne par les memes cles que le reste de son profil.
             PermissionCatalog.WorkspaceRead,
-            PermissionCatalog.MessagingUse
+            PermissionCatalog.MessagingUse,
+            PermissionCatalog.AgendaUse
         ];
 
         var expected = legacyKeys

@@ -105,6 +105,48 @@ if ($null -ne $conversation) {
     if ($null -ne $reply) { Write-Detail 'Messagerie : une conversation direction / controle, un message non lu pour la direction' }
 }
 
+# Mon agenda (module 1.11) : trois rendez-vous personnels de la direction. Les echeances de l'ERP
+# (factures, contrats, ordres de paiement...) s'y ajoutent d'elles-memes, selon ses cles.
+function Get-AgendaInstant([datetime] $day, [int] $hour, [int] $minute) {
+    # Heure d'Alger (UTC+1, sans heure d'ete).
+    return $day.Date.AddHours($hour).AddMinutes($minute).ToString('yyyy-MM-ddTHH:mm:ss', [System.Globalization.CultureInfo]::InvariantCulture) + '+01:00'
+}
+
+$agendaEvents = @(
+    @{
+        title                 = 'Comite de direction'
+        startsAt              = Get-AgendaInstant $script:Today.AddDays(1) 9 0
+        endsAt                = Get-AgendaInstant $script:Today.AddDays(1) 10 30
+        isAllDay              = $false
+        location              = 'Salle du conseil'
+        note                  = 'Ordre du jour : budget du premier trimestre, delegation pendant le deplacement.'
+        reminderMinutesBefore = 60
+    },
+    @{
+        title    = 'Visite des unites d''Oran'
+        startsAt = Get-AgendaInstant $script:Today.AddDays(2) 0 0
+        endsAt   = Get-AgendaInstant $script:Today.AddDays(3) 0 0
+        isAllDay = $true
+        location = 'Oran'
+    },
+    @{
+        title                 = 'Point avec le controle de gestion'
+        startsAt              = Get-AgendaInstant $script:Today.AddDays(7) 14 0
+        endsAt                = Get-AgendaInstant $script:Today.AddDays(7) 15 0
+        isAllDay              = $false
+        location              = 'Bureau du directeur'
+        reminderMinutesBefore = 15
+    }
+)
+
+$agendaCount = 0
+foreach ($agendaEvent in $agendaEvents) {
+    $created = Invoke-Api -Method POST -Path '/workspace/agenda/events' -Token $tokenDirection -Body $agendaEvent -Quiet
+    if ($null -ne $created) { $agendaCount++ }
+}
+
+Write-Detail ('Agenda : ' + $agendaCount + ' rendez-vous personnels pour la direction')
+
 # ------------------------------------------------------------------ Rapports (module 25)
 
 Write-Step 'Rapports automatiques (module 25)'

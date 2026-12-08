@@ -139,6 +139,9 @@ public static class PermissionRegistry
         // Sans clé historique : la messagerie n'existait pas avant le module 1.10.
         Target(PermissionCatalog.MessagingUse, "01", "Utiliser la messagerie interne",
             "Écrire à des collègues, lire ses propres conversations et retirer ses messages. Ne donne accès à aucune conversation des autres."),
+        // Sans clé historique : l'agenda n'existait pas avant le module 1.11.
+        Target(PermissionCatalog.AgendaUse, "01", "Utiliser son agenda",
+            "Tenir ses propres rendez-vous et voir les échéances des modules qu'on peut déjà lire. Ne donne accès à aucun agenda des autres."),
         Target(PermissionCatalog.PosSettle, DomainFnb, "Encaisser les tickets",
             "Encaisser un ticket en espèces, par carte ou par transfert sur une note de chambre."),
         Target(PermissionCatalog.PosCashSession, DomainFnb, "Tenir la caisse",

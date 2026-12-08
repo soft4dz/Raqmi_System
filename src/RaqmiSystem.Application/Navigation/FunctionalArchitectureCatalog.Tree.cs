@@ -75,7 +75,7 @@ public static partial class FunctionalArchitectureCatalog
                     Screen("mes-delegations", 57, "1.9", "Mes délégations", PermissionCatalog.WorkspaceRead,
                         "Confier ses validations pendant une absence, et celles qu'on vous confie")),
                 Sub("mon-activite", "Mon activité", Alias("mon-espace", 49))),
-            Module("communication", "Communication", ["25.2", "1.10"],
+            Module("communication", "Communication", ["25.2", "1.10", "1.11"],
                 Sub("notifications", "Notifications",
                     Screen("alertes", 48, "25.2", "Mes alertes", PermissionCatalog.AlertRead,
                         "Échéances qui approchent et faits qui vous sont signalés")),
@@ -84,7 +84,12 @@ public static partial class FunctionalArchitectureCatalog
                 Sub("messagerie", "Messagerie interne",
                     Screen("messagerie", 58, "1.10", "Messagerie interne", PermissionCatalog.MessagingUse,
                         "Échanger entre collègues, de préférence à propos d'un dossier")),
-                Sub("agenda", "Mon agenda")),
+                // Table workspace.calendar_events : chacun ne lit que ses événements ; les
+                // échéances de l'ERP s'y ajoutent en lecture seule, source par source, selon les
+                // droits du module d'origine. Clé semée dans tous les profils.
+                Sub("agenda", "Mon agenda",
+                    Screen("agenda", 59, "1.11", "Mon agenda", PermissionCatalog.AgendaUse,
+                        "Mes rendez-vous et les échéances qui m'attendent, au jour, à la semaine, au mois"))),
             Module("documents", "Mes documents et favoris", ["1.8"],
                 Sub("mes-documents", "Mes documents", Alias("mon-espace", 49)),
                 // Les favoris sont PAR COMPTE (security.user_favorites), à côté des « derniers

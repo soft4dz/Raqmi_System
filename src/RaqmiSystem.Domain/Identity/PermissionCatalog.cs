@@ -112,6 +112,12 @@ public static class PermissionCatalog
     // domaine.ressource.action, d'ou « messaging.conversation.use ». Elle ne donne a personne -
     // administrateur compris - la lecture des conversations des autres (decision 5).
     public const string MessagingUse = "messaging.conversation.use";
+
+    // Mon agenda (module 1.11). UNE CLE, semee dans TOUS les profils comme la messagerie : chacun
+    // tient ses propres rendez-vous. Elle n'ouvre que SES evenements (404 pour ceux des autres,
+    // administrateur compris) ; les echeances de l'ERP qui s'y ajoutent restent bornees, source
+    // par source, par la cle de lecture du module d'origine et par le perimetre d'unites.
+    public const string AgendaUse = "workspace.agenda.use";
     // ---- Factures fournisseurs et rapprochement a trois voies. TROIS CLES, et la separation qui
     // compte est entre SAISIR et APPROUVER. Saisir une facture d'apres le papier est un geste de
     // comptabilite fournisseurs, repete tous les jours ; APPROUVER dit « bon a payer » et engage

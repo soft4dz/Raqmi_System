@@ -10,7 +10,7 @@ quelles.
 | Mes favoris | ✅ livrée — module 1.8, onglet 56, [fiche](../modules/mes-favoris.md) |
 | Mes délégations | ✅ livrée — module 1.9, onglet 57, [fiche](../modules/mes-delegations.md) |
 | Messagerie interne | ✅ livrée — module 1.10, onglet 58, [fiche](../modules/messagerie-interne.md) |
-| Mon agenda | à faire |
+| Mon agenda | ✅ livrée — module 1.11, onglet 59, [fiche](../modules/mon-agenda.md) |
 
 Écarts assumés de « Mes préférences » par rapport au § 3 :
 
@@ -66,6 +66,34 @@ quelles.
   dernier message est plus ancien que le seuil est supprimée avec ses messages ;
 - route supplémentaire `GET /messaging/recipients` (comptes actifs, pour le sélecteur) et route de
   retrait `POST /messaging/conversations/{id}/messages/{messageId}/withdraw`.
+
+Écarts assumés de « Mon agenda » par rapport au § 7 :
+
+- la clé s'appelle `workspace.agenda.use` (trois segments, comme toute clé cible) ; elle est semée
+  dans tous les profils et n'ouvre aucune échéance par elle-même : chaque source exige encore la
+  clé de lecture de son module ;
+- une **instruction de direction** n'a pas de destinataire nommé : est « confiée » à la personne
+  une instruction diffusée à tout le groupe ou à l'une de ses unités, qu'elle n'a pas encore
+  accusée ;
+- les **ordres de travail** n'ont pas de porteur nommé non plus : l'agenda montre ceux, encore
+  ouverts, des unités de la personne ;
+- les **ordres de paiement** n'ont pas d'unité : ils suivent la règle de l'écran de trésorerie
+  (la clé de lecture suffit) ;
+- une **absence validée** s'affiche du premier au dernier jour, pas seulement à sa date de fin ;
+- les couleurs vont **par famille** de sources (personnel, exploitation, conformité, achats,
+  finance, événements, RH), en reprenant les pinceaux du planning ;
+- les vues jour et semaine sont des **listes chronologiques** par jour, pas une grille horaire ;
+- un rappel dû est **une alerte de nature `Agenda`** dans « Mes alertes » : on peut l'écarter ou le
+  reporter comme les autres, mais pas couper la nature (on retire le rappel sur l'événement). Un
+  rappel est dû de son heure jusqu'à la fin de l'événement (au moins une heure après le début) ;
+- route supplémentaire `GET /workspace/agenda/reminders/due-count`, la seule relevée toutes les
+  60 s par le poste (décision 2), pour le compteur de la barre latérale ;
+- `DELETE` supprime vraiment la ligne (un rendez-vous personnel n'a pas de valeur de preuve) et
+  renvoie l'événement supprimé ; le journal d'audit garde les dates et le rappel, **jamais le
+  titre, le lieu ni la note** ;
+- un autre compte, administrateur compris, reçoit 404 et non 403 ;
+- la période lue est bornée à 93 jours (400 au-delà), chaque source à 200 échéances et les
+  événements à 500.
 
 Le domaine 01 « Mon espace » compte six sous-modules déclarés dans l'arbre fonctionnel
 (`FunctionalArchitectureCatalog.Tree.cs`) mais sans écran : **Ma sécurité**, **Mes préférences**,

@@ -154,6 +154,11 @@ email/SMTP infrastructure in this repository yet). It is never written to the au
 | POST /api/v1/messaging/conversations/{id}/read | messaging.conversation.use (participants only) |
 | GET /api/v1/messaging/unread-count | messaging.conversation.use (own account) |
 | GET /api/v1/messaging/recipients | messaging.conversation.use (active accounts) |
+| GET /api/v1/workspace/agenda?from=&to= | workspace.agenda.use (own events; each ERP deadline source also needs its module's read key and the unit in scope; 93 days at most) |
+| POST /api/v1/workspace/agenda/events | workspace.agenda.use (own account) |
+| PUT /api/v1/workspace/agenda/events/{id} | workspace.agenda.use (author only, administrators included: 404 otherwise) |
+| DELETE /api/v1/workspace/agenda/events/{id} | workspace.agenda.use (author only, administrators included: 404 otherwise) |
+| GET /api/v1/workspace/agenda/reminders/due-count | workspace.agenda.use (own account) |
 | GET /api/v1/audit | audit.read |
 | POST /api/v1/audit/purge | security.seed |
 | GET /api/v1/revenue/sample-summary | revenue.read |
@@ -255,6 +260,13 @@ clé historique**, mais **semée dans tous les profils** : chacun peut écrire �
 n'ouvre la lecture que des conversations dont le compte est participant ; aucune clé, pas même
 celles de l'administrateur, ne lit les messages des autres. Le journal d'audit n'en garde jamais
 le texte ([fiche](modules/messagerie-interne.md)).
+
+`workspace.agenda.use` (01, lot « Mon agenda ») est de la même sorte : clé cible sans clé
+historique, semée dans tous les profils. Elle n'ouvre que les événements personnels du compte —
+aucune clé, pas même celles de l'administrateur, ne lit l'agenda d'un autre — et **n'ouvre aucune
+échéance de l'ERP par elle-même** : chaque source exige encore la clé de lecture de son module et
+l'unité dans le périmètre. Le journal d'audit ne garde ni le titre, ni le lieu, ni la note d'un
+événement ([fiche](modules/mon-agenda.md)).
 
 ### Rôles personnalisés : rapport puis migration
 

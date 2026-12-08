@@ -562,6 +562,18 @@
                                     AutomationProperties.LiveSetting="Polite"
                                     Click="SidebarMessagingUnreadButton_Click" />
 
+                            <!-- Compteur des rappels d'agenda dus : meme regle que la messagerie,
+                                 visible seulement quand un rappel est du, il mene a l'agenda
+                                 (MainWindow.Agenda.cs). -->
+                            <Button x:Name="SidebarAgendaReminderButton"
+                                    Style="{StaticResource GhostButton}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Margin="4,4,4,0"
+                                    Visibility="Collapsed"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Click="SidebarAgendaReminderButton_Click" />
+
                             <Border BorderBrush="{StaticResource PanelBorderBrush}"
                                     BorderThickness="0,1,0,0"
                                     Margin="4,8" />
@@ -1922,6 +1934,12 @@
                          (MainWindow.Messaging.cs). -->
                     <TabItem x:Name="MessagingTabItem" Header="Messagerie interne">
                         <views:MessagingView x:Name="MessagingView" />
+                    </TabItem>
+                    <!-- Onglet 59 - mon agenda (domaine 01). Ses evenements, que personne d'autre
+                         ne lit, et les echeances des modules lisibles ; le compteur des rappels dus
+                         est interroge toutes les 60 s (MainWindow.Agenda.cs). -->
+                    <TabItem x:Name="AgendaTabItem" Header="Mon agenda">
+                        <views:AgendaView x:Name="AgendaView" />
                     </TabItem>
                 </TabControl>
 

@@ -42,8 +42,8 @@ public sealed record ModuleCatalogEntry(
 public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
-    public const int ExpectedTotal = 59;
-    public const int ExpectedAvailable = 59;
+    public const int ExpectedTotal = 60;
+    public const int ExpectedAvailable = 60;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
     public const int ExpectedPlanned = 0;
@@ -211,6 +211,11 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("1.10", Groups.Socle, "Messagerie interne",
             "Échanger entre collègues, de préférence à propos d'un dossier",
             "P1", ModuleStatus.Disponible, PermissionCatalog.MessagingUse, 58),
+        // 1.11, sixieme et dernier sous-module de Mon espace : sa propre cle, semee dans tous les
+        // profils. Les echeances de l'ERP qu'il montre restent bornees par les droits d'origine.
+        new ModuleCatalogEntry("1.11", Groups.Socle, "Mon agenda",
+            "Mes rendez-vous et les échéances qui m'attendent, au jour, à la semaine, au mois",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.AgendaUse, 59),
         new ModuleCatalogEntry("2", Groups.Socle, "Paramétrage global",
             "Identité de l'établissement, réglages du poste et santé du système",
             "P0", ModuleStatus.Disponible, PermissionCatalog.SettingsRead, 9),

@@ -264,6 +264,7 @@ api.MapQualityEndpoints();
 api.MapGedEndpoints();
 api.MapAlertEndpoints();
 api.MapWorkspaceEndpoints();
+api.MapAgendaEndpoints();
 
 app.Run();
 

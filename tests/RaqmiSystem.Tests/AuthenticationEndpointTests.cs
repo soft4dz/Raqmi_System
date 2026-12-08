@@ -62,6 +62,7 @@ public sealed class AuthenticationEndpointTests : IClassFixture<RaqmiApiFactory>
             // montre que ce qui est deja accessible a celui qui le lit.
             PermissionCatalog.WorkspaceRead,
             PermissionCatalog.MessagingUse,
+            PermissionCatalog.AgendaUse,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
             PermissionCatalog.TreasuryRead,
@@ -197,6 +198,7 @@ public sealed class AuthenticationEndpointTests : IClassFixture<RaqmiApiFactory>
             // montre que ce qui est deja accessible a celui qui le lit.
             PermissionCatalog.WorkspaceRead,
             PermissionCatalog.MessagingUse,
+            PermissionCatalog.AgendaUse,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.DashboardRead,
