@@ -127,6 +127,14 @@ function Invoke-Api {
                 -Body $bytes -ContentType 'application/json; charset=utf-8' -TimeoutSec 90
         }
 
+        if ($Method -eq 'POST' -or $Method -eq 'PUT') {
+            # Sans -ContentType, PowerShell 5.1 envoie un POST vide en
+            # application/x-www-form-urlencoded : les actions a corps facultatif (emettre ou payer
+            # une facture) repondent 415, et le jeu laissait toutes ses factures en brouillon.
+            return Invoke-RestMethod -Method $Method -Uri $uri -Headers $headers `
+                -ContentType 'application/json; charset=utf-8' -TimeoutSec 90
+        }
+
         return Invoke-RestMethod -Method $Method -Uri $uri -Headers $headers -TimeoutSec 90
     }
     catch {
