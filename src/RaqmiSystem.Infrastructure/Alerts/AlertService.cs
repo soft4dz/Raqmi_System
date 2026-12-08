@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using RaqmiSystem.Application.Alerts;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
+using RaqmiSystem.Application.Workspace;
 using RaqmiSystem.Domain.Alerts;
 using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Infrastructure.Persistence;
@@ -27,6 +28,7 @@ namespace RaqmiSystem.Infrastructure.Alerts;
 public sealed class AlertService(
     RaqmiDbContext db,
     IEnumerable<IAlertSource> sources,
+    IAgendaReminderSource reminders,
     ICurrentPermissions permissions,
     ILogger<AlertService> logger) : IAlertService
 {
@@ -158,7 +160,7 @@ public sealed class AlertService(
         // personne n'a regle obligerait l'ecran a connaitre les defauts lui aussi - deux verites
         // pour un seul reglage.
         var preferences = Enum.GetValues<AlertSourceKind>()
-            .Where(kind => kind != AlertSourceKind.Event)
+            .Where(kind => kind is not AlertSourceKind.Event and not AlertSourceKind.Agenda)
             .Select(kind =>
             {
                 var match = stored.SingleOrDefault(preference => preference.SourceKind == kind);
@@ -183,6 +185,12 @@ public sealed class AlertService(
         {
             return ApplicationResult<AlertPreferenceResponse>.Validation(
                 "Les notifications d'événement ne se règlent pas : elles signalent un fait qui a eu lieu.");
+        }
+
+        if (sourceKind == AlertSourceKind.Agenda)
+        {
+            return ApplicationResult<AlertPreferenceResponse>.Validation(
+                "Les rappels d'agenda ne se règlent pas pour le groupe : chacun choisit le sien, événement par événement.");
         }
 
         var now = DateTimeOffset.UtcNow;
@@ -262,6 +270,22 @@ public sealed class AlertService(
                 // Un module en panne prive de SON alerte, pas des six autres.
                 logger.LogWarning(
                     exception, "La source d'alertes {Source} a échoué : elle est ignorée pour cette boîte.", source.Kind);
+            }
+        }
+
+        // RAPPELS D'AGENDA (module 1.11) : calculés ICI, à l'ouverture de la boîte, comme les
+        // échéances - aucune tâche de fond ne les « déclenche ». Ils sont à UNE personne, d'où un
+        // port à part qui reçoit le compte. La clé de l'agenda les ouvre ; aucune préférence de
+        // groupe ne les coupe (le délai est choisi événement par événement).
+        if (actor.UserId is { } reminderUserId && permissions.Has(PermissionCatalog.AgendaUse))
+        {
+            try
+            {
+                alerts.AddRange(await reminders.ScanDueRemindersAsync(reminderUserId, DateTimeOffset.UtcNow, ct));
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogWarning(exception, "Les rappels d'agenda ont échoué : ils sont ignorés pour cette boîte.");
             }
         }
 

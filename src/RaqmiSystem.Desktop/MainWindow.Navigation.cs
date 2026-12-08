@@ -500,6 +500,13 @@ public partial class MainWindow
                 loadedModuleTabs.Remove(MessagingLaunch.TabIndex);
                 await MessagingView.LoadAsync();
                 break;
+
+            case AgendaTabIndex:
+                // Relu à chaque ouverture, comme la messagerie : les échéances bougent dans les
+                // autres modules, et un rappel peut être devenu dû depuis la dernière visite.
+                loadedModuleTabs.Remove(AgendaTabIndex);
+                await AgendaView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -673,6 +680,7 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountFavoritesTabItem);
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountDelegationsTabItem);
         ApplyModuleAccess(PermissionCatalog.MessagingUse, MessagingTabItem);
+        ApplyModuleAccess(PermissionCatalog.AgendaUse, AgendaTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();

@@ -1667,6 +1667,42 @@
         "e2e": null
       },
       "notes": "CINQUIEME DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14, § 6 et decisions du § 8). NOUVEAU SCHEMA messaging : conversations, participants (marque de lecture par rang), messages (rang unique par conversation) et message_documents (liens GED). MESSAGES IMMUABLES : l'auteur seul peut retirer le sien, le texte et les liens disparaissent et la trace « message retire » demeure (409 au second retrait). SEULS LES PARTICIPANTS LISENT UNE CONVERSATION, ADMINISTRATEURS COMPRIS : 404 pour tout autre compte, aucune route d'administration ne lit les messages. DESTINATAIRES : comptes actifs, sans restriction d'unite (50 participants au plus) ; une conversation liee a un dossier (« Discuter de ce dossier », livre sur les factures fournisseurs) exige que chaque destinataire ait l'unite du dossier dans son perimetre. Les pieces GED jointes par reference doivent etre lisibles par tous les participants. AUDIT messaging.conversation.created / messaging.message.sent / messaging.message.withdrawn SANS JAMAIS LE TEXTE ; les marques de lecture ne sont pas auditees. RETENTION : la purge du journal d'audit supprime aussi les conversations dont le dernier message est plus ancien que le seuil. COMPTEUR DE NON-LUS : un DispatcherTimer de 60 s n'appelle que /messaging/unread-count, jamais pendant un appel de l'operateur, et alimente la barre laterale et « Mon espace ». ECARTS : cle messaging.conversation.use au lieu de messaging.use (le registre exige trois segments) ; route supplementaire GET /messaging/recipients. NE SONT PAS LIVRES : l'agenda (§ 7), les pieces jointes televersees hors GED, la notification push et la reponse automatique d'absence."
+    },
+    "AgendaTabItem": {
+      "title": "Mon agenda - mes rendez-vous et les echeances qui m'attendent",
+      "orders": ["1.11"],
+      "permission": "AgendaUse",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Workspace/CalendarEvent.cs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Workspace/AgendaContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Workspace/AgendaService.cs",
+          "src/RaqmiSystem.Infrastructure/Workspace/CalendarEventConfiguration.cs",
+          "src/RaqmiSystem.Infrastructure/Alerts/AlertService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/AgendaEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261210000600_Agenda.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/AgendaView.xaml",
+          "src/RaqmiSystem.Desktop/MainWindow.Agenda.cs"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/AgendaEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/CalendarEventTests.cs"
+        ],
+        "documentation": "docs/modules/mon-agenda.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "DERNIER DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14, § 7 et decision 2). NOUVEAU SCHEMA workspace, une table calendar_events. DEUX COUCHES : les evenements personnels (titre, debut et fin a l'heure d'Alger, journee entiere, lieu, note, rappel), VISIBLES PAR LEUR SEUL AUTEUR, ADMINISTRATEURS COMPRIS (404 pour tout autre compte) ; et les echeances de l'ERP EN LECTURE SEULE, chacune filtree par la cle de lecture de son module ET par les unites du compte (anomalies affectees, instructions non accusees, ordres de travail, echeances reglementaires, contrats et factures fournisseurs, ordres de paiement, evenements MICE, absences validees et fins de CDD), chacune ouvrant son ecran d'origine. PERIODE BORNEE A 93 JOURS (400 au-dela). RAPPELS CALCULES A LA LECTURE (aucune tache de fond) : alerte de nature Agenda dans « Mes alertes », qu'on ecarte mais qu'on ne coupe pas dans les preferences, et compteur de la barre laterale releve toutes les 60 s par un DispatcherTimer qui n'appelle que /workspace/agenda/reminders/due-count. AUDIT agenda.event.created / updated / deleted SANS LE TITRE, LE LIEU NI LA NOTE. ECRAN : vues jour, semaine (listes) et mois (grille), « 14 prochains jours », couleur par famille de sources, creation, modification et suppression des evenements personnels. ECARTS : cle workspace.agenda.use ; route supplementaire reminders/due-count ; instructions, ordres de travail et ordres de paiement lus selon les regles de leurs ecrans faute de porteur nomme. NE SONT PAS LIVRES : l'agenda partage (decision 8), la synchronisation Outlook ou Google, les evenements recurrents."
     }
   }
 }

@@ -106,10 +106,12 @@ public sealed class UserPreferences
 
     /// <summary>
     /// Une nature peut-elle être coupée ? Les notifications (<see cref="AlertSourceKind.Event"/>)
-    /// non : ce sont des faits adressés nommément au compte, pas des échéances recalculées.
+    /// non : ce sont des faits adressés nommément au compte, pas des échéances recalculées. Les
+    /// rappels d'agenda (<see cref="AlertSourceKind.Agenda"/>) non plus : le compte les a posés
+    /// lui-même, événement par événement, et les retire en ôtant le rappel.
     /// </summary>
     public static bool CanMute(AlertSourceKind kind) =>
-        kind != AlertSourceKind.Event && Enum.IsDefined(kind);
+        kind != AlertSourceKind.Event && kind != AlertSourceKind.Agenda && Enum.IsDefined(kind);
 
     /// <summary>
     /// L'alerte doit-elle être tue pour ce compte ? JAMAIS si elle est urgente : couper une nature
@@ -154,7 +156,9 @@ public sealed class UserPreferences
             throw new ArgumentException(
                 refused.Contains(AlertSourceKind.Event)
                     ? "Les notifications qui vous sont adressées ne se coupent pas."
-                    : "Nature d'alerte inconnue.",
+                    : refused.Contains(AlertSourceKind.Agenda)
+                        ? "Les rappels d'agenda se retirent sur l'événement, pas ici."
+                        : "Nature d'alerte inconnue.",
                 nameof(mutedAlertKinds));
         }
 

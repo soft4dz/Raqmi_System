@@ -390,6 +390,9 @@ public partial class MainWindow : Window
 
             // Compteur de la messagerie interne : un premier relevé, puis toutes les 60 s.
             StartMessagingUnreadPolling();
+
+            // Rappels d'agenda dus : même relevé léger, même cadence.
+            StartAgendaReminderPolling();
         }
     }
 
@@ -506,6 +509,7 @@ public partial class MainWindow : Window
         AccountFavoritesView.Initialize(context, CanOpenModule);
         AccountDelegationsView.Initialize(context);
         MessagingView.Initialize(context, ApplyMessagingUnread);
+        AgendaView.Initialize(context, RequestAgendaReminderRefresh);
         OpportunityView.Initialize(context);
         AccountingFeedView.Initialize(context);
         HotelComplianceView.Initialize(context);
@@ -644,6 +648,8 @@ public partial class MainWindow : Window
         AccountDelegationsView.ResetState();
         MessagingView.ResetState();
         StopMessagingUnreadPolling();
+        AgendaView.ResetState();
+        StopAgendaReminderPolling();
         OpportunityView.ResetState();
         AccountingFeedView.ResetState();
         HotelComplianceView.ResetState();

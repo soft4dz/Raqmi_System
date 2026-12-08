@@ -22,7 +22,7 @@ public sealed class PostgresMigrationTests(PostgresDatabaseFixture fixture)
     /// </summary>
     private static readonly string[] ExpectedSchemas =
     [
-        "security", "organization", "exploitation", "finance", "accounting", "lodging", "messaging"
+        "security", "organization", "exploitation", "finance", "accounting", "lodging", "messaging", "workspace"
     ];
 
     [PostgresFact]

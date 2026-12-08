@@ -206,6 +206,7 @@ public static class ModuleEnumLabels
         [AlertSourceKind.Opportunity] = "Affaire commerciale",
         [AlertSourceKind.Document] = "Conservation documentaire",
         [AlertSourceKind.Event] = "Signalement",
+        [AlertSourceKind.Agenda] = "Rappel d'agenda",
 
         // ------------------------------------------------------- Appels d'offres
         [TenderStatus.Brouillon] = "Brouillon",

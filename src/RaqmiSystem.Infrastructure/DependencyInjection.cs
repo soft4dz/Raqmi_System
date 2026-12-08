@@ -100,6 +100,8 @@ public static class DependencyInjection
         services.AddScoped<RaqmiSystem.Application.Ged.IGedService, RaqmiSystem.Infrastructure.Ged.GedService>();
         services.AddScoped<RaqmiSystem.Application.Alerts.IAlertService, RaqmiSystem.Infrastructure.Alerts.AlertService>();
         services.AddScoped<RaqmiSystem.Application.Workspace.IWorkspaceService, RaqmiSystem.Infrastructure.Workspace.WorkspaceService>();
+        services.AddScoped<RaqmiSystem.Application.Workspace.IAgendaService, RaqmiSystem.Infrastructure.Workspace.AgendaService>();
+        services.AddScoped<RaqmiSystem.Application.Workspace.IAgendaReminderSource, RaqmiSystem.Infrastructure.Workspace.AgendaReminderSource>();
         services.AddScoped<RaqmiSystem.Application.Alerts.INotificationDispatcher, RaqmiSystem.Infrastructure.Alerts.NotificationDispatcher>();
         // Les sources d'alerte sont enregistrees EN LOT : la boite interroge celles dont l'appelant
         // detient la cle de lecture. En brancher une de plus est une ligne ici.

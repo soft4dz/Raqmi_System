@@ -7,6 +7,7 @@ using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Domain.Messaging;
 using RaqmiSystem.Domain.Organization;
 using RaqmiSystem.Domain.Revenue;
+using RaqmiSystem.Domain.Workspace;
 using RaqmiSystem.Infrastructure.Persistence;
 
 namespace RaqmiSystem.Tests.Postgres;
@@ -234,6 +235,55 @@ public sealed class PostgresConstraintTests(PostgresDatabaseFixture fixture)
         await using var verification = fixture.CreateDbContext();
         Assert.Equal(0, await verification.Set<ConversationMessage>().CountAsync(message => message.ConversationId == conversation.Id));
         Assert.Equal(0, await verification.Set<ConversationParticipant>().CountAsync(participant => participant.ConversationId == conversation.Id));
+    }
+
+    [PostgresFact]
+    public async Task Un_evenement_d_agenda_ecrit_hors_du_domaine_respecte_ses_regles_et_retient_son_auteur()
+    {
+        var suffix = Suffix();
+        var owner = new User($"agenda-{suffix}", $"agenda-{suffix}@example.com", "Agenda", "hash", mustChangePassword: false);
+        var start = new DateTimeOffset(2030, 4, 1, 8, 0, 0, TimeSpan.Zero);
+
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            dbContext.Users.Add(owner);
+            dbContext.Add(new CalendarEvent(owner.Id, "Rendez-vous", start, start.AddHours(1), false, null, null, 15));
+            await dbContext.SaveChangesAsync();
+        }
+
+        // Le domaine refuse ces lignes ; la base les refuse aussi quand on écrit sans lui.
+        var illegal = new (DateTimeOffset EndsAt, bool IsAllDay, int? Reminder, string Constraint)[]
+        {
+            (start.AddMinutes(-1), false, null, "ck_calendar_events_period"),
+            (start, true, null, "ck_calendar_events_all_day"),
+            (start.AddHours(1), false, -1, "ck_calendar_events_reminder"),
+            (start.AddHours(1), false, CalendarEvent.MaxReminderMinutes + 1, "ck_calendar_events_reminder")
+        };
+
+        foreach (var (endsAt, isAllDay, reminder, constraint) in illegal)
+        {
+            await using var dbContext = fixture.CreateDbContext();
+
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => dbContext.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO workspace.calendar_events
+                    (id, owner_user_id, title, starts_at, ends_at, is_all_day, reminder_minutes_before, created_at, created_by)
+                VALUES
+                    ({Guid.NewGuid()}, {owner.Id}, {"Hors domaine"}, {start}, {endsAt}, {isAllDay}, {reminder}, {start}, {"tests"})
+                """));
+
+            Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
+            Assert.Equal(constraint, exception.ConstraintName);
+        }
+
+        // Un compte qui tient un agenda ne se supprime pas sous ses événements.
+        await using var removal = fixture.CreateDbContext();
+        var failure = await Assert.ThrowsAnyAsync<Exception>(() =>
+            removal.Users.Where(candidate => candidate.Id == owner.Id).ExecuteDeleteAsync());
+
+        var postgres = Assert.IsType<PostgresException>(failure.GetBaseException());
+        Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, postgres.SqlState);
+        Assert.Equal("fk_calendar_events_owner", postgres.ConstraintName);
     }
 
     [PostgresFact]
