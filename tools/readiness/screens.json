@@ -1384,6 +1384,32 @@
         "e2e": null
       },
       "notes": "LE SEUL ECRAN QUI REGROUPE PAR PERSONNE ce que tous les autres rangent par objet. AUCUNE TABLE, AUCUNE MIGRATION D'ENTITE : il lit six modules - anomalies (22.6), reclamations (18), housekeeping (10.2), pieces reservees (27), approbations (22.2) et journal d'audit - et n'ecrit rien. Une seule route, SANS PARAMETRE : l'espace est celui du jeton, et une route qui accepterait un nom transformerait un ecran personnel en outil de surveillance. LE REGROUPEMENT SE FAIT PAR LE NOM D'ACTEUR, convention de tout le depot ; inventer ici une resolution vers un identifiant de compte ferait diverger cet ecran de ceux d'origine. FILTRE PAR MODULE, source par source (ICurrentPermissions), comme la boite d'alertes : montrer une tache qu'on ne peut pas ouvrir est pire que ne rien montrer. EXCEPTION ASSUMEE : « mon activite » n'exige PAS audit.read - lire ses propres actions n'est pas lire le journal d'audit, et l'exiger viderait la section pour presque tout le monde. AUCUN GESTE METIER : chaque ligne mene a l'ecran d'origine, dupliquer les actions creerait deux facons de traiter la meme anomalie. UNE MIGRATION VIDE accompagne le lot (AuditLogUtcInstant) : audit_logs.occurred_at etait le SEUL DateTimeOffset du depot sans UtcInstant.Converter, ce qui rendait toute requete du journal - y compris AuditQueryService.GetAsync - intraduisible sous SQLite tout en fonctionnant en production. Cote PostgreSQL, rien ne change. RESTENT PLANIFIES dans ce domaine : mes delegations (le modele de roles n'a aucune notion de delegation), mes favoris (les « derniers ecrans ouverts » existent deja et sont propres AU POSTE), messagerie interne et agenda (vrais modules, hors agregation)."
+    },
+    "SupplierInvoiceTabItem": {
+      "title": "Factures fournisseurs - rapprochement a trois voies commande / recu / facture",
+      "orders": ["12.2"],
+      "permission": "SupplierInvoiceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Purchasing/SupplierInvoice.cs"],
+        "application": [
+          "src/RaqmiSystem.Application/Purchasing/SupplierInvoiceContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Purchasing/SupplierInvoiceService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/SupplierInvoiceEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209001100_SupplierInvoices.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/SupplierInvoiceView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/SupplierInvoiceTests.cs"],
+        "documentation": "docs/modules/factures-fournisseurs.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "LE CHAINON QUI MANQUAIT AU MODULE 12. La commande et la reception existaient depuis des mois ; la facture n'existait NULLE PART, et son absence bloquait a elle seule trois sous-modules : le rapprochement a trois voies, les echeances de paiement et le volet achats de l'alimentation comptable. TROIS VOIES, ET LA TROISIEME EST CUMULATIVE : commande et reception vivent deja sur PurchaseOrderLine (Quantity, QuantityReceived), ce module apporte le facture - et compare le cumul de TOUTES les factures vivantes de la ligne au recu, jamais cette facture seule, sinon deux factures tiendraient chacune dans le recu et ensemble le depasseraient, ce qui est la facon la plus discrete de payer deux fois la meme marchandise. CALCULE, JAMAIS STOCKE, comme les alertes d'echeance : une reception saisie en retard efface l'ecart d'elle-meme, et aucun IHostedService n'existe dans le produit pour invalider un ecart fige. Ce qui est fige, c'est ce que quelqu'un a DECIDE : le motif ecrit a l'approbation. AUCUNE TOLERANCE PARAMETRABLE - un centime d'arrondi seulement : un seuil reglable serait monte le jour ou il generait, et autoriserait alors en silence exactement ce qu'il devait signaler. UN ECART NE BLOQUE PAS, IL EXIGE D'ECRIRE POURQUOI : une facture legerement superieure a la commande se paie tous les jours dans un hotel ; ce qui est inacceptable, c'est de la payer sans que personne ne l'ait dit. La garde est REEVALUEE a l'approbation cote serveur, jamais d'apres le rapprochement affiche. L'INDEX UNIQUE (fournisseur, numero) FILTRE SUR LES VIVANTES est la garde centrale - une facture annulee libere son numero, sinon une faute de frappe interdirait a jamais de saisir la vraie. SAISIR ET APPROUVER SONT DEUX CLES : sans cette separation, la meme personne enregistrerait la facture, constaterait l'ecart et ecrirait elle-meme le motif qui le justifie. LE PERIMETRE PASSE PAR LE DEPOT : une commande n'a pas d'unite, elle a un magasin, et c'est le magasin qui porte l'hotel ; un depot absent du referentiel fait REFUSER le rattachement plutot que deviner l'imputation. SEPTIEME SUJET DE LA GED, au cout annonce par le module 27 : un membre d'enumeration, un case dans le resolveur, une entree dans la table des permissions - le scan du papier se joint a la facture. IL NE PAIE RIEN ET N'ECRIT RIEN EN COMPTABILITE : approuver dit « bon a payer », le reglement est de la tresorerie et l'ecriture de l'alimentation comptable. NE SONT PAS LIVRES et rien ne les annonce : les AVOIRS (une facture negative demande un signe que le domaine refuse, et le cumul devrait les deduire), les factures MULTI-COMMANDES (table de liaison, et l'ecart de quantite deviendrait ambigu), les propositions de reglement, et la SOURCE D'ALERTE d'echeance dans la boite 25.2 - l'ecran compte les retards, il ne les pousse nulle part."
     }
   }
 }

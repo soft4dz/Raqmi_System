@@ -146,6 +146,9 @@ public partial class AttachmentsPanel : UserControl
         DocumentSubjectType.Employee => write
             ? PermissionCatalog.HrEmployeeManage
             : PermissionCatalog.HrEmployeeRead,
+        DocumentSubjectType.SupplierInvoice => write
+            ? PermissionCatalog.SupplierInvoiceManage
+            : PermissionCatalog.SupplierInvoiceRead,
         _ => "document.subject.unmapped"
     };
 

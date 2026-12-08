@@ -419,6 +419,7 @@ public partial class MainWindow : Window
         AnomalyView.Initialize(context);
         FixedAssetView.Initialize(context);
         SupplierContractView.Initialize(context);
+        SupplierInvoiceView.Initialize(context);
         OpportunityView.Initialize(context);
         AccountingFeedView.Initialize(context);
         HotelComplianceView.Initialize(context);
@@ -530,6 +531,7 @@ public partial class MainWindow : Window
         AnomalyView.ResetState();
         FixedAssetView.ResetState();
         SupplierContractView.ResetState();
+        SupplierInvoiceView.ResetState();
         OpportunityView.ResetState();
         AccountingFeedView.ResetState();
         HotelComplianceView.ResetState();

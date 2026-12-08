@@ -459,6 +459,9 @@ public partial class MainWindow
             case 49:
                 await WorkspaceView.LoadAsync();
                 break;
+            case 50:
+                await SupplierInvoiceView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -616,6 +619,7 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.AnomalyRead, AnomalyTabItem);
         ApplyModuleAccess(PermissionCatalog.FixedAssetRead, FixedAssetTabItem);
         ApplyModuleAccess(PermissionCatalog.SupplierContractRead, SupplierContractTabItem);
+        ApplyModuleAccess(PermissionCatalog.SupplierInvoiceRead, SupplierInvoiceTabItem);
         ApplyModuleAccess(PermissionCatalog.OpportunityRead, OpportunityTabItem);
         ApplyModuleAccess(PermissionCatalog.PostingRead, AccountingFeedTabItem);
         ApplyModuleAccess(PermissionCatalog.PoliceRegisterRead, HotelComplianceTabItem);

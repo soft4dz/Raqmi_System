@@ -13,6 +13,7 @@ using RaqmiSystem.Domain.Purchasing;
 using RaqmiSystem.Domain.Quality;
 using RaqmiSystem.Domain.Regulatory;
 using RaqmiSystem.Domain.TimeClock;
+using RaqmiSystem.Application.Purchasing;
 using RaqmiSystem.Application.Workspace;
 
 namespace RaqmiSystem.Desktop;
@@ -103,6 +104,21 @@ public static class ModuleEnumLabels
         [SupplierContractStatus.Termine] = "Terminé",
         [SupplierContractStatus.Resilie] = "Résilié",
 
+        // ------------------------------------------------- Factures fournisseurs
+        [SupplierInvoiceStatus.Saisie] = "En saisie",
+        [SupplierInvoiceStatus.Approuvee] = "Bon à payer",
+        [SupplierInvoiceStatus.Rejetee] = "Rejetée",
+        [SupplierInvoiceStatus.Annulee] = "Annulée",
+
+        // Les libelles disent CE QUE L'ON VOIT, pas le nom technique : « conforme » se lit d'un
+        // coup d'oeil dans une colonne, « EcartQuantiteEtPrix » se dechiffre.
+        [MatchLineStatus.Conforme] = "Conforme",
+        [MatchLineStatus.EcartQuantite] = "Écart de quantité",
+        [MatchLineStatus.EcartPrix] = "Écart de prix",
+        [MatchLineStatus.EcartQuantiteEtPrix] = "Quantité et prix",
+        [MatchLineStatus.HorsCommande] = "Hors commande",
+        [MatchLineStatus.NonFacturee] = "Non facturée",
+
         // ------------------------------------------------------------- Prospection
         [OpportunityStage.Nouveau] = "Nouveau",
         [OpportunityStage.Qualifie] = "Qualifié",
@@ -168,6 +184,7 @@ public static class ModuleEnumLabels
         [DocumentSubjectType.Instruction] = "Instruction",
         [DocumentSubjectType.RegulatoryText] = "Texte réglementaire",
         [DocumentSubjectType.Employee] = "Collaborateur",
+        [DocumentSubjectType.SupplierInvoice] = "Facture fournisseur",
         // QUATRE ISSUES DISTINCTES, et les libellés doivent le rester : « rien trouvé » et
         // « format non pris en charge » n'appellent pas la même suite pour l'opérateur.
         [TextExtractionOutcome.NotAttempted] = "Non analysé",

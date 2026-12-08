@@ -36,6 +36,7 @@ seul.
 | 7 | Qualité et réclamations clients | `20261209000700_CustomerComplaints` | 46 | - |
 | 8 | Gestion documentaire | `20261209000800_GedDocumentLibrary` | 47 | - |
 | 9-10 | Alertes, Mon espace et journal d'audit en instant UTC | `20261209000900_AlertsAndNotifications`, `20261209001000_AuditLogUtcInstant` | 48, 49 | - |
+| 11 | Factures fournisseurs | `20261209001100_SupplierInvoices` | 50 | - |
 
 ### Lot 1-2 - Opérations V1 et encaissement POS
 
@@ -104,3 +105,8 @@ porte readiness le dit aussi : la preuve PostgreSQL de l'écran est cette migrat
 Les notifications à l'affectation (anomalies, réclamations) sont branchées ici, ainsi que
 `ModuleViewContext.NavigateTo`. Les clefs `alerts.read` et `workspace.read` rejoignent tous les
 profils semés.
+
+### Lot 11 - Factures fournisseurs
+
+La facture fournisseur et le rapprochement à trois voies (12.2). Elle devient le septième sujet
+de la GED (`DocumentSubjectType.SupplierInvoice`). 53e entrée du catalogue.

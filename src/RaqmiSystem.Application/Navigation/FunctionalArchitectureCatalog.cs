@@ -34,7 +34,7 @@ public sealed record FunctionalDomainDefinition(
 public static partial class FunctionalArchitectureCatalog
 {
     public const int ExpectedDomainCount = 22;
-    public const int ExpectedLegacyModuleCount = 52;
+    public const int ExpectedLegacyModuleCount = 53;
 
     public static IReadOnlyList<FunctionalDomainDefinition> Domains { get; } =
     [
@@ -49,7 +49,7 @@ public static partial class FunctionalArchitectureCatalog
         Domain("09", "Groupes, MICE & Événementiel", "Evenementiel", FunctionalMaturity.Functional, "10.6"),
         Domain("10", "F&B / Restauration", "Restauration", FunctionalMaturity.Functional, "11.5", "11.6"),
         Domain("11", "Stocks & Économat", "Stocks", FunctionalMaturity.Functional, "11"),
-        Domain("12", "Achats & Fournisseurs", "Achats", FunctionalMaturity.TechnicalPreview, "12", "12.5"),
+        Domain("12", "Achats & Fournisseurs", "Achats", FunctionalMaturity.TechnicalPreview, "12", "12.2", "12.5"),
         Domain("13", "Ressources Humaines & Paie", "RessourcesHumaines", FunctionalMaturity.Functional, "21"),
         Domain("14", "Maintenance & Patrimoine", "Maintenance", FunctionalMaturity.Functional, "13", "23.4"),
         Domain("15", "Qualité, Audit & Contrôle interne", "Qualite", FunctionalMaturity.Functional, "22", "22.4", "22.6", "22.8"),

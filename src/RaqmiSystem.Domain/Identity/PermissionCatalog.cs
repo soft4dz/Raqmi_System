@@ -100,6 +100,16 @@ public static class PermissionCatalog
     // deja accessible a celui qui le lit, regroupe par lui-meme au lieu de par module. La borner
     // reviendrait a cacher a quelqu'un ce qu'on attend de lui.
     public const string WorkspaceRead = "workspace.self.read";
+    // ---- Factures fournisseurs et rapprochement a trois voies. TROIS CLES, et la separation qui
+    // compte est entre SAISIR et APPROUVER. Saisir une facture d'apres le papier est un geste de
+    // comptabilite fournisseurs, repete tous les jours ; APPROUVER dit « bon a payer » et engage
+    // l'etablissement. Donner les deux a la meme cle laisserait la personne qui saisit une facture
+    // decider seule qu'on la paie - et, quand le rapprochement montre un ecart, se donner a
+    // elle-meme le motif qui le justifie.
+    public const string SupplierInvoiceRead = "purchasing.invoice.read";
+    public const string SupplierInvoiceManage = "purchasing.invoice.manage";
+    public const string SupplierInvoiceApprove = "purchasing.invoice.approve";
+
     public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
     public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";
     public const string ChecklistsRead = "quality.checklist.read";

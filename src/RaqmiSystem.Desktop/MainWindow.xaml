@@ -1783,6 +1783,14 @@
                     <TabItem x:Name="WorkspaceTabItem" Header="Mon espace">
                         <views:WorkspaceView x:Name="WorkspaceView" />
                     </TabItem>
+
+                    <!-- Onglet 50 - factures fournisseurs. Le CHAINON qui manquait au module 12 :
+                         la commande et la reception existaient, la facture n'existait nulle part,
+                         et son absence bloquait a elle seule le rapprochement a trois voies, les
+                         echeances de paiement et le volet achats de l'alimentation comptable. -->
+                    <TabItem x:Name="SupplierInvoiceTabItem" Header="Factures fournisseurs">
+                        <views:SupplierInvoiceView x:Name="SupplierInvoiceView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

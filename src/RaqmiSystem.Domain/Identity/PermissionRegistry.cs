@@ -343,6 +343,15 @@ public static class PermissionRegistry
             "Approuver un bon de commande : allouer son numero definitif et figer ses lignes - l'acte qui engage la depense.", PermissionCatalog.PurchasingApprove),
         Target(PermissionCatalog.PurchasingReceiptExecute, DomainPurchasing, "Receptionner les marchandises",
             "Enregistrer une reception contre un bon de commande approuve et generer l'entree en stock correspondante.", PermissionCatalog.PurchasingReceive),
+        // Deja au format cible : ces cles sont leurs propres cibles. Elles ne couvrent AUCUNE cle
+        // historique - la facture fournisseur n'existait nulle part avant ce module, donc personne
+        // ne detenait deja le droit de la saisir ou de l'approuver par heritage.
+        Target(PermissionCatalog.SupplierInvoiceRead, DomainPurchasing, "Consulter les factures fournisseurs",
+            "Consulter les factures recues, leurs echeances et leur rapprochement a trois voies."),
+        Target(PermissionCatalog.SupplierInvoiceManage, DomainPurchasing, "Saisir les factures fournisseurs",
+            "Saisir une facture d'apres le papier, la corriger tant qu'elle n'est pas approuvee, la rejeter ou l'annuler avec motif."),
+        Target(PermissionCatalog.SupplierInvoiceApprove, DomainPurchasing, "Approuver les factures fournisseurs",
+            "Dire « bon a payer » : l'acte qui engage le reglement, et qui exige un motif ecrit quand le rapprochement montre un ecart."),
 
         // ------------------------------ 13 Ressources Humaines & Paie ------------------------------
         Target(PermissionCatalog.HrEmployeeRead, DomainHumanResources, "Lire les ressources humaines",

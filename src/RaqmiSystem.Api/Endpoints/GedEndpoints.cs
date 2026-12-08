@@ -233,6 +233,13 @@ internal static class GedEndpoints
             ? PermissionCatalog.HrEmployeeManage
             : PermissionCatalog.HrEmployeeRead,
 
+        // Joindre le scan demande la cle qui SAISIT la facture, pas celle qui l'approuve :
+        // rattacher le papier fait partie de la saisie, et l'exiger de l'approbateur obligerait
+        // a lui donner un droit d'ecriture dont il n'a pas besoin.
+        DocumentSubjectType.SupplierInvoice => write
+            ? PermissionCatalog.SupplierInvoiceManage
+            : PermissionCatalog.SupplierInvoiceRead,
+
         // Un sujet ajoute a l'enumeration sans etre cable ici tombe sur une cle que PERSONNE n'a :
         // le geste est refuse jusqu'a ce que quelqu'un decide quelle cle le porte. L'inverse -
         // autoriser par defaut - ouvrirait un acces en oubliant une ligne.

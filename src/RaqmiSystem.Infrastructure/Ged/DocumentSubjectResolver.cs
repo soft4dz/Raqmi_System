@@ -17,9 +17,10 @@ namespace RaqmiSystem.Infrastructure.Ged;
 /// jeton courant y a-t-il acces ? ».
 ///
 /// UN SEUL FICHIER, UN BRANCHEMENT PAR TYPE. On aurait pu poser une implementation du port dans
-/// chacun des modules concernes ; ca aurait fait six classes de huit lignes, toutes identiques
+/// chacun des modules concernes ; ca aurait fait sept classes de huit lignes, toutes identiques
 /// a la requete pres, et surtout ca aurait oblige a ROUVRIR autant de modules deja livres et testes.
-/// Ici, brancher un sujet de plus est un membre d'enumeration et un <c>case</c> - exactement ce
+/// Ici, brancher un sujet de plus est un membre d'enumeration et un <c>case</c> - la
+/// facture fournisseur, septieme sujet, a coute exactement cela - exactement ce
 /// que promet le commentaire d'<c>ApprovalSubjectType</c>, dont ce module reprend la convention.
 ///
 /// LE RESOLVEUR NE LIT QUE. Il ne modifie aucun objet metier, n'appelle aucun service, et se
@@ -65,6 +66,12 @@ public sealed class DocumentSubjectResolver(RaqmiDbContext db, ICurrentUnitScope
             DocumentSubjectType.RegulatoryText => await db.Set<RegulatoryText>().AsNoTracking()
                 .Where(text => text.Id == id)
                 .Select(text => new Projection(null, text.Reference))
+                .SingleOrDefaultAsync(ct),
+
+            // La facture porte TOUJOURS une unite : c'est l'hotel qui paie.
+            DocumentSubjectType.SupplierInvoice => await db.Set<SupplierInvoice>().AsNoTracking()
+                .Where(invoice => invoice.Id == id)
+                .Select(invoice => new Projection(invoice.HotelUnitCode, invoice.Reference))
                 .SingleOrDefaultAsync(ct),
 
             DocumentSubjectType.Employee => await db.Set<Employee>().AsNoTracking()

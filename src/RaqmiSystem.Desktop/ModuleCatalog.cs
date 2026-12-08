@@ -42,8 +42,8 @@ public sealed record ModuleCatalogEntry(
 public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
-    public const int ExpectedTotal = 52;
-    public const int ExpectedAvailable = 50;
+    public const int ExpectedTotal = 53;
+    public const int ExpectedAvailable = 51;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
     public const int ExpectedPlanned = 2;
@@ -146,6 +146,13 @@ public static class ModuleCatalog
         // rangent par objet : anomalies, reclamations, chambres, pieces reservees, demandes
         // d'approbation et activite. Il n'a AUCUNE table et n'ecrit rien - il lit six modules,
         // filtre chacun par la cle de lecture de son module d'origine, et mene a leur ecran.
+        //
+        // Factures fournisseurs (12.2, onglet 50) ajoute la 53e ligne (50 -> 51 Disponible,
+        // 2 Planifie inchange). C'est le CHAINON qui manquait au module 12 : la commande et la
+        // reception existaient, la facture n'existait nulle part - et son absence bloquait a
+        // elle seule le rapprochement a trois voies, les echeances de paiement et le volet
+        // achats de l'alimentation comptable.
+        //
         // Toute edition qui casse ces totaux doit etre volontaire et reportee ici.
         EnsureCount("total", Entries.Count, ExpectedTotal);
         EnsureCount("Disponible", CountOf(ModuleStatus.Disponible), ExpectedAvailable);
@@ -254,12 +261,18 @@ public static class ModuleCatalog
             "Plan de salle, tickets, encaissement, transfert au folio et caisse",
             "P2", ModuleStatus.Disponible, PermissionCatalog.PosRead, 32),
         // Perimetre livre, dit tel quel : fournisseurs, bons de commande numerotes a
-        // l'approbation et receptions qui alimentent le stock. Les demandes d'achat, les
-        // demandes de prix et les factures fournisseurs sont HORS perimetre - la
-        // description ne les annonce donc pas.
+        // l'approbation et receptions qui alimentent le stock. Les demandes d'achat et les
+        // demandes de prix restent HORS perimetre - la description ne les annonce donc pas.
+        // La facture fournisseur, elle, a desormais son module : 12.2.
         new ModuleCatalogEntry("12", Groups.Exploitation, "Achats & approvisionnements",
             "Fournisseurs, bons de commande et réceptions entrées en stock",
             "P2", ModuleStatus.Disponible, PermissionCatalog.PurchasingRead, 25),
+        // LE CHAINON QUI MANQUAIT. La description dit ce que le module NE FAIT PAS - il ne paie
+        // pas et n'ecrit aucune ecriture - parce que « bon a payer » se confond facilement avec
+        // « paye » quand on lit vite.
+        new ModuleCatalogEntry("12.2", Groups.Exploitation, "Factures fournisseurs",
+            "Factures reçues et rapprochement à trois voies commandé / reçu / facturé (ne règle rien, n'écrit aucune écriture comptable)",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.SupplierInvoiceRead, 50),
         new ModuleCatalogEntry("12.5", Groups.Exploitation, "Appels d'offres",
             "Lots, ouverture des plis et attribution",
             "P2", ModuleStatus.Planifie),

@@ -310,8 +310,16 @@ public static partial class FunctionalArchitectureCatalog
             Module("besoins", "Besoins et consultation", [],
                 Sub("demandes-achat", "Expression de besoin et demandes d'achat"),
                 Sub("comparatifs", "Demandes de prix et comparatifs")),
-            Module("factures-fournisseurs", "Factures fournisseurs", [],
-                Sub("rapprochement", "Factures, avoirs et rapprochement à trois voies"),
+            Module("factures-fournisseurs", "Factures fournisseurs", ["12.2"],
+                // LES AVOIRS NE SONT PAS LIVRES et le libellé ne les promet plus : une facture
+                // négative demande un signe que le domaine refuse aujourd'hui, et le rapprochement
+                // cumulatif devrait alors les déduire du facturé. Le sous-module dit ce qu'il tient.
+                Sub("rapprochement", "Factures et rapprochement à trois voies",
+                    Screen("factures-fournisseurs", 50, "12.2", "Factures fournisseurs",
+                        PermissionCatalog.SupplierInvoiceRead,
+                        "Factures reçues et rapprochement à trois voies commandé / reçu / facturé")),
+                // Le module calcule les jours restant avant l'échéance et signale les retards,
+                // mais ne PROPOSE aucun règlement : c'est de la trésorerie, et rien ne l'a livré.
                 Sub("paiement", "Échéances et propositions de paiement")),
             Module("marches", "Marchés", ["12.5"],
                 Sub("appels-offres", "Appels d'offres"))

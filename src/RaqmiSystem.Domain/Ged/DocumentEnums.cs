@@ -30,6 +30,15 @@ public enum DocumentSubjectType
 
     /// <summary>Dossier collaborateur (21). ATTENTION : donnees personnelles.</summary>
     Employee = 6,
+
+    /// <summary>
+    /// Factures fournisseurs (12.2) : LE PAPIER SCANNE.
+    ///
+    /// C'est le rattachement le plus evident du module : la facture saisie a l'ecran est la
+    /// transcription d'une piece papier, et c'est cette piece qu'on ressort quand le
+    /// rapprochement montre un ecart ou qu'un fournisseur conteste.
+    /// </summary>
+    SupplierInvoice = 7
 }
 
 /// <summary>

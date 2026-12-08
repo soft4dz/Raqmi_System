@@ -241,6 +241,7 @@ api.MapDataProtectionEndpoints();
 api.MapAnomalyEndpoints();
 api.MapFixedAssetEndpoints();
 api.MapSupplierContractEndpoints();
+api.MapSupplierInvoiceEndpoints();
 api.MapOpportunityEndpoints();
 api.MapAccountingFeedEndpoints();
 api.MapHotelComplianceEndpoints();
