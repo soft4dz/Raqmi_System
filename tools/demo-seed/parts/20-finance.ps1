@@ -212,7 +212,10 @@ foreach ($unit in $script:Units) {
 
 Write-Detail ($receiptCount.ToString() + ' encaissements sur 45 jours, tous modes de paiement')
 
-$paymentOrders = @(
+# PAS $paymentOrders : PowerShell ignore la casse et ce fichier tourne dans la portee du script,
+# ou $paymentOrders EST $script:PaymentOrders. Sa remise a vide ci-dessous effacait les modeles :
+# aucun ordre de paiement n'etait cree.
+$paymentOrderTemplates = @(
     @{ Beneficiary = 'SARL Fraicheur Distribution'; Amount = 486000; Reference = 'FA-2026-0412' },
     @{ Beneficiary = 'Sonelgaz - Facture electricite'; Amount = 1240000; Reference = 'SLG-08-2026' },
     @{ Beneficiary = 'SEAAL - Facture eau'; Amount = 318000; Reference = 'SEA-08-2026' },
@@ -230,7 +233,7 @@ $paymentOrders = @(
 $script:PaymentOrders = @()
 $orderIndex = 0
 
-foreach ($order in $paymentOrders) {
+foreach ($order in $paymentOrderTemplates) {
     $orderIndex++
     $orderDate = $script:Today.AddDays(-(Get-RandomInt 4 40))
 
@@ -249,7 +252,7 @@ foreach ($order in $paymentOrders) {
 
     # Les quatre derniers restent en attente d'approbation : ils alimentent l'ecran des
     # validations (module 22.2) au lieu de laisser une file vide.
-    if ($orderIndex -gt ($paymentOrders.Count - 4)) { continue }
+    if ($orderIndex -gt ($paymentOrderTemplates.Count - 4)) { continue }
 
     $approved = Invoke-Api -Method POST -Path ('/treasury/payment-orders/' + $created.id + '/approve') -Token $tokenControle -Quiet
     if ($null -eq $approved) { continue }

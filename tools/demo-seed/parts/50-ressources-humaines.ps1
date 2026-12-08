@@ -101,9 +101,9 @@ foreach ($position in $positions) {
             hireDate                = (Get-Date-Text $hireDate)
             email                   = ($firstNames[$employeeIndex - 1].ToLower() + '.' + $lastNames[$employeeIndex - 1].ToLower() + '@elbahdja-demo.dz')
             phone                   = ('+213 5' + (Get-RandomInt 50 59) + ' ' + (Get-RandomInt 10 99) + ' ' + (Get-RandomInt 10 99) + ' ' + (Get-RandomInt 10 99))
-            nationalIdentityNumber  = ((Get-RandomInt 100000000000 999999999999).ToString())
-            socialSecurityNumber    = ((Get-RandomInt 1000000000 9999999999).ToString())
-            bankAccountNumber       = ('00' + (Get-RandomInt 1 9) + ' 00' + (Get-RandomInt 100 999) + ' ' + (Get-RandomInt 1000000000 9999999999) + ' ' + (Get-RandomInt 10 99))
+            nationalIdentityNumber  = (Get-RandomDigits 12)
+            socialSecurityNumber    = (Get-RandomDigits 10)
+            bankAccountNumber       = ('00' + (Get-RandomInt 1 9) + ' 00' + (Get-RandomInt 100 999) + ' ' + (Get-RandomDigits 10) + ' ' + (Get-RandomInt 10 99))
             badgeId                 = ('BDG-' + $employeeIndex.ToString('0000'))
             dependentChildren       = (Get-RandomInt 0 4)
         } -Quiet

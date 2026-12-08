@@ -173,10 +173,13 @@ $reservationStats = @{ Booked = 0; CheckedIn = 0; CheckedOut = 0; Cancelled = 0;
 
 foreach ($unit in $script:Units) {
     $unitToken = Get-UnitToken $unit.Code
-    $rooms = $script:Rooms[$unit.Code]
+    # PAS $rooms : PowerShell ignore la casse, et ce fichier est execute par dot-sourcing dans la
+    # portee du script. $rooms EST $script:Rooms ; l'affecter remplacait la table de toutes les
+    # unites par les chambres de la premiere, et le jeu s'arretait a la troisieme unite.
+    $unitRooms = $script:Rooms[$unit.Code]
     $roomIndex = 0
 
-    foreach ($room in $rooms) {
+    foreach ($room in $unitRooms) {
         $roomIndex++
         $customer = Get-RandomPick $script:Customers
         $scenario = $roomIndex % 5

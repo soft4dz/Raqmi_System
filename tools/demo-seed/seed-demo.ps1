@@ -75,6 +75,15 @@ function Get-RandomInt {
     return $script:Random.Next($Minimum, $Maximum + 1)
 }
 
+# Identifiants a 10 chiffres ou plus (NIN, securite sociale, compte bancaire) : ils debordent un
+# Int32, donc Get-RandomInt ne peut pas les tirer. On les compose chiffre par chiffre.
+function Get-RandomDigits {
+    param([int]$Length)
+    $digits = (Get-RandomInt 1 9).ToString()
+    for ($index = 1; $index -lt $Length; $index++) { $digits += (Get-RandomInt 0 9).ToString() }
+    return $digits
+}
+
 function Get-RandomPick {
     param([object[]]$Values)
     return $Values[$script:Random.Next(0, $Values.Length)]
