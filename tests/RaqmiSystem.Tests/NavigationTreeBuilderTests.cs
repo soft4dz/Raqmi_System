@@ -181,7 +181,7 @@ public sealed class NavigationTreeBuilderTests
 
         var domain = Assert.Single(tree.Domains);
         Assert.Equal("03", domain.Id);
-        Assert.Equal([11, 44, 6, 13, 12, 31, 2], tree.OpenableTabOrder);
+        Assert.Equal([11, 44, 6, 60, 13, 12, 31, 2], tree.OpenableTabOrder);
     }
 
     [Fact]
