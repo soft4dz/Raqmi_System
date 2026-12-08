@@ -140,6 +140,7 @@ public static class DependencyInjection
         services.AddScoped<IDailyClosingService, DailyClosingService>();
         services.AddScoped<IDailyClosingReadService, DailyClosingService>();
         services.AddScoped<ITreasuryService, TreasuryService>();
+        services.AddScoped<ICashSessionService, CashSessionService>();
         services.AddScoped<IBillingService, BillingService>();
         services.AddScoped<IApplicationSettingsService, ApplicationSettingsService>();
         services.AddScoped<IAccountService, AccountService>();

@@ -50,6 +50,9 @@ public partial class MainWindow
     // (ScreenNode.LegacyTabIndex est l'adaptateur entre les deux).
     private const int HomeTabIndex = 0;
 
+    // Sessions de caisse (P1-13).
+    private const int CashSessionTabIndex = 60;
+
     // Delai avant d'ecrire l'etat deplie de la barre sur le disque : un clic sur trois
     // en-tetes de suite ne doit produire qu'une ecriture.
     private static readonly TimeSpan SidebarExpansionSaveDelay = TimeSpan.FromMilliseconds(500);
@@ -507,6 +510,13 @@ public partial class MainWindow
                 loadedModuleTabs.Remove(AgendaTabIndex);
                 await AgendaView.LoadAsync();
                 break;
+
+            case CashSessionTabIndex:
+                // Relu a chaque ouverture : le theorique d'une caisse ouverte change avec chaque
+                // encaissement fait ailleurs (facture, guichet de tresorerie).
+                loadedModuleTabs.Remove(CashSessionTabIndex);
+                await CashSessionView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -681,6 +691,7 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountDelegationsTabItem);
         ApplyModuleAccess(PermissionCatalog.MessagingUse, MessagingTabItem);
         ApplyModuleAccess(PermissionCatalog.AgendaUse, AgendaTabItem);
+        ApplyModuleAccess(PermissionCatalog.CashSessionRead, CashSessionTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();

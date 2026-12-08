@@ -156,10 +156,16 @@ public static partial class FunctionalArchitectureCatalog
                     Screen("alimentation-comptable", 44, "5.6", "Alimentation comptable", PermissionCatalog.PostingRead,
                         "Centralisation des ventes en écritures de brouillon")),
                 Sub("analytique", "Comptabilité analytique")),
-            Module("tresorerie", "Trésorerie", ["5"],
+            Module("tresorerie", "Trésorerie", ["5", "5.1"],
                 Sub("encaissements", "Encaissements et décaissements",
                     Screen("tresorerie", 6, "5", "Encaissements & trésorerie", PermissionCatalog.TreasuryRead,
                         "Caisses, banques et ordres de paiement")),
+                // P1-13 : la caisse du comptoir. Tables finance.cash_registers, cash_sessions et
+                // cash_session_counts ; tout encaissement en espèces d'une unité qui a des
+                // caisses exige la session ouverte de celui qui encaisse.
+                Sub("sessions-caisse", "Sessions de caisse",
+                    Screen("sessions-caisse", 60, "5.1", "Sessions de caisse", PermissionCatalog.CashSessionRead,
+                        "Ouverture avec fond, clôture avec comptage par mode, validation et état de caisse")),
                 Sub("banques", "Banques et caisses", Alias("tresorerie", 6)),
                 Sub("ordres-de-paiement", "Ordres de paiement", Alias("tresorerie", 6)),
                 Sub("rapprochement", "Rapprochement bancaire et prévisions")),

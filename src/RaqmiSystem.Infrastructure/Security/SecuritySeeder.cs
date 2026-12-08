@@ -30,6 +30,8 @@ public sealed class SecuritySeeder(
             PermissionCatalog.WorkspaceRead,
             PermissionCatalog.MessagingUse,
             PermissionCatalog.AgendaUse,
+            // Sessions de caisse (P1-13) : la direction lit les clotures, elle ne tient ni ne valide.
+            PermissionCatalog.CashSessionRead,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.DashboardRead,
@@ -110,6 +112,10 @@ public sealed class SecuritySeeder(
             PermissionCatalog.WorkspaceRead,
             PermissionCatalog.MessagingUse,
             PermissionCatalog.AgendaUse,
+            // Sessions de caisse (P1-13) : le controle lit et VALIDE les clotures des caissiers ;
+            // il ne tient pas de caisse.
+            PermissionCatalog.CashSessionRead,
+            PermissionCatalog.CashSessionValidate,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
@@ -216,6 +222,12 @@ public sealed class SecuritySeeder(
             PermissionCatalog.WorkspaceRead,
             PermissionCatalog.MessagingUse,
             PermissionCatalog.AgendaUse,
+            // Sessions de caisse (P1-13) : le responsable d'unite parametre ses caisses, peut en tenir
+            // une, et valide les clotures des autres (jamais la sienne : regle du domaine).
+            PermissionCatalog.CashSessionRead,
+            PermissionCatalog.CashSessionOperate,
+            PermissionCatalog.CashSessionValidate,
+            PermissionCatalog.CashRegisterManage,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
@@ -288,6 +300,10 @@ public sealed class SecuritySeeder(
             PermissionCatalog.WorkspaceRead,
             PermissionCatalog.MessagingUse,
             PermissionCatalog.AgendaUse,
+            // Sessions de caisse (P1-13) : le caissier ouvre, tient et clot SA caisse. Il ne valide
+            // pas sa cloture et ne parametre pas les caisses.
+            PermissionCatalog.CashSessionRead,
+            PermissionCatalog.CashSessionOperate,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
             PermissionCatalog.TreasuryRead,

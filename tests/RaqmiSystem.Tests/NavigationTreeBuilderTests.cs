@@ -85,8 +85,8 @@ public sealed class NavigationTreeBuilderTests
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar);
 
-        Assert.Equal(59, tree.OpenableTabOrder.Count);
-        Assert.Equal(Enumerable.Range(1, 59).OrderBy(tab => tab), tree.OpenableTabOrder.OrderBy(tab => tab));
+        Assert.Equal(60, tree.OpenableTabOrder.Count);
+        Assert.Equal(Enumerable.Range(1, 60).OrderBy(tab => tab), tree.OpenableTabOrder.OrderBy(tab => tab));
         Assert.Equal(
             FunctionalArchitectureCatalog.PrimaryPaths.Select(path => path.Screen.LegacyTabIndex!.Value),
             tree.OpenableTabOrder);
@@ -108,7 +108,7 @@ public sealed class NavigationTreeBuilderTests
         Assert.NotNull(withAliases.FindDomain("15"));
 
         // Même avec les alias, l'ordre clavier ne compte chaque onglet qu'une fois.
-        Assert.Equal(59, withAliases.OpenableTabOrder.Count);
+        Assert.Equal(60, withAliases.OpenableTabOrder.Count);
     }
 
     // ---------------------------------------------------------------- recherche
@@ -169,7 +169,7 @@ public sealed class NavigationTreeBuilderTests
     public void Empty_search_is_no_filter()
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar with { SearchText = "   " });
-        Assert.Equal(59, tree.OpenableTabOrder.Count);
+        Assert.Equal(60, tree.OpenableTabOrder.Count);
     }
 
     // ------------------------------------------------------------------ filtres
@@ -200,7 +200,7 @@ public sealed class NavigationTreeBuilderTests
             AllPermissions,
             NavigationFilter.Home with { Maturities = new HashSet<FunctionalMaturity> { FunctionalMaturity.Functional } });
 
-        Assert.Equal(59, functionalOnly.OpenableTabOrder.Count);
+        Assert.Equal(60, functionalOnly.OpenableTabOrder.Count);
         Assert.All(
             functionalOnly.Domains.SelectMany(domain => domain.Modules).SelectMany(module => module.Submodules),
             submodule => Assert.NotEmpty(submodule.Screens));
@@ -407,13 +407,14 @@ public sealed class NavigationTreeBuilderTests
 
         // Finance : les deux écrans de « Comptabilité » depuis l'alimentation comptable (la tenue
         // des livres et le versement de l'exploitation vers eux) ouvrent la liste, puis les cinq
-        // autres modules, un écran chacun.
+        // autres modules - un écran chacun, sauf la Trésorerie qui a aussi ses sessions de caisse.
         var finance = SidebarProjection.FlattenForSidebar(tree.FindDomain("03")!);
         Assert.Collection(
             finance,
             row => Assert.Equal(11, Assert.IsType<SidebarScreenRow>(row).TabIndex),
             row => Assert.Equal(44, Assert.IsType<SidebarScreenRow>(row).TabIndex),
             row => Assert.Equal(6, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(60, Assert.IsType<SidebarScreenRow>(row).TabIndex),
             row => Assert.Equal(13, Assert.IsType<SidebarScreenRow>(row).TabIndex),
             row => Assert.Equal(12, Assert.IsType<SidebarScreenRow>(row).TabIndex),
             row => Assert.Equal(31, Assert.IsType<SidebarScreenRow>(row).TabIndex),
@@ -527,8 +528,9 @@ public sealed class NavigationTreeBuilderTests
         Assert.NotNull(layout.Home);
         Assert.Equal([49, 16, 57, 48, 58, 59, 56, 55, 54], layout.Home!.Screens.Select(screen => screen.TabIndex));
 
-        // Finance = Budget + CA journalier seulement, à plat.
+        // Finance = Sessions de caisse (P1-13 : le responsable valide les caisses) + Budget +
+        // CA journalier seulement, à plat.
         var finance = layout.Domains.Single(domain => domain.Id == "03");
-        Assert.Equal([12, 2], finance.Screens.Select(screen => screen.TabIndex));
+        Assert.Equal([60, 12, 2], finance.Screens.Select(screen => screen.TabIndex));
     }
 }

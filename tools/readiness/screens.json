@@ -1703,6 +1703,48 @@
         "e2e": null
       },
       "notes": "DERNIER DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14, § 7 et decision 2). NOUVEAU SCHEMA workspace, une table calendar_events. DEUX COUCHES : les evenements personnels (titre, debut et fin a l'heure d'Alger, journee entiere, lieu, note, rappel), VISIBLES PAR LEUR SEUL AUTEUR, ADMINISTRATEURS COMPRIS (404 pour tout autre compte) ; et les echeances de l'ERP EN LECTURE SEULE, chacune filtree par la cle de lecture de son module ET par les unites du compte (anomalies affectees, instructions non accusees, ordres de travail, echeances reglementaires, contrats et factures fournisseurs, ordres de paiement, evenements MICE, absences validees et fins de CDD), chacune ouvrant son ecran d'origine. PERIODE BORNEE A 93 JOURS (400 au-dela). RAPPELS CALCULES A LA LECTURE (aucune tache de fond) : alerte de nature Agenda dans « Mes alertes », qu'on ecarte mais qu'on ne coupe pas dans les preferences, et compteur de la barre laterale releve toutes les 60 s par un DispatcherTimer qui n'appelle que /workspace/agenda/reminders/due-count. AUDIT agenda.event.created / updated / deleted SANS LE TITRE, LE LIEU NI LA NOTE. ECRAN : vues jour, semaine (listes) et mois (grille), « 14 prochains jours », couleur par famille de sources, creation, modification et suppression des evenements personnels. ECARTS : cle workspace.agenda.use ; route supplementaire reminders/due-count ; instructions, ordres de travail et ordres de paiement lus selon les regles de leurs ecrans faute de porteur nomme. NE SONT PAS LIVRES : l'agenda partage (decision 8), la synchronisation Outlook ou Google, les evenements recurrents."
+    },
+    "CashSessionTabItem": {
+      "title": "Sessions de caisse - ouverture, comptage, validation et etat de caisse",
+      "orders": ["5.1"],
+      "permission": "CashSessionRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Treasury/CashRegister.cs",
+          "src/RaqmiSystem.Domain/Treasury/CashSession.cs",
+          "src/RaqmiSystem.Domain/Treasury/CashReceipt.cs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Treasury/CashSessionContracts.cs",
+          "src/RaqmiSystem.Application/Treasury/CashSessionPolicy.cs",
+          "src/RaqmiSystem.Infrastructure/Treasury/CashSessionService.cs",
+          "src/RaqmiSystem.Infrastructure/Treasury/CashSessionConfigurations.cs",
+          "src/RaqmiSystem.Infrastructure/Treasury/TreasuryService.cs",
+          "src/RaqmiSystem.Infrastructure/Closing/DailyClosingService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/CashSessionEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261211000600_CashSessions.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/CashSessionView.xaml",
+          "src/RaqmiSystem.Desktop/Views/CashSessionView.xaml.cs",
+          "src/RaqmiSystem.Desktop/Api/RaqmiApiClient.CashSessions.cs"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/CashSessionEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/CashSessionTests.cs",
+          "tests/RaqmiSystem.Tests/Postgres/PostgresConstraintTests.cs"
+        ],
+        "documentation": "docs/modules/sessions-de-caisse.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "POINT P1-13 DU BILAN DE DECEMBRE 2026. TROIS TABLES DU SCHEMA finance : cash_registers (caisses d'une unite, seuil d'ecart parametrable), cash_sessions et cash_session_counts ; colonne cash_session_id sur cash_receipts. UNE UNITE QUI A UNE CAISSE ACTIVE EST SOUS CONTROLE DE CAISSE : un encaissement en especes y exige la session ouverte de celui qui encaisse (400 sinon) ; tout encaissement, quel que soit son mode, fait par un caissier dont la session est ouverte dans l'unite y est rattache. Un cheque ou un virement saisi hors session reste accepte. Le tiroir du POS garde sa propre session (PosCashSession) et n'est pas concerne. UNE SEULE SESSION OUVERTE PAR CAISSE ET PAR CAISSIER, tenue par deux index uniques partiels PostgreSQL (status = 'Open'). CLOTURE : comptage obligatoire des especes et de tout mode encaisse, ecart = compte - attendu (fond compris pour les especes), justification obligatoire au-dela du seuil de la caisse, refus tant qu'un encaissement de la session est en brouillon. SESSION CLOSE FIGEE : ses encaissements ne se modifient, ne se confirment ni ne s'annulent plus (jeton de version sur la session contre les courses). VALIDATION par un responsable (finance.cash_session.validate) qui n'est pas le caissier, tenue aussi par une contrainte de controle. La cloture journaliere est refusee tant qu'une session de caisse (ou de tiroir POS) de l'unite reste ouverte. AUDIT finance.cash_register.created / updated, finance.cash_session.opened / closed / validated. ETAT DE CAISSE IMPRIMABLE depuis l'ecran. NE SONT PAS COUVERTS : les acomptes et extras marques payes dans le PMS (ils ne creent pas d'encaissement), le transfert de session entre caissiers, la remise en banque du contenu du coffre."
     }
   }
 }

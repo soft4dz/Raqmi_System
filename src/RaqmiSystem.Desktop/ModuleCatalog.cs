@@ -42,8 +42,8 @@ public sealed record ModuleCatalogEntry(
 public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
-    public const int ExpectedTotal = 60;
-    public const int ExpectedAvailable = 60;
+    public const int ExpectedTotal = 61;
+    public const int ExpectedAvailable = 61;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
     public const int ExpectedPlanned = 0;
@@ -233,6 +233,11 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("5", Groups.Finance, "Encaissements & trésorerie",
             "Caisses, banques et ordres de paiement",
             "P1", ModuleStatus.Disponible, PermissionCatalog.TreasuryRead, 6),
+        // 5.1 - sessions de caisse (P1-13) : sous-module de la tresorerie, avec son propre onglet
+        // parce que le caissier qui ouvre sa caisse n'a pas la lecture de la tresorerie.
+        new ModuleCatalogEntry("5.1", Groups.Finance, "Sessions de caisse",
+            "Ouverture avec fond, clôture avec comptage par mode, validation et état de caisse",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.CashSessionRead, 60),
         new ModuleCatalogEntry("5.2", Groups.Finance, "Comptabilité SCF",
             "Plan de comptes, journaux, écritures en partie double et balance",
             "P1", ModuleStatus.Disponible, PermissionCatalog.AccountingRead, 11),

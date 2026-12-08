@@ -272,6 +272,16 @@ public static class PermissionCatalog
     public const string FinanceReceiptManage = "finance.receipt.manage";
     public const string FinancePaymentOrderManage = "finance.payment_order.manage";
     public const string FinancePaymentOrderApprove = "finance.payment_order.approve";
+
+    // Sessions de caisse (P1-13). QUATRE CLES, parce que ce sont quatre gestes distincts : LIRE
+    // les sessions (et ouvrir l'ecran), TENIR une caisse (ouvrir sa session, encaisser, la
+    // cloturer), VALIDER la cloture d'un autre (le responsable qui accepte l'ecart) et
+    // PARAMETRER les caisses et leur seuil d'ecart. Celui qui tient la caisse ne valide jamais
+    // son propre ecart : la regle est dans le domaine, la separation des cles la rend lisible.
+    public const string CashSessionRead = "finance.cash_session.read";
+    public const string CashSessionOperate = "finance.cash_session.operate";
+    public const string CashSessionValidate = "finance.cash_session.validate";
+    public const string CashRegisterManage = "finance.cash_register.manage";
     public const string FinanceAccountingRead = "finance.accounting.read";
     public const string FinanceChartManage = "finance.chart.manage";
     public const string FinanceEntryManage = "finance.entry.manage";

@@ -50,6 +50,11 @@ Deux sources créent des encaissements : la saisie à l'écran, et le règlement
 mode de paiement (`BillingService.PayInvoiceAsync`), qui crée puis confirme l'encaissement par ce
 module et le rattache à la facture (`invoices.cash_receipt_id`).
 
+Dans une unité qui a une caisse active, un encaissement en espèces exige la **session de caisse**
+ouverte de celui qui encaisse, et tout encaissement d'un caissier en session y est rattaché
+(`cash_receipts.cash_session_id`) ; l'encaissement d'une session close est figé. Voir
+[Sessions de caisse](sessions-de-caisse.md).
+
 ```mermaid
 stateDiagram-v2
     state "Encaissement" as R {

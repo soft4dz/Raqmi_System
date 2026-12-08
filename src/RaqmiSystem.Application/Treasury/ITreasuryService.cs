@@ -46,7 +46,8 @@ public interface ITreasuryService
     Task<ApplicationResult<CashReceiptResponse>> CreateReceiptAsync(
         CreateCashReceiptRequest request,
         OperationContext context,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        CashSessionPolicy cashSessionPolicy = CashSessionPolicy.CashierSession);
 
     Task<ApplicationResult<CashReceiptResponse>> UpdateReceiptAsync(
         Guid id,

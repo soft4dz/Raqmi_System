@@ -7,6 +7,7 @@ using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Domain.Messaging;
 using RaqmiSystem.Domain.Organization;
 using RaqmiSystem.Domain.Revenue;
+using RaqmiSystem.Domain.Treasury;
 using RaqmiSystem.Domain.Workspace;
 using RaqmiSystem.Infrastructure.Persistence;
 
@@ -430,6 +431,102 @@ public sealed class PostgresConstraintTests(PostgresDatabaseFixture fixture)
 
             Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
             Assert.Equal("ck_journal_entry_lines_debit_credit_exclusive", exception.ConstraintName);
+        }
+    }
+
+    [PostgresFact]
+    public async Task Une_caisse_et_un_caissier_n_ont_qu_une_session_ouverte_meme_en_concurrence()
+    {
+        var suffix = Suffix();
+        var unitCode = $"CS{suffix}";
+        var registerA = new CashRegister(unitCode, "A", "Caisse A", 5m);
+        var registerB = new CashRegister(unitCode, "B", "Caisse B", 5m);
+        var now = DateTimeOffset.UtcNow;
+        var businessDate = DateOnly.FromDateTime(now.UtcDateTime);
+
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            dbContext.HotelUnits.Add(new HotelUnit(unitCode, "Unite caisse", HotelUnitType.Hotel));
+            registerA.MarkCreated("tests", now);
+            registerB.MarkCreated("tests", now);
+            dbContext.AddRange(registerA, registerB);
+            await dbContext.SaveChangesAsync();
+        }
+
+        CashSession NewSession(Guid registerId, string cashier)
+        {
+            var session = new CashSession(registerId, unitCode, cashier, businessDate, 10m, now);
+            session.MarkCreated(cashier, now);
+            return session;
+        }
+
+        // Deux caissiers ouvrent la meme caisse au meme instant : la base n'en garde qu'un.
+        var attempts = await Task.WhenAll(
+            new[] { $"premier-{suffix}", $"second-{suffix}" }.Select(async cashier =>
+            {
+                await using var dbContext = fixture.CreateDbContext();
+                dbContext.Add(NewSession(registerA.Id, cashier));
+
+                try
+                {
+                    await dbContext.SaveChangesAsync();
+                    return (DbUpdateException?)null;
+                }
+                catch (DbUpdateException exception)
+                {
+                    return exception;
+                }
+            }));
+
+        var failure = Assert.Single(attempts, attempt => attempt is not null);
+        AssertPostgresViolation(failure!, PostgresErrorCodes.UniqueViolation, "ux_cash_sessions_open_register");
+        Assert.True(failure!.IsUniqueViolation("ux_cash_sessions_open_register"));
+
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            var opened = await dbContext.Set<CashSession>().SingleAsync(session => session.CashRegisterId == registerA.Id);
+
+            // Le meme caissier sur une autre caisse : refuse aussi.
+            dbContext.Add(NewSession(registerB.Id, opened.CashierUserName));
+            var exception = await Assert.ThrowsAsync<DbUpdateException>(() => dbContext.SaveChangesAsync());
+            AssertPostgresViolation(exception, PostgresErrorCodes.UniqueViolation, "ux_cash_sessions_open_cashier");
+        }
+
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            var opened = await dbContext.Set<CashSession>().SingleAsync(session => session.CashRegisterId == registerA.Id);
+            var lines = opened.Close(
+                new Dictionary<PaymentMethod, decimal>(),
+                new Dictionary<PaymentMethod, decimal> { [PaymentMethod.Cash] = 10m },
+                5m,
+                null,
+                opened.CashierUserName,
+                now);
+
+            dbContext.AddRange(lines);
+            await dbContext.SaveChangesAsync();
+
+            // L'index unique est partiel : une session close libere la caisse.
+            dbContext.Add(NewSession(registerA.Id, $"troisieme-{suffix}"));
+            await dbContext.SaveChangesAsync();
+
+            // Ecrites sans le domaine, les regles tiennent : fond positif, cloture complete, pas
+            // d'auto-validation.
+            var illegal = new (FormattableString Sql, string Constraint)[]
+            {
+                ($"UPDATE finance.cash_sessions SET opening_float = -1 WHERE id = {opened.Id}", "ck_cash_sessions_float"),
+                ($"UPDATE finance.cash_sessions SET closed_by = NULL WHERE id = {opened.Id}", "ck_cash_sessions_closed"),
+                ($"UPDATE finance.cash_sessions SET status = 'Validated', validated_at = now(), validated_by = upper(cashier_user_name) WHERE id = {opened.Id}", "ck_cash_sessions_validator"),
+                ($"UPDATE finance.cash_sessions SET status = 'Validated' WHERE id = {opened.Id}", "ck_cash_sessions_validated")
+            };
+
+            foreach (var (sql, constraint) in illegal)
+            {
+                var exception = await Assert.ThrowsAsync<PostgresException>(() => dbContext.Database.ExecuteSqlAsync(sql));
+
+                Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
+                Assert.Equal(constraint, exception.ConstraintName);
+            }
         }
     }
 

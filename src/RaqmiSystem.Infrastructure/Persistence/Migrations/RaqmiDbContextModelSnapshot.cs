@@ -13170,6 +13170,10 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(160)")
                         .HasColumnName("cancelled_by");
 
+                    b.Property<Guid?>("CashSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cash_session_id");
+
                     b.Property<DateTimeOffset?>("ConfirmedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("confirmed_at");
@@ -13234,6 +13238,9 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BankAccountCode");
 
+                    b.HasIndex("CashSessionId")
+                        .HasDatabaseName("ix_cash_receipts_cash_session_id");
+
                     b.HasIndex("HotelUnitCode");
 
                     b.HasIndex("Method")
@@ -13252,6 +13259,256 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_cash_receipts_method", "method IN ('Cash', 'Card', 'Cheque', 'BankTransfer')");
 
                             t.HasCheckConstraint("ck_cash_receipts_status", "status IN ('Draft', 'Confirmed', 'Cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Treasury.CashRegister", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("HotelUnitCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("hotel_unit_code");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("label");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("updated_by");
+
+                    b.Property<decimal>("VarianceThreshold")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("variance_threshold");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HotelUnitCode", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cash_registers_unit_code");
+
+                    b.ToTable("cash_registers", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_registers_threshold", "variance_threshold >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Treasury.CashSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CashRegisterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cash_register_id");
+
+                    b.Property<string>("CashierUserName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("cashier_user_name");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date")
+                        .HasColumnName("business_date");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<string>("ClosedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("closed_by");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("HotelUnitCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("hotel_unit_code");
+
+                    b.Property<string>("Justification")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("justification");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.Property<decimal>("OpeningFloat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("opening_float");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal?>("TotalVariance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_variance");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("updated_by");
+
+                    b.Property<DateTimeOffset?>("ValidatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("validated_at");
+
+                    b.Property<string>("ValidatedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("validated_by");
+
+                    b.Property<string>("ValidationNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("validation_notes");
+
+                    b.Property<decimal?>("VarianceThreshold")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("variance_threshold");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CashRegisterId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cash_sessions_open_register")
+                        .HasFilter("status = 'Open'");
+
+                    b.HasIndex("CashierUserName")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cash_sessions_open_cashier")
+                        .HasFilter("status = 'Open'");
+
+                    b.HasIndex("HotelUnitCode", "BusinessDate")
+                        .HasDatabaseName("ix_cash_sessions_unit_business_date");
+
+                    b.ToTable("cash_sessions", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_sessions_closed", "status = 'Open' OR (closed_at IS NOT NULL AND closed_by IS NOT NULL AND total_variance IS NOT NULL AND variance_threshold IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_cash_sessions_float", "opening_float >= 0");
+
+                            t.HasCheckConstraint("ck_cash_sessions_status", "status IN ('Open', 'Closed', 'Validated')");
+
+                            t.HasCheckConstraint("ck_cash_sessions_validated", "status <> 'Validated' OR (validated_at IS NOT NULL AND validated_by IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_cash_sessions_validator", "validated_by IS NULL OR lower(validated_by) <> lower(cashier_user_name)");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Treasury.CashSessionCount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CashSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cash_session_id");
+
+                    b.Property<decimal>("Collected")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("collected");
+
+                    b.Property<decimal>("Counted")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("counted");
+
+                    b.Property<decimal>("Expected")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("expected");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("method");
+
+                    b.Property<decimal>("Variance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("variance");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CashSessionId", "Method")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cash_session_counts_session_method");
+
+                    b.ToTable("cash_session_counts", "finance", t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_session_counts_amounts", "collected >= 0 AND expected >= 0 AND counted >= 0");
+
+                            t.HasCheckConstraint("ck_cash_session_counts_method", "method IN ('Cash', 'Card', 'Cheque', 'BankTransfer')");
+
+                            t.HasCheckConstraint("ck_cash_session_counts_variance", "variance = counted - expected");
                         });
                 });
 
@@ -14875,12 +15132,49 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("Code")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("RaqmiSystem.Domain.Treasury.CashSession", null)
+                        .WithMany()
+                        .HasForeignKey("CashSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_cash_receipts_cash_session");
+
                     b.HasOne("RaqmiSystem.Domain.Organization.HotelUnit", null)
                         .WithMany()
                         .HasForeignKey("HotelUnitCode")
                         .HasPrincipalKey("Code")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Treasury.CashRegister", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Organization.HotelUnit", null)
+                        .WithMany()
+                        .HasForeignKey("HotelUnitCode")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cash_registers_hotel_unit");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Treasury.CashSession", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Treasury.CashRegister", null)
+                        .WithMany()
+                        .HasForeignKey("CashRegisterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cash_sessions_register");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Treasury.CashSessionCount", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Treasury.CashSession", null)
+                        .WithMany()
+                        .HasForeignKey("CashSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cash_session_counts_session");
                 });
 
             modelBuilder.Entity("RaqmiSystem.Domain.Treasury.PaymentOrder", b =>

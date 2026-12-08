@@ -217,6 +217,7 @@ api.MapRevenueEndpoints();
 api.MapAuditEndpoints();
 api.MapClosingEndpoints();
 api.MapTreasuryEndpoints();
+api.MapCashSessionEndpoints();
 api.MapBillingEndpoints();
 api.MapCatalogEndpoints();
 api.MapTariffsEndpoints();

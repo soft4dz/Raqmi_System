@@ -268,6 +268,14 @@ aucune clé, pas même celles de l'administrateur, ne lit l'agenda d'un autre �
 l'unité dans le périmètre. Le journal d'audit ne garde ni le titre, ni le lieu, ni la note d'un
 événement ([fiche](modules/mon-agenda.md)).
 
+Les quatre clés des **sessions de caisse** (03, point P1-13) sont des clés cibles sans clé
+historique, semées par profil : `finance.cash_session.read` (caissier, responsable d'unité,
+exploitation et contrôle, direction), `finance.cash_session.operate` (caissier, responsable
+d'unité), `finance.cash_session.validate` (responsable d'unité, exploitation et contrôle) et
+`finance.cash_register.manage` (responsable d'unité). La réception n'en reçoit aucune. Le caissier
+ne valide jamais sa propre session, ce que la base tient aussi (`ck_cash_sessions_validator`)
+([fiche](modules/sessions-de-caisse.md)).
+
 ### Rôles personnalisés : rapport puis migration
 
 Le seeder ne touche jamais un rôle personnalisé (risque R02). Procédure :
