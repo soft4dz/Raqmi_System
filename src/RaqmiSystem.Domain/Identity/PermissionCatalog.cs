@@ -28,6 +28,11 @@ public static class PermissionCatalog
     public const string ClockingRead = "integration.clocking.read";
     public const string ClockingManage = "integration.clocking.manage";
 
+    // Materiels declares (module 13.5). DEUX CLEFS SEULEMENT : ce module tient un registre et une
+    // main courante, il ne pilote aucun equipement - il n'y a donc aucun geste engageant a
+    // separer d'une simple saisie.
+    public const string DeviceRead = "integration.device.read";
+    public const string DeviceManage = "integration.device.manage";
     public const string PrivacyRead = "legal.privacy.read";
     public const string PrivacyManage = "legal.privacy.manage";
 
@@ -109,6 +114,15 @@ public static class PermissionCatalog
     public const string SupplierInvoiceRead = "purchasing.invoice.read";
     public const string SupplierInvoiceManage = "purchasing.invoice.manage";
     public const string SupplierInvoiceApprove = "purchasing.invoice.approve";
+
+    // Appels d'offres (module 12.5). QUATRE CLEFS, ET LA SEPARATION EST TOUT L'INTERET : celui qui
+    // enregistre les plis ne doit pas etre celui qui les ouvre - sinon il connait les montants
+    // avant tout le monde et peut en deposer un de plus. Et celui qui ouvre n'est pas forcement
+    // celui qui attribue : depouiller est un constat, attribuer est une decision.
+    public const string TenderRead = "purchasing.tender.read";
+    public const string TenderManage = "purchasing.tender.manage";
+    public const string TenderOpen = "purchasing.tender.open";
+    public const string TenderAward = "purchasing.tender.award";
 
     public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
     public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";

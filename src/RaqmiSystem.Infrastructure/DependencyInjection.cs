@@ -124,6 +124,11 @@ public static class DependencyInjection
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IUserAdministrationService, UserAdministrationService>();
+        services.AddScoped<IRoleAdministrationService, RoleAdministrationService>();
+        services.AddScoped<RaqmiSystem.Application.Purchasing.ITenderService,
+            RaqmiSystem.Infrastructure.Purchasing.TenderService>();
+        services.AddScoped<RaqmiSystem.Application.Integrations.IDeviceService,
+            RaqmiSystem.Infrastructure.Integrations.DeviceService>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
         services.AddScoped<ISecuritySeeder, SecuritySeeder>();

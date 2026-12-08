@@ -42,6 +42,38 @@ public static class CsvExportHelper
         return builder.ToString();
     }
 
+    /// <summary>
+    /// Matrice roles / permissions : une ligne par couple accorde, et non un tableau croise a
+    /// 229 colonnes. Une ligne par couple se trie, se filtre et se compare a l'etat de la veille
+    /// dans n'importe quel tableur ; un tableau croise a 229 colonnes ne se lit dans aucun.
+    ///
+    /// Les roles SANS aucune permission apparaissent quand meme, avec une cellule vide : un role
+    /// absent de l'export se lirait « ce role n'existe pas » alors qu'il existe et n'accorde rien,
+    /// ce qui n'est pas la meme information - et c'est justement celle qu'un auditeur cherche.
+    /// </summary>
+    public static string BuildRolePermissionMatrixCsv(
+        IEnumerable<(string Name, string DisplayName, string Origin, string State, IReadOnlyCollection<string> Permissions)> roles)
+    {
+        var builder = new StringBuilder();
+        AppendRow(builder, "Clé du rôle", "Libellé", "Origine", "État", "Permission");
+
+        foreach (var role in roles)
+        {
+            if (role.Permissions.Count == 0)
+            {
+                AppendRow(builder, role.Name, role.DisplayName, role.Origin, role.State, string.Empty);
+                continue;
+            }
+
+            foreach (var permission in role.Permissions)
+            {
+                AppendRow(builder, role.Name, role.DisplayName, role.Origin, role.State, permission);
+            }
+        }
+
+        return builder.ToString();
+    }
+
     public static string BuildAuditLogCsv(IEnumerable<AuditLogSummary> rows)
     {
         var builder = new StringBuilder();

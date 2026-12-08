@@ -42,11 +42,11 @@ public sealed record ModuleCatalogEntry(
 public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
-    public const int ExpectedTotal = 53;
-    public const int ExpectedAvailable = 51;
+    public const int ExpectedTotal = 54;
+    public const int ExpectedAvailable = 54;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
-    public const int ExpectedPlanned = 2;
+    public const int ExpectedPlanned = 0;
 
     // Libelles affiches des groupes fonctionnels (ordre d'apparition).
     public static class Groups
@@ -167,6 +167,17 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("1", Groups.Socle, "Administration & utilisateurs",
             "Comptes, rôles, permissions et périmètres",
             "P0", ModuleStatus.Disponible, PermissionCatalog.UsersRead, 10),
+        // 1.2 n'existe pas dans le tableau source : entree AJOUTEE, comme 1.5, 10.1 et 5.6 avant
+        // elle. Le module 1 AFFECTE des roles a des comptes ; il n'a jamais permis d'en FABRIQUER
+        // un - les huit roles du produit etaient semes, et rien d'autre. Les clefs roles.read et
+        // roles.write existaient au catalogue sans qu'aucune route ne les porte : ce module leur
+        // donne leur emploi, et la separation d'avec users.write est tout son interet - confier
+        // l'affectation a un responsable d'unite ne lui donne pas de quoi se tailler un role qui
+        // contourne ses propres limites. Une entree ne pouvant porter qu'un seul onglet, il
+        // fallait la sienne.
+        new ModuleCatalogEntry("1.2", Groups.Socle, "Rôles & permissions",
+            "Rôles personnalisés, permissions accordées et mise en service (les rôles système restent en lecture seule)",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.RolesRead, 51),
         // 1.5 n'existe pas dans le tableau source : c'est une entree AJOUTEE, comme 10.1 et 5.6
         // avant elle. Le domaine « Mon Espace » avait deux ecrans (validations, alertes) et
         // aucun qui reponde a « qu'attend-on de moi ? » - une entree ne pouvant porter qu'un
@@ -273,15 +284,25 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("12.2", Groups.Exploitation, "Factures fournisseurs",
             "Factures reçues et rapprochement à trois voies commandé / reçu / facturé (ne règle rien, n'écrit aucune écriture comptable)",
             "P1", ModuleStatus.Disponible, PermissionCatalog.SupplierInvoiceRead, 50),
+        // Le DERNIER MAILLON du domaine 12 : la commande, la reception et la facture existaient
+        // depuis des mois, la MISE EN CONCURRENCE qui les precede n'existait nulle part. Le secret
+        // des plis est porte par le serveur, pas par l'ecran - aucun montant n'est envoye avant
+        // l'ouverture, quelle que soit la permission detenue.
         new ModuleCatalogEntry("12.5", Groups.Exploitation, "Appels d'offres",
-            "Lots, ouverture des plis et attribution",
-            "P2", ModuleStatus.Planifie),
+            "Lots, plis scellés jusqu'à l'ouverture, attribution avec motif hors moins-disant (ne génère aucun bon de commande)",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.TenderRead, 52),
         new ModuleCatalogEntry("13", Groups.Exploitation, "Maintenance & interventions",
             "Équipements, ordres de travail et préventif",
             "P2", ModuleStatus.Disponible, PermissionCatalog.TechnicalMaintenanceRead, 33),
-        new ModuleCatalogEntry("13.5", Groups.Exploitation, "Intégrations matérielles",
-            "Serrures, PBX, TPE CIB et imprimantes",
-            "P2", ModuleStatus.Planifie),
+        // DESCRIPTION REDUITE A CE QUI EST LIVRE, et c'est la decision la plus importante de cette
+        // entree : le module ne PILOTE aucun equipement - aucun pilote de serrure, aucun protocole
+        // PBX, aucun ordre d'impression, chacun supposant le protocole proprietaire d'un
+        // constructeur sous licence. Il tient le registre, eprouve la joignabilite reseau et garde
+        // la main courante. Un exploitant qui lirait « integrations materielles » sans cette
+        // precision ne commanderait pas le logiciel de serrure dont il a besoin.
+        new ModuleCatalogEntry("13.5", Groups.Exploitation, "Matériels déclarés",
+            "Registre des serrures, PBX, TPE et imprimantes, essais de joignabilité et main courante (ne pilote aucun équipement)",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.DeviceRead, 53),
         new ModuleCatalogEntry("14.5", Groups.Exploitation, "Tarifs & conventions",
             "Plans tarifaires, périodes de tarif et conventions clients",
             "P1", ModuleStatus.Disponible, PermissionCatalog.TariffsRead, 14),

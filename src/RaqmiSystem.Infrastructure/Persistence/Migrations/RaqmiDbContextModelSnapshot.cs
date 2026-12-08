@@ -6330,6 +6330,132 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.ToTable("user_unit_assignments", "security");
                 });
 
+            modelBuilder.Entity("RaqmiSystem.Domain.Integrations.Device", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("HotelUnitCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("LastProbeMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("LastProbedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Link")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<DateTime?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RetirementReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Vendor")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HotelUnitCode", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("HotelUnitCode", "Kind", "State");
+
+                    b.ToTable("devices", "integration", t =>
+                        {
+                            t.HasCheckConstraint("ck_devices_retirement_is_complete", "(\"State\" = 'Retire' AND \"RetiredAt\" IS NOT NULL AND \"RetirementReason\" IS NOT NULL)\nOR (\"State\" <> 'Retire' AND \"RetiredAt\" IS NULL AND \"RetirementReason\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Integrations.DeviceEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<bool>("Success")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId", "OccurredAt");
+
+                    b.ToTable("device_events", "integration");
+                });
+
             modelBuilder.Entity("RaqmiSystem.Domain.Inventory.InventoryCount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -10900,6 +11026,212 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.ToTable("supplier_invoice_lines", "purchasing");
                 });
 
+            modelBuilder.Entity("RaqmiSystem.Domain.Purchasing.Tender", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ClosureReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("HotelUnitCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("OpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OpenedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly>("SubmissionDeadline")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Reference")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "SubmissionDeadline");
+
+                    b.ToTable("tenders", "purchasing", t =>
+                        {
+                            t.HasCheckConstraint("ck_tenders_opened_at_matches_status", "(\"Status\" IN ('Ouvert', 'Attribue') AND \"OpenedAt\" IS NOT NULL)\nOR (\"Status\" NOT IN ('Ouvert', 'Attribue') AND \"OpenedAt\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Purchasing.TenderBid", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<DateOnly>("SubmittedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SupplierCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("TenderId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenderId", "SupplierCode")
+                        .IsUnique();
+
+                    b.ToTable("tender_bids", "purchasing");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Purchasing.TenderBidLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("DeliveryDays")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenderBidId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenderLotId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenderLotId");
+
+                    b.HasIndex("TenderBidId", "TenderLotId")
+                        .IsUnique();
+
+                    b.ToTable("tender_bid_lines", "purchasing", t =>
+                        {
+                            t.HasCheckConstraint("ck_tender_bid_lines_amount_is_positive", " \"Amount\" > 0 ");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Purchasing.TenderLot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("AwardedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("AwardedSupplierCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<bool>("AwardedToLowest")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("EstimatedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("LotNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("SettledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenderId", "LotNumber")
+                        .IsUnique();
+
+                    b.ToTable("tender_lots", "purchasing", t =>
+                        {
+                            t.HasCheckConstraint("ck_tender_lots_outcome_is_complete", "(\"Outcome\" = 'EnAttente' AND \"AwardedSupplierCode\" IS NULL AND \"AwardedAmount\" IS NULL)\nOR (\"Outcome\" = 'Attribue' AND \"AwardedSupplierCode\" IS NOT NULL AND \"AwardedAmount\" IS NOT NULL)\nOR (\"Outcome\" = 'Infructueux' AND \"Reason\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("RaqmiSystem.Domain.Quality.CustomerComplaint", b =>
                 {
                     b.Property<Guid>("Id")
@@ -13328,6 +13660,15 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RaqmiSystem.Domain.Integrations.DeviceEvent", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Integrations.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RaqmiSystem.Domain.Inventory.InventoryCount", b =>
                 {
                     b.HasOne("RaqmiSystem.Domain.Inventory.Warehouse", null)
@@ -13850,6 +14191,33 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RaqmiSystem.Domain.Purchasing.TenderBid", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Purchasing.Tender", null)
+                        .WithMany("Bids")
+                        .HasForeignKey("TenderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Purchasing.TenderBidLine", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Purchasing.TenderBid", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TenderBidId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Purchasing.TenderLot", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Purchasing.Tender", null)
+                        .WithMany("Lots")
+                        .HasForeignKey("TenderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RaqmiSystem.Domain.Receivables.Reminder", b =>
                 {
                     b.HasOne("RaqmiSystem.Domain.Billing.Customer", null)
@@ -14111,6 +14479,18 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("RaqmiSystem.Domain.Purchasing.PurchaseOrder", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Purchasing.Tender", b =>
+                {
+                    b.Navigation("Bids");
+
+                    b.Navigation("Lots");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Purchasing.TenderBid", b =>
                 {
                     b.Navigation("Lines");
                 });

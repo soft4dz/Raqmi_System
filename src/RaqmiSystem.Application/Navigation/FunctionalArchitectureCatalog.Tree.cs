@@ -96,10 +96,16 @@ public static partial class FunctionalArchitectureCatalog
                     Screen("unites", 1, "3", "Unités hôtelières", PermissionCatalog.UnitsRead,
                         "Référentiel des unités et des établissements")),
                 Sub("structure", "Entreprise, établissements et services")),
-            Module("utilisateurs", "Utilisateurs", ["1"],
+            Module("utilisateurs", "Utilisateurs", ["1", "1.2"],
                 Sub("comptes", "Comptes et rôles",
                     Screen("administration", 10, "1", "Administration & utilisateurs", PermissionCatalog.UsersRead,
-                        "Comptes, rôles, permissions et périmètres")),
+                        "Comptes, rôles, permissions et périmètres"),
+                    // Ecran A PART sous le meme sous-module, et non un onglet interne de
+                    // l'administration des comptes : la clef de lecture n'est pas la meme
+                    // (roles.read, pas users.read), et un onglet interne serait alors visible
+                    // pour qui ne peut pas l'ouvrir.
+                    Screen("roles", 51, "1.2", "Rôles & permissions", PermissionCatalog.RolesRead,
+                        "Rôles personnalisés, permissions accordées et mise en service")),
                 Sub("perimetres", "Profils, périmètres et délégations")),
             Module("referentiels", "Référentiels", [],
                 Sub("partages", "Référentiels partagés (TVA, devises, pays)")),
@@ -309,7 +315,10 @@ public static partial class FunctionalArchitectureCatalog
                 Sub("retours", "Contrôle et retours")),
             Module("besoins", "Besoins et consultation", [],
                 Sub("demandes-achat", "Expression de besoin et demandes d'achat"),
-                Sub("comparatifs", "Demandes de prix et comparatifs")),
+                // « Demandes de prix et comparatifs » mène à l'appel d'offres, qui EST cela
+                // formalisé. Chemin secondaire : l'écran est placé sous « Marchés », qui porte
+                // l'entrée historique 12.5.
+                Sub("comparatifs", "Demandes de prix et comparatifs", Alias("appels-offres", 52))),
             Module("factures-fournisseurs", "Factures fournisseurs", ["12.2"],
                 // LES AVOIRS NE SONT PAS LIVRES et le libellé ne les promet plus : une facture
                 // négative demande un signe que le domaine refuse aujourd'hui, et le rapprochement
@@ -322,7 +331,9 @@ public static partial class FunctionalArchitectureCatalog
                 // mais ne PROPOSE aucun règlement : c'est de la trésorerie, et rien ne l'a livré.
                 Sub("paiement", "Échéances et propositions de paiement")),
             Module("marches", "Marchés", ["12.5"],
-                Sub("appels-offres", "Appels d'offres"))
+                Sub("appels-offres", "Appels d'offres",
+                    Screen("appels-offres", 52, "12.5", "Appels d'offres", PermissionCatalog.TenderRead,
+                        "Lots, plis scellés jusqu'à l'ouverture, attribution avec motif hors moins-disant")))
         ]),
 
         ("13",
@@ -459,7 +470,9 @@ public static partial class FunctionalArchitectureCatalog
             Module("distribution", "Channel Manager Providers", [],
                 Sub("providers", "Fournisseurs de distribution")),
             Module("materiels", "Matériels", ["13.5", "21.2"],
-                Sub("equipements", "Serrures, TPE, PBX et imprimantes"),
+                Sub("equipements", "Serrures, TPE, PBX et imprimantes",
+                    Screen("materiels", 53, "13.5", "Matériels déclarés", PermissionCatalog.DeviceRead,
+                        "Registre des serrures, PBX, TPE et imprimantes, essais de joignabilité et main courante")),
                 Sub("badgeuses", "Pointeuses et badgeuses",
                     Screen("pointeuses", 38, "21.2", "Pointeuses & badgeuses", PermissionCatalog.ClockingRead,
                         "Import des pointages et rapprochement des badges"))),

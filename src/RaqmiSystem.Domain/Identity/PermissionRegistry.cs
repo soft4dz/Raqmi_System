@@ -157,6 +157,10 @@ public static class PermissionRegistry
             "Activer ou desactiver un compte utilisateur.", PermissionCatalog.UsersWrite),
         Target(PermissionCatalog.AdminRoleRead, DomainAdministration, "Lire les roles",
             "Consulter les roles et leurs permissions.", PermissionCatalog.RolesRead),
+        Target(PermissionCatalog.DeviceRead, DomainSystem, "Consulter les materiels declares",
+            "Consulter le registre des serrures, PBX, TPE et imprimantes declares, et leur main courante."),
+        Target(PermissionCatalog.DeviceManage, DomainSystem, "Gerer les materiels declares",
+            "Declarer un materiel, corriger son adresse, le retirer du service et tester sa joignabilite."),
         Target(PermissionCatalog.AdminRoleUpdate, DomainAdministration, "Gerer les roles",
             "Modifier les roles et leurs permissions.", PermissionCatalog.RolesWrite),
         Target(PermissionCatalog.AdminSecuritySeed, DomainAdministration, "Initialiser la securite",
@@ -350,6 +354,16 @@ public static class PermissionRegistry
             "Consulter les factures recues, leurs echeances et leur rapprochement a trois voies."),
         Target(PermissionCatalog.SupplierInvoiceManage, DomainPurchasing, "Saisir les factures fournisseurs",
             "Saisir une facture d'apres le papier, la corriger tant qu'elle n'est pas approuvee, la rejeter ou l'annuler avec motif."),
+        Target(PermissionCatalog.TenderRead, DomainPurchasing, "Consulter les appels d'offres",
+            "Consulter les consultations, leurs lots et leurs attributions. Les montants des plis ne "
+            + "deviennent lisibles qu'apres l'ouverture, quelle que soit la cle detenue."),
+        Target(PermissionCatalog.TenderManage, DomainPurchasing, "Preparer les appels d'offres",
+            "Creer une consultation, composer ses lots, la publier, enregistrer et retirer les plis recus."),
+        Target(PermissionCatalog.TenderOpen, DomainPurchasing, "Ouvrir les plis",
+            "L'acte qui rend les montants lisibles pour tout le monde a la fois. Unique et date : il ne se rejoue pas."),
+        Target(PermissionCatalog.TenderAward, DomainPurchasing, "Attribuer les lots",
+            "Attribuer un lot a un soumissionnaire ou le declarer infructueux - avec motif ecrit des que le "
+            + "choix s'ecarte du moins-disant."),
         Target(PermissionCatalog.SupplierInvoiceApprove, DomainPurchasing, "Approuver les factures fournisseurs",
             "Dire « bon a payer » : l'acte qui engage le reglement, et qui exige un motif ecrit quand le rapprochement montre un ecart."),
 

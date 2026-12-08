@@ -34,12 +34,12 @@ public sealed record FunctionalDomainDefinition(
 public static partial class FunctionalArchitectureCatalog
 {
     public const int ExpectedDomainCount = 22;
-    public const int ExpectedLegacyModuleCount = 53;
+    public const int ExpectedLegacyModuleCount = 54;
 
     public static IReadOnlyList<FunctionalDomainDefinition> Domains { get; } =
     [
         Domain("01", "Mon Espace", "MonEspace", FunctionalMaturity.Functional, "1.5", "22.2", "25.2"),
-        Domain("02", "Administration & Socle ERP", "Administration", FunctionalMaturity.Functional, "1", "2", "3"),
+        Domain("02", "Administration & Socle ERP", "Administration", FunctionalMaturity.Functional, "1", "1.2", "2", "3"),
         Domain("03", "Finance & Comptabilité", "Finance", FunctionalMaturity.Functional, "4", "5", "5.2", "5.4", "5.6", "6", "9"),
         Domain("04", "Commercial, Clients & CRM", "Commercial", FunctionalMaturity.Functional, "9.2", "10.4", "18", "20.2"),
         Domain("05", "Facturation & Ventes", "Facturation", FunctionalMaturity.Functional, "8"),
@@ -49,7 +49,7 @@ public static partial class FunctionalArchitectureCatalog
         Domain("09", "Groupes, MICE & Événementiel", "Evenementiel", FunctionalMaturity.Functional, "10.6"),
         Domain("10", "F&B / Restauration", "Restauration", FunctionalMaturity.Functional, "11.5", "11.6"),
         Domain("11", "Stocks & Économat", "Stocks", FunctionalMaturity.Functional, "11"),
-        Domain("12", "Achats & Fournisseurs", "Achats", FunctionalMaturity.TechnicalPreview, "12", "12.2", "12.5"),
+        Domain("12", "Achats & Fournisseurs", "Achats", FunctionalMaturity.Functional, "12", "12.2", "12.5"),
         Domain("13", "Ressources Humaines & Paie", "RessourcesHumaines", FunctionalMaturity.Functional, "21"),
         Domain("14", "Maintenance & Patrimoine", "Maintenance", FunctionalMaturity.Functional, "13", "23.4"),
         Domain("15", "Qualité, Audit & Contrôle interne", "Qualite", FunctionalMaturity.Functional, "22", "22.4", "22.6", "22.8"),
@@ -58,7 +58,7 @@ public static partial class FunctionalArchitectureCatalog
         Domain("18", "PortMaster / Marina", "Marina", FunctionalMaturity.Functional, "26"),
         Domain("19", "Parking & Contrôle d'accès", "Parking", FunctionalMaturity.Planned),
         Domain("20", "Pilotage, KPI & BI", "Pilotage", FunctionalMaturity.Functional, "24", "24.2", "24.4", "25", "25.4"),
-        Domain("21", "Intégrations & Matériels", "Integrations", FunctionalMaturity.TechnicalPreview, "13.5", "21.2"),
+        Domain("21", "Intégrations & Matériels", "Integrations", FunctionalMaturity.Functional, "13.5", "21.2"),
         Domain("22", "Administration Système", "Systeme", FunctionalMaturity.Functional, "28", "29", "30")
     ];
 

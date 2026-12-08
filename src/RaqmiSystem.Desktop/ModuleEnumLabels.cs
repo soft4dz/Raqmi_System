@@ -7,6 +7,7 @@ using RaqmiSystem.Domain.Compliance;
 using RaqmiSystem.Domain.Crm;
 using RaqmiSystem.Domain.DataProtection;
 using RaqmiSystem.Domain.Ged;
+using RaqmiSystem.Domain.Integrations;
 using RaqmiSystem.Domain.Directives;
 using RaqmiSystem.Domain.Marina;
 using RaqmiSystem.Domain.Purchasing;
@@ -206,6 +207,32 @@ public static class ModuleEnumLabels
         [AlertSourceKind.Document] = "Conservation documentaire",
         [AlertSourceKind.Event] = "Signalement",
 
+        // ------------------------------------------------------- Appels d'offres
+        [TenderStatus.Brouillon] = "Brouillon",
+        [TenderStatus.Publie] = "Publiée",
+        [TenderStatus.Ouvert] = "Plis ouverts",
+        [TenderStatus.Attribue] = "Attribuée",
+        [TenderStatus.Annule] = "Annulée",
+        [TenderLotOutcome.EnAttente] = "En attente",
+        [TenderLotOutcome.Attribue] = "Attribué",
+        [TenderLotOutcome.Infructueux] = "Infructueux",
+
+        // ---------------------------------------------------- Materiels declares
+        [DeviceKind.Serrure] = "Serrure",
+        [DeviceKind.Pbx] = "PBX",
+        [DeviceKind.TerminalPaiement] = "TPE",
+        [DeviceKind.Imprimante] = "Imprimante",
+        [DeviceLink.Reseau] = "Réseau",
+        [DeviceLink.Serie] = "Port série",
+        [DeviceLink.Usb] = "USB",
+        [DeviceState.Declare] = "Déclaré",
+        [DeviceState.Joignable] = "Joignable",
+        [DeviceState.Injoignable] = "Injoignable",
+        [DeviceState.Retire] = "Retiré",
+        [DeviceEventKind.Declaration] = "Déclaration",
+        [DeviceEventKind.Essai] = "Essai",
+        [DeviceEventKind.Observation] = "Observation",
+        [DeviceEventKind.Service] = "Mise en service",
 
         // ------------------------------------------------------------ Mon espace
         [WorkspaceTaskKind.Anomaly] = "Anomalie",

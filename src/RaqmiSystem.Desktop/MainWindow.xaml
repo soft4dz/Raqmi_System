@@ -1791,6 +1791,28 @@
                     <TabItem x:Name="SupplierInvoiceTabItem" Header="Factures fournisseurs">
                         <views:SupplierInvoiceView x:Name="SupplierInvoiceView" />
                     </TabItem>
+
+                    <!-- Onglet 51 - gestion des roles. L'ecran voisin (onglet 10) AFFECTE des
+                         roles a des comptes ; celui-ci FABRIQUE les roles. La separation vaut
+                         pour les clefs aussi : users.write affecte, roles.write fabrique - sans
+                         quoi confier l'affectation a un responsable d'unite lui donnerait de
+                         quoi se tailler un role qui contourne ses propres limites. -->
+                    <TabItem x:Name="RolesTabItem" Header="Rôles &amp; permissions">
+                        <views:RolesView x:Name="RolesView" />
+                    </TabItem>
+
+                    <!-- Onglet 52 - appels d'offres. Le dernier maillon du domaine 12 : la commande,
+                         la reception et la facture existaient ; la MISE EN CONCURRENCE qui les
+                         precede n'existait nulle part. -->
+                    <TabItem x:Name="TendersTabItem" Header="Appels d'offres">
+                        <views:TendersView x:Name="TendersView" />
+                    </TabItem>
+
+                    <!-- Onglet 53 - materiels declares. Registre, joignabilite et main courante ;
+                         AUCUN pilote d'equipement, et l'ecran le dit en tete. -->
+                    <TabItem x:Name="DevicesTabItem" Header="Matériels déclarés">
+                        <views:DevicesView x:Name="DevicesView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

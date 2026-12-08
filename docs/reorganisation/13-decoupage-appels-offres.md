@@ -37,6 +37,7 @@ seul.
 | 8 | Gestion documentaire | `20261209000800_GedDocumentLibrary` | 47 | - |
 | 9-10 | Alertes, Mon espace et journal d'audit en instant UTC | `20261209000900_AlertsAndNotifications`, `20261209001000_AuditLogUtcInstant` | 48, 49 | - |
 | 11 | Factures fournisseurs | `20261209001100_SupplierInvoices` | 50 | - |
+| 12 | Appels d'offres, matériels déclarés et rôles | `20261209001200_TendersAndDevices` | 51 à 53 | `integration` |
 
 ### Lot 1-2 - Opérations V1 et encaissement POS
 
@@ -110,3 +111,9 @@ profils semés.
 
 La facture fournisseur et le rapprochement à trois voies (12.2). Elle devient le septième sujet
 de la GED (`DocumentSubjectType.SupplierInvoice`). 53e entrée du catalogue.
+
+### Lot 12 - Appels d'offres, matériels et rôles
+
+Mise en concurrence (plis scellés jusqu'à l'ouverture), registre des matériels (sans pilote
+d'équipement) et fabrique de rôles personnalisés. Les rôles accompagnent ce lot parce que leur
+onglet (51) précède les deux autres. Le catalogue est entièrement Disponible.

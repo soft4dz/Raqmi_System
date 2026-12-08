@@ -102,6 +102,17 @@ builder.Services.AddAuthorization(options =>
             permission.Key,
             policy => policy.RequireClaim(SecurityClaimTypes.Permission, acceptedClaims));
     }
+
+    // La seule politique qui n'est pas une clef du catalogue : le catalogue des roles est une
+    // collection unique lue par deux ecrans, sous deux clefs differentes. Voir
+    // RoleEndpoints.ReadRoleCatalogPolicy pour le pourquoi.
+    options.AddPolicy(
+        RoleEndpoints.ReadRoleCatalogPolicy,
+        policy => policy.RequireClaim(
+            SecurityClaimTypes.Permission,
+            PermissionRegistry.AcceptedClaims(PermissionCatalog.RolesRead)
+                .Concat(PermissionRegistry.AcceptedClaims(PermissionCatalog.UsersRead))
+                .Distinct(StringComparer.Ordinal)));
 });
 
 var app = builder.Build();
@@ -198,6 +209,9 @@ api.MapGet("/me", (ClaimsPrincipal user) =>
 }).RequireAuthorization();
 
 api.MapSecurityEndpoints();
+api.MapRoleEndpoints();
+api.MapTenderEndpoints();
+api.MapDeviceEndpoints();
 api.MapOrganizationEndpoints();
 api.MapRevenueEndpoints();
 api.MapAuditEndpoints();

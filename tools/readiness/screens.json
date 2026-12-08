@@ -1410,6 +1410,93 @@
         "e2e": null
       },
       "notes": "LE CHAINON QUI MANQUAIT AU MODULE 12. La commande et la reception existaient depuis des mois ; la facture n'existait NULLE PART, et son absence bloquait a elle seule trois sous-modules : le rapprochement a trois voies, les echeances de paiement et le volet achats de l'alimentation comptable. TROIS VOIES, ET LA TROISIEME EST CUMULATIVE : commande et reception vivent deja sur PurchaseOrderLine (Quantity, QuantityReceived), ce module apporte le facture - et compare le cumul de TOUTES les factures vivantes de la ligne au recu, jamais cette facture seule, sinon deux factures tiendraient chacune dans le recu et ensemble le depasseraient, ce qui est la facon la plus discrete de payer deux fois la meme marchandise. CALCULE, JAMAIS STOCKE, comme les alertes d'echeance : une reception saisie en retard efface l'ecart d'elle-meme, et aucun IHostedService n'existe dans le produit pour invalider un ecart fige. Ce qui est fige, c'est ce que quelqu'un a DECIDE : le motif ecrit a l'approbation. AUCUNE TOLERANCE PARAMETRABLE - un centime d'arrondi seulement : un seuil reglable serait monte le jour ou il generait, et autoriserait alors en silence exactement ce qu'il devait signaler. UN ECART NE BLOQUE PAS, IL EXIGE D'ECRIRE POURQUOI : une facture legerement superieure a la commande se paie tous les jours dans un hotel ; ce qui est inacceptable, c'est de la payer sans que personne ne l'ait dit. La garde est REEVALUEE a l'approbation cote serveur, jamais d'apres le rapprochement affiche. L'INDEX UNIQUE (fournisseur, numero) FILTRE SUR LES VIVANTES est la garde centrale - une facture annulee libere son numero, sinon une faute de frappe interdirait a jamais de saisir la vraie. SAISIR ET APPROUVER SONT DEUX CLES : sans cette separation, la meme personne enregistrerait la facture, constaterait l'ecart et ecrirait elle-meme le motif qui le justifie. LE PERIMETRE PASSE PAR LE DEPOT : une commande n'a pas d'unite, elle a un magasin, et c'est le magasin qui porte l'hotel ; un depot absent du referentiel fait REFUSER le rattachement plutot que deviner l'imputation. SEPTIEME SUJET DE LA GED, au cout annonce par le module 27 : un membre d'enumeration, un case dans le resolveur, une entree dans la table des permissions - le scan du papier se joint a la facture. IL NE PAIE RIEN ET N'ECRIT RIEN EN COMPTABILITE : approuver dit « bon a payer », le reglement est de la tresorerie et l'ecriture de l'alimentation comptable. NE SONT PAS LIVRES et rien ne les annonce : les AVOIRS (une facture negative demande un signe que le domaine refuse, et le cumul devrait les deduire), les factures MULTI-COMMANDES (table de liaison, et l'ecart de quantite deviendrait ambigu), les propositions de reglement, et la SOURCE D'ALERTE d'echeance dans la boite 25.2 - l'ecran compte les retards, il ne les pousse nulle part."
+    },
+    "RolesTabItem": {
+      "title": "Roles & permissions - roles personnalises et permissions accordees",
+      "orders": ["1.2"],
+      "permission": "RolesRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Identity/Role.cs"],
+        "application": [
+          "src/RaqmiSystem.Application/Identity/IRoleAdministrationService.cs",
+          "src/RaqmiSystem.Application/Identity/RoleAdministrationContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Identity/RoleAdministrationService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/RoleEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260828132618_InitialSchema.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/RolesView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/RoleAdministrationTests.cs"],
+        "documentation": "docs/modules/roles.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "AUCUNE MIGRATION : les tables security.roles et security.role_permissions existaient depuis le schema initial, et les clefs roles.read / roles.write figuraient au catalogue des permissions SANS QU'AUCUNE ROUTE NE LES PORTE. Ce module ne cree rien, il donne leur emploi a ce qui dormait. DEUX CLEFS ET NON UNE, et c'est tout l'interet : users.write AFFECTE des roles a des comptes, roles.write FABRIQUE les roles - confier l'affectation a un responsable d'unite sans cette separation lui donnerait de quoi se tailler un role qui contourne ses propres limites. LES ROLES SYSTEME SONT EN LECTURE SEULE, et ce n'est pas une precaution excessive : SecuritySeeder reecrit leur jeu de permissions a chaque execution et ne revoque jamais rien, donc une permission retiree ici reviendrait au prochain --seed-security. Offrir cette modification serait offrir un mensonge. La DUPLICATION est la reponse : la copie est un role personnalise, que le semeur ne touche jamais, et l'original reste intact. AUCUNE SUPPRESSION : un role se retire du service, les comptes gardent leur affectation historique et la piste d'audit garde son sens. TROIS GARDES ANTI-VERROUILLAGE, toutes cote serveur : une clef de permission inconnue fait tomber la demande EN BLOC (un role qui accorde moins que ce qui a ete demande est la faute que personne ne remarque avant qu'un exploitant soit refuse) ; personne ne peut se retirer son propre dernier chemin vers roles.write ; et le dernier chemin actif vers roles.write ou users.write ne peut etre coupe par personne, ni par revocation ni par mise hors service. Cette derniere garde est verifiee A TRAVERS la mutation deja ecrite, dans une transaction serialisable, et non par un comptage prealable auquel deux demandes concurrentes echapperaient toutes les deux. NE SONT PAS LIVRES et rien ne les annonce : la delegation restreinte (accorder a un role le droit de n'accorder qu'un sous-ensemble), l'heritage entre roles, et l'expiration datee d'une affectation."
+    },
+    "TendersTabItem": {
+      "title": "Appels d'offres - lots, plis scelles jusqu'a l'ouverture, attribution",
+      "orders": ["12.5"],
+      "permission": "TenderRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Purchasing/Tender.cs",
+          "src/RaqmiSystem.Domain/Purchasing/TenderLot.cs",
+          "src/RaqmiSystem.Domain/Purchasing/TenderBid.cs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Purchasing/ITenderService.cs",
+          "src/RaqmiSystem.Application/Purchasing/TenderContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Purchasing/TenderService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/TenderEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209001200_TendersAndDevices.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/TendersView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/TenderTests.cs"],
+        "documentation": "docs/modules/appels-offres.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "LE DERNIER MAILLON DU DOMAINE 12. La commande, la reception et la facture existaient depuis des mois ; la MISE EN CONCURRENCE qui les precede n'existait nulle part, et le sous-module « demandes de prix et comparatifs » l'annoncait sans ecran depuis le premier jour. LE SECRET DES PLIS EST L'INVARIANT CENTRAL, et il est tenu par la PROJECTION du service, pas par l'ecran : tant que la consultation n'est pas ouverte, les montants valent null dans le contrat - pas une liste vide, NULL, parce que « scelle » et « aucun lot chiffre » ne sont pas la meme nouvelle et que l'ecran doit pouvoir les distinguer. Masquer une colonne n'arreterait personne qui tient un client HTTP, et dans une consultation celui qui depouille est precisement celui qui a le plus de raisons de vouloir regarder avant les autres. MEME L'AUDIT NE PORTE AUCUN MONTANT au depot d'un pli : une trace se lit, et la lire en avance reviendrait a ouvrir le pli. L'OUVERTURE EST UN ACTE UNIQUE ET DATE, sans chemin de retour : une seconde ouverture voudrait dire que quelqu'un a pu deposer entre les deux en connaissant les offres deja faites. Une contrainte CHECK en base lie l'etat a la presence de la date d'ouverture. QUATRE CLEFS, ET LA SEPARATION EST LE MODULE : celui qui enregistre les plis (manage) ne doit pas etre celui qui les ouvre (open), et celui qui ouvre n'est pas forcement celui qui attribue (award) - depouiller est un constat, attribuer est une decision. ATTRIBUER HORS MOINS-DISANT EXIGE UN MOTIF ECRIT : cela arrive tous les jours pour de bonnes raisons - delai, qualite, capacite - et ce qui est inacceptable n'est pas de le faire, c'est de le faire sans que personne ne l'ait dit. Le moins-disant est CALCULE a la lecture, jamais fige : un pli retire change la reponse. L'etat « Attribuee » est DERIVE des lots, jamais saisi. NE SONT PAS LIVRES et rien ne les annonce : la generation d'un bon de commande a l'attribution, la publication vers un portail fournisseur, les pieces jointes au pli, et la notation multicritere (seul le prix et le delai sont saisis, la ponderation reste humaine)."
+    },
+    "DevicesTabItem": {
+      "title": "Materiels declares - registre, joignabilite et main courante",
+      "orders": ["13.5"],
+      "permission": "DeviceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Integrations/Device.cs",
+          "src/RaqmiSystem.Domain/Integrations/DeviceEvent.cs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Integrations/DeviceContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Integrations/DeviceService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/DeviceEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209001200_TendersAndDevices.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/DevicesView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/DeviceTests.cs"],
+        "documentation": "docs/modules/materiels-declares.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "RENOMME EN CONNAISSANCE DE CAUSE : le catalogue annoncait « Integrations materielles - serrures, PBX, TPE CIB et imprimantes », ce qui laisse croire qu'ouvrir une porte depuis la reception fonctionne. CE MODULE NE PILOTE RIEN. Aucun pilote de serrure, aucun protocole PBX, aucun ordre d'impression, aucun encodage de carte : chacun de ces gestes suppose le protocole proprietaire d'un constructeur donne, sous licence, et le produit n'en detient aucun. Le laisser croire couterait plus cher que de ne rien livrer - un exploitant qui croit son PMS capable d'encoder les cartes ne commande pas le logiciel de serrure dont il a besoin. CE QU'IL FAIT, ET QUI MANQUAIT : le REGISTRE de ce qui est installe (ou, quelle marque, quelle adresse), l'ESSAI DE JOIGNABILITE des materiels reseau, et la MAIN COURANTE de ces essais. Un exploitant qui doit dire a un installateur « la serrure du 204 ne repond plus depuis mardi 14 h » a enfin de quoi le dire. L'ESSAI EST UNE VRAIE CONNEXION TCP, PAS UN PING : un hote allume dont le service est mort repond au ping, et ce qui interesse l'exploitant c'est « est-ce que ca accepte une connexion ». UN PORT SERIE OU USB EST BRANCHE SUR LE POSTE, pas sur le serveur : l'essai est REFUSE plutot que simule, parce qu'un « joignable » invente sur un COM3 qu'on n'a pas ouvert serait pire que pas d'essai du tout. LA MAIN COURANTE S'AJOUTE ET NE SE MODIFIE JAMAIS - aucune methode de mutation n'existe sur DeviceEvent, et un test le verifie par reflexion : c'est ce qui la distingue d'un champ de commentaire. Un materiel se RETIRE et ne se supprime pas ; sa main courante reste lisible, et c'est souvent elle qu'on relit apres un remplacement. DEUX CLEFS SEULEMENT la ou les appels d'offres en demandent quatre : il n'y a ici aucun geste engageant a separer d'une simple saisie. NE SONT PAS LIVRES : tout pilotage, la decouverte automatique des equipements, la supervision periodique sans intervention humaine (aucun IHostedService dans le produit), et l'alerte sur materiel injoignable dans la boite 25.2."
     }
   }
 }

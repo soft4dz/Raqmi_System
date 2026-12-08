@@ -462,6 +462,18 @@ public partial class MainWindow
             case 50:
                 await SupplierInvoiceView.LoadAsync();
                 break;
+
+            case 51:
+                await RolesView.LoadAsync();
+                break;
+
+            case 52:
+                await TendersView.LoadAsync();
+                break;
+
+            case 53:
+                await DevicesView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -627,6 +639,9 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.DocumentRead, GedTabItem);
         ApplyModuleAccess(PermissionCatalog.AlertRead, AlertsTabItem);
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, WorkspaceTabItem);
+        ApplyModuleAccess(PermissionCatalog.RolesRead, RolesTabItem);
+        ApplyModuleAccess(PermissionCatalog.TenderRead, TendersTabItem);
+        ApplyModuleAccess(PermissionCatalog.DeviceRead, DevicesTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();
