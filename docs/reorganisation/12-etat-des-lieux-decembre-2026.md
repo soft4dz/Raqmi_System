@@ -142,7 +142,9 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 | 2026-12-08 | P1-12 : `BusinessClock` (Africa/Algiers, repli +01:00) ; une trentaine de « date du jour » UTC remplacées dans `src` et les tests | ✅ sauf `BillingService` (lot facture d'avoir en cours) |
 | 2026-12-08 | Même défaut que le housekeeping dans `UpdateRoomAsync` (code interne en double → 500) | ✅ 409, test |
 | 2026-12-08 | P1-7 : `restore-raqmi.ps1` (sur site), `pg-restore.sh` (Docker), `update-server.ps1`, exercice sauvegarde → restauration en CI ; connexion des migrations de `install-server.ps1` corrigée | ✅ scripté et exercé en CI ; **restauration sur le serveur pilote encore à jouer** (`docs/modules/sauvegarde.md`) |
-| 2026-12-08 | P1-1 / P1-15 : facture d'avoir (`AV-année-séquence`, totale ou partielle), ligne `Avoir` au registre TVA dans la même transaction, annulation réservée aux brouillons, PDF « FACTURE D'AVOIR » ; migration `20261208100000_CreditNotes` | ⏳ compilé (0 avertissement) ; tests écrits, à jouer en CI (hôte de test bloqué sur le poste) |
+| 2026-12-08 | P1-1 / P1-15 : facture d'avoir (`AV-année-séquence`, totale ou partielle), ligne `Avoir` au registre TVA dans la même transaction, annulation réservée aux brouillons, PDF « FACTURE D'AVOIR » ; migration `20261208100000_CreditNotes` | ✅ CI verte (migration PostgreSQL, modèle sans dérive) ; `BillingService` passé à l'heure d'Alger |
+| 2026-12-08 | Test KPI instable (identifiants de chambre tirés de `string.GetHashCode`, collision 1 fois sur 256) ; exercice de restauration en CI sans `dotnet restore` | ✅ corrigés, CI verte |
+| 2026-12-08 | P0-5 : branche `feat/appels-offres-materiels-et-systeme-design` découpée en 12 commits sur `feature/decoupage-modules` (migrations renumérotées `20261209000100` à `…1200`, après celles du 8 décembre) ; 54 modules, 53 écrans fonctionnels | ✅ CI verte à chaque lot ; journal détaillé dans `13-decoupage-appels-offres.md` ; **pas encore fusionnée** dans la branche de travail |
 
 **Écarté pour l'instant, avec la raison :**
 
@@ -153,14 +155,17 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 
 **Prochains lots proposés, par ordre :**
 
-1. **P1-1 / P1-15** — facture d'avoir : contre-passation au registre TVA, interdiction d'annuler
-   une facture émise sans avoir (en cours), puis « date du jour » à l'heure d'Alger dans
-   `BillingService`.
-2. **P0-5** — décision du propriétaire (8 décembre) : **découper** la branche
-   `feat/appels-offres-materiels-et-systeme-design`. Un lot par migration, dans l'ordre
-   chronologique, puis la passe du système de design, sur `feature/decoupage-modules`, un commit
-   poussé et vérifié par la CI par lot.
-3. **P1-7** — jouer la restauration sur le serveur pilote et en consigner le relevé.
+1. **P0-5, suite** — relire `feature/decoupage-modules` lot par lot puis la fusionner. Points
+   ouverts relevés pendant le découpage : les designers intermédiaires des migrations n'ont pas été
+   produits par `dotnet ef` ; une base ayant déjà appliqué les anciens identifiants `20260909…`
+   les verrait comme nouveaux ; le convertisseur `UtcInstant` de `AuditLog.OccurredAt` est à
+   vérifier sur des données PostgreSQL réelles ; la date métier du pointage
+   (`TimeClockEntities.cs`) est encore prise en UTC ; la description de l'écran POS dit encore
+   « sans encaissement ni transfert au folio ».
+2. **P1-7** — jouer la restauration sur le serveur pilote et en consigner le relevé.
+3. **P1 restants** — numérotation par établissement, droit de timbre, validation IRG, fiche de
+   police et taxe de séjour, écritures comptables, sessions de caisse, `X-Forwarded-For` (P1-14) et
+   `AllowedHosts` par le script d'installation (P1-10), version codée en dur.
 
 **À décider par le propriétaire :**
 
