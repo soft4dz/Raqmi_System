@@ -1741,6 +1741,14 @@
                     <TabItem x:Name="OpportunityTabItem" Header="Prospection">
                         <views:OpportunityView x:Name="OpportunityView" />
                     </TabItem>
+
+                    <!-- Onglet 44 - alimentation comptable. Le module 5.2 tient deja l'onglet 11
+                         (comptabilite SCF) et une entree ne peut porter qu'un seul onglet : le
+                         versement de l'exploitation vers les livres a donc son ecran a lui, comme
+                         le PMS front office en a un a cote du module 10. -->
+                    <TabItem x:Name="AccountingFeedTabItem" Header="Alimentation comptable">
+                        <views:AccountingFeedView x:Name="AccountingFeedView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

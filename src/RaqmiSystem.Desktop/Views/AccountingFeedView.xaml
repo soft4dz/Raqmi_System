@@ -1,0 +1,479 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.AccountingFeedView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <!-- Alimentation comptable (module 5.6).
+
+         L'APERCU EST LE SUJET DE L'ECRAN. Un comptable ne comptabilise pas ce qu'il n'a pas vu :
+         la journee se demande, l'ecriture s'affiche ligne par ligne AVANT d'exister, et le bouton
+         ne s'allume que lorsque plus rien ne bloque. Ce qui bloque est ecrit en clair - un compte
+         absent du schema, une periode close - parce que c'est justement ce qu'il faut reparer. -->
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.Finance}"
+                      Stroke="{StaticResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Alimentation comptable" Style="{StaticResource PageTitleText}" />
+                    <TextBlock Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Porte une journée de facturation en comptabilité, sous forme de brouillon : rien n'entre au livre sans que quelqu'un le comptabilise. Une journée ne se centralise qu'une fois." />
+                </StackPanel>
+
+                <Button Grid.Column="2" Content="Actualiser"
+                        Style="{StaticResource SecondaryButton}"
+                        VerticalAlignment="Top"
+                        Click="RefreshClick" />
+
+                <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                        Style="{StaticResource SubtleCardBorder}" Margin="0,16,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="JOURNÉES CENTRALISÉES" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricRunsText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="1" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="FACTURES PORTÉES" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricInvoicesText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="3" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="CHIFFRE D'AFFAIRES HT" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricRevenueText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="5" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="TVA COLLECTÉE" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricVatText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <TabControl Grid.Row="2" Style="{StaticResource SectionTabControl}">
+
+            <!-- ========================= Centraliser une journée ========================= -->
+            <TabItem Header="Centraliser une journée">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="14" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource CardBorder}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="18" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="Unité *" Style="{StaticResource LabelText}" />
+                                <TextBox x:Name="UnitBox" MaxLength="32" AutomationProperties.Name="Unité" AutomationProperties.IsRequiredForForm="True"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Journée *" Style="{StaticResource LabelText}" />
+                                <DatePicker x:Name="DatePicker" AutomationProperties.Name="Journée" AutomationProperties.IsRequiredForForm="True"/>
+                            </StackPanel>
+
+                            <Button x:Name="PreviewButton" Grid.Column="4"
+                                    Content="Aperçu de l'écriture"
+                                    Style="{StaticResource SecondaryButton}"
+                                    VerticalAlignment="Bottom"
+                                    ToolTip="N'écrit rien : montre ce qui serait porté"
+                                    Click="PreviewClick" />
+
+                            <Button x:Name="CentraliseButton" Grid.Column="6"
+                                    Content="Centraliser en brouillon"
+                                    Style="{StaticResource PrimaryButton}"
+                                    VerticalAlignment="Bottom"
+                                    IsEnabled="False"
+                                    Click="CentraliseClick" />
+
+                            <!-- Ce qui bloque, en clair. C'est la seule chose a lire quand le
+                                 bouton reste eteint. -->
+                            <Border x:Name="BlockingPanel" Grid.Row="1" Grid.ColumnSpan="7"
+                                    Style="{StaticResource WarningBanner}" Margin="0,14,0,0"
+                                    Visibility="Collapsed">
+                                <TextBlock x:Name="BlockingText" Style="{StaticResource WarningBannerText}" TextWrapping="Wrap" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="380" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Style="{StaticResource CardBorder}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="12" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Écriture" Style="{StaticResource SectionTitleText}" />
+                                    <Border Style="{StaticResource CountPill}">
+                                        <TextBlock Text="{Binding Items.Count, ElementName=PreviewGrid}" />
+                                    </Border>
+                                    <TextBlock x:Name="BalanceText" Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center" Margin="16,0,0,0" />
+                                </StackPanel>
+
+                                <Grid Grid.Row="2">
+                                    <DataGrid x:Name="PreviewGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Compte" Binding="{Binding AccountCode}" Width="110" />
+                                            <DataGridTextColumn Header="Libellé" Binding="{Binding Label}" Width="*" />
+                                            <DataGridTextColumn Header="Débit" Binding="{Binding Debit, StringFormat={}{0:N2}}" Width="140"
+                                                                ElementStyle="{StaticResource AmountCellText}"
+                                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                            <DataGridTextColumn Header="Crédit" Binding="{Binding Credit, StringFormat={}{0:N2}}" Width="140"
+                                                                ElementStyle="{StaticResource AmountCellText}"
+                                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Items.Count, ElementName=PreviewGrid}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <Path Data="{StaticResource ModuleGroupIcon.Finance}"
+                                              Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                              Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                        <TextBlock Text="Aucune écriture à l'aperçu" Style="{StaticResource EmptyStateTitleText}" />
+                                        <TextBlock Text="Choisissez une unité et une journée, puis demandez l'aperçu."
+                                                   Style="{StaticResource EmptyStateHintText}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock Text="Ce que porte la journée" Style="{StaticResource SectionTitleText}" />
+
+                                <TextBlock Text="FACTURES" Style="{StaticResource MetricLabelText}" Margin="0,16,0,0" />
+                                <TextBlock x:Name="PreviewInvoicesText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+
+                                <TextBlock Text="TOTAL HT" Style="{StaticResource MetricLabelText}" Margin="0,14,0,0" />
+                                <TextBlock x:Name="PreviewExclVatText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+
+                                <TextBlock Text="TVA" Style="{StaticResource MetricLabelText}" Margin="0,14,0,0" />
+                                <TextBlock x:Name="PreviewVatText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+
+                                <TextBlock Text="TOTAL TTC" Style="{StaticResource MetricLabelText}" Margin="0,14,0,0" />
+                                <TextBlock x:Name="PreviewInclVatText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+
+                                <Border Style="{StaticResource SubtleCardBorder}" Margin="0,18,0,0">
+                                    <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                               Text="L'écriture produite est un BROUILLON. Elle apparaît dans Comptabilité SCF, où quelqu'un la relit et la comptabilise. Tant qu'elle est en brouillon, elle s'annule." />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================== Journées portées ============================== -->
+            <TabItem Header="Journées portées">
+                <Border Style="{StaticResource CardBorder}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="12" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Historique" Style="{StaticResource SectionTitleText}" />
+                            <Border Style="{StaticResource CountPill}">
+                                <TextBlock Text="{Binding Items.Count, ElementName=RunsGrid}" />
+                            </Border>
+                            <TextBlock Text="Du" Style="{StaticResource FilterRowLabelText}" VerticalAlignment="Center" Margin="18,0,8,0" />
+                            <DatePicker x:Name="FromPicker" Width="140" VerticalAlignment="Center"
+                                        SelectedDateChanged="RangeChanged" />
+                            <TextBlock Text="au" Style="{StaticResource FilterRowLabelText}" VerticalAlignment="Center" Margin="10,0,8,0" />
+                            <DatePicker x:Name="ToPicker" Width="140" VerticalAlignment="Center"
+                                        SelectedDateChanged="RangeChanged" />
+                        </StackPanel>
+
+                        <Grid Grid.Row="2">
+                            <DataGrid x:Name="RunsGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Journée" Binding="{Binding BusinessDate, StringFormat={}{0:dd/MM/yyyy}}" Width="110" />
+                                    <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode}" Width="90" />
+                                    <DataGridTextColumn Header="Écriture" Binding="{Binding JournalEntryNumber}" Width="140"
+                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                    <DataGridTextColumn Header="Factures" Binding="{Binding InvoiceCount}" Width="90"
+                                                        ElementStyle="{StaticResource AmountCellText}"
+                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                    <DataGridTextColumn Header="Total HT" Binding="{Binding TotalExclVat, StringFormat={}{0:N2}}" Width="140"
+                                                        ElementStyle="{StaticResource AmountCellText}"
+                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                    <DataGridTextColumn Header="TVA" Binding="{Binding TotalVat, StringFormat={}{0:N2}}" Width="130"
+                                                        ElementStyle="{StaticResource AmountCellText}"
+                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                    <DataGridTextColumn Header="Total TTC" Binding="{Binding TotalInclVat, StringFormat={}{0:N2}}" Width="140"
+                                                        ElementStyle="{StaticResource TotalCellText}"
+                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                    <DataGridTextColumn Header="Centralisé le"
+                                                        Binding="{Binding CentralisedAt, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Width="145"
+                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                    <DataGridTextColumn Header="Par" Binding="{Binding CentralisedBy}" Width="*"
+                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Items.Count, ElementName=RunsGrid}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <Path Data="{StaticResource ModuleGroupIcon.Finance}"
+                                      Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                      Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                <TextBlock Text="Aucune journée portée sur la période" Style="{StaticResource EmptyStateTitleText}" />
+                                <TextBlock Text="Élargissez la période, ou centralisez une première journée dans l'onglet précédent."
+                                           Style="{StaticResource EmptyStateHintText}" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- ==================== Schémas de comptabilisation ==================== -->
+            <TabItem Header="Schémas de comptabilisation">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="14" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource CardBorder}" x:Name="SchemeFormPanel">
+                        <StackPanel>
+                            <TextBlock Text="Définir un schéma" Style="{StaticResource SectionTitleText}" />
+                            <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Text="Quels comptes reçoivent quoi. Laissez l'unité vide pour le schéma par défaut du groupe : une unité sans schéma propre l'utilise. Un compte manquant bloque la centralisation plutôt que de deviner." />
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="170" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Unité" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="SchemeUnitBox" MaxLength="32"
+                                             ToolTip="Vide = schéma par défaut du groupe" AutomationProperties.Name="Unité"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Journal des ventes *" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="SchemeJournalBox" MaxLength="10" AutomationProperties.Name="Journal des ventes" AutomationProperties.IsRequiredForForm="True"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Compte de tiers *" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="SchemeCustomerBox" MaxLength="20"
+                                             ToolTip="Débité du TTC — classe 41 en SCF" AutomationProperties.Name="Compte de tiers" AutomationProperties.IsRequiredForForm="True"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Style="{StaticResource SubtleCardBorder}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="COMPTES PAR TAUX DE TVA" Style="{StaticResource MetricLabelText}" />
+                                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,3,0,0" TextWrapping="Wrap"
+                                               Text="Le taux zéro ne porte pas de TVA : il n'a pas de compte de TVA, et c'est normal." />
+
+                                    <Grid Margin="0,10,0,0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="180" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="180" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Text="Taux" Style="{StaticResource LabelText}" />
+                                        <TextBlock Grid.Column="2" Text="Compte de produit" Style="{StaticResource LabelText}" />
+                                        <TextBlock Grid.Column="4" Text="Compte de TVA collectée" Style="{StaticResource LabelText}" />
+
+                                        <StackPanel Grid.Row="1" Orientation="Vertical">
+                                            <TextBlock Text="0 %" VerticalAlignment="Center" Height="26" Padding="0,4,0,0" />
+                                            <TextBlock Text="9 %" VerticalAlignment="Center" Height="30" Padding="0,6,0,0" />
+                                            <TextBlock Text="19 %" VerticalAlignment="Center" Height="30" Padding="0,6,0,0" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="1" Grid.Column="2">
+                                            <TextBox x:Name="Revenue0Box" MaxLength="20" Margin="0,0,0,4" />
+                                            <TextBox x:Name="Revenue9Box" MaxLength="20" Margin="0,0,0,4" />
+                                            <TextBox x:Name="Revenue19Box" MaxLength="20" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="1" Grid.Column="4">
+                                            <TextBox IsEnabled="False" Margin="0,0,0,4" Text="—" />
+                                            <TextBox x:Name="Vat9Box" MaxLength="20" Margin="0,0,0,4" />
+                                            <TextBox x:Name="Vat19Box" MaxLength="20" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Button x:Name="SaveSchemeButton"
+                                    Content="Enregistrer le schéma"
+                                    Style="{StaticResource PrimaryButton}"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,14,0,0"
+                                    Click="SaveSchemeClick" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" Style="{StaticResource CardBorder}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="12" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Schémas enregistrés" Style="{StaticResource SectionTitleText}" />
+                                <Border Style="{StaticResource CountPill}">
+                                    <TextBlock Text="{Binding Items.Count, ElementName=SchemesGrid}" />
+                                </Border>
+                            </StackPanel>
+
+                            <Grid Grid.Row="2">
+                                <DataGrid x:Name="SchemesGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                                          SelectionMode="Single" SelectionChanged="SchemeSelected">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="Portée" Width="150" SortMemberPath="HotelUnitCode">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border x:Name="Pill" Style="{StaticResource StatusPill}"
+                                                            Background="{StaticResource AccentSoftBrush}">
+                                                        <TextBlock x:Name="PillText" Text="{Binding HotelUnitCode}"
+                                                                   Foreground="{StaticResource AccentActionBrush}" />
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding HotelUnitCode}" Value="{x:Null}">
+                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Text" Value="Défaut du groupe" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTextColumn Header="Journal" Binding="{Binding JournalCode}" Width="90" />
+                                        <DataGridTextColumn Header="Tiers" Binding="{Binding CustomerAccountCode}" Width="110" />
+                                        <DataGridTextColumn Header="Produit 0 %" Binding="{Binding RevenueAccountVat0}" Width="110" />
+                                        <DataGridTextColumn Header="Produit 9 %" Binding="{Binding RevenueAccountVat9}" Width="110" />
+                                        <DataGridTextColumn Header="Produit 19 %" Binding="{Binding RevenueAccountVat19}" Width="115" />
+                                        <DataGridTextColumn Header="TVA 9 %" Binding="{Binding VatAccountVat9}" Width="100" />
+                                        <DataGridTextColumn Header="TVA 19 %" Binding="{Binding VatAccountVat19}" Width="105" />
+                                        <DataGridTextColumn Header="" Binding="{Binding IsActive}" Width="*" Visibility="Collapsed" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=SchemesGrid}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Path Data="{StaticResource ModuleGroupIcon.Finance}"
+                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                    <TextBlock Text="Aucun schéma défini" Style="{StaticResource EmptyStateTitleText}" />
+                                    <TextBlock Text="Rien ne peut être centralisé tant qu'un comptable n'a pas dit quels comptes recevoir."
+                                               Style="{StaticResource EmptyStateHintText}" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

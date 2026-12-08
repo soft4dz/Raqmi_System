@@ -107,13 +107,19 @@ public static partial class FunctionalArchitectureCatalog
 
         ("03",
         [
-            Module("comptabilite", "Comptabilité", ["5.2"],
+            Module("comptabilite", "Comptabilité", ["5.2", "5.6"],
                 Sub("generale", "Comptabilité générale",
                     Screen("scf", 11, "5.2", "Comptabilité SCF", PermissionCatalog.AccountingRead,
                         "Plan de comptes, journaux, écritures en partie double et balance")),
                 Sub("exercices", "Exercices et périodes", Alias("scf", 11)),
                 Sub("auxiliaire", "Comptabilité auxiliaire", Alias("scf", 11)),
                 Sub("etats", "États comptables", Alias("scf", 11)),
+                // Le versement de l'exploitation vers les livres est un ECRAN A PART, sous le
+                // meme module : c'est le geste du comptable qui reprend la journee, pas la tenue
+                // du plan de comptes.
+                Sub("alimentation", "Alimentation comptable",
+                    Screen("alimentation-comptable", 44, "5.6", "Alimentation comptable", PermissionCatalog.PostingRead,
+                        "Centralisation des ventes en écritures de brouillon")),
                 Sub("analytique", "Comptabilité analytique")),
             Module("tresorerie", "Trésorerie", ["5"],
                 Sub("encaissements", "Encaissements et décaissements",

@@ -42,8 +42,8 @@ public sealed record ModuleCatalogEntry(
 public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
-    public const int ExpectedTotal = 50;
-    public const int ExpectedAvailable = 44;
+    public const int ExpectedTotal = 51;
+    public const int ExpectedAvailable = 45;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
     public const int ExpectedPlanned = 6;
@@ -118,6 +118,10 @@ public static class ModuleCatalog
         // couvre plus que le contrat fournisseur - conventions, allotements et echeances
         // existaient deja ailleurs - et 23.4 ne couvre que les immobilisations. Le catalogue dit
         // ce qui est livre, pas ce que le tableau source annoncait.
+        // L'alimentation comptable (5.6, onglet 44) ajoute la 51e ligne : jusqu'ici AUCUN module
+        // n'ecrivait en comptabilite, et un exploitant qui facturait devait ressaisir l'ecriture a
+        // la main. Elle est en P1 et non P2 - c'est le chainon qui manquait au produit, pas un
+        // module de plus.
         // Toute edition qui casse ces totaux doit etre volontaire et reportee ici.
         EnsureCount("total", Entries.Count, ExpectedTotal);
         EnsureCount("Disponible", CountOf(ModuleStatus.Disponible), ExpectedAvailable);
@@ -155,6 +159,13 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("5.4", Groups.Finance, "Fiscalité DGI & SIFEC",
             "TVA, déclarations, liasse et lien SIFEC",
             "P2", ModuleStatus.Disponible, PermissionCatalog.FinanceFiscalRead, 31),
+        // 51e entree, et la SECONDE fois que ce catalogue depasse le tableau source - meme raison
+        // que le PMS front office : le module 5.2 tient deja l'onglet 11, et une entree ne peut
+        // porter qu'un seul onglet. Le versement de l'exploitation vers les livres serait sinon
+        // absent de la barre laterale, donc introuvable pour le comptable qui le cherche.
+        new ModuleCatalogEntry("5.6", Groups.Finance, "Alimentation comptable",
+            "Centralisation des ventes en écritures de brouillon",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.PostingRead, 44),
         new ModuleCatalogEntry("6", Groups.Finance, "Budget & prévisions",
             "Objectifs, budgets mensuels et écarts",
             "P1", ModuleStatus.Disponible, PermissionCatalog.BudgetRead, 12),

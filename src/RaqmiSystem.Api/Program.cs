@@ -242,6 +242,7 @@ api.MapAnomalyEndpoints();
 api.MapFixedAssetEndpoints();
 api.MapSupplierContractEndpoints();
 api.MapOpportunityEndpoints();
+api.MapAccountingFeedEndpoints();
 
 app.Run();
 

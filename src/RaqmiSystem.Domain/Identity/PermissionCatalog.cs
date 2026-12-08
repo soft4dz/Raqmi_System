@@ -46,6 +46,14 @@ public static class PermissionCatalog
     public const string OpportunityRead = "commercial.opportunity.read";
     public const string OpportunityManage = "commercial.opportunity.manage";
 
+    // ---- Alimentation comptable. CONFIGURER et EXECUTER sont separes a dessein : le schema
+    // decide QUELS COMPTES recoivent le chiffre d'affaires - c'est une decision de comptable,
+    // prise une fois - tandis que centraliser une journee est un geste d'exploitation, repete.
+    // Donner les deux a la meme cle laisserait un opérateur de nuit rerouter les ventes.
+    public const string PostingRead = "finance.posting.read";
+    public const string PostingConfigure = "finance.posting.configure";
+    public const string PostingRun = "finance.posting.run";
+
     public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
     public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";
     public const string ChecklistsRead = "quality.checklist.read";

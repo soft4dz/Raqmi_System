@@ -31,6 +31,7 @@ seul.
 | 1-2 | Opérations V1 (POS, maintenance technique, checklists) et encaissement POS | `20261209000100_OperationsV1`, `20261209000200_PosSettlement` | 32 à 34 | `pos`, `technical_maintenance`, `control` |
 | 3 | Modules autonomes (PortMaster, veille juridique, instructions, pointeuses, protection des données) | `20261209000300_AutonomousModules` | 35 à 39 | `marina`, `compliance`, `timeclock` |
 | 4 | Registres autonomes (anomalies, immobilisations, contrats fournisseurs, prospection) | `20261209000400_AutonomousRegisters` | 40 à 43 | `assets` |
+| 5 | Alimentation comptable | `20261209000500_AccountingFeed` | 44 | - |
 
 ### Lot 1-2 - Opérations V1 et encaissement POS
 
@@ -66,3 +67,8 @@ domaine 14 devient fonctionnel avec les immobilisations. Deux branchements du co
 volontairement absents de ce lot : la notification de la personne à qui l'on affecte une anomalie
 (elle suppose les alertes, lot 9 - d'ici là, l'affectation se dit de vive voix, et le code le
 dit) et les pièces jointes des anomalies et des contrats (GED, lot 8).
+
+### Lot 5 - Alimentation comptable
+
+Le versement des factures de vente en écritures de brouillon (5.6). Aucun schéma nouveau : les
+tables vivent dans les schémas comptables existants. 51e entrée du catalogue.

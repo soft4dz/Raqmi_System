@@ -34,13 +34,13 @@ public sealed record FunctionalDomainDefinition(
 public static partial class FunctionalArchitectureCatalog
 {
     public const int ExpectedDomainCount = 22;
-    public const int ExpectedLegacyModuleCount = 50;
+    public const int ExpectedLegacyModuleCount = 51;
 
     public static IReadOnlyList<FunctionalDomainDefinition> Domains { get; } =
     [
         Domain("01", "Mon Espace", "MonEspace", FunctionalMaturity.Planned, "22.2", "25.2"),
         Domain("02", "Administration & Socle ERP", "Administration", FunctionalMaturity.Functional, "1", "2", "3"),
-        Domain("03", "Finance & Comptabilité", "Finance", FunctionalMaturity.Functional, "4", "5", "5.2", "5.4", "6", "9"),
+        Domain("03", "Finance & Comptabilité", "Finance", FunctionalMaturity.Functional, "4", "5", "5.2", "5.4", "5.6", "6", "9"),
         Domain("04", "Commercial, Clients & CRM", "Commercial", FunctionalMaturity.Functional, "9.2", "10.4", "18", "20.2"),
         Domain("05", "Facturation & Ventes", "Facturation", FunctionalMaturity.Functional, "8"),
         Domain("06", "PMS / Hébergement", "Hebergement", FunctionalMaturity.Functional, "4.5", "10", "10.1"),

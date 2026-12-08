@@ -1198,6 +1198,42 @@
         "e2e": null
       },
       "notes": "ENTREE RENOMMEE : « Commercial & partenariats » annoncait large ; le CRM (10.4) tient deja segmentation, fidelite, campagnes et NPS. Ce qui manquait entierement est le chainon AMONT - l'affaire non encore gagnee - et c'est lui qui est livre. Gagner ne cree AUCUNE fiche client, reservation ni allotement : la suite reste un geste humain en 10.4, 10 et 10.6. Pas de lien dur vers le client (le code est du texte indexe) : une affaire naît souvent avant la fiche. Pas de relance automatique (dependance 25.2), pas de prevision ponderee par etape."
+    },
+    "AccountingFeedTabItem": {
+      "title": "Alimentation comptable - centralisation des ventes",
+      "orders": [
+        "5.6"
+      ],
+      "permission": "PostingRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Accounting/SalesPostingScheme.cs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Accounting/IAccountingFeedService.cs",
+          "src/RaqmiSystem.Infrastructure/Accounting/AccountingFeedService.cs"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/AccountingFeedEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000500_AccountingFeed.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/AccountingFeedView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/AccountingFeedTests.cs"
+        ],
+        "documentation": "docs/modules/alimentation-comptable.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PERIMETRE : les FACTURES DE VENTE emises et payees. Les encaissements de tresorerie, les tickets de point de vente et la paie ne sont PAS centralises - ils suivront sur le meme mecanisme. Le module produit des BROUILLONS : rien n'entre au livre sans qu'un humain comptabilise. Idempotent par (unite, journee), index unique. Les lignes de tiers ne portent PAS de PartyId : le domaine comptable expose ce champ mais aucune entite « tiers » ne le relie au client de facturation, et inventer ce lien serait affirmer une correspondance qui n'existe pas - le lettrage se fait donc sur le libelle (numero de facture + client). Une facture ANNULEE apres centralisation reste dans le brouillon : le brouillon est relu avant comptabilisation, mais aucun avoir n'est genere automatiquement."
     }
   }
 }

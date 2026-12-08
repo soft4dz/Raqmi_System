@@ -419,6 +419,7 @@ public partial class MainWindow : Window
         FixedAssetView.Initialize(context);
         SupplierContractView.Initialize(context);
         OpportunityView.Initialize(context);
+        AccountingFeedView.Initialize(context);
         DecCockpitView.Initialize(context);
         HousekeepingView.Initialize(context);
         HumanResourcesView.Initialize(context);
@@ -524,6 +525,7 @@ public partial class MainWindow : Window
         FixedAssetView.ResetState();
         SupplierContractView.ResetState();
         OpportunityView.ResetState();
+        AccountingFeedView.ResetState();
 
         // Remis a zero pour que la prochaine session batte immediatement : le registre doit
         // refleter le NOUVEL utilisateur du poste sans attendre cinq minutes.
