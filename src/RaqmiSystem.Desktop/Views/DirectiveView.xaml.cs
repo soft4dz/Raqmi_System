@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using RaqmiSystem.Application.Directives;
 using RaqmiSystem.Domain.Directives;
+using RaqmiSystem.Domain.Ged;
 using RaqmiSystem.Domain.Identity;
 
 namespace RaqmiSystem.Desktop.Views;
@@ -38,11 +39,13 @@ public partial class DirectiveView : UserControl
     public void Initialize(ModuleViewContext value)
     {
         context = value;
+        Attachments.Initialize(value);
         ApplyPermissions();
     }
 
     public void ResetState()
     {
+        Attachments.ResetState();
         generation++;
         InstructionsGrid.ItemsSource = null;
         AcknowledgementsGrid.ItemsSource = null;
@@ -114,6 +117,13 @@ public partial class DirectiveView : UserControl
     /// </summary>
     private void InstructionSelected(object sender, SelectionChangedEventArgs e)
     {
+        // Le panneau suit la ligne selectionnee. Appel non attendu a dessein : le
+        // gestionnaire de selection est synchrone, et le panneau gere lui-meme ses
+        // erreurs via context.RunAsync - une exception n'y remonterait nulle part.
+        _ = Attachments.SetSubjectAsync(
+            DocumentSubjectType.Instruction,
+            (InstructionsGrid.SelectedItem as DirectionInstructionResponse)?.Id);
+
         if (InstructionsGrid.SelectedItem is not DirectionInstructionResponse instruction)
         {
             AcknowledgementsGrid.ItemsSource = null;

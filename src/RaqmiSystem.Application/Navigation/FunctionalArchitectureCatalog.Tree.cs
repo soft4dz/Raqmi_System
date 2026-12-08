@@ -386,8 +386,13 @@ public static partial class FunctionalArchitectureCatalog
         ("17",
         [
             Module("ged", "Gestion documentaire", ["27"],
-                Sub("documents", "Documents, versions et liens métier"),
-                Sub("archivage", "Signature et archivage légal"))
+                Sub("documents", "Documents, versions et liens métier",
+                    Screen("ged", 47, "27", "Gestion documentaire", PermissionCatalog.DocumentRead,
+                        "Pièces déposées, versions, scellement et recherche dans le contenu")),
+                // « SIGNATURE » A DISPARU DE CE LIBELLE : le module scelle, il ne signe pas.
+                // Une signature au sens légal suppose un certificat qualifié, que le produit
+                // n'a pas — annoncer le mot dans la barre latérale serait une promesse fausse.
+                Sub("archivage", "Scellement et conservation", Alias("ged", 47)))
         ]),
 
         ("18",

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using RaqmiSystem.Application.Quality;
 using RaqmiSystem.Domain.Anomalies;
+using RaqmiSystem.Domain.Ged;
 using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Domain.Quality;
 
@@ -56,11 +57,13 @@ public partial class QualityView : UserControl
     public void Initialize(ModuleViewContext value)
     {
         context = value;
+        Attachments.Initialize(value);
         ApplyPermissions();
     }
 
     public void ResetState()
     {
+        Attachments.ResetState();
         generation++;
         ComplaintsGrid.ItemsSource = null;
         CauseGrid.ItemsSource = null;
@@ -141,6 +144,13 @@ public partial class QualityView : UserControl
 
     private void ComplaintSelected(object sender, SelectionChangedEventArgs e)
     {
+        // Le panneau suit la ligne selectionnee. Appel non attendu a dessein : le
+        // gestionnaire de selection est synchrone, et le panneau gere lui-meme ses
+        // erreurs via context.RunAsync - une exception n'y remonterait nulle part.
+        _ = Attachments.SetSubjectAsync(
+            DocumentSubjectType.Complaint,
+            (ComplaintsGrid.SelectedItem as ComplaintResponse)?.Id);
+
         SelectionHeaderText.Text = ComplaintsGrid.SelectedItem is ComplaintResponse complaint
             ? $"TRAITER {complaint.Reference} — {complaint.Title.ToUpperInvariant()}"
             : "TRAITER LA RÉCLAMATION SÉLECTIONNÉE";

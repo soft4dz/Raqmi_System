@@ -85,8 +85,8 @@ public sealed class NavigationTreeBuilderTests
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar);
 
-        Assert.Equal(46, tree.OpenableTabOrder.Count);
-        Assert.Equal(Enumerable.Range(1, 46).OrderBy(tab => tab), tree.OpenableTabOrder.OrderBy(tab => tab));
+        Assert.Equal(47, tree.OpenableTabOrder.Count);
+        Assert.Equal(Enumerable.Range(1, 47).OrderBy(tab => tab), tree.OpenableTabOrder.OrderBy(tab => tab));
         Assert.Equal(
             FunctionalArchitectureCatalog.PrimaryPaths.Select(path => path.Screen.LegacyTabIndex!.Value),
             tree.OpenableTabOrder);
@@ -108,7 +108,7 @@ public sealed class NavigationTreeBuilderTests
         Assert.NotNull(withAliases.FindDomain("15"));
 
         // Même avec les alias, l'ordre clavier ne compte chaque onglet qu'une fois.
-        Assert.Equal(46, withAliases.OpenableTabOrder.Count);
+        Assert.Equal(47, withAliases.OpenableTabOrder.Count);
     }
 
     // ---------------------------------------------------------------- recherche
@@ -169,7 +169,7 @@ public sealed class NavigationTreeBuilderTests
     public void Empty_search_is_no_filter()
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar with { SearchText = "   " });
-        Assert.Equal(46, tree.OpenableTabOrder.Count);
+        Assert.Equal(47, tree.OpenableTabOrder.Count);
     }
 
     // ------------------------------------------------------------------ filtres
@@ -200,7 +200,7 @@ public sealed class NavigationTreeBuilderTests
             AllPermissions,
             NavigationFilter.Home with { Maturities = new HashSet<FunctionalMaturity> { FunctionalMaturity.Functional } });
 
-        Assert.Equal(46, functionalOnly.OpenableTabOrder.Count);
+        Assert.Equal(47, functionalOnly.OpenableTabOrder.Count);
         Assert.All(
             functionalOnly.Domains.SelectMany(domain => domain.Modules).SelectMany(module => module.Submodules),
             submodule => Assert.NotEmpty(submodule.Screens));
@@ -464,10 +464,17 @@ public sealed class NavigationTreeBuilderTests
         Assert.True(layout.Pinned.Owns(18));
         Assert.False(layout.Pinned.Owns(16));
 
-        // Les domaines Maintenance (14) et Qualité (15) ont désormais leur propre écran. Le lot
-        // « modules autonomes » ajoute 16 (juridique et conformité), 18 (PortMaster) et 21
-        // (intégrations) : un domaine n'entre dans la barre latérale qu'avec son premier écran.
-        Assert.Equal(["02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "18", "20", "21"], layout.Domains.Select(domain => domain.Id));
+        // Les domaines Maintenance et Qualité ont désormais leur propre écran. Les lots
+        // « modules autonomes » et « registres autonomes » ajoutent 16 (juridique et conformité),
+        // 18 (PortMaster) et 21 (intégrations) : leurs écrans etaient dans MainWindow et dans le
+        // catalogue d'accueil, mais PAS dans l'arbre - ils n'apparaissaient donc nulle part dans
+        // la barre laterale. C'est ce rattachement qui les y fait entrer.
+        // 17 (GED) entre a son tour : le module 27 lui donne son premier ecran, donc son premier
+        // rattachement dans l'arbre. Un domaine sans ecran n'apparait pas dans la barre laterale -
+        // c'est la regle, pas un oubli.
+        Assert.Equal(
+            ["02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "20", "21"],
+            layout.Domains.Select(domain => domain.Id));
         Assert.DoesNotContain(layout.Domains, domain => domain.IsHome || domain.IsPinned);
         Assert.All(layout.Domains, domain => Assert.True(domain.ScreenCount > 0));
     }

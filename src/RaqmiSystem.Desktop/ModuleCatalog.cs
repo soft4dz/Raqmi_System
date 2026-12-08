@@ -43,10 +43,10 @@ public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
     public const int ExpectedTotal = 51;
-    public const int ExpectedAvailable = 47;
+    public const int ExpectedAvailable = 48;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
-    public const int ExpectedPlanned = 4;
+    public const int ExpectedPlanned = 3;
 
     // Libelles affiches des groupes fonctionnels (ordre d'apparition).
     public static class Groups
@@ -130,6 +130,11 @@ public static class ModuleCatalog
         // desormais que le geste commercial est ENREGISTRE et non pose sur la note, parce qu'un
         // exploitant qui lit « reclamations » suppose qu'une remise s'y accorde, et qu'un module
         // annonce plus large qu'il n'est laisse un trou que personne ne comble.
+        // La gestion documentaire (27, onglet 47) passe Disponible (47 -> 48 Disponible, 4 -> 3
+        // Planifie). Sa description a ete REDUITE : le mot « signature » en est retire, parce
+        // qu'une signature electronique au sens legal suppose un certificat qualifie et une
+        // autorite de certification, dont le produit ne dispose pas. Le module SCELLE - il
+        // atteste que ces octets etaient la a cette date sous ce nom - et rien de plus.
         // Toute edition qui casse ces totaux doit etre volontaire et reportee ici.
         EnsureCount("total", Entries.Count, ExpectedTotal);
         EnsureCount("Disponible", CountOf(ModuleStatus.Disponible), ExpectedAvailable);
@@ -359,8 +364,8 @@ public static class ModuleCatalog
 
         // -------------------------------------------------- Système documentaire
         new ModuleCatalogEntry("27", Groups.Documentaire, "Gestion documentaire",
-            "GED, versions, signature et archivage légal",
-            "P2", ModuleStatus.Planifie),
+            "Pièces déposées, versions, scellement et recherche dans le contenu (scellement, pas signature électronique)",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.DocumentRead, 47),
 
         // -------------------------------------------------------------- Système
         // La RESTAURATION reste volontairement hors ecran (voir IBackupService) : restaurer

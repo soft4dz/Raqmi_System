@@ -5,6 +5,7 @@ using RaqmiSystem.Domain.Assets;
 using RaqmiSystem.Domain.Compliance;
 using RaqmiSystem.Domain.Crm;
 using RaqmiSystem.Domain.DataProtection;
+using RaqmiSystem.Domain.Ged;
 using RaqmiSystem.Domain.Directives;
 using RaqmiSystem.Domain.Marina;
 using RaqmiSystem.Domain.Purchasing;
@@ -146,6 +147,32 @@ public static class ModuleEnumLabels
         [ComplaintStatus.Resolue] = "Traitée",
         [ComplaintStatus.Cloturee] = "Clôturée",
         [ComplaintStatus.SansSuite] = "Sans suite",
+
+        // ------------------------------------------------- Gestion documentaire
+        [DocumentCategory.Contrat] = "Contrat",
+        [DocumentCategory.Facture] = "Facture",
+        [DocumentCategory.Courrier] = "Courrier",
+        [DocumentCategory.Photo] = "Photo",
+        [DocumentCategory.PieceIdentite] = "Pièce d'identité",
+        [DocumentCategory.Reglementaire] = "Réglementaire",
+        [DocumentCategory.Rh] = "Ressources humaines",
+        [DocumentCategory.Technique] = "Technique",
+        [DocumentCategory.Autre] = "Autre",
+        [DocumentStatus.Active] = "Active",
+        [DocumentStatus.Withdrawn] = "Retirée",
+        [DocumentSubjectType.Anomaly] = "Anomalie",
+        [DocumentSubjectType.Complaint] = "Réclamation",
+        [DocumentSubjectType.SupplierContract] = "Contrat fournisseur",
+        [DocumentSubjectType.Instruction] = "Instruction",
+        [DocumentSubjectType.RegulatoryText] = "Texte réglementaire",
+        [DocumentSubjectType.Employee] = "Collaborateur",
+        // QUATRE ISSUES DISTINCTES, et les libellés doivent le rester : « rien trouvé » et
+        // « format non pris en charge » n'appellent pas la même suite pour l'opérateur.
+        [TextExtractionOutcome.NotAttempted] = "Non analysé",
+        [TextExtractionOutcome.Extracted] = "Cherchable",
+        [TextExtractionOutcome.NoTextFound] = "Sans texte",
+        [TextExtractionOutcome.Unsupported] = "Format non lu",
+        [TextExtractionOutcome.Failed] = "Lecture impossible",
 
     };
 

@@ -34,6 +34,7 @@ seul.
 | 5 | Alimentation comptable | `20261209000500_AccountingFeed` | 44 | - |
 | 6 | Conformité hôtelière | `20261209000600_HotelCompliance` | 45 | - |
 | 7 | Qualité et réclamations clients | `20261209000700_CustomerComplaints` | 46 | - |
+| 8 | Gestion documentaire | `20261209000800_GedDocumentLibrary` | 47 | - |
 
 ### Lot 1-2 - Opérations V1 et encaissement POS
 
@@ -84,3 +85,10 @@ Fiches de police, taxe de séjour et fréquentation. La taxe passe par
 
 Réclamations et analyse des causes. Comme au lot 4, la notification à l'affectation et les
 pièces jointes sont différées à leurs lots (9 et 8).
+
+### Lot 8 - Gestion documentaire
+
+La GED arrive avec ses paquets (PdfPig, Tesseract) et se branche sur les cinq écrans déjà livrés
+qui portent des pièces : anomalies, réclamations, contrats fournisseurs, instructions, textes
+réglementaires (`DocumentSubjectType` 1 à 6). La facture fournisseur, septième sujet, attend son
+module (lot 11).

@@ -450,6 +450,9 @@ public partial class MainWindow
             case 46:
                 await QualityView.LoadAsync();
                 break;
+            case 47:
+                await GedView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -611,6 +614,7 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.PostingRead, AccountingFeedTabItem);
         ApplyModuleAccess(PermissionCatalog.PoliceRegisterRead, HotelComplianceTabItem);
         ApplyModuleAccess(PermissionCatalog.ComplaintRead, QualityTabItem);
+        ApplyModuleAccess(PermissionCatalog.DocumentRead, GedTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();

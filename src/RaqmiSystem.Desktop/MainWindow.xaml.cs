@@ -422,6 +422,7 @@ public partial class MainWindow : Window
         AccountingFeedView.Initialize(context);
         HotelComplianceView.Initialize(context);
         QualityView.Initialize(context);
+        GedView.Initialize(context);
         DecCockpitView.Initialize(context);
         HousekeepingView.Initialize(context);
         HumanResourcesView.Initialize(context);
@@ -530,6 +531,7 @@ public partial class MainWindow : Window
         AccountingFeedView.ResetState();
         HotelComplianceView.ResetState();
         QualityView.ResetState();
+        GedView.ResetState();
 
         // Remis a zero pour que la prochaine session batte immediatement : le registre doit
         // refleter le NOUVEL utilisateur du poste sans attendre cinq minutes.

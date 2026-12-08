@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using RaqmiSystem.Application.Purchasing;
+using RaqmiSystem.Domain.Ged;
 using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Domain.Purchasing;
 
@@ -36,11 +37,13 @@ public partial class SupplierContractView : UserControl
     public void Initialize(ModuleViewContext value)
     {
         context = value;
+        Attachments.Initialize(value);
         ApplyPermissions();
     }
 
     public void ResetState()
     {
+        Attachments.ResetState();
         generation++;
         ContractsGrid.ItemsSource = null;
         SupplierBox.ItemsSource = null;
@@ -118,6 +121,13 @@ public partial class SupplierContractView : UserControl
 
     private void ContractSelected(object sender, SelectionChangedEventArgs e)
     {
+        // Le panneau suit la ligne selectionnee. Appel non attendu a dessein : le
+        // gestionnaire de selection est synchrone, et le panneau gere lui-meme ses
+        // erreurs via context.RunAsync - une exception n'y remonterait nulle part.
+        _ = Attachments.SetSubjectAsync(
+            DocumentSubjectType.SupplierContract,
+            (ContractsGrid.SelectedItem as SupplierContractResponse)?.Id);
+
         SelectionHeaderText.Text = ContractsGrid.SelectedItem is SupplierContractResponse contract
             ? $"AGIR SUR {contract.Reference} — {contract.SupplierName.ToUpperInvariant()}"
             : "AGIR SUR LE CONTRAT SÉLECTIONNÉ";

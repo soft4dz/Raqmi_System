@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using RaqmiSystem.Application.Anomalies;
 using RaqmiSystem.Domain.Anomalies;
+using RaqmiSystem.Domain.Ged;
 using RaqmiSystem.Domain.Identity;
 
 namespace RaqmiSystem.Desktop.Views;
@@ -40,11 +41,13 @@ public partial class AnomalyView : UserControl
     public void Initialize(ModuleViewContext value)
     {
         context = value;
+        Attachments.Initialize(value);
         ApplyPermissions();
     }
 
     public void ResetState()
     {
+        Attachments.ResetState();
         generation++;
         AnomaliesGrid.ItemsSource = null;
         ClearForm();
@@ -106,6 +109,13 @@ public partial class AnomalyView : UserControl
 
     private void AnomalySelected(object sender, SelectionChangedEventArgs e)
     {
+        // Le panneau suit la ligne selectionnee. Appel non attendu a dessein : le
+        // gestionnaire de selection est synchrone, et le panneau gere lui-meme ses
+        // erreurs via context.RunAsync - une exception n'y remonterait nulle part.
+        _ = Attachments.SetSubjectAsync(
+            DocumentSubjectType.Anomaly,
+            (AnomaliesGrid.SelectedItem as AnomalyReportResponse)?.Id);
+
         SelectionHeaderText.Text = AnomaliesGrid.SelectedItem is AnomalyReportResponse anomaly
             ? $"TRAITER {anomaly.Reference} — {anomaly.Title.ToUpperInvariant()}"
             : "TRAITER L'ANOMALIE SÉLECTIONNÉE";

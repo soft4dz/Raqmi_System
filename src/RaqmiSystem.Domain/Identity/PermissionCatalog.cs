@@ -71,6 +71,20 @@ public static class PermissionCatalog
     public const string ComplaintManage = "quality.complaint.manage";
     public const string ComplaintClose = "quality.complaint.close";
 
+    // ---- Gestion documentaire. QUATRE CLES, parce que quatre gestes de nature differente.
+    // Consulter et deposer sont des gestes d'exploitation, repetes. SCELLER pose un gel legal :
+    // la piece ne recoit plus de version et ne se retire plus, c'est une decision qu'on ne defait
+    // pas. FORCER UNE RESERVATION reprend une piece detenue par quelqu'un d'autre - indispensable
+    // quand un collaborateur part en conge avec un contrat bloque, et exactement le geste qu'on ne
+    // veut pas voir dans les mains de tout le monde.
+    //
+    // CES CLES NE SUFFISENT PAS A ELLES SEULES : joindre une piece a une anomalie exige AUSSI la
+    // cle des anomalies. Sans ce cumul, la GED serait une porte derobee vers les modules metier.
+    public const string DocumentRead = "document.file.read";
+    public const string DocumentManage = "document.file.manage";
+    public const string DocumentSeal = "document.file.seal";
+    public const string DocumentForceCheckIn = "document.file.force_checkin";
+
     public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
     public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";
     public const string ChecklistsRead = "quality.checklist.read";

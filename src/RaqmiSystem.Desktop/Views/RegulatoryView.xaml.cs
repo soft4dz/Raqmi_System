@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using RaqmiSystem.Application.Regulatory;
+using RaqmiSystem.Domain.Ged;
 using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Domain.Regulatory;
 
@@ -36,11 +37,13 @@ public partial class RegulatoryView : UserControl
     public void Initialize(ModuleViewContext value)
     {
         context = value;
+        Attachments.Initialize(value);
         ApplyPermissions();
     }
 
     public void ResetState()
     {
+        Attachments.ResetState();
         generation++;
         TextsGrid.ItemsSource = null;
         DeadlinesGrid.ItemsSource = null;
@@ -79,6 +82,22 @@ public partial class RegulatoryView : UserControl
     /// Confort d'interface : le serveur refuse de toute facon. Lecture et ecriture sont separees
     /// parce que la veille se CONSULTE largement et ne se tient qu'a quelques mains.
     /// </summary>
+    /// <summary>
+    /// Le texte selectionne change : le panneau de pieces jointes suit. Sans ce
+    /// gestionnaire, la grille n'en avait aucun - la selection ne servait qu'aux
+    /// boutons, qui la relisaient au moment du clic.
+    /// </summary>
+    private void TextSelected(object sender, SelectionChangedEventArgs e)
+    {
+        // Le panneau suit la ligne selectionnee. Appel non attendu a dessein : le
+        // gestionnaire de selection est synchrone, et le panneau gere lui-meme ses
+        // erreurs via context.RunAsync - une exception n'y remonterait nulle part.
+        _ = Attachments.SetSubjectAsync(
+            DocumentSubjectType.RegulatoryText,
+            (TextsGrid.SelectedItem as RegulatoryTextResponse)?.Id);
+
+    }
+
     private void ApplyPermissions()
     {
         var manage = context?.HasPermission(PermissionCatalog.RegulatoryManage) == true;

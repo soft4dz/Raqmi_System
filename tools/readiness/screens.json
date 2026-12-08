@@ -1306,6 +1306,32 @@
         "e2e": null
       },
       "notes": "DEUX HORLOGES DISTINCTES : premiere reponse au client et resolution sont deux dates separees, parce que ne mesurer que la seconde masque le pire des deux cas - le silence. La premiere reponse NE SE REECRIT PAS (date de performance). LA CAUSE EST OBLIGATOIRE pour declarer une reclamation traitee : sans elle on traite cent fois le meme incident sans voir qu'il est le meme ; cause et sujet sont deux listes distinctes. Les moyennes ne portent que sur ce qui a ete fait, et le nombre de clients SANS REPONSE est rendu a cote d'elles - seul, le delai moyen mentirait par omission. AUCUNE NOTIFICATION ni au client ni au collaborateur affecte (dependance 25.2), donc AUCUN ENGAGEMENT DE DELAI : le module mesure, il ne promet pas. Le GESTE COMMERCIAL est enregistre et totalise, JAMAIS pose sur la note - la remise se fait en facturation. Le module ALIMENTE le journal des anomalies (22.6) via son service, une anomalie par reclamation, et le geste exige les deux cles. Analyse sans filtre par unite : pour un groupe, les chiffres agregent les hotels."
+    },
+    "GedTabItem": {
+      "title": "Gestion documentaire - pieces deposees, versions, scellement et recherche",
+      "orders": ["27"],
+      "permission": "DocumentRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Ged"],
+        "application": [
+          "src/RaqmiSystem.Application/Ged",
+          "src/RaqmiSystem.Infrastructure/Ged"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/GedEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000800_GedDocumentLibrary.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/GedView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/GedTests.cs"],
+        "documentation": "docs/modules/gestion-documentaire.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PREMIER ET SEUL MODULE OU UN FICHIER ETRANGER ENTRE DANS LE PRODUIT : tous les octets stockes jusqu'ici etaient PRODUITS par le serveur (rendered_documents, la facture rendue). Consequences tenues ici : transport multipart avec plafond leve PAR REQUETE a 50 Mo (Kestrel s'arrete a 30 par defaut ; le relever globalement ouvrirait 50 Mo a toutes les routes JSON), TYPE REEL lu dans les premiers octets et conserve a cote du type DECLARE, et verdict d'ouverture rendu par le SERVEUR - un executable depose sous le nom contrat.pdf est servi pour ce qu'il est et le poste n'a pas le droit de l'ouvrir. Le stockage, lui, accepte TOUS les formats : c'est l'arbitrage de l'exploitant, et AUCUN ANTIVIRUS n'existe dans le produit. LE MODULE PORTE LE RATTACHEMENT : les cinq modules consommateurs (22.6, 18, 20, 22.8, 23.6) n'ont recu ni colonne, ni migration, ni changement de domaine ; un seul controle WPF reutilisable est pose dans leurs ecrans. Les DROITS SE CUMULENT - joindre une piece a une anomalie exige la cle GED ET quality.anomaly.manage. SCELLEMENT, PAS SIGNATURE : le mot signature n'apparait nulle part, le produit n'a ni certificat qualifie ni autorite de certification ; sceller atteste que ces octets etaient la a cette date sous ce nom. RECHERCHE PLEIN TEXTE par colonne ordinaire et comparaison LIKE, PAS par tsvector+GIN : le depot n'a aucune configuration specifique a PostgreSQL, et ce serait la premiere - elle casserait la construction du schema sous SQLite dont depend toute la suite de tests. EXTRACTION A LA DEMANDE et non au depot : aucun IHostedService n'existe dans le produit pour mettre le travail en file. OCR (Tesseract fra+ara) livre pour les IMAGES seulement et DEGRADE PROPREMENT : sans binaire natif ni fichier .traineddata, il rend « format non pris en charge » avec un message, et le fichier reste depose et telechargeable. PAS d'OCR de PDF scanne (rasterisation non livree), PAS de purge a echeance (la date de conservation s'affiche, elle ne declenche rien), PAS de notification de depot (dependance 25.2). STOCKAGE EN BASE (bytea) : mille pieces au plafond pesent jusqu'a 50 Go dans chaque sauvegarde - point de bascule vers un stockage externe documente dans la fiche."
     }
   }
 }

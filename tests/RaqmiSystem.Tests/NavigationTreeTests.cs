@@ -11,7 +11,7 @@ namespace RaqmiSystem.Tests;
 public sealed class NavigationTreeTests
 {
     private const int HomeTab = 0;
-    private const int TabCount = 46;
+    private const int TabCount = 47;
 
     private static readonly Regex IdSegment = new("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant);
 
@@ -342,9 +342,9 @@ public sealed class NavigationTreeTests
     [Fact]
     public void Domain_maturity_matches_the_target_cartography()
     {
-        string[] functional = ["02", "03", "04", "05", "06", "08", "09", "10", "11", "13", "14", "15", "16", "18", "20", "22"];
+        string[] functional = ["02", "03", "04", "05", "06", "08", "09", "10", "11", "13", "14", "15", "16", "17", "18", "20", "22"];
         string[] preview = ["07", "12", "21"];
-        string[] planned = ["01", "17", "19"];
+        string[] planned = ["01", "19"];
 
         foreach (var domain in Tree)
         {

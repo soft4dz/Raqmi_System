@@ -96,6 +96,18 @@ public static class DependencyInjection
         services.AddScoped<RaqmiSystem.Application.Accounting.IAccountingFeedService, RaqmiSystem.Infrastructure.Accounting.AccountingFeedService>();
         services.AddScoped<RaqmiSystem.Application.Compliance.IHotelComplianceService, RaqmiSystem.Infrastructure.Compliance.HotelComplianceService>();
         services.AddScoped<RaqmiSystem.Application.Quality.IQualityService, RaqmiSystem.Infrastructure.Quality.QualityService>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IGedService, RaqmiSystem.Infrastructure.Ged.GedService>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentSubjectResolver, RaqmiSystem.Infrastructure.Ged.DocumentSubjectResolver>();
+        // Les moteurs d'extraction sont enregistres EN LOT : le service prend le premier qui sait
+        // traiter le type reel du fichier. En ajouter un (OCR d'un autre alphabet, lecture des
+        // fichiers bureautiques) est une ligne ici, et rien d'autre a changer.
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentTextExtractor, RaqmiSystem.Infrastructure.Ged.PlainTextExtractor>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentTextExtractor, RaqmiSystem.Infrastructure.Ged.PdfTextLayerExtractor>();
+        // OCR : SINGLETON, parce que TesseractEngine charge ses donnees de langue a la construction.
+        // Le reconstruire a chaque requete rendrait l'OCR plus lent que la lecture du fichier.
+        services.AddSingleton<RaqmiSystem.Infrastructure.Ged.TesseractImageExtractor>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentTextExtractor>(
+            provider => provider.GetRequiredService<RaqmiSystem.Infrastructure.Ged.TesseractImageExtractor>());
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IUserAdministrationService, UserAdministrationService>();

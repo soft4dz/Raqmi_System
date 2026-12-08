@@ -1762,6 +1762,13 @@
                     <TabItem x:Name="QualityTabItem" Header="Qualité &amp; réclamations">
                         <views:QualityView x:Name="QualityView" />
                     </TabItem>
+
+                    <!-- Onglet 47 - gestion documentaire. Le SEUL ecran du produit ou un
+                         fichier ETRANGER entre : tous les octets stockes jusqu'ici etaient
+                         produits par le serveur. -->
+                    <TabItem x:Name="GedTabItem" Header="Gestion documentaire">
+                        <views:GedView x:Name="GedView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->
