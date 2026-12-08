@@ -1557,6 +1557,39 @@
         "e2e": null
       },
       "notes": "DEUXIEME DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14). UNE LIGNE PAR COMPTE (security.user_preferences, cle = user_id) creee au premier enregistrement ; sans ligne, chaque poste garde ses reglages comme avant. LES CHOIX SONT CALCULES PAR LE SERVEUR A CHAQUE LECTURE : ecrans primaires ouvrables dont le compte a la permission, unites actives du perimetre LU EN BASE (pas dans le jeton), natures d'alerte dont le compte lit le module. Une preference devenue impossible n'est pas effacee : l'ecran n'est plus ouvert (HomeScreenUnavailable), l'unite retombe sur la premiere unite affectee d'un compte restreint ; l'ecran le dit. UNE ALERTE URGENTE NE SE COUPE JAMAIS (UserPreferences.Mutes) ; les natures coupees se comportent comme des ecartees et reapparaissent avec « Voir aussi les alertes ecartees » ; les notifications (Event) ne se coupent pas. FORMAT DES NOMBRES : DEUX CHOIX SEULEMENT (Windows, ou 1 234,56 partout) parce que WPF formate les liaisons XAML avec la langue de l'element et ignore toute personnalisation des separateurs ; « Standard » pose fr-FR sans personnalisation a la fois sur la culture du processus et sur la langue des ecrans. APPARENCE ET DENSITE suivent le compte sur les postes regles « Selon mon compte » (nouveau choix de Parametrage global, valeur par defaut d'un poste qui n'a rien force) ; le theme se posant avant la premiere fenetre, celui du dernier compte est memorise pour le demarrage suivant et un changement en cours de session conseille un redemarrage. UNITE PAR DEFAUT : utilisee par l'accueil d'un poste sans unite et par la saisie des recettes ; les autres listes d'unites ne l'appliquent pas encore. CLE workspace.self.read, PUT idempotent audite (account.preferences.updated, liste des champs changes). NE SONT PAS LIVRES : le choix de la langue (l'arabe n'existe pas), d'autres separateurs, et la preselection dans les autres listes d'unites."
+    },
+    "AccountFavoritesTabItem": {
+      "title": "Mes favoris - ecrans epingles en tete de la barre laterale et de l'accueil, sur tous les postes",
+      "orders": ["1.8"],
+      "permission": "WorkspaceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Identity/UserFavorite.cs"],
+        "application": [
+          "src/RaqmiSystem.Application/Identity/IAccountFavoritesService.cs",
+          "src/RaqmiSystem.Application/Identity/AccountFavoritesContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Identity/AccountFavoritesService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/AccountEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261210000300_UserFavorites.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/AccountFavoritesView.xaml",
+          "src/RaqmiSystem.Desktop/MainWindow.Favorites.cs"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/AccountFavoritesEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/UserFavoriteTests.cs"
+        ],
+        "documentation": "docs/modules/mes-favoris.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "TROISIEME DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14). UNE LIGNE PAR COUPLE COMPTE-ECRAN (security.user_favorites, cle = user_id + screen_id, position 0..n-1 non unique pour permettre l'echange de deux favoris dans une transaction). UN FAVORI VISE L'IDENTIFIANT STABLE DE L'ARBRE, jamais un onglet. LES ECRANS PERMIS SONT CEUX DE L'ECRAN D'ACCUEIL DES PREFERENCES (AccountScreens.Openable, source commune) : on n'epingle que ce qu'on peut ouvrir. UN FAVORI DEVENU INTERDIT EST MASQUE, PAS SUPPRIME : il n'est plus rendu (HiddenCount), et le PUT de la liste visible le garde A SA PLACE (UserFavorite.Arrange : les places masquees restent a leur indice, la liste demandee remplit les autres). VINGT FAVORIS VISIBLES AU PLUS ; les masques ne comptent pas, puisque le compte ne peut pas les retirer. PUT IDEMPOTENT : la meme liste ne reecrit rien et ne trace rien ; sinon account.favorites.updated (ajoutes, retires, total). ECART ASSUME PAR RAPPORT AU § 4 : le cahier des charges ne prevoyait pas d'ecran ; l'etoile (fil d'Ariane) pose les favoris et les sections « Mes favoris » (tete de la barre laterale, accueil) les ouvrent, mais le rangement par glisser-deposer vit dans un ecran a part (onglet 56) avec son equivalent clavier (Alt+Haut/Bas, Suppr, Entree) et ses boutons : les rangees de la barre laterale sont des boutons a navigation clavier propre, y greffer un glisser-deposer aurait melange clic et deplacement. CLE workspace.self.read. NE SONT PAS LIVRES : les favoris d'enregistrements (un client, un fournisseur), hors v1."
     }
   }
 }

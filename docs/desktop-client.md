@@ -38,8 +38,10 @@ Les règles qui tiennent l'écran :
   Une source en échec bascule *ses* cartes en « Indisponible » sans arrêter les suivantes ; un encart
   agrégé nomme les écrans concernés et `F5` relance tout.
 - **Rien qui n'existe pas côté serveur.** Tâches transverses, notifications, messagerie, agenda,
-  favoris, documents, demandes et délégations restent des nœuds « Planifié » de l'arbre : visibles avec
-  leur badge dans le catalogue, jamais présentés comme une fonction.
+  documents, demandes et délégations restent des nœuds « Planifié » de l'arbre : visibles avec leur
+  badge dans le catalogue, jamais présentés comme une fonction.
+- **Mes favoris** du compte (module 1.8, [fiche](modules/mes-favoris.md)) : une section au-dessus des
+  derniers écrans ouverts, dans l'ordre choisi, la même sur tous les postes.
 
 ### Quand il se charge
 
@@ -63,8 +65,8 @@ comme l'apparence et la densité — jamais par compte :
   événements) répondraient zéro. D'où la liste dès que `units.read` est détenue, et l'avertissement de
   l'écran de paramétrage quand elle ne l'est pas.
 - `RecentTabs` : les six derniers onglets ouverts sur ce poste. Sur un comptoir partagé ce sont les
-  écrans du poste et non ceux de la personne — le libellé « (ce poste) » le dit. Ce ne sont pas des
-  favoris par compte : il n'en existe pas côté serveur.
+  écrans du poste et non ceux de la personne — le libellé « (ce poste) » le dit. Ce ne sont pas les
+  favoris du compte (module 1.8), affichés juste au-dessus et identiques sur tous les postes.
 
 ### Raccourcis
 

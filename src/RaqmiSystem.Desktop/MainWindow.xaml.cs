@@ -328,6 +328,10 @@ public partial class MainWindow : Window
             // nombres et l'unite par defaut doivent valoir des le premier ecran rempli.
             await LoadAccountPreferencesAsync();
 
+            // « Mes favoris » du compte : la barre laterale et l'accueil les montrent des le
+            // premier affichage.
+            await LoadAccountFavoritesAsync();
+
             // La session s'ouvre sur l'accueil ; l'ecran choisi dans « Mes préférences » est
             // ouvert a la fin, une fois la connexion terminee (voir plus bas).
             NavigateToModule(HomeTabIndex);
@@ -496,6 +500,7 @@ public partial class MainWindow : Window
         DevicesView.Initialize(context);
         AccountSecurityView.Initialize(context);
         AccountPreferencesView.Initialize(context);
+        AccountFavoritesView.Initialize(context, CanOpenModule);
         OpportunityView.Initialize(context);
         AccountingFeedView.Initialize(context);
         HotelComplianceView.Initialize(context);
@@ -540,6 +545,11 @@ public partial class MainWindow : Window
         // possede la langue des ecrans et le theme.
         AccountPreferencesView.PreferencesSaved -= AccountPreferencesView_PreferencesSaved;
         AccountPreferencesView.PreferencesSaved += AccountPreferencesView_PreferencesSaved;
+
+        // Ranger ses favoris dans leur ecran met aussitot a jour la barre laterale, l'accueil et
+        // l'etoile, que la fenetre possede.
+        AccountFavoritesView.FavoritesChanged -= AccountFavoritesView_FavoritesChanged;
+        AccountFavoritesView.FavoritesChanged += AccountFavoritesView_FavoritesChanged;
 
         // Nouvelle session : aucune vue n'a encore charge ses donnees.
         loadedModuleTabs.Clear();
@@ -625,6 +635,7 @@ public partial class MainWindow : Window
         DevicesView.ResetState();
         AccountSecurityView.ResetState();
         AccountPreferencesView.ResetState();
+        AccountFavoritesView.ResetState();
         OpportunityView.ResetState();
         AccountingFeedView.ResetState();
         HotelComplianceView.ResetState();
@@ -660,6 +671,9 @@ public partial class MainWindow : Window
         // Le compte suivant n'herite pas du format de nombres du precedent : le poste retrouve
         // celui de Windows. L'apparence, elle, reste : elle est memorisee pour le poste.
         AccountPreferenceSession.Reset(this, ModuleViewElements());
+
+        // Les favoris sont ceux du compte qui part : ni la barre laterale ni l'etoile ne les gardent.
+        ApplyAccountFavorites(null);
         ApplyModulePermissions();
 
         // A la reconnexion, la session reprendra sur l'ecran d'accueil.

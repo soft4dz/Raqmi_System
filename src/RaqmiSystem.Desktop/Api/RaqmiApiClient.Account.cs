@@ -92,6 +92,21 @@ public sealed partial class RaqmiApiClient
     public Task<AccountPreferencesResponse> UpdateMyPreferencesAsync(string url, UpdateAccountPreferencesRequest request) =>
         AccountCall<AccountPreferencesResponse>(url, HttpMethod.Put, AccountPreferencesPath, request);
 
+    // ------------------------------------------------------------- Mes favoris
+
+    private const string AccountFavoritesPath = "/api/v1/account/favorites";
+
+    /// <summary>Les favoris que le compte peut ouvrir, dans son ordre.</summary>
+    public Task<AccountFavoritesResponse> GetMyFavoritesAsync(string url) =>
+        AccountCall<AccountFavoritesResponse>(url, HttpMethod.Get, AccountFavoritesPath);
+
+    /// <summary>
+    /// Remplace la liste ordonnee des favoris VISIBLES ; les favoris masques (droit retire) ne
+    /// sont pas touches par le serveur.
+    /// </summary>
+    public Task<AccountFavoritesResponse> UpdateMyFavoritesAsync(string url, IReadOnlyList<string> screenIds) =>
+        AccountCall<AccountFavoritesResponse>(url, HttpMethod.Put, AccountFavoritesPath, new UpdateAccountFavoritesRequest(screenIds));
+
     /// <summary>
     /// Ferme cote serveur la session de ce poste, puis l'oublie localement : c'est la vraie
     /// deconnexion. Sans elle, le jeton de renouvellement restait valable quatorze jours et le

@@ -141,6 +141,8 @@ email/SMTP infrastructure in this repository yet). It is never written to the au
 | POST /api/v1/account/sessions/current/revoke | Authenticated (logout) |
 | GET /api/v1/account/preferences | workspace.self.read (own account) |
 | PUT /api/v1/account/preferences | workspace.self.read (own account) |
+| GET /api/v1/account/favorites | workspace.self.read (own account) |
+| PUT /api/v1/account/favorites | workspace.self.read (own account) |
 | GET /api/v1/audit | audit.read |
 | POST /api/v1/audit/purge | security.seed |
 | GET /api/v1/revenue/sample-summary | revenue.read |

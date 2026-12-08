@@ -66,8 +66,37 @@ internal static class AccountEndpoints
 
         MapSecurityRoutes(account);
         MapPreferencesRoutes(account);
+        MapFavoritesRoutes(account);
 
         return api;
+    }
+
+    /// <summary>
+    /// « Mes favoris » (domaine 01) : même clé que les préférences. Le PUT porte la liste ordonnée
+    /// entière des favoris visibles ; les favoris masqués (droit retiré) ne sont pas touchés.
+    /// </summary>
+    private static void MapFavoritesRoutes(RouteGroupBuilder account)
+    {
+        account.MapGet("/favorites", async (
+            IAccountFavoritesService service,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.GetAsync(httpContext.ToOperationContext(), cancellationToken);
+
+            return result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.WorkspaceRead);
+
+        account.MapPut("/favorites", async (
+            UpdateAccountFavoritesRequest request,
+            IAccountFavoritesService service,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.UpdateAsync(request, httpContext.ToOperationContext(), cancellationToken);
+
+            return result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.WorkspaceRead);
     }
 
     /// <summary>

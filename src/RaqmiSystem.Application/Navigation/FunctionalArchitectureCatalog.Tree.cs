@@ -78,11 +78,14 @@ public static partial class FunctionalArchitectureCatalog
                         "Échéances qui approchent et faits qui vous sont signalés")),
                 Sub("messagerie", "Messagerie interne"),
                 Sub("agenda", "Mon agenda")),
-            Module("documents", "Mes documents et favoris", [],
+            Module("documents", "Mes documents et favoris", ["1.8"],
                 Sub("mes-documents", "Mes documents", Alias("mon-espace", 49)),
-                // Les favoris restent planifiés : « les derniers écrans ouverts » existent déjà
-                // dans l'accueil, et ils sont propres AU POSTE, pas au compte.
-                Sub("mes-favoris", "Mes favoris")),
+                // Les favoris sont PAR COMPTE (security.user_favorites), à côté des « derniers
+                // écrans ouverts » de l'accueil, qui restent propres au poste. L'écran sert à les
+                // ranger ; l'étoile du fil d'Ariane, à les poser.
+                Sub("mes-favoris", "Mes favoris",
+                    Screen("mes-favoris", 56, "1.8", "Mes favoris", PermissionCatalog.WorkspaceRead,
+                        "Les écrans épinglés en tête de la barre latérale et de l'accueil, sur tous vos postes"))),
             Module("compte", "Mon compte", ["1.6", "1.7"],
                 Sub("profil", "Mon profil", Alias("mon-espace", 49)),
                 Sub("preferences", "Mes préférences",

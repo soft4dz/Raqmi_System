@@ -6293,6 +6293,30 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.ToTable("users", "security");
                 });
 
+            modelBuilder.Entity("RaqmiSystem.Domain.Identity.UserFavorite", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("ScreenId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("screen_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("UserId", "ScreenId");
+
+                    b.ToTable("user_favorites", "security");
+                });
+
             modelBuilder.Entity("RaqmiSystem.Domain.Identity.UserPreferences", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -13703,6 +13727,15 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.Navigation("Permission");
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Identity.UserFavorite", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RaqmiSystem.Domain.Identity.UserPreferences", b =>

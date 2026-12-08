@@ -289,12 +289,12 @@
                                     Style="{StaticResource GhostButton}"
                                     Content="Mes préférences"
                                     Margin="0,0,6,0"
-                                    ToolTip="Apparence, densité et unité de ce poste, dans Paramétrage global"
+                                    ToolTip="Écran d'accueil, unité par défaut, apparence, format des nombres et alertes : ce qui vous suit d'un poste à l'autre"
                                     Click="Preferences_Click" />
                             <Button x:Name="SecurityButton"
                                     Style="{StaticResource GhostButton}"
                                     Content="Ma sécurité"
-                                    ToolTip="Changer votre mot de passe"
+                                    ToolTip="Vos connexions, vos postes connectés et votre mot de passe"
                                     Click="Security_Click" />
                         </WrapPanel>
                     </StackPanel>
@@ -409,7 +409,24 @@
             <StackPanel x:Name="TodayBandPanel" Margin="0,20,0,0" />
             <StackPanel x:Name="WatchBandPanel" Margin="0,20,0,0" />
 
-            <!-- ================== F — Derniers écrans ouverts (ce poste) ================== -->
+            <!-- ===================== F — Mes favoris (le compte) =====================
+                 Les ecrans epingles par le compte, dans son ordre, sur tous ses postes ; meme
+                 puce que les derniers ecrans. Masquee sans favori. -->
+            <StackPanel x:Name="FavoriteScreensPanel" Margin="0,20,0,0" Visibility="Collapsed">
+                <TextBlock Text="Mes favoris"
+                           Style="{StaticResource HomeSectionLabel}"
+                           AutomationProperties.HeadingLevel="Level2" />
+                <ItemsControl x:Name="FavoriteScreensItemsControl"
+                              ItemTemplate="{StaticResource HomeRecentScreenTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- ================== G — Derniers écrans ouverts (ce poste) ================== -->
             <StackPanel x:Name="RecentScreensPanel" Margin="0,20,0,0" Visibility="Collapsed">
                 <TextBlock Text="Derniers écrans ouverts (ce poste)"
                            Style="{StaticResource HomeSectionLabel}"

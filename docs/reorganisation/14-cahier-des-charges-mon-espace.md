@@ -7,7 +7,8 @@ quelles.
 |---|---|
 | Ma sécurité | ✅ livrée — module 1.6, onglet 54, [fiche](../modules/ma-securite.md) |
 | Mes préférences | ✅ livrée — module 1.7, onglet 55, [fiche](../modules/mes-preferences.md) |
-| Mes favoris, Mes délégations, Messagerie interne, Mon agenda | à faire, dans cet ordre |
+| Mes favoris | ✅ livrée — module 1.8, onglet 56, [fiche](../modules/mes-favoris.md) |
+| Mes délégations, Messagerie interne, Mon agenda | à faire, dans cet ordre |
 
 Écarts assumés de « Mes préférences » par rapport au § 3 :
 
@@ -16,6 +17,16 @@ quelles.
   écran aurait montré deux formats ;
 - l'unité par défaut s'applique à la saisie des recettes et à l'accueil d'un poste sans unité. Les
   seize autres listes d'unités l'adopteront écran par écran.
+
+Écarts assumés de « Mes favoris » par rapport au § 4 :
+
+- le rangement a **un écran** (onglet 56), alors que le § 4 n'en prévoyait pas. L'étoile et les
+  sections de la barre latérale et de l'accueil sont livrées comme prévu, mais le glisser-déposer se
+  fait dans cet écran, avec son équivalent clavier. Les rangées de la barre latérale ont déjà leur
+  propre navigation au clavier, et un déplacement à la souris s'y serait confondu avec le clic qui
+  ouvre ;
+- la limite de 20 porte sur les favoris **visibles**. Un favori masqué (droit retiré) ne compte pas :
+  le compte ne le voit pas et ne pourrait donc pas le retirer pour faire de la place.
 
 Le domaine 01 « Mon espace » compte six sous-modules déclarés dans l'arbre fonctionnel
 (`FunctionalArchitectureCatalog.Tree.cs`) mais sans écran : **Ma sécurité**, **Mes préférences**,

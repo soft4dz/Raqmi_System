@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Alerts;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Identity;
-using RaqmiSystem.Application.Navigation;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Infrastructure.Persistence;
@@ -149,16 +148,8 @@ public sealed class AccountPreferencesService(
 
     private async Task<Choices> LoadChoicesAsync(Guid userId, CancellationToken cancellationToken)
     {
-        // Les écrans : chemins primaires ouvrables de l'arbre dont le compte a la permission de
-        // lecture - exactement ce que la barre latérale lui laisse ouvrir.
-        var screens = FunctionalArchitectureCatalog.PrimaryPaths
-            .Where(path => path.Screen.LegacyTabIndex is not null && permissions.Has(path.Screen.ReadPermissionKey))
-            .Select(path => new HomeScreenChoice(
-                path.Screen.Id,
-                path.Screen.LegacyTabIndex!.Value,
-                path.Screen.Label,
-                $"{path.Domain.Label} › {path.Module.Label}"))
-            .ToList();
+        // Les écrans : ceux que la barre latérale laisse ouvrir, comme pour les favoris.
+        var screens = AccountScreens.Openable(permissions);
 
         var scope = await unitScopeProvider.GetForUserAsync(userId, DateTimeOffset.UtcNow, cancellationToken);
 

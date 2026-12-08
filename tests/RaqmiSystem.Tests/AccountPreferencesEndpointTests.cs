@@ -161,7 +161,8 @@ public sealed class AccountPreferencesEndpointTests(RaqmiApiFactory factory) : I
         using var client = await factory.CreateAuthenticatedClientAsync(login, Password);
 
         var choices = await GetAsync(client);
-        Assert.Equal([first, second], choices.UnitChoices.Select(choice => choice.Code).Order());
+        // Les deux côtés triés : les codes sont tirés au hasard, leur ordre aussi.
+        Assert.Equal(new[] { first, second }.Order(), choices.UnitChoices.Select(choice => choice.Code).Order());
 
         // Une unité hors des affectations est refusée.
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(Route,

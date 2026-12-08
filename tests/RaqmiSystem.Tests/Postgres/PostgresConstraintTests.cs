@@ -51,6 +51,54 @@ public sealed class PostgresConstraintTests(PostgresDatabaseFixture fixture)
     }
 
     [PostgresFact]
+    public async Task Un_ecran_ne_s_epingle_qu_une_fois_par_compte_et_les_favoris_partent_avec_lui()
+    {
+        var suffix = Suffix();
+        var user = new User($"favoris-{suffix}", $"favoris-{suffix}@example.com", "Compte favoris", "hash", mustChangePassword: false);
+        const string screen = "01.compte.securite.ma-securite";
+
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            dbContext.Users.Add(user);
+            dbContext.Add(new UserFavorite(user.Id, screen, 0, DateTimeOffset.UtcNow));
+            dbContext.Add(new UserFavorite(user.Id, "01.compte.preferences.mes-preferences", 1, DateTimeOffset.UtcNow));
+            await dbContext.SaveChangesAsync();
+        }
+
+        // La clé primaire (compte, écran) interdit le doublon.
+        await using (var second = fixture.CreateDbContext())
+        {
+            second.Add(new UserFavorite(user.Id, screen, 2, DateTimeOffset.UtcNow));
+
+            var exception = await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync());
+
+            AssertPostgresViolation(exception, PostgresErrorCodes.UniqueViolation, "PK_user_favorites");
+        }
+
+        // La position n'est pas unique : échanger deux favoris dans une même transaction passe.
+        await using (var swap = fixture.CreateDbContext())
+        {
+            var favorites = await swap.Set<UserFavorite>().Where(favorite => favorite.UserId == user.Id).ToListAsync();
+
+            foreach (var favorite in favorites)
+            {
+                favorite.MoveTo(1 - favorite.Position);
+            }
+
+            await swap.SaveChangesAsync();
+        }
+
+        // Supprimer le compte supprime ses favoris.
+        await using (var removal = fixture.CreateDbContext())
+        {
+            await removal.Users.Where(candidate => candidate.Id == user.Id).ExecuteDeleteAsync();
+        }
+
+        await using var verification = fixture.CreateDbContext();
+        Assert.Equal(0, await verification.Set<UserFavorite>().CountAsync(favorite => favorite.UserId == user.Id));
+    }
+
+    [PostgresFact]
     public async Task Deux_factures_emises_ne_peuvent_pas_porter_le_meme_numero()
     {
         var suffix = Suffix();

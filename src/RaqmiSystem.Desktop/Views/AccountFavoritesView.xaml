@@ -1,0 +1,179 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.AccountFavoritesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <UserControl.Resources>
+        <Style x:Key="FieldHintText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Mes favoris (module 1.8, domaine 01 Mon espace).
+
+         LES FAVORIS SE POSENT PARTOUT, SE RANGENT ICI. L'etoile a cote du fil d'Ariane epingle
+         l'ecran affiche ; cet ecran sert a les remettre dans l'ordre, a en retirer et a en
+         ajouter sans ouvrir l'ecran vise.
+
+         CHAQUE GESTE EST ENREGISTRE AUSSITOT, comme l'etoile : pas de bouton « Enregistrer », donc
+         jamais deux versions de la liste - celle de l'ecran et celle de la barre laterale.
+
+         Le glisser-deposer a son equivalent clavier (Alt+Haut, Alt+Bas, Suppr, Entree) et ses
+         boutons : la souris n'est jamais le seul chemin. -->
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
+                      Stroke="{StaticResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Mes favoris" Style="{StaticResource PageTitleText}" />
+                    <TextBlock Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Les écrans que vous ouvrez tous les jours, en tête de la barre latérale et de l'accueil, sur tous vos postes. L'étoile à côté du fil d'Ariane épingle l'écran affiché." />
+                </StackPanel>
+
+                <TextBlock x:Name="CountText"
+                           Grid.Column="2"
+                           Style="{StaticResource SubtitleText}"
+                           VerticalAlignment="Top"
+                           Margin="16,4,0,0"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ===================== La liste, dans l'ordre ===================== -->
+                <Border Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Dans l'ordre de la barre latérale" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Text="Glissez une ligne pour la déplacer, ou sélectionnez-la puis Alt+Haut / Alt+Bas. Entrée ouvre l'écran, Suppr le retire."
+                                   Style="{StaticResource FieldHintText}" Margin="0,4,0,10" />
+
+                        <ListBox x:Name="FavoritesListBox"
+                                 MinHeight="80"
+                                 AllowDrop="True"
+                                 AutomationProperties.Name="Mes favoris, dans l'ordre"
+                                 SelectionChanged="FavoritesListBox_SelectionChanged"
+                                 MouseDoubleClick="FavoritesListBox_MouseDoubleClick"
+                                 PreviewKeyDown="FavoritesListBox_PreviewKeyDown"
+                                 PreviewMouseLeftButtonDown="FavoritesListBox_PreviewMouseLeftButtonDown"
+                                 PreviewMouseMove="FavoritesListBox_PreviewMouseMove"
+                                 DragOver="FavoritesListBox_DragOver"
+                                 Drop="FavoritesListBox_Drop">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                                    <Setter Property="Padding" Value="6,6" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Rank}"
+                                                   Style="{StaticResource CaptionText}"
+                                                   VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Path}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <TextBlock x:Name="EmptyText"
+                                   Style="{StaticResource FieldHintText}"
+                                   Margin="0,10,0,0"
+                                   Visibility="Collapsed"
+                                   Text="Aucun favori pour l'instant. Épinglez l'écran affiché avec l'étoile à côté de son fil d'Ariane, ou ajoutez un écran ci-contre." />
+
+                        <TextBlock x:Name="HiddenNoticeText"
+                                   Style="{StaticResource WarningBannerText}"
+                                   Margin="0,10,0,0"
+                                   TextWrapping="Wrap"
+                                   Visibility="Collapsed" />
+
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button x:Name="OpenButton"
+                                    Content="Ouvrir"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Margin="0,0,8,6"
+                                    Click="OpenClick" />
+                            <Button x:Name="MoveUpButton"
+                                    Content="Monter"
+                                    Style="{StaticResource SecondaryButton}"
+                                    ToolTip="Alt+Haut"
+                                    Margin="0,0,8,6"
+                                    Click="MoveUpClick" />
+                            <Button x:Name="MoveDownButton"
+                                    Content="Descendre"
+                                    Style="{StaticResource SecondaryButton}"
+                                    ToolTip="Alt+Bas"
+                                    Margin="0,0,8,6"
+                                    Click="MoveDownClick" />
+                            <Button x:Name="RemoveButton"
+                                    Content="Retirer des favoris"
+                                    Style="{StaticResource SecondaryButton}"
+                                    ToolTip="Suppr"
+                                    Margin="0,0,8,6"
+                                    Click="RemoveClick" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===================== Ajouter un ecran ===================== -->
+                <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Ajouter un écran" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Text="Seuls les écrans que votre profil peut ouvrir sont proposés. Le nouvel écran se place à la fin de la liste."
+                                   Style="{StaticResource FieldHintText}" Margin="0,4,0,10" />
+                        <ComboBox x:Name="AddScreenComboBox"
+                                  DisplayMemberPath="Display"
+                                  IsTextSearchEnabled="True"
+                                  TextSearch.TextPath="Display"
+                                  SelectionChanged="AddScreenComboBox_SelectionChanged"
+                                  AutomationProperties.Name="Écran à ajouter aux favoris" />
+                        <Button x:Name="AddButton"
+                                Content="Ajouter aux favoris"
+                                Style="{StaticResource PrimaryButton}"
+                                HorizontalAlignment="Left"
+                                Margin="0,10,0,0"
+                                Click="AddClick" />
+                        <TextBlock x:Name="LimitText"
+                                   Style="{StaticResource FieldHintText}"
+                                   Margin="0,8,0,0"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

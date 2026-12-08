@@ -147,6 +147,7 @@ public partial class MainWindow
         // pas dans la liste, il y figurerait deux fois), les domaines metier qui defilent,
         // l'administration systeme epinglee en pied de panneau.
         SidebarHomeScreensItemsControl.ItemsSource = sidebarGroups.FirstOrDefault(group => group.IsHome)?.Rows;
+        SidebarFavoritesItemsControl.ItemsSource = sidebarFavoriteRows;
         SidebarGroupsItemsControl.ItemsSource = sidebarGroups.Where(group => !group.IsHome && !group.IsPinned).ToList();
         SidebarPinnedGroupsItemsControl.ItemsSource = sidebarGroups.Where(group => group.IsPinned).ToList();
         ApplyModulePermissions();
@@ -167,8 +168,8 @@ public partial class MainWindow
         SyncSidebarToTab(tabIndex);
 
         // Les « derniers ecrans ouverts » de Mon Espace sont ceux de CE POSTE : l'accueil
-        // lui-meme n'en est pas un, et ce ne sont pas des favoris par compte - il n'en
-        // existe pas cote serveur.
+        // lui-meme n'en est pas un, et ce ne sont pas les favoris du compte (module 1.8),
+        // qui vivent sur le serveur (MainWindow.Favorites.cs).
         if (tabIndex != HomeTabIndex)
         {
             HomeView.RecordVisit(tabIndex);
@@ -210,6 +211,7 @@ public partial class MainWindow
         }
 
         UpdateBreadcrumb(tabIndex);
+        RefreshFavoriteStar(tabIndex);
     }
 
     // Fil d'Ariane de l'ecran actif : « Domaine → Module → Sous-module → Écran », par le
@@ -482,6 +484,10 @@ public partial class MainWindow
             case 55:
                 await AccountPreferencesView.LoadAsync();
                 break;
+
+            case 56:
+                await AccountFavoritesView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -652,6 +658,7 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.DeviceRead, DevicesTabItem);
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountSecurityTabItem);
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountPreferencesTabItem);
+        ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountFavoritesTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();
@@ -913,6 +920,8 @@ public partial class MainWindow
         SidebarSearchLiveTextBlock.Text = isSearching
             ? matches == 0 ? "Aucun écran ne correspond" : SearchResultSummary(matches, domainsWithMatches)
             : string.Empty;
+
+        RefreshSidebarFavoritesVisibility();
     }
 
     // « 1 écran dans 1 domaine », « 3 écrans dans 2 domaines ».

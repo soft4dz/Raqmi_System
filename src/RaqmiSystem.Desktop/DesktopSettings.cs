@@ -98,8 +98,8 @@ public sealed class DesktopSettings
     /// <summary>
     /// Derniers onglets ouverts sur ce poste, du plus recent au plus ancien, six au plus.
     /// « Ce poste » est dans le libelle de l'accueil : sur un comptoir partage, ce sont les
-    /// ecrans du poste, pas ceux de la personne. Ce ne sont pas des favoris par compte -
-    /// il n'en existe pas cote serveur, et en simuler serait mentir.
+    /// ecrans du poste, pas ceux de la personne. Ce ne sont pas les favoris du
+    /// compte (module 1.8) : ceux-la vivent sur le serveur et suivent la personne.
     /// </summary>
     public int[]? RecentTabs { get; set; }
 

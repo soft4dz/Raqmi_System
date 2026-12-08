@@ -33,6 +33,8 @@ namespace RaqmiSystem.Desktop.Views;
 public partial class WorkQueuesView : UserControl
 {
     private const int SettingsTab = 9;
+    private const int AccountSecurityTab = 54;
+    private const int AccountPreferencesTab = 55;
     private static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(5);
 
     private readonly ObservableCollection<HomeCardModel> overdueCards = [];
@@ -42,6 +44,9 @@ public partial class WorkQueuesView : UserControl
     private ModuleViewContext? context;
     private Func<IReadOnlySet<string>> grantedKeys = () => new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private Func<int, bool> canOpenModule = _ => false;
+
+    // « Mes favoris » du compte, poses par la fenetre (onglets, dans l'ordre choisi).
+    private IReadOnlyList<int> favoriteTabs = [];
 
     private string? stationUnitCode;
 
@@ -133,6 +138,7 @@ public partial class WorkQueuesView : UserControl
             var cards = RenderSkeleton(layout);
 
             RefreshBanner(layout);
+            RefreshFavoriteScreens();
             RefreshRecentScreens();
             RefreshProductCard();
 
@@ -236,6 +242,9 @@ public partial class WorkQueuesView : UserControl
         BusinessDatePanel.Visibility = Visibility.Collapsed;
         UnitMissingBanner.Visibility = Visibility.Collapsed;
         FailedSourcesBanner.Visibility = Visibility.Collapsed;
+        FavoriteScreensPanel.Visibility = Visibility.Collapsed;
+        FavoriteScreensItemsControl.ItemsSource = null;
+        favoriteTabs = [];
         RecentScreensPanel.Visibility = Visibility.Collapsed;
         FreshnessTextBlock.Text = string.Empty;
 
@@ -785,6 +794,27 @@ public partial class WorkQueuesView : UserControl
             : $"actualisé à {lastLoadedUtc.Value.ToLocalTime():HH:mm}";
     }
 
+    // ================================= Mes favoris =================================
+
+    /// <summary>Les favoris du compte, dans leur ordre : la fenetre les pose a chaque changement.</summary>
+    public void ShowFavorites(IReadOnlyList<int> tabIndexes)
+    {
+        favoriteTabs = tabIndexes;
+        RefreshFavoriteScreens();
+    }
+
+    private void RefreshFavoriteScreens()
+    {
+        var favorites = favoriteTabs
+            .Where(canOpenModule)
+            .Select(BuildRecentScreen)
+            .Where(screen => screen is not null)
+            .ToList();
+
+        FavoriteScreensItemsControl.ItemsSource = favorites;
+        FavoriteScreensPanel.Visibility = favorites.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     // ============================ Derniers écrans ouverts ============================
 
     private void RefreshRecentScreens()
@@ -852,9 +882,22 @@ public partial class WorkQueuesView : UserControl
 
     private void Profile_Click(object sender, RoutedEventArgs e) => NavigateRequested?.Invoke(SettingsTab);
 
-    private void Preferences_Click(object sender, RoutedEventArgs e) => NavigateRequested?.Invoke(SettingsTab);
+    // Les ecrans du compte quand le profil peut les ouvrir (cle de Mon espace, semee partout) ;
+    // sinon les chemins d'avant leur livraison : Parametrage global, la boite du mot de passe.
+    private void Preferences_Click(object sender, RoutedEventArgs e) =>
+        NavigateRequested?.Invoke(canOpenModule(AccountPreferencesTab) ? AccountPreferencesTab : SettingsTab);
 
-    private void Security_Click(object sender, RoutedEventArgs e) => ChangePasswordRequested?.Invoke();
+    private void Security_Click(object sender, RoutedEventArgs e)
+    {
+        if (canOpenModule(AccountSecurityTab))
+        {
+            NavigateRequested?.Invoke(AccountSecurityTab);
+        }
+        else
+        {
+            ChangePasswordRequested?.Invoke();
+        }
+    }
 
     private void OpenCatalog_Click(object sender, RoutedEventArgs e) => OpenCatalogRequested?.Invoke();
 
