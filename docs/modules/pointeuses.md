@@ -35,6 +35,18 @@ deux imports simultanés.
 Le compte rendu d'import distingue les quatre nombres : lues, rattachées, rejetées, **doublons
 écartés sans effet**.
 
+## La journée d'un passage est celle d'Alger
+
+Chaque passage porte sa journée (`BusinessDate`), qui sert au relevé du jour et au rapprochement.
+Elle est calculée à l'heure d'Alger (`BusinessClock.DateOf`), pas en UTC : un passage à 0 h 30
+appartient au jour qui commence, pas à la veille. Prise en UTC, l'arrivée de l'équipe de nuit
+disparaissait du relevé de sa journée. Le domaine ne connaît pas le fuseau d'exploitation : la
+journée lui est fournie par le service d'import, et il refuse une journée à plus d'un jour de la
+date UTC de l'instant.
+
+Les passages importés avant cette correction (8 décembre 2026) gardent leur journée UTC ; seuls
+ceux enregistrés entre minuit et 1 h, heure d'Alger, sont concernés.
+
 ## Un pointage non rattaché n'est jamais jeté
 
 | Motif | Ce qu'il signifie | Où on le corrige |

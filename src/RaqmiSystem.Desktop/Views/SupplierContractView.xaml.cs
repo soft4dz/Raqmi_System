@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Purchasing;
 using RaqmiSystem.Domain.Ged;
 using RaqmiSystem.Domain.Identity;
@@ -268,7 +269,7 @@ public partial class SupplierContractView : UserControl
 
         var live = contracts.Where(contract => contract.Status == SupplierContractStatus.EnCours).ToList();
         var notice = live.Count(contract => contract.IsNoticeDue);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
+        var today = BusinessClock.Today();
 
         MetricActiveText.Text = live.Count.ToString(CultureInfo.CurrentCulture);
         MetricNoticeText.Text = notice.ToString(CultureInfo.CurrentCulture);

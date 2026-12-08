@@ -186,7 +186,14 @@ public sealed class TimeClockService(
 
             try
             {
-                record = new ClockingRecord(import.Id, device.Code, device.HotelUnitCode, line.BadgeNumber, line.StampedAt, line.Direction);
+                record = new ClockingRecord(
+                    import.Id,
+                    device.Code,
+                    device.HotelUnitCode,
+                    line.BadgeNumber,
+                    line.StampedAt,
+                    BusinessClock.DateOf(line.StampedAt),
+                    line.Direction);
                 badge = record.BadgeNumber;
             }
             catch (ArgumentException exception)

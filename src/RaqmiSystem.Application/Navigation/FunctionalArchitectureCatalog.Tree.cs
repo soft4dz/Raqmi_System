@@ -285,7 +285,7 @@ public static partial class FunctionalArchitectureCatalog
             Module("points-de-vente", "Points de vente", ["11.6"],
                 Sub("pos", "Commandes et préparation",
                     Screen("pos", 32, "11.6", "Points de vente (POS)", PermissionCatalog.PosRead,
-                        "Commandes et préparation cuisine/bar — sans encaissement ni transfert au folio"))),
+                        "Plan de salle, commandes et préparation, encaissement en session de caisse et transfert au folio"))),
             Module("controle-fnb", "Contrôle F&B", [],
                 Sub("food-cost", "Food cost, gaspillage et menu engineering"))
         ]),

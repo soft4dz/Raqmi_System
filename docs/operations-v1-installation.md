@@ -8,7 +8,7 @@ Trois premiers parcours sont développés dans le client Windows et l'API, avec 
 - [Maintenance : équipements et interventions](modules/technical-maintenance.md)
 - [Checklists : contrôles et écarts](modules/checklists.md)
 
-Le POS ne gère encore ni paiement, ni facture, ni transfert au folio, ni impression physique. Maintenance et Checklists ont leurs limites détaillées dans leurs fiches. Le contrôle d'unité dans les services concerne ces trois nouveaux modules ; les limites historiques des autres modules relevées lors de l'audit ne sont pas corrigées par ce lot.
+À la livraison de ce lot, le POS ne gérait ni paiement, ni facture, ni transfert au folio, ni impression physique. Depuis la migration `20261209000200_PosSettlement`, il encaisse en session de caisse et transfère au folio ; l'écriture comptable et l'impression matérielle restent hors périmètre (voir les limites de la [fiche POS](modules/pos.md)). Maintenance et Checklists ont leurs limites détaillées dans leurs fiches. Le contrôle d'unité dans les services concerne ces trois nouveaux modules ; les limites historiques des autres modules relevées lors de l'audit ne sont pas corrigées par ce lot.
 
 ## Mise en service sur une base choisie
 

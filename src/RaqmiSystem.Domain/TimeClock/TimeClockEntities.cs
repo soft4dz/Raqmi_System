@@ -143,6 +143,10 @@ public sealed class ClockingImport : AuditableEntity
 /// UN POINTAGE NON RATTACHE EST CONSERVE. Badge inconnu, collaborateur inactif, mauvaise unite :
 /// la ligne reste avec son motif. La supprimer effacerait une heure de presence reelle parce que
 /// le referentiel RH etait en retard.
+///
+/// LA JOURNEE EST CELLE D'ALGER, FOURNIE PAR L'APPELANT. Le domaine ne connait pas le fuseau
+/// d'exploitation (BusinessClock vit dans la couche application) : prise en UTC, la journee d'un
+/// passage a 0 h 30 retombait sur la veille, et le releve du jour le perdait.
 /// </summary>
 public sealed class ClockingRecord
 {
@@ -158,15 +162,26 @@ public sealed class ClockingRecord
         string hotelUnitCode,
         string badgeNumber,
         DateTimeOffset stampedAt,
+        DateOnly businessDate,
         ClockingDirection direction)
     {
+        // Garde-fou contre une date d'une autre provenance : la journee d'exploitation d'un instant
+        // ne s'ecarte jamais de plus d'un jour de sa date UTC, quel que soit le fuseau.
+        if (Math.Abs(businessDate.DayNumber - DateOnly.FromDateTime(stampedAt.UtcDateTime).DayNumber) > 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(businessDate),
+                businessDate,
+                "La journee du pointage doit etre celle de son instant.");
+        }
+
         ImportId = importId;
         DeviceCode = DomainText.RequireCode(deviceCode, nameof(deviceCode), TimeClockDevice.CodeMaxLength);
         HotelUnitCode = DomainText.RequireCode(hotelUnitCode, nameof(hotelUnitCode), 32);
         BadgeNumber = DomainText.RequireCode(badgeNumber, nameof(badgeNumber), BadgeMaxLength);
         StampedAt = stampedAt;
         Direction = DomainText.RequireDefined(direction, nameof(direction));
-        BusinessDate = DateOnly.FromDateTime(stampedAt.UtcDateTime);
+        BusinessDate = businessDate;
     }
 
     public Guid Id { get; private set; } = Guid.NewGuid();
@@ -181,7 +196,7 @@ public sealed class ClockingRecord
 
     public DateTimeOffset StampedAt { get; private set; }
 
-    /// <summary>Journee du pointage, pour lister une journee sans balayer des intervalles horaires.</summary>
+    /// <summary>Journee du pointage a Alger, pour lister une journee sans balayer des intervalles horaires.</summary>
     public DateOnly BusinessDate { get; private set; }
 
     public ClockingDirection Direction { get; private set; }

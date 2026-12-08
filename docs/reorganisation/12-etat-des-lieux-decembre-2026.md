@@ -145,6 +145,7 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 | 2026-12-08 | P1-1 / P1-15 : facture d'avoir (`AV-année-séquence`, totale ou partielle), ligne `Avoir` au registre TVA dans la même transaction, annulation réservée aux brouillons, PDF « FACTURE D'AVOIR » ; migration `20261208100000_CreditNotes` | ✅ CI verte (migration PostgreSQL, modèle sans dérive) ; `BillingService` passé à l'heure d'Alger |
 | 2026-12-08 | Test KPI instable (identifiants de chambre tirés de `string.GetHashCode`, collision 1 fois sur 256) ; exercice de restauration en CI sans `dotnet restore` | ✅ corrigés, CI verte |
 | 2026-12-08 | P0-5 : branche `feat/appels-offres-materiels-et-systeme-design` découpée en 12 commits sur `feature/decoupage-modules` (migrations renumérotées `20261209000100` à `…1200`, après celles du 8 décembre) ; 54 modules, 53 écrans fonctionnels | ✅ CI verte à chaque lot ; journal détaillé dans `13-decoupage-appels-offres.md` ; fusionnée dans la branche de travail (`7265bfb`), CI verte |
+| 2026-12-08 | P0-5, relecture des cinq points ouverts : Designers intermédiaires vérifiés contre le comparateur d'EF (test permanent) ; remappage des anciens identifiants `20260909…` (`remap-decoupage-migrations.sql`, joué par `update-server.ps1`) ; test PostgreSQL du convertisseur `UtcInstant` ; date du pointage et trois autres dates UTC passées à `BusinessClock` ; textes POS | ✅ détail dans `13-decoupage-appels-offres.md` § « Relecture après fusion » |
 
 **Écarté pour l'instant, avec la raison :**
 
@@ -155,13 +156,9 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 
 **Prochains lots proposés, par ordre :**
 
-1. **P0-5, suite** — relire les lots de `feature/decoupage-modules` (fusionnés le 8 décembre). Points
-   ouverts relevés pendant le découpage : les designers intermédiaires des migrations n'ont pas été
-   produits par `dotnet ef` ; une base ayant déjà appliqué les anciens identifiants `20260909…`
-   les verrait comme nouveaux ; le convertisseur `UtcInstant` de `AuditLog.OccurredAt` est à
-   vérifier sur des données PostgreSQL réelles ; la date métier du pointage
-   (`TimeClockEntities.cs`) est encore prise en UTC ; la description de l'écran POS dit encore
-   « sans encaissement ni transfert au folio ».
+1. **P0-5, clos** — les cinq points ouverts du découpage sont traités (journal ci-dessus). Reste
+   au propriétaire de dire si la branche de septembre a été installée quelque part : si oui, la
+   prochaine mise à jour de ce serveur passe par `update-server.ps1`, qui renomme les identifiants.
 2. **P1-7** — jouer la restauration sur le serveur pilote et en consigner le relevé.
 3. **P1 restants** — numérotation par établissement, droit de timbre, validation IRG, fiche de
    police et taxe de séjour, écritures comptables, sessions de caisse, `X-Forwarded-For` (P1-14) et

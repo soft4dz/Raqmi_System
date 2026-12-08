@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Kpi;
 using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Budgeting;
@@ -307,7 +308,7 @@ public sealed class KpiFactLoader(RaqmiDbContext dbContext)
             .Select(order => new KpiPaymentOrderFact(
                 order.OrderDate,
                 order.DueDate,
-                order.PaidAt is null ? null : DateOnly.FromDateTime(order.PaidAt.Value.UtcDateTime),
+                order.PaidAt is null ? null : BusinessClock.DateOf(order.PaidAt.Value),
                 order.Amount,
                 order.Status))
             .ToArray();

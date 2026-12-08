@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Domain.Kpi;
 using RaqmiSystem.Domain.Revenue;
 
@@ -161,7 +162,7 @@ public sealed class LodgingKpiCalculator
             unitCode,
             leadTimeStays.Sum(stay => Math.Max(
                 0,
-                stay.ArrivalDate.DayNumber - DateOnly.FromDateTime(stay.CreatedAt.UtcDateTime).DayNumber)),
+                stay.ArrivalDate.DayNumber - BusinessClock.DateOf(stay.CreatedAt).DayNumber)),
             leadTimeStays.Length,
             KpiMath.Divide,
             NoReservation);

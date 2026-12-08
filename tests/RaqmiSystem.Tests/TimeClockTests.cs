@@ -177,6 +177,44 @@ public sealed class TimeClockTests(RaqmiApiFactory factory) : IClassFixture<Raqm
         Assert.Null(idle.LastImportAt);
     }
 
+    [Fact]
+    public async Task Un_passage_apres_minuit_a_Alger_compte_pour_la_journee_d_Alger()
+    {
+        using var client = await ClientAsync();
+        var unit = await UnitAsync();
+        var device = await DeviceAsync(client, unit, "NUIT1");
+
+        // 23 h 30 UTC le 10 mars = 0 h 30 a Alger le 11 mars (UTC+1, sans heure d'ete). Prise en
+        // UTC, la journee retombait sur le 10 : le releve du 11 perdait l'arrivee de l'equipe de nuit.
+        var stampedAt = new DateTimeOffset(2026, 3, 10, 23, 30, 0, TimeSpan.Zero);
+
+        await Read<ClockingImportResponse>(await client.PostAsJsonAsync(
+            "/api/v1/timeclock/imports",
+            new ImportClockingsRequest(device.Code, "nuit.csv", [new ClockingLine("B-7777", stampedAt, ClockingDirection.In)]),
+            RaqmiApiFactory.JsonOptions));
+
+        var algiersDay = await Read<ClockingRecordResponse[]>(await client.GetAsync(
+            $"/api/v1/timeclock/records?businessDate=2026-03-11&deviceCode={device.Code}"));
+        var utcDay = await Read<ClockingRecordResponse[]>(await client.GetAsync(
+            $"/api/v1/timeclock/records?businessDate=2026-03-10&deviceCode={device.Code}"));
+
+        var record = Assert.Single(algiersDay);
+        Assert.Equal(new DateOnly(2026, 3, 11), record.BusinessDate);
+        Assert.Equal(stampedAt, record.StampedAt);
+        Assert.Empty(utcDay);
+    }
+
+    [Fact]
+    public void Une_journee_sans_rapport_avec_l_instant_est_refusee()
+    {
+        // Le domaine ne connait pas le fuseau, mais il refuse une journee a plus d'un jour de la
+        // date UTC : c'est forcement une date d'une autre provenance.
+        var stampedAt = new DateTimeOffset(2026, 3, 10, 23, 30, 0, TimeSpan.Zero);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ClockingRecord(
+            Guid.NewGuid(), "NUIT1", "U1", "B-7777", stampedAt, new DateOnly(2026, 3, 13), ClockingDirection.In));
+    }
+
     // ------------------------------------------------------------------ Outils
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.Date);

@@ -131,7 +131,27 @@ des domaines (le domaine 07 devient fonctionnel).
 - Les migrations portent de nouveaux horodatages (`20261209000100` à `20261209001200`) ; leurs
   `Designer` intermédiaires incluent les entités de la branche de travail (avoirs, fiscalité…).
 - `DateOnly.FromDateTime(DateTime.UtcNow)` est remplacé par `BusinessClock.Today()` dans le code
-  repris ; une exception subsiste dans le domaine (`TimeClockEntities`), qui ne peut pas
-  référencer la couche application.
+  repris. L'exception du domaine (`TimeClockEntities`), qui ne peut pas référencer la couche
+  application, est levée à la relecture : la journée du pointage est fournie par le service
+  d'import (`BusinessClock.DateOf`).
 - `create-app-role.sql` accorde aussi le schéma `integration`, que le commit source oubliait.
 - Les fiches readiness sont ajoutées dans l'ordre des lots, et non dans celui du commit source.
+
+## Relecture après fusion (8 décembre 2026)
+
+Les cinq points laissés ouverts par le découpage ont été repris un par un.
+
+| Point | Constat | Suite |
+|---|---|---|
+| Designers intermédiaires reconstruits à la main | Pour les 42 migrations, les opérations de chaque `Up` sont exactement l'écart que le comparateur d'EF calcule entre le Designer précédent et le sien (colonnes et types, clés, index, contraintes) ; le snapshot égale le dernier Designer | Test permanent sans base : `MigrationDesignerConsistencyTests` |
+| Base ayant appliqué les anciens identifiants `20260909…` | Les corps `Up`/`Down` des douze migrations sont identiques ligne à ligne ; seul l'identifiant change. Une telle base verrait les douze migrations comme nouvelles et `database update` s'arrêterait sur la première table existante | `deploy/postgres/remap-decoupage-migrations.sql` renomme les lignes de l'historique EF (idempotent, sans effet ailleurs) ; `update-server.ps1` le joue avant les migrations. EF n'applique ensuite que `CreditNotes` et `RatePlansEnumBackfill`, qui ne touchent aucune table des lots |
+| Convertisseur `UtcInstant` sur `AuditLog.OccurredAt` | La colonne reste `timestamptz` (migration vide confirmée par le comparateur) ; Npgsql écrit un `DateTime` UTC dans ce type et le relit en UTC | Test PostgreSQL `PostgresAuditInstantTests` (offset +01:00, ligne écrite hors EF, filtre borné), joué par le job `postgres-integration` |
+| Date métier du pointage en UTC | Confirmé, ainsi que trois autres dates UTC : délai de réservation des KPI, date de paiement POS des KPI, « aujourd'hui » des contrats fournisseurs | Corrigés (`BusinessClock`), tests du pointage à 0 h 30 |
+| Description de l'écran POS | Confirmé dans l'arbre fonctionnel et dans `operations-v1-installation.md` | Textes mis à jour |
+
+Pour une base migrée sans `update-server.ps1` (`dotnet ef database update` à la main), jouer le
+script avant la mise à jour :
+
+~~~
+psql -h <hôte> -U <compte-admin> -d raqmi_system -v ON_ERROR_STOP=1 -f deploy/postgres/remap-decoupage-migrations.sql
+~~~

@@ -26,9 +26,11 @@
 #   5. Pre-update backup, as admin, same format as every other backup
 #      (pg_dump -Fc --no-owner --no-privileges, raqmi_<db>_<ts>.dump) into
 #      RAQMI_BACKUP_DIR\pre-update\ - outside the 7/4/6 retention.
-#   6. EF Core migrations as admin (dotnet-ef database update, connection
+#   6. EF Core migrations as admin: first remap-decoupage-migrations.sql
+#      (renames the September module migration IDs in the EF history, a no-op
+#      on any other database), then dotnet-ef database update, connection
 #      passed through RAQMI_CONNECTION_STRING - the variable the design-time
-#      factory DesignTimeRaqmiDbContextFactory actually reads).
+#      factory DesignTimeRaqmiDbContextFactory actually reads.
 #   7. create-app-role.sql (grants for the schemas new migrations created).
 #   8. Binary swap: api -> api.previous (the one before is deleted),
 #      api.new -> api.
@@ -101,6 +103,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $apiProject = Join-Path $repoRoot 'src\RaqmiSystem.Api\RaqmiSystem.Api.csproj'
 $infraProject = Join-Path $repoRoot 'src\RaqmiSystem.Infrastructure\RaqmiSystem.Infrastructure.csproj'
 $createRoleSql = Join-Path $repoRoot 'deploy\postgres\create-app-role.sql'
+$remapMigrationsSql = Join-Path $repoRoot 'deploy\postgres\remap-decoupage-migrations.sql'
 
 $configFile = Join-Path $InstallDir 'config\raqmi.env.ps1'
 $apiDir = Join-Path $InstallDir 'api'
@@ -110,7 +113,7 @@ $scriptsDir = Join-Path $InstallDir 'scripts'
 $logsDir = Join-Path $InstallDir 'logs'
 $apiExe = Join-Path $apiDir 'RaqmiSystem.Api.exe'
 
-foreach ($required in @($configFile, $apiExe, $apiProject, $infraProject, $createRoleSql)) {
+foreach ($required in @($configFile, $apiExe, $apiProject, $infraProject, $createRoleSql, $remapMigrationsSql)) {
     if (-not (Test-Path $required)) {
         Write-UpdateLog "ERROR: not found: $required (is the server installed with install-server.ps1, and is this a full clone?)" 'Red'
         exit 1
@@ -295,6 +298,14 @@ try {
     $builder['Password'] = $adminPassword
     $env:RAQMI_CONNECTION_STRING = $builder.ConnectionString
     $databaseTouched = $true
+
+    # A database migrated by the September module branch knows its twelve
+    # migrations under older IDs; without this rename, database update would
+    # replay them and stop on the first existing table. No-op everywhere else.
+    Write-UpdateLog 'Renaming the September module migration IDs, if any (remap-decoupage-migrations.sql)...' 'Cyan'
+    & $psql -X -q -h $pgHost -p $pgPort -U $PgAdminUser -d $database -v ON_ERROR_STOP=1 -f $remapMigrationsSql
+    Assert-LastExitCode -Step 'psql: remap-decoupage-migrations.sql'
+
     Push-Location $repoRoot
     try {
         & dotnet tool run dotnet-ef -- database update --project $infraProject --startup-project $apiProject

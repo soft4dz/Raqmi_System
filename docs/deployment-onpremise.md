@@ -243,8 +243,11 @@ PostgreSQL admin password. In order:
 4. **Pre-update backup** (`backups\pre-update\raqmi_<db>_<ts>.dump`, same
    format as every backup). If it fails, the update stops and the previous
    version is restarted - nothing was changed.
-5. EF Core migrations as admin, then `create-app-role.sql` (grants of the new
-   schemas).
+5. `remap-decoupage-migrations.sql` (renames, in the EF history, the IDs of
+   the twelve September module migrations re-timestamped in December - a
+   no-op on any other database; see
+   `docs/reorganisation/13-decoupage-appels-offres.md`), EF Core migrations as
+   admin, then `create-app-role.sql` (grants of the new schemas).
 6. Binary swap: `api` -> `api.previous`, `api.new` -> `api`.
 7. `RaqmiSystem.Api.exe --seed-security` (new permissions and roles;
    idempotent, custom roles untouched).
