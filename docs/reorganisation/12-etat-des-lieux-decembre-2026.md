@@ -144,7 +144,7 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 | 2026-12-08 | P1-7 : `restore-raqmi.ps1` (sur site), `pg-restore.sh` (Docker), `update-server.ps1`, exercice sauvegarde → restauration en CI ; connexion des migrations de `install-server.ps1` corrigée | ✅ scripté et exercé en CI ; **restauration sur le serveur pilote encore à jouer** (`docs/modules/sauvegarde.md`) |
 | 2026-12-08 | P1-1 / P1-15 : facture d'avoir (`AV-année-séquence`, totale ou partielle), ligne `Avoir` au registre TVA dans la même transaction, annulation réservée aux brouillons, PDF « FACTURE D'AVOIR » ; migration `20261208100000_CreditNotes` | ✅ CI verte (migration PostgreSQL, modèle sans dérive) ; `BillingService` passé à l'heure d'Alger |
 | 2026-12-08 | Test KPI instable (identifiants de chambre tirés de `string.GetHashCode`, collision 1 fois sur 256) ; exercice de restauration en CI sans `dotnet restore` | ✅ corrigés, CI verte |
-| 2026-12-08 | P0-5 : branche `feat/appels-offres-materiels-et-systeme-design` découpée en 12 commits sur `feature/decoupage-modules` (migrations renumérotées `20261209000100` à `…1200`, après celles du 8 décembre) ; 54 modules, 53 écrans fonctionnels | ✅ CI verte à chaque lot ; journal détaillé dans `13-decoupage-appels-offres.md` ; **pas encore fusionnée** dans la branche de travail |
+| 2026-12-08 | P0-5 : branche `feat/appels-offres-materiels-et-systeme-design` découpée en 12 commits sur `feature/decoupage-modules` (migrations renumérotées `20261209000100` à `…1200`, après celles du 8 décembre) ; 54 modules, 53 écrans fonctionnels | ✅ CI verte à chaque lot ; journal détaillé dans `13-decoupage-appels-offres.md` ; fusionnée dans la branche de travail (`7265bfb`), CI verte |
 
 **Écarté pour l'instant, avec la raison :**
 
@@ -155,7 +155,7 @@ Chaque ligne correspond à un commit de la branche `claude/project-analysis-prog
 
 **Prochains lots proposés, par ordre :**
 
-1. **P0-5, suite** — relire `feature/decoupage-modules` lot par lot puis la fusionner. Points
+1. **P0-5, suite** — relire les lots de `feature/decoupage-modules` (fusionnés le 8 décembre). Points
    ouverts relevés pendant le découpage : les designers intermédiaires des migrations n'ont pas été
    produits par `dotnet ef` ; une base ayant déjà appliqué les anciens identifiants `20260909…`
    les verrait comme nouveaux ; le convertisseur `UtcInstant` de `AuditLog.OccurredAt` est à
