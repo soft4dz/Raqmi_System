@@ -105,6 +105,13 @@ public static class PermissionCatalog
     // deja accessible a celui qui le lit, regroupe par lui-meme au lieu de par module. La borner
     // reviendrait a cacher a quelqu'un ce qu'on attend de lui.
     public const string WorkspaceRead = "workspace.self.read";
+
+    // Messagerie interne (module 1.10). UNE CLE, semee dans TOUS les profils comme la boite
+    // d'alertes : une messagerie que la moitie du personnel ne peut pas ouvrir ne sert a
+    // personne. Le cahier des charges la nomme « messaging.use » ; le registre exige la forme
+    // domaine.ressource.action, d'ou « messaging.conversation.use ». Elle ne donne a personne -
+    // administrateur compris - la lecture des conversations des autres (decision 5).
+    public const string MessagingUse = "messaging.conversation.use";
     // ---- Factures fournisseurs et rapprochement a trois voies. TROIS CLES, et la separation qui
     // compte est entre SAISIR et APPROUVER. Saisir une facture d'apres le papier est un geste de
     // comptabilite fournisseurs, repete tous les jours ; APPROUVER dit « bon a payer » et engage

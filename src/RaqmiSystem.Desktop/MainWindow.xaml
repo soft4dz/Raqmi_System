@@ -549,6 +549,19 @@
                                           IsTabStop="False"
                                           AutomationProperties.Name="Écrans de Mon Espace" />
 
+                            <!-- Compteur de la messagerie interne : visible seulement quand des
+                                 messages attendent, il mene a la messagerie. Rafraichi toutes les
+                                 60 s par un minuteur qui n'interroge QUE le compteur
+                                 (MainWindow.Messaging.cs, decision 2 du cahier des charges). -->
+                            <Button x:Name="SidebarMessagingUnreadButton"
+                                    Style="{StaticResource GhostButton}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Margin="4,4,4,0"
+                                    Visibility="Collapsed"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Click="SidebarMessagingUnreadButton_Click" />
+
                             <Border BorderBrush="{StaticResource PanelBorderBrush}"
                                     BorderThickness="0,1,0,0"
                                     Margin="4,8" />
@@ -1903,6 +1916,12 @@
                          une absence ; le delegataire les decide depuis l'onglet 16. -->
                     <TabItem x:Name="AccountDelegationsTabItem" Header="Mes délégations">
                         <views:AccountDelegationsView x:Name="AccountDelegationsView" />
+                    </TabItem>
+                    <!-- Onglet 58 - messagerie interne (domaine 01). Seuls les participants lisent
+                         une conversation ; le compteur de non-lus est interroge toutes les 60 s
+                         (MainWindow.Messaging.cs). -->
+                    <TabItem x:Name="MessagingTabItem" Header="Messagerie interne">
+                        <views:MessagingView x:Name="MessagingView" />
                     </TabItem>
                 </TabControl>
 

@@ -98,6 +98,7 @@ GRANT USAGE ON SCHEMA compliance TO raqmi_app;
 GRANT USAGE ON SCHEMA timeclock TO raqmi_app;
 GRANT USAGE ON SCHEMA assets TO raqmi_app;
 GRANT USAGE ON SCHEMA integration TO raqmi_app;
+GRANT USAGE ON SCHEMA messaging TO raqmi_app;
 
 -- Row-level CRUD on every table that exists today in each schema.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA security TO raqmi_app;
@@ -130,6 +131,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA compliance TO raqmi
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA timeclock TO raqmi_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA assets TO raqmi_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA integration TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA messaging TO raqmi_app;
 
 -- EF Core's migrations history table lives at public."__EFMigrationsHistory"
 -- (HasDefaultSchema("raqmi") does not move it). raqmi_app never writes it, but
@@ -174,6 +176,7 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA compliance TO raqmi_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA timeclock TO raqmi_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA assets TO raqmi_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA integration TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA messaging TO raqmi_app;
 
 -- Default privileges: apply the same grants automatically to tables/sequences
 -- created AFTER this point, so future `dotnet ef database update` runs do not
@@ -245,6 +248,8 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA assets
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA integration
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA messaging
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA security
     GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
@@ -305,6 +310,8 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA timeclock
 ALTER DEFAULT PRIVILEGES IN SCHEMA assets
     GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA integration
+    GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA messaging
     GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
 
 -- Deliberately NOT granted, by design:

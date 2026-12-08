@@ -9799,6 +9799,193 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RaqmiSystem.Domain.Messaging.Conversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.Property<Guid?>("LinkedSubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linked_subject_id");
+
+                    b.Property<string>("LinkedSubjectReference")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("linked_subject_reference");
+
+                    b.Property<string>("LinkedSubjectType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("linked_subject_type");
+
+                    b.Property<int>("MessageCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("message_count");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("subject");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LastMessageAt")
+                        .HasDatabaseName("ix_conversations_last_message_at");
+
+                    b.HasIndex("LinkedSubjectType", "LinkedSubjectId")
+                        .HasDatabaseName("ix_conversations_linked_subject");
+
+                    b.ToTable("conversations", "messaging", t =>
+                        {
+                            t.HasCheckConstraint("ck_conversations_linked_subject", "(linked_subject_type IS NULL AND linked_subject_id IS NULL AND linked_subject_reference IS NULL) OR (linked_subject_type IS NOT NULL AND linked_subject_id IS NOT NULL AND linked_subject_reference IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_conversations_message_count", "message_count >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Messaging.ConversationMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_user_id");
+
+                    b.Property<string>("Body")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("body");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<DateTime?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("withdrawn_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorUserId")
+                        .HasDatabaseName("ix_messages_author");
+
+                    b.HasIndex("ConversationId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ux_messages_conversation_sequence");
+
+                    b.ToTable("messages", "messaging", t =>
+                        {
+                            t.HasCheckConstraint("ck_messages_body_or_withdrawn", "(withdrawn_at IS NULL AND body IS NOT NULL) OR (withdrawn_at IS NOT NULL AND body IS NULL)");
+
+                            t.HasCheckConstraint("ck_messages_sequence", "sequence > 0");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Messaging.ConversationMessageDocument", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("DocumentReference")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("document_reference");
+
+                    b.Property<string>("DocumentTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("document_title");
+
+                    b.HasKey("MessageId", "DocumentId");
+
+                    b.ToTable("message_documents", "messaging");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Messaging.ConversationParticipant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at");
+
+                    b.Property<DateTime?>("LastReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_read_at");
+
+                    b.Property<int>("LastReadSequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_read_sequence");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_participants_user");
+
+                    b.HasIndex("ConversationId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_participants_conversation_user");
+
+                    b.ToTable("participants", "messaging", t =>
+                        {
+                            t.HasCheckConstraint("ck_participants_last_read_sequence", "last_read_sequence >= 0");
+                        });
+                });
+
             modelBuilder.Entity("RaqmiSystem.Domain.Mice.EventBooking", b =>
                 {
                     b.Property<Guid>("Id")
@@ -14277,6 +14464,50 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("Code")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Messaging.ConversationMessage", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_messages_author");
+
+                    b.HasOne("RaqmiSystem.Domain.Messaging.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_messages_conversation");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Messaging.ConversationMessageDocument", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Messaging.ConversationMessage", null)
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_message_documents_message");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Messaging.ConversationParticipant", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Messaging.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_participants_conversation");
+
+                    b.HasOne("RaqmiSystem.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_participants_user");
                 });
 
             modelBuilder.Entity("RaqmiSystem.Domain.Mice.EventBookingLine", b =>

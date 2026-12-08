@@ -232,6 +232,7 @@ api.MapAccountingEndpoints();
 api.MapBudgetEndpoints();
 api.MapReceivablesEndpoints();
 api.MapApprovalsEndpoints();
+api.MapMessagingEndpoints();
 api.MapReportingEndpoints();
 api.MapMaintenanceEndpoints();
 api.MapPilotageEndpoints();

@@ -49,6 +49,16 @@
                     <TextBlock x:Name="TitleText" Text="Mon espace" Style="{StaticResource PageTitleText}" />
                     <TextBlock x:Name="ProfileText" Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
                                Text="Ce qu'on attend de vous, rassemblé depuis tous les modules." />
+                    <!-- Compteur de la messagerie interne (module 1.10), tenu a jour par la
+                         fenetre toutes les 60 s. Masque quand rien n'attend. -->
+                    <Button x:Name="MessagingUnreadButton"
+                            Style="{StaticResource GhostButton}"
+                            HorizontalAlignment="Left"
+                            Margin="0,6,0,0"
+                            Visibility="Collapsed"
+                            ToolTip="Ouvrir la messagerie interne"
+                            AutomationProperties.LiveSetting="Polite"
+                            Click="MessagingUnreadClick" />
                 </StackPanel>
 
                 <Button Grid.Column="2" Content="Actualiser"

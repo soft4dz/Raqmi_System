@@ -146,6 +146,14 @@ email/SMTP infrastructure in this repository yet). It is never written to the au
 | GET /api/v1/approvals/delegations | workspace.self.read (own delegations; all with workflow.delegation.manage) |
 | POST /api/v1/approvals/delegations | workspace.self.read (own account; another delegator requires workflow.delegation.manage) |
 | POST /api/v1/approvals/delegations/{id}/revoke | workspace.self.read (delegator, or workflow.delegation.manage) |
+| GET /api/v1/messaging/conversations | messaging.conversation.use (own conversations only) |
+| POST /api/v1/messaging/conversations | messaging.conversation.use (active recipients; linked dossier must be in every recipient's unit scope) |
+| GET /api/v1/messaging/conversations/{id}/messages | messaging.conversation.use (participants only, administrators included: 404 otherwise) |
+| POST /api/v1/messaging/conversations/{id}/messages | messaging.conversation.use (participants only) |
+| POST /api/v1/messaging/conversations/{id}/messages/{messageId}/withdraw | messaging.conversation.use (author only) |
+| POST /api/v1/messaging/conversations/{id}/read | messaging.conversation.use (participants only) |
+| GET /api/v1/messaging/unread-count | messaging.conversation.use (own account) |
+| GET /api/v1/messaging/recipients | messaging.conversation.use (active accounts) |
 | GET /api/v1/audit | audit.read |
 | POST /api/v1/audit/purge | security.seed |
 | GET /api/v1/revenue/sample-summary | revenue.read |
@@ -241,6 +249,12 @@ déjà en service (aucune migration de schéma) ; un second passage ne change ri
 aucun rôle système ne la reçoit par équivalence, seul le profil administrateur (toutes les clés) la
 détient. Elle permet de créer la délégation de validation d'un absent et de révoquer celle de
 n'importe quel compte ([fiche](modules/mes-delegations.md)).
+
+`messaging.conversation.use` (01, lot « Messagerie interne ») est elle aussi une clé cible **sans
+clé historique**, mais **semée dans tous les profils** : chacun peut écrire à un collègue. Elle
+n'ouvre la lecture que des conversations dont le compte est participant ; aucune clé, pas même
+celles de l'administrateur, ne lit les messages des autres. Le journal d'audit n'en garde jamais
+le texte ([fiche](modules/messagerie-interne.md)).
 
 ### Rôles personnalisés : rapport puis migration
 

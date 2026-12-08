@@ -9,7 +9,8 @@ quelles.
 | Mes préférences | ✅ livrée — module 1.7, onglet 55, [fiche](../modules/mes-preferences.md) |
 | Mes favoris | ✅ livrée — module 1.8, onglet 56, [fiche](../modules/mes-favoris.md) |
 | Mes délégations | ✅ livrée — module 1.9, onglet 57, [fiche](../modules/mes-delegations.md) |
-| Messagerie interne, Mon agenda | à faire, dans cet ordre |
+| Messagerie interne | ✅ livrée — module 1.10, onglet 58, [fiche](../modules/messagerie-interne.md) |
+| Mon agenda | à faire |
 
 Écarts assumés de « Mes préférences » par rapport au § 3 :
 
@@ -43,6 +44,28 @@ quelles.
   le peuvent ;
 - le jeu de démonstration ouvre désormais ses demandes avec le compte administrateur, pour que les
   directeurs puissent les valider, et pose une délégation Direction vers Contrôle de sept jours.
+
+Écarts assumés de la « Messagerie interne » par rapport au § 6 :
+
+- la clé s'appelle `messaging.conversation.use` et non `messaging.use` : le registre des
+  permissions exige trois segments (domaine, ressource, action) pour une clé cible ;
+- une **quatrième table**, `messaging.message_documents`, porte les liens vers la GED. Une pièce
+  est désignée par sa référence et doit être lisible par **tous** les participants (permission
+  `document.file.read` et unité dans leur périmètre) ;
+- une conversation naît avec son **premier message** : une conversation vide n'apprend rien à son
+  destinataire ;
+- retirer un message efface son texte **et** ses liens GED ; la trace « message retiré » garde le
+  rang, l'auteur et les dates ;
+- une conversation **rattachée à un dossier** exige que chaque destinataire ait l'unité du dossier
+  dans son périmètre. La décision 6 (aucune restriction par unité) vaut pour les conversations
+  libres ; sans cette borne, « Discuter de ce dossier » ferait lire un dossier à qui ne le voit pas ;
+- un non-participant reçoit 404 et non 403 : l'existence d'une conversation ne se révèle pas ;
+- les marques de lecture ne sont pas auditées (une écriture à chaque ouverture de fil, sans valeur
+  de preuve). Les créations, envois et retraits le sont, **jamais avec le texte** ;
+- la rétention (décision 7) passe par la purge du journal d'audit : une conversation dont le
+  dernier message est plus ancien que le seuil est supprimée avec ses messages ;
+- route supplémentaire `GET /messaging/recipients` (comptes actifs, pour le sélecteur) et route de
+  retrait `POST /messaging/conversations/{id}/messages/{messageId}/withdraw`.
 
 Le domaine 01 « Mon espace » compte six sous-modules déclarés dans l'arbre fonctionnel
 (`FunctionalArchitectureCatalog.Tree.cs`) mais sans écran : **Ma sécurité**, **Mes préférences**,

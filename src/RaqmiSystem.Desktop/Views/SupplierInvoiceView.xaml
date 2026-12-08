@@ -581,6 +581,16 @@
                                     Click="CancelClick" />
                         </Grid>
 
+                        <!-- « Discuter de ce dossier » (messagerie interne, module 1.10) : ouvre la
+                             conversation rattachée à la facture, ou en prépare une. -->
+                        <Button x:Name="DiscussButton"
+                                Content="Discuter de ce dossier"
+                                Style="{StaticResource GhostButton}"
+                                HorizontalAlignment="Left"
+                                Margin="0,12,0,0"
+                                ToolTip="Ouvre la conversation rattachée à cette facture dans la messagerie interne, ou en prépare une"
+                                Click="DiscussClick" />
+
                         <controls:AttachmentsPanel x:Name="Attachments" Margin="0,12,0,0" />
                     </StackPanel>
                 </Border>

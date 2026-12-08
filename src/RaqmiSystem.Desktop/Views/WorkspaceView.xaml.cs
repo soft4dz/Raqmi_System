@@ -66,6 +66,31 @@ public partial class WorkspaceView : UserControl
 
     private async void RefreshClick(object sender, RoutedEventArgs e) => await LoadAsync();
 
+    /// <summary>
+    /// Compteur de la messagerie interne (module 1.10), poussé par la fenêtre à chaque relevé.
+    /// Nul ou à zéro, la ligne disparaît : « 0 message non lu » n'apprend rien à personne.
+    /// </summary>
+    public void ShowMessagingUnread(RaqmiSystem.Application.Messaging.MessagingUnreadCountResponse? unread)
+    {
+        var count = unread?.UnreadMessages ?? 0;
+
+        if (count <= 0)
+        {
+            MessagingUnreadButton.Content = null;
+            MessagingUnreadButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var conversations = unread!.UnreadConversations;
+
+        MessagingUnreadButton.Content = count == 1
+            ? "1 message non lu dans la messagerie interne"
+            : $"{count.ToString(CultureInfo.CurrentCulture)} messages non lus dans {conversations.ToString(CultureInfo.CurrentCulture)} conversation(s)";
+        MessagingUnreadButton.Visibility = Visibility.Visible;
+    }
+
+    private void MessagingUnreadClick(object sender, RoutedEventArgs e) => context?.NavigateTo(MessagingLaunch.TabIndex);
+
     private void TaskSelected(object sender, SelectionChangedEventArgs e)
     {
         TaskSelectionText.Text = Selected() is { } task

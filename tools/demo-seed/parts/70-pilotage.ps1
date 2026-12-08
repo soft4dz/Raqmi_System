@@ -89,6 +89,22 @@ $delegation = Invoke-Api -Method POST -Path '/approvals/delegations' -Token $tok
 
 if ($null -ne $delegation) { Write-Detail 'Delegation : la direction confie sa signature au controle de gestion pour 7 jours' }
 
+# Messagerie interne (module 1.10) : la direction previent le controle de la delegation, le
+# controle repond. La direction a donc un message non lu, que son compteur annonce a la connexion.
+$conversation = Invoke-Api -Method POST -Path '/messaging/conversations' -Token $tokenDirection -Body @{
+    recipientUserNames = @('k.benali')
+    subject            = 'Signature pendant mon deplacement'
+    body               = 'Karim, je vous confie les validations de direction jusqu''a mon retour d''Oran. Les demandes arriveront dans votre file, marquees par delegation.'
+} -Quiet
+
+if ($null -ne $conversation) {
+    $reply = Invoke-Api -Method POST -Path ('/messaging/conversations/' + $conversation.conversation.id + '/messages') -Token $tokenControle -Body @{
+        body = 'Bien recu. Je traiterai les demandes de paiement chaque matin et vous ferai un point vendredi.'
+    } -Quiet
+
+    if ($null -ne $reply) { Write-Detail 'Messagerie : une conversation direction / controle, un message non lu pour la direction' }
+}
+
 # ------------------------------------------------------------------ Rapports (module 25)
 
 Write-Step 'Rapports automatiques (module 25)'

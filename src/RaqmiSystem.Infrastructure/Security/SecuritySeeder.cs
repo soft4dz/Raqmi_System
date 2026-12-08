@@ -28,6 +28,7 @@ public sealed class SecuritySeeder(
             // source par source ce que le profil n'a pas le droit de lire.
             PermissionCatalog.AlertRead,
             PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.DashboardRead,
@@ -106,6 +107,7 @@ public sealed class SecuritySeeder(
             // source par source ce que le profil n'a pas le droit de lire.
             PermissionCatalog.AlertRead,
             PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
@@ -210,6 +212,7 @@ public sealed class SecuritySeeder(
             // source par source ce que le profil n'a pas le droit de lire.
             PermissionCatalog.AlertRead,
             PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
@@ -280,6 +283,7 @@ public sealed class SecuritySeeder(
             // source par source ce que le profil n'a pas le droit de lire.
             PermissionCatalog.AlertRead,
             PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
             PermissionCatalog.TreasuryRead,
@@ -336,6 +340,7 @@ public sealed class SecuritySeeder(
             // source par source ce que le profil n'a pas le droit de lire.
             PermissionCatalog.AlertRead,
             PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
             PermissionCatalog.SettingsRead,
             PermissionCatalog.LodgingRead,
             PermissionCatalog.LodgingCheckin,
@@ -363,6 +368,7 @@ public sealed class SecuritySeeder(
             // source par source ce que le profil n'a pas le droit de lire.
             PermissionCatalog.AlertRead,
             PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.SettingsRead,
             PermissionCatalog.ApprovalsRead,
@@ -379,6 +385,7 @@ public sealed class SecuritySeeder(
             // source par source ce que le profil n'a pas le droit de lire.
             PermissionCatalog.AlertRead,
             PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.DashboardRead,
