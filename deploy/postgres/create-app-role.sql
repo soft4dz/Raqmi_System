@@ -93,6 +93,9 @@ GRANT USAGE ON SCHEMA fiscalite TO raqmi_app;
 GRANT USAGE ON SCHEMA pos TO raqmi_app;
 GRANT USAGE ON SCHEMA technical_maintenance TO raqmi_app;
 GRANT USAGE ON SCHEMA control TO raqmi_app;
+GRANT USAGE ON SCHEMA marina TO raqmi_app;
+GRANT USAGE ON SCHEMA compliance TO raqmi_app;
+GRANT USAGE ON SCHEMA timeclock TO raqmi_app;
 
 -- Row-level CRUD on every table that exists today in each schema.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA security TO raqmi_app;
@@ -120,6 +123,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA fiscalite TO raqmi_
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pos TO raqmi_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA technical_maintenance TO raqmi_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA control TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA marina TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA compliance TO raqmi_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA timeclock TO raqmi_app;
 
 -- EF Core's migrations history table lives at public."__EFMigrationsHistory"
 -- (HasDefaultSchema("raqmi") does not move it). raqmi_app never writes it, but
@@ -159,6 +165,9 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA fiscalite TO raqmi_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA pos TO raqmi_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA technical_maintenance TO raqmi_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA control TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA marina TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA compliance TO raqmi_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA timeclock TO raqmi_app;
 
 -- Default privileges: apply the same grants automatically to tables/sequences
 -- created AFTER this point, so future `dotnet ef database update` runs do not
@@ -220,6 +229,12 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA technical_maintenance
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA control
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA marina
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA compliance
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA timeclock
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO raqmi_app;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA security
     GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
@@ -270,6 +285,12 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA pos
 ALTER DEFAULT PRIVILEGES IN SCHEMA technical_maintenance
     GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
 ALTER DEFAULT PRIVILEGES IN SCHEMA control
+    GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA marina
+    GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA compliance
+    GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA timeclock
     GRANT USAGE, SELECT ON SEQUENCES TO raqmi_app;
 
 -- Deliberately NOT granted, by design:

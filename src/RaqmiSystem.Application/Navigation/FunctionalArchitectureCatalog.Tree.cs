@@ -341,7 +341,9 @@ public static partial class FunctionalArchitectureCatalog
                         "Modèles, exécution des contrôles et suivi des écarts")),
                 Sub("anomalies", "Journal des anomalies")),
             Module("decisions", "Décisions et instructions", ["22.8"],
-                Sub("instructions", "Décisions, instructions et échéances")),
+                Sub("instructions", "Décisions, instructions et accusés de réception",
+                    Screen("instructions", 37, "22.8", "Décisions & instructions", PermissionCatalog.InstructionRead,
+                        "Rédaction, diffusion et accusés de réception"))),
             Module("risques", "Risques et incidents", [],
                 Sub("registre", "Registre des risques et incidents"))
         ]),
@@ -353,9 +355,13 @@ public static partial class FunctionalArchitectureCatalog
             Module("conformite", "Conformité hôtelière", ["23"],
                 Sub("police", "Fiches police, taxe de séjour et tourisme")),
             Module("donnees", "Protection des données", ["23.2"],
-                Sub("registre", "Registre des traitements et consentements")),
+                Sub("registre", "Registre des traitements et consentements",
+                    Screen("protection-donnees", 39, "23.2", "Protection des données", PermissionCatalog.PrivacyRead,
+                        "Registre des traitements et des consentements"))),
             Module("veille", "Veille juridique et réglementaire", ["23.6"],
-                Sub("textes", "Textes, mise en conformité et échéances"))
+                Sub("textes", "Textes, mise en conformité et échéances",
+                    Screen("veille-juridique", 36, "23.6", "Veille juridique", PermissionCatalog.RegulatoryRead,
+                        "Registre des textes suivis, qualification et échéances")))
         ]),
 
         ("17",
@@ -368,8 +374,10 @@ public static partial class FunctionalArchitectureCatalog
         ("18",
         [
             Module("marina", "PortMaster", ["26"],
-                Sub("emplacements", "Bateaux et emplacements"),
-                Sub("contrats", "Contrats et facturation"))
+                Sub("emplacements", "Bateaux et emplacements",
+                    Screen("portmaster", 35, "26", "PortMaster", PermissionCatalog.MarinaRead,
+                        "Emplacements, bateaux et contrats d'amarrage")),
+                Sub("contrats", "Contrats d'amarrage", Alias("portmaster", 35)))
         ]),
 
         ("19",
@@ -412,7 +420,9 @@ public static partial class FunctionalArchitectureCatalog
                 Sub("providers", "Fournisseurs de distribution")),
             Module("materiels", "Matériels", ["13.5", "21.2"],
                 Sub("equipements", "Serrures, TPE, PBX et imprimantes"),
-                Sub("badgeuses", "Pointeuses et badgeuses")),
+                Sub("badgeuses", "Pointeuses et badgeuses",
+                    Screen("pointeuses", 38, "21.2", "Pointeuses & badgeuses", PermissionCatalog.ClockingRead,
+                        "Import des pointages et rapprochement des badges"))),
             Module("journal", "Journal des interfaces", [],
                 Sub("interfaces", "Journal des interfaces", Alias("postes", 27))),
             Module("api-externes", "API externes et webhooks", [],

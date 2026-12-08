@@ -233,6 +233,11 @@ api.MapDocumentsEndpoints();
 api.MapPosEndpoints();
 api.MapTechnicalMaintenanceEndpoints();
 api.MapChecklistEndpoints();
+api.MapMarinaEndpoints();
+api.MapRegulatoryEndpoints();
+api.MapDirectiveEndpoints();
+api.MapTimeClockEndpoints();
+api.MapDataProtectionEndpoints();
 
 app.Run();
 

@@ -29,6 +29,7 @@ seul.
 | Lot | Contenu | Migrations | Onglets | Schémas accordés |
 |-----|---------|------------|---------|------------------|
 | 1-2 | Opérations V1 (POS, maintenance technique, checklists) et encaissement POS | `20261209000100_OperationsV1`, `20261209000200_PosSettlement` | 32 à 34 | `pos`, `technical_maintenance`, `control` |
+| 3 | Modules autonomes (PortMaster, veille juridique, instructions, pointeuses, protection des données) | `20261209000300_AutonomousModules` | 35 à 39 | `marina`, `compliance`, `timeclock` |
 
 ### Lot 1-2 - Opérations V1 et encaissement POS
 
@@ -42,3 +43,17 @@ ligne de folio au nom d'un autre module (`PostModuleFolioChargeAsync`), la lectu
 API au corps nul légitime, et les styles de thème que les nouveaux écrans utilisent
 (`SubsectionTitleText`, `LineEditor*`, `StatusPill`, `CountPill`, `MetricSeparator`,
 `MetricValueAlertText`).
+
+Correctif du lot 1-2 (CI rouge au premier passage) : le script des droits PostgreSQL était
+généré avec le premier caractère de chaque ligne tronqué, et le domaine 14 (Maintenance &
+Patrimoine) restait « Planifié » alors qu'il porte désormais un écran. Il passe en aperçu
+technique jusqu'au lot 4.
+
+### Lot 3 - Modules autonomes
+
+PortMaster, veille juridique, décisions et instructions, pointeuses et protection des données.
+La table de libellés `ModuleEnumLabels` naît ici, avec les seules sections de ces cinq modules ;
+chaque lot suivant y ajoute les siennes. Les pièces jointes des instructions et des textes
+réglementaires ne sont pas reprises ici : elles arrivent avec la GED (lot 8), qui les branche.
+Le domaine 16 (Juridique & Conformité) passe en aperçu technique, puisqu'il porte deux écrans
+sans être complet ; il devient fonctionnel avec la conformité hôtelière (lot 6).

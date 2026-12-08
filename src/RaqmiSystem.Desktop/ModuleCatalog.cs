@@ -43,10 +43,10 @@ public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
     public const int ExpectedTotal = 50;
-    public const int ExpectedAvailable = 35;
+    public const int ExpectedAvailable = 40;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
-    public const int ExpectedPlanned = 15;
+    public const int ExpectedPlanned = 10;
 
     // Libelles affiches des groupes fonctionnels (ordre d'apparition).
     public static class Groups
@@ -104,6 +104,13 @@ public static class ModuleCatalog
         // l'exploitation quotidienne de l'autre, et une entree ne pouvant porter qu'un seul
         // onglet, le second ecran serait sinon absent de la barre laterale - donc introuvable
         // pour une reception qui ne connait pas la bande d'onglets.
+        // Le lot « modules autonomes » fait passer CINQ entrees de Planifie a Disponible d'un
+        // coup (35 -> 40 Disponible, 15 -> 10 Planifie), onglets 35 a 39 : 26 PortMaster,
+        // 23.6 Veille juridique, 22.8 Decisions & instructions, 21.2 Pointeuses,
+        // 23.2 Protection des donnees. Trois de leurs DESCRIPTIONS ont ete reduites au meme
+        // moment - « sans facturation », « n'alimente pas la paie », « n'execute aucune purge » -
+        // parce que la carte du module est ce qu'un exploitant lit avant d'ouvrir l'ecran, et
+        // qu'un module annonce plus large qu'il n'est laisse un trou que personne ne comble.
         // Toute edition qui casse ces totaux doit etre volontaire et reportee ici.
         EnsureCount("total", Entries.Count, ExpectedTotal);
         EnsureCount("Disponible", CountOf(ModuleStatus.Disponible), ExpectedAvailable);
@@ -232,12 +239,12 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("21", Groups.RessourcesHumaines, "RH & paie",
             "Collaborateurs, contrats, temps et absences, paie algérienne",
             "P2", ModuleStatus.Disponible, PermissionCatalog.HrRead, 22),
-        // Reste planifie en toute rigueur : le module RH consomme des pointages, mais la
-        // synchronisation des badgeuses (import ZKTeco, logs bruts, rapprochement des badges)
-        // n'est pas developpee. Annoncer "Disponible" ici serait faux sur la carte du module.
+        // L'import de fichier et le rapprochement des badges sont livres ; le REPORT vers les
+        // temps et absences de la paie ne l'est pas, et la description le dit. Le module
+        // constitue la matiere des heures, il ne les paie pas.
         new ModuleCatalogEntry("21.2", Groups.RessourcesHumaines, "Pointeuses & badgeuses",
-            "Import des pointages et réconciliation",
-            "P2", ModuleStatus.Planifie),
+            "Import des pointages et rapprochement des badges (n'alimente pas la paie)",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.ClockingRead, 38),
 
         // ------------------------------------------------------------- Contrôle
         new ModuleCatalogEntry("22", Groups.Controle, "Audit & contrôle interne",
@@ -253,22 +260,29 @@ public static class ModuleCatalog
             "Déclaration, affectation et corrections",
             "P2", ModuleStatus.Planifie),
         new ModuleCatalogEntry("22.8", Groups.Controle, "Décisions & instructions",
-            "Instructions de direction et échéances",
-            "P2", ModuleStatus.Planifie),
+            "Instructions de direction, diffusion et accusés de réception",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.InstructionRead, 37),
 
         // --------------------------------------------------- Conformité & légal
         new ModuleCatalogEntry("23", Groups.Conformite, "Conformité hôtelière",
             "Fiches police, taxe de séjour, tourisme",
             "P2", ModuleStatus.Planifie),
+        // Le module ENREGISTRE et rend compte ; il ne purge rien a l'echeance de la duree de
+        // conservation et n'empeche techniquement aucun traitement apres un retrait. La
+        // description le dit, parce qu'un exploitant qui croirait ses purges automatiques ne les
+        // ferait pas.
         new ModuleCatalogEntry("23.2", Groups.Conformite, "Protection des données",
-            "Registre des traitements et consentements",
-            "P2", ModuleStatus.Planifie),
+            "Registre des traitements et des consentements (n'exécute aucune purge)",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.PrivacyRead, 39),
         new ModuleCatalogEntry("23.4", Groups.Conformite, "Modules légaux",
             "Immobilisations, CASNOS, inventaire légal",
             "P2", ModuleStatus.Planifie),
+        // « Registre » et non « veille » : aucun texte n'est collecte automatiquement, quelqu'un
+        // les saisit. Le mot est dans la description parce que la confusion inverse laisserait un
+        // exploitant croire sa veille assuree.
         new ModuleCatalogEntry("23.6", Groups.Conformite, "Veille juridique & réglementaire",
-            "Textes, mise en conformité et échéances",
-            "P2", ModuleStatus.Planifie),
+            "Registre des textes suivis, qualification et échéances (saisie manuelle)",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.RegulatoryRead, 36),
 
         // ------------------------------------------------------------- Pilotage
         new ModuleCatalogEntry("24", Groups.Pilotage, "Tableaux de bord directionnels",
@@ -295,9 +309,13 @@ public static class ModuleCatalog
             "P2", ModuleStatus.Disponible, PermissionCatalog.DashboardRead, 29),
 
         // ------------------------------------------------------------ Spécifique
+        // La description a PERDU le mot « facturation », et ce n'est pas un oubli : le referentiel
+        // du port et les contrats avec leur tarif fige sont livres, aucune facture n'est emise et
+        // aucun prorata n'est calcule au depart anticipe. Le dire ici plutot que de laisser un
+        // exploitant le decouvrir en fin de mois (voir docs/modules/portmaster.md).
         new ModuleCatalogEntry("26", Groups.Specifique, "PortMaster",
-            "Bateaux, emplacements, contrats et facturation",
-            "P2", ModuleStatus.Planifie),
+            "Emplacements, bateaux et contrats d'amarrage (sans facturation)",
+            "P2", ModuleStatus.Disponible, PermissionCatalog.MarinaRead, 35),
 
         // -------------------------------------------------- Système documentaire
         new ModuleCatalogEntry("27", Groups.Documentaire, "Gestion documentaire",

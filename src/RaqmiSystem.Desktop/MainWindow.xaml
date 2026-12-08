@@ -1704,6 +1704,27 @@
                     <TabItem x:Name="ChecklistsTabItem" Header="Checklists de contrôle">
                         <views:ChecklistsView x:Name="ChecklistsView" />
                     </TabItem>
+
+                    <!-- Onglets 35 a 39 - lot « modules autonomes ». Meme regle que ci-dessus :
+                         l'index d'un onglet est l'identite d'un module dans tout le code, un
+                         nouveau module s'ajoute donc TOUJOURS a la fin, et sa place metier - le
+                         groupe Specifique, Conformite, Controle ou Ressources humaines - lui est
+                         donnee par ModuleCatalog dans la barre laterale. -->
+                    <TabItem x:Name="MarinaTabItem" Header="PortMaster">
+                        <views:MarinaView x:Name="MarinaView" />
+                    </TabItem>
+                    <TabItem x:Name="RegulatoryTabItem" Header="Veille juridique">
+                        <views:RegulatoryView x:Name="RegulatoryView" />
+                    </TabItem>
+                    <TabItem x:Name="DirectiveTabItem" Header="Décisions &amp; instructions">
+                        <views:DirectiveView x:Name="DirectiveView" />
+                    </TabItem>
+                    <TabItem x:Name="TimeClockTabItem" Header="Pointeuses &amp; badgeuses">
+                        <views:TimeClockView x:Name="TimeClockView" />
+                    </TabItem>
+                    <TabItem x:Name="DataProtectionTabItem" Header="Protection des données">
+                        <views:DataProtectionView x:Name="DataProtectionView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

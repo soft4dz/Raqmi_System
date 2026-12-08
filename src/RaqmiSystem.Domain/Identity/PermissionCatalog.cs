@@ -14,6 +14,23 @@ public static class PermissionCatalog
     public const string PosSettle = "fnb.pos.settle";
     public const string PosCashSession = "fnb.cash_session.manage";
 
+    // ---- Lot « modules autonomes » : PortMaster, veille juridique, instructions, pointeuses,
+    // protection des donnees. Une cle de lecture et une cle d'ecriture par module, plus les
+    // gestes qui engagent : signer un contrat d'amarrage, accuser reception d'une instruction.
+    public const string MarinaRead = "marina.berth.read";
+    public const string MarinaManage = "marina.berth.manage";
+    public const string MarinaContract = "marina.contract.manage";
+    public const string RegulatoryRead = "legal.watch.read";
+    public const string RegulatoryManage = "legal.watch.manage";
+    public const string InstructionRead = "quality.instruction.read";
+    public const string InstructionManage = "quality.instruction.manage";
+    public const string InstructionAcknowledge = "quality.instruction.acknowledge";
+    public const string ClockingRead = "integration.clocking.read";
+    public const string ClockingManage = "integration.clocking.manage";
+
+    public const string PrivacyRead = "legal.privacy.read";
+    public const string PrivacyManage = "legal.privacy.manage";
+
     public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
     public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";
     public const string ChecklistsRead = "quality.checklist.read";

@@ -410,6 +410,11 @@ public partial class MainWindow : Window
         PosView.Initialize(context);
         TechnicalMaintenanceView.Initialize(context);
         ChecklistsView.Initialize(context);
+        MarinaView.Initialize(context);
+        RegulatoryView.Initialize(context);
+        DirectiveView.Initialize(context);
+        TimeClockView.Initialize(context);
+        DataProtectionView.Initialize(context);
         DecCockpitView.Initialize(context);
         HousekeepingView.Initialize(context);
         HumanResourcesView.Initialize(context);
@@ -506,6 +511,11 @@ public partial class MainWindow : Window
         PosView.ResetState();
         TechnicalMaintenanceView.ResetState();
         ChecklistsView.ResetState();
+        MarinaView.ResetState();
+        RegulatoryView.ResetState();
+        DirectiveView.ResetState();
+        TimeClockView.ResetState();
+        DataProtectionView.ResetState();
 
         // Remis a zero pour que la prochaine session batte immediatement : le registre doit
         // refleter le NOUVEL utilisateur du poste sans attendre cinq minutes.

@@ -874,6 +874,186 @@
         "e2e": null
       },
       "notes": "FICHE RECONSTRUITE le 2026-09-10 apres un `git checkout` malencontreux sur screens.json : les preuves ci-dessus sont relues sur le disque, les notes sont reecrites depuis la fiche docs/modules/. UNE CHECKLIST NE VOIT QUE CE QU'ELLE INSPECTE, QUAND ELLE EST JOUEE : ce qu'un client rapporte ou qu'un collaborateur remonte lui echappe, et c'est le journal des anomalies (22.6) qui le recoit. Les deux modules se completent, aucun ne remplace l'autre. Pas de programmation recurrente, pas de notification, pas de photo ni de signature, pas d'affectation d'un responsable d'ecart ni d'echeance de resolution. Les modeles se creent sans edition ulterieure ; les executions restent consultables."
+    },
+    "MarinaTabItem": {
+      "title": "PortMaster - emplacements, bateaux et contrats d'amarrage",
+      "orders": [
+        "26"
+      ],
+      "permission": "MarinaRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Marina"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Marina",
+          "src/RaqmiSystem.Infrastructure/Marina"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/MarinaEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000300_AutonomousModules.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/MarinaView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/MarinaTests.cs"
+        ],
+        "documentation": "docs/modules/portmaster.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "AUCUNE FACTURATION : le contrat porte un tarif fige a la signature, mais aucune facture n'est emise et aucun prorata n'est calcule au depart anticipe. La description du catalogue a ete reduite en consequence. Pas de plan de port graphique, pas de fluides au ponton, pas de mouvements journaliers. Le chevauchement general repose sur la transaction Serializable ; l'index unique filtre ne ferme que deux contrats demarrant le meme jour. Recette avec un port reel a realiser."
+    },
+    "RegulatoryTabItem": {
+      "title": "Veille juridique et reglementaire",
+      "orders": [
+        "23.6"
+      ],
+      "permission": "RegulatoryRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Regulatory"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Regulatory",
+          "src/RaqmiSystem.Infrastructure/Regulatory"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/RegulatoryEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000300_AutonomousModules.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/RegulatoryView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/RegulatoryWatchTests.cs"
+        ],
+        "documentation": "docs/modules/veille-juridique.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "REGISTRE, PAS VEILLE : aucun texte n'est collecte automatiquement, ni abonnement au Journal officiel ni alerte. La saisie est manuelle et c'est dit a l'ecran et au catalogue. Pas de rappel avant echeance (dependance 25.2), pas de piece jointe (dependance 27)."
+    },
+    "DirectiveTabItem": {
+      "title": "Decisions et instructions de direction",
+      "orders": [
+        "22.8"
+      ],
+      "permission": "InstructionRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Directives"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Directives",
+          "src/RaqmiSystem.Infrastructure/Directives"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/DirectiveEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000300_AutonomousModules.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/DirectiveView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/DirectiveTests.cs"
+        ],
+        "documentation": "docs/modules/instructions-direction.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "Le texte se fige a la diffusion et l'accuse de reception est unique par personne (domaine + index unique). Pas de relance des destinataires n'ayant pas accuse reception (dependance 25.2), pas de ciblage par role ou par service - la portee est l'unite ou le groupe entier, pas de piece jointe (dependance 27)."
+    },
+    "TimeClockTabItem": {
+      "title": "Pointeuses et badgeuses",
+      "orders": [
+        "21.2"
+      ],
+      "permission": "ClockingRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/TimeClock"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/TimeClock",
+          "src/RaqmiSystem.Infrastructure/TimeClock"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/TimeClockEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000300_AutonomousModules.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/TimeClockView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/TimeClockTests.cs"
+        ],
+        "documentation": "docs/modules/pointeuses.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "N'ALIMENTE PAS LA PAIE : le module constitue la matiere des heures, le report vers les temps et absences du module 21 n'est pas developpe. Aucun boitier n'est interroge directement - import de fichier uniquement, et les codes de sens 0/1 sont refuses a dessein. Pas d'appariement entree/sortie ni de calcul de duree. Recette avec une badgeuse physique jamais realisee : c'est la reserve principale de ce module."
+    },
+    "DataProtectionTabItem": {
+      "title": "Protection des donnees",
+      "orders": [
+        "23.2"
+      ],
+      "permission": "PrivacyRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/DataProtection"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/DataProtection",
+          "src/RaqmiSystem.Infrastructure/DataProtection"
+        ],
+        "api": [
+          "src/RaqmiSystem.Api/Endpoints/DataProtectionEndpoints.cs"
+        ],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000300_AutonomousModules.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/DataProtectionView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/DataProtectionTests.cs"
+        ],
+        "documentation": "docs/modules/protection-donnees.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "ENREGISTRE ET REND COMPTE, N'EXECUTE RIEN : aucune purge a l'echeance de la duree de conservation, aucun blocage technique d'un traitement apres retrait. Pas de registre des violations ni des demandes d'acces. Les categories de donnees sont du texte libre, non rattachees aux tables reelles."
     }
   }
 }

@@ -414,6 +414,21 @@ public partial class MainWindow
             case 34:
                 await ChecklistsView.RefreshAsync();
                 break;
+            case 35:
+                await MarinaView.LoadAsync();
+                break;
+            case 36:
+                await RegulatoryView.LoadAsync();
+                break;
+            case 37:
+                await DirectiveView.LoadAsync();
+                break;
+            case 38:
+                await TimeClockView.LoadAsync();
+                break;
+            case 39:
+                await DataProtectionView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -559,6 +574,15 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.PosRead, PosTabItem);
         ApplyModuleAccess(PermissionCatalog.TechnicalMaintenanceRead, TechnicalMaintenanceTabItem);
         ApplyModuleAccess(PermissionCatalog.ChecklistsRead, ChecklistsTabItem);
+
+        // Lot « modules autonomes ». La cle de LECTURE garde l'onglet ; les gestes qui engagent -
+        // signer un contrat d'amarrage, accuser reception d'une instruction - sont gardes par
+        // leurs propres cles a l'interieur de l'ecran, et par le serveur en dernier ressort.
+        ApplyModuleAccess(PermissionCatalog.MarinaRead, MarinaTabItem);
+        ApplyModuleAccess(PermissionCatalog.RegulatoryRead, RegulatoryTabItem);
+        ApplyModuleAccess(PermissionCatalog.InstructionRead, DirectiveTabItem);
+        ApplyModuleAccess(PermissionCatalog.ClockingRead, TimeClockTabItem);
+        ApplyModuleAccess(PermissionCatalog.PrivacyRead, DataProtectionTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();
