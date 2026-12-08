@@ -173,6 +173,49 @@ public sealed partial class RaqmiApiClient
             : ApprovalCircuitsPath + "?" + string.Join("&", query);
     }
 
+    // ------------------------------------------------ Mes delegations (module 1.9)
+
+    private const string ApprovalDelegationsPath = "/api/v1/approvals/delegations";
+
+    /// <summary>
+    /// Les delegations visibles par le compte (donnees, recues, et celles des autres s'il les
+    /// gere), avec les comptes proposables et les regles du jour.
+    /// </summary>
+    public async Task<ApprovalDelegationsResponse> GetApprovalDelegationsAsync(
+        string apiBaseUrl,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        var response = await SendAsync(apiBaseUrl, HttpMethod.Get, ApprovalDelegationsPath, null, includeAuthorization: true, cancellationToken);
+
+        return await ReadResponseAsync<ApprovalDelegationsResponse>(response, cancellationToken);
+    }
+
+    public async Task<ApprovalDelegationResponse> CreateApprovalDelegationAsync(
+        string apiBaseUrl,
+        CreateApprovalDelegationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        var response = await SendAsync(apiBaseUrl, HttpMethod.Post, ApprovalDelegationsPath, request, includeAuthorization: true, cancellationToken);
+
+        return await ReadResponseAsync<ApprovalDelegationResponse>(response, cancellationToken);
+    }
+
+    public async Task<ApprovalDelegationResponse> RevokeApprovalDelegationAsync(
+        string apiBaseUrl,
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        var response = await SendAsync(apiBaseUrl, HttpMethod.Post, $"{ApprovalDelegationsPath}/{id}/revoke", null, includeAuthorization: true, cancellationToken);
+
+        return await ReadResponseAsync<ApprovalDelegationResponse>(response, cancellationToken);
+    }
+
     private static string BuildApprovalInstancesQuery(
         ApprovalSubjectType? subjectType,
         string? subjectReference,

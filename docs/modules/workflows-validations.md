@@ -73,6 +73,8 @@ trésorerie, avec `treasury.approve`.
 | Instantané des étapes à l'ouverture | constructeur d'`ApprovalInstance` |
 | Ouverture : circuit actif, référence obligatoire (100 caractères), une seule demande en cours par sujet (`ux_approval_instances_open_subject`, filtrée sur `InProgress`) | `ApprovalService.OpenInstanceAsync` ; `ApprovalInstanceConfiguration` |
 | Décision sur l'étape courante seulement (plus petit rang non décidé) ; rôle du décideur lu dans les claims du jeton, sans tenir compte de la casse | `ApprovalInstance.Decide` ; `ApprovalsEndpoints.GetRoleClaims` |
+| Celui qui a ouvert la demande (`CreatedBy`) ne la décide pas, ni en propre ni par délégation, et personne ne la décide pour son compte ; ses demandes ne remontent pas dans sa file « En attente » (décision 4 du [cahier des charges de Mon espace](../reorganisation/14-cahier-des-charges-mon-espace.md)) | `ApprovalInstance.Decide`, `IsOpenedBy` ; `ApprovalService.ListPendingAsync` |
+| Décision par délégation : le rôle de l'étape peut venir d'une délégation active du délégant ; la décision garde les deux noms (`on_behalf_of`) ([fiche](mes-delegations.md)) | `ApprovalService.DecideAsync` ; `ApprovalDelegationLookup` |
 | Rejet : commentaire obligatoire (500 caractères), clôt la demande | `ApprovalDecision` ; `ApprovalInstance.Decide` |
 | Demande close immuable : `409` | `ApprovalService.DecideAsync` |
 | Concurrence : transaction `Serializable`, `UPDATE` conditionnel sur `InProgress`, index unique `ux_approval_decisions_instance_rank` | `ApprovalService.DecideAsync`, `TryClaimOpenInstanceAsync` |
@@ -86,9 +88,10 @@ trésorerie, avec `treasury.approve`.
    a été rejetée : sans circuit actif, `IsApprovedAsync` répond oui. `approvals.write` suffit, et
    `exploitation.control` le détient avec `treasury.approve` : un même rôle peut contourner le
    circuit. Seul le journal d'audit en garde la trace.
-3. **Pas de séparation des tâches** : une même personne peut décider plusieurs étapes si elle
-   porte les rôles requis, et rien n'empêche le décideur d'être celui qui a ouvert la demande ou
-   saisi l'ordre.
+3. **Séparation des tâches partielle** : celui qui a ouvert la demande ne la décide plus (lot « Mes
+   délégations »), mais une même personne peut encore décider plusieurs étapes si elle porte les
+   rôles requis, et rien n'empêche le décideur d'être celui qui a saisi l'ordre sans ouvrir la
+   demande.
 4. **Rôles système seulement** : une étape ne peut exiger qu'un des quatre rôles décideurs. Un
    utilisateur qui ne porte que des rôles personnalisés, même dotés d'`approvals.decide`, ne voit
    aucune demande dans sa file et ne peut rien décider.
@@ -99,7 +102,8 @@ trésorerie, avec `treasury.approve`.
    existant, et la file « En attente » n'affiche que cette référence, sans montant ni bénéficiaire.
 7. **Pas de périmètre d'unité** : une demande ne porte pas d'unité. Un décideur au périmètre
    restreint voit et décide les demandes de toutes les unités (`docs/security.md`, limite 2).
-8. **Ni notification, ni délai, ni relance, ni délégation, ni escalade.**
+8. **Ni notification, ni délai, ni relance, ni escalade.** La délégation de validation existe depuis
+   le module 1.9 ([fiche](mes-delegations.md)).
 9. **Historique** : filtre de période sur la date d'ouverture, en jour UTC ; listes sans pagination,
    tri fait en mémoire.
 

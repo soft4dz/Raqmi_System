@@ -1590,6 +1590,43 @@
         "e2e": null
       },
       "notes": "TROISIEME DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14). UNE LIGNE PAR COUPLE COMPTE-ECRAN (security.user_favorites, cle = user_id + screen_id, position 0..n-1 non unique pour permettre l'echange de deux favoris dans une transaction). UN FAVORI VISE L'IDENTIFIANT STABLE DE L'ARBRE, jamais un onglet. LES ECRANS PERMIS SONT CEUX DE L'ECRAN D'ACCUEIL DES PREFERENCES (AccountScreens.Openable, source commune) : on n'epingle que ce qu'on peut ouvrir. UN FAVORI DEVENU INTERDIT EST MASQUE, PAS SUPPRIME : il n'est plus rendu (HiddenCount), et le PUT de la liste visible le garde A SA PLACE (UserFavorite.Arrange : les places masquees restent a leur indice, la liste demandee remplit les autres). VINGT FAVORIS VISIBLES AU PLUS ; les masques ne comptent pas, puisque le compte ne peut pas les retirer. PUT IDEMPOTENT : la meme liste ne reecrit rien et ne trace rien ; sinon account.favorites.updated (ajoutes, retires, total). ECART ASSUME PAR RAPPORT AU § 4 : le cahier des charges ne prevoyait pas d'ecran ; l'etoile (fil d'Ariane) pose les favoris et les sections « Mes favoris » (tete de la barre laterale, accueil) les ouvrent, mais le rangement par glisser-deposer vit dans un ecran a part (onglet 56) avec son equivalent clavier (Alt+Haut/Bas, Suppr, Entree) et ses boutons : les rangees de la barre laterale sont des boutons a navigation clavier propre, y greffer un glisser-deposer aurait melange clic et deplacement. CLE workspace.self.read. NE SONT PAS LIVRES : les favoris d'enregistrements (un client, un fournisseur), hors v1."
+    },
+    "AccountDelegationsTabItem": {
+      "title": "Mes delegations - confier ses validations pendant une absence, et celles qu'on vous confie",
+      "orders": ["1.9"],
+      "permission": "WorkspaceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Approvals/ApprovalDelegation.cs",
+          "src/RaqmiSystem.Domain/Approvals/ApprovalInstance.cs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Approvals/IApprovalDelegationService.cs",
+          "src/RaqmiSystem.Application/Approvals/ApprovalDelegationContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Approvals/ApprovalDelegationService.cs",
+          "src/RaqmiSystem.Infrastructure/Approvals/ApprovalDelegationLookup.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/ApprovalsEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261210000400_ApprovalDelegations.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/AccountDelegationsView.xaml",
+          "src/RaqmiSystem.Desktop/Views/ApprovalsView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/ApprovalDelegationEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/ApprovalDelegationTests.cs"
+        ],
+        "documentation": "docs/modules/mes-delegations.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "QUATRIEME DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14, decisions 3 et 4). UNE LIGNE PAR DELEGATION (approvals.approval_delegations) : delegant, delegataire, role (ou tous), du / au en jours d'Alger, motif, revocation. QUATRE-VINGT-DIX JOURS AU PLUS, PAS DE DEBUT DANS LE PASSE, PAS DE CHAINE : seuls les roles de validation detenus EN PROPRE se delegent, une delegation recue ne se delegue pas a son tour. PAS DE CHEVAUCHEMENT pour un meme delegant sur le meme role (ou tous) : 409. LE DELEGATAIRE doit etre un compte actif qui decide deja des validations (approvals.decide) et couvrir toutes les unites du delegant ; il voit les demandes de l'etape dans « Mes validations » avec la mention « par delegation de X » et sa decision est tracee « X pour le compte de Y » (approval_decisions.on_behalf_of, audit OnBehalfOf et DelegationId). DECISION 4 : CELUI QUI A OUVERT UNE DEMANDE NE LA VALIDE PAS, NI DIRECTEMENT NI PAR DELEGATION, ET PERSONNE NE LA VALIDE POUR SON COMPTE (ApprovalInstance.IsOpenedBy sur CreatedBy, ouvreur systeme exclu) ; ses propres demandes ne figurent jamais dans ses validations en attente. REVOCATION par le delegant ou par un administrateur (workflow.delegation.manage, nouvelle cle cible), jamais par le delegataire (400) ; une delegation terminee ou deja revoquee : 409. Creation et revocation notifient le delegataire et sont auditees (approvals.delegation.created / revoked). UN ADMINISTRATEUR peut creer la delegation d'un absent (403 sans la cle). ECARTS : cle workflow.delegation.manage au lieu de approvals.delegations.manage ; le jeu de demonstration ouvre desormais les demandes avec le compte administrateur et ajoute une delegation Direction vers Controle de sept jours. NE SONT PAS LIVRES : la delegation d'autre chose que les validations (hors perimetre, decision 3) et la reponse automatique d'absence de la messagerie (lot suivant)."
     }
   }
 }

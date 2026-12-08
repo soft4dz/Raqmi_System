@@ -6,4 +6,5 @@ public sealed record ApprovalDecisionResponse(
     string DecidedBy,
     bool Approved,
     string? Comment,
-    DateTimeOffset DecidedAt);
+    DateTimeOffset DecidedAt,
+    string? OnBehalfOf = null);

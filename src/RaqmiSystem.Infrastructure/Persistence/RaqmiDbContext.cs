@@ -180,6 +180,8 @@ public sealed class RaqmiDbContext(DbContextOptions<RaqmiDbContext> options) : D
 
     public DbSet<ApprovalDecision> ApprovalDecisions => Set<ApprovalDecision>();
 
+    public DbSet<ApprovalDelegation> ApprovalDelegations => Set<ApprovalDelegation>();
+
     public DbSet<ReportExecution> ReportExecutions => Set<ReportExecution>();
 
     public DbSet<CustomerSegment> CustomerSegments => Set<CustomerSegment>();

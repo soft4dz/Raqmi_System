@@ -38,8 +38,10 @@ Les règles qui tiennent l'écran :
   Une source en échec bascule *ses* cartes en « Indisponible » sans arrêter les suivantes ; un encart
   agrégé nomme les écrans concernés et `F5` relance tout.
 - **Rien qui n'existe pas côté serveur.** Tâches transverses, notifications, messagerie, agenda,
-  documents, demandes et délégations restent des nœuds « Planifié » de l'arbre : visibles avec leur
-  badge dans le catalogue, jamais présentés comme une fonction.
+  documents et demandes restent des nœuds « Planifié » de l'arbre : visibles avec leur badge
+  dans le catalogue, jamais présentés comme une fonction. Les délégations de validation sont
+  livrées (module 1.9, [fiche](modules/mes-delegations.md)) : un écran à part, pas une carte de
+  l'accueil.
 - **Mes favoris** du compte (module 1.8, [fiche](modules/mes-favoris.md)) : une section au-dessus des
   derniers écrans ouverts, dans l'ordre choisi, la même sur tous les postes.
 

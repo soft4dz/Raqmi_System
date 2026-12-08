@@ -55,6 +55,12 @@ public sealed class ApprovalDecisionConfiguration : IEntityTypeConfiguration<App
         builder.Property(decision => decision.DecidedAt)
             .HasColumnName("decided_at");
 
+        // Le délégant d'une décision prise par délégation (module 1.9) ; nul pour une décision
+        // prise en propre, donc pour toutes les décisions antérieures à ce module.
+        builder.Property(decision => decision.OnBehalfOf)
+            .HasColumnName("on_behalf_of")
+            .HasMaxLength(160);
+
         builder.HasIndex(decision => decision.InstanceId)
             .HasDatabaseName("ix_approval_decisions_instance_id");
 

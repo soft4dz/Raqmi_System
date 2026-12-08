@@ -501,6 +501,7 @@ public partial class MainWindow : Window
         AccountSecurityView.Initialize(context);
         AccountPreferencesView.Initialize(context);
         AccountFavoritesView.Initialize(context, CanOpenModule);
+        AccountDelegationsView.Initialize(context);
         OpportunityView.Initialize(context);
         AccountingFeedView.Initialize(context);
         HotelComplianceView.Initialize(context);
@@ -636,6 +637,7 @@ public partial class MainWindow : Window
         AccountSecurityView.ResetState();
         AccountPreferencesView.ResetState();
         AccountFavoritesView.ResetState();
+        AccountDelegationsView.ResetState();
         OpportunityView.ResetState();
         AccountingFeedView.ResetState();
         HotelComplianceView.ResetState();

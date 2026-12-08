@@ -47,10 +47,13 @@ public interface IApprovalService
 
     /// <summary>
     /// "My pending decisions": in-progress instances whose CURRENT step requires one of the
-    /// caller's roles.
+    /// caller's roles, or a role an active delegation lends the caller (the response then names
+    /// the delegator in DecidableOnBehalfOf). Requests the caller opened are left out: they are
+    /// never theirs to decide.
     /// </summary>
     Task<IReadOnlyCollection<ApprovalInstanceResponse>> ListPendingAsync(
         IReadOnlyCollection<string> deciderRoles,
+        OperationContext caller,
         CancellationToken cancellationToken);
 
     Task<ApplicationResult<ApprovalInstanceResponse>> OpenInstanceAsync(

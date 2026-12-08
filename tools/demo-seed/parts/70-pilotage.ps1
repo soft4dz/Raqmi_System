@@ -24,6 +24,12 @@ $circuit = Invoke-Api -Method POST -Path '/approvals/circuits' -Token $tokenCont
 
 if ($null -ne $circuit) { Write-Detail 'CIR-PAIEMENT : controle de gestion puis direction generale' }
 
+# Un circuit nait inactif. Sans cette activation, aucune demande ne s'ouvrait ("0 demandes
+# ouvertes") et la file des validations restait vide. Les ordres de paiement de la partie Finance
+# sont deja traites : la porte d'approbation ne s'applique qu'aux ordres suivants.
+$activated = Invoke-Api -Method POST -Path '/approvals/circuits/CIR-PAIEMENT/activate' -Token $tokenControle -Quiet
+if ($null -ne $activated) { Write-Detail 'CIR-PAIEMENT active' }
+
 $instanceCount = 0
 $approvedInstances = 0
 $orderIndex = 0
@@ -32,7 +38,10 @@ foreach ($order in $script:PaymentOrders) {
     $orderIndex++
     if ($orderIndex -gt 8) { break }
 
-    $instance = Invoke-Api -Method POST -Path '/approvals/instances' -Token $tokenControle -Body @{
+    # Ouverte par l'administrateur, pas par le controle de gestion : celui qui ouvre une demande
+    # ne la valide jamais (decision 4 du cahier des charges de Mon espace), et c'est le controle
+    # qui decide la premiere etape.
+    $instance = Invoke-Api -Method POST -Path '/approvals/instances' -Token $script:Token -Body @{
         subjectType      = 'PaymentOrder'
         subjectReference = $order.reference
     } -Quiet
@@ -66,6 +75,19 @@ foreach ($order in $script:PaymentOrders) {
 }
 
 Write-Detail ($instanceCount.ToString() + ' demandes ouvertes, ' + $approvedInstances + ' approuvees, 1 rejetee, 3 en cours')
+
+# Mes delegations (module 1.9) : la direction confie sa signature au controle de gestion pour la
+# semaine. Les demandes qui arriveront a l'etape "direction" apparaitront dans la file du
+# controle, marquees "par delegation de d.hamdani".
+$delegation = Invoke-Api -Method POST -Path '/approvals/delegations' -Token $tokenDirection -Body @{
+    delegateUserName = 'k.benali'
+    role             = 'direction'
+    startsOn         = Get-Date-Text $script:Today
+    endsOn           = Get-Date-Text $script:Today.AddDays(6)
+    reason           = 'Deplacement du directeur general a Oran'
+} -Quiet
+
+if ($null -ne $delegation) { Write-Detail 'Delegation : la direction confie sa signature au controle de gestion pour 7 jours' }
 
 # ------------------------------------------------------------------ Rapports (module 25)
 

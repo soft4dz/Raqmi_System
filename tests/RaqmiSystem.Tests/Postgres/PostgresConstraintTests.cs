@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RaqmiSystem.Domain.Accounting;
+using RaqmiSystem.Domain.Approvals;
 using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Domain.Organization;
@@ -96,6 +97,61 @@ public sealed class PostgresConstraintTests(PostgresDatabaseFixture fixture)
 
         await using var verification = fixture.CreateDbContext();
         Assert.Equal(0, await verification.Set<UserFavorite>().CountAsync(favorite => favorite.UserId == user.Id));
+    }
+
+    [PostgresFact]
+    public async Task Une_delegation_ecrite_hors_du_domaine_respecte_ses_regles_et_survit_aux_comptes()
+    {
+        var suffix = Suffix();
+        var delegator = new User($"delegant-{suffix}", $"delegant-{suffix}@example.com", "Délégant", "hash", mustChangePassword: false);
+        var delegate_ = new User($"delegataire-{suffix}", $"delegataire-{suffix}@example.com", "Délégataire", "hash", mustChangePassword: false);
+        var today = new DateOnly(2030, 3, 1);
+
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            dbContext.Users.AddRange(delegator, delegate_);
+            dbContext.Add(new ApprovalDelegation(delegator.Id, delegate_.Id, RoleCatalog.Direction, today, today.AddDays(6), "Congé", today));
+            await dbContext.SaveChangesAsync();
+        }
+
+        // Le constructeur refuse ces trois lignes ; c'est pour la donnée écrite SANS lui (script,
+        // import, correction à la main) que les contraintes existent, d'où le SQL brut.
+        var illegal = new (Guid From, Guid To, DateOnly Start, DateOnly End, string? Role, string Constraint)[]
+        {
+            (delegator.Id, delegator.Id, today, today, null, "ck_approval_delegations_distinct_accounts"),
+            (delegator.Id, delegate_.Id, today.AddDays(3), today, null, "ck_approval_delegations_period"),
+            (delegator.Id, delegate_.Id, today, today, RoleCatalog.Cashier, "ck_approval_delegations_role")
+        };
+
+        foreach (var (from, to, start, end, role, constraint) in illegal)
+        {
+            await using var dbContext = fixture.CreateDbContext();
+
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => dbContext.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO approvals.approval_delegations
+                    (id, delegator_user_id, delegate_user_id, role, starts_on, ends_on, created_at, created_by)
+                VALUES
+                    ({Guid.NewGuid()}, {from}, {to}, {role}, {start}, {end}, {DateTimeOffset.UtcNow}, {"tests"})
+                """));
+
+            Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
+            Assert.Equal(constraint, exception.ConstraintName);
+        }
+
+        // Une délégation est une trace : le compte qu'elle nomme ne se supprime pas sous elle.
+        await using (var removal = fixture.CreateDbContext())
+        {
+            var exception = await Assert.ThrowsAnyAsync<Exception>(() =>
+                removal.Users.Where(candidate => candidate.Id == delegate_.Id).ExecuteDeleteAsync());
+
+            var postgres = Assert.IsType<PostgresException>(exception.GetBaseException());
+            Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, postgres.SqlState);
+            Assert.Equal("fk_approval_delegations_delegate", postgres.ConstraintName);
+        }
+
+        await using var verification = fixture.CreateDbContext();
+        Assert.Equal(1, await verification.Set<ApprovalDelegation>().CountAsync(delegation => delegation.DelegatorUserId == delegator.Id));
     }
 
     [PostgresFact]

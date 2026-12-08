@@ -18,7 +18,8 @@ public sealed class ApprovalDecision
         string decidedBy,
         bool approved,
         string? comment,
-        DateTimeOffset decidedAt)
+        DateTimeOffset decidedAt,
+        string? onBehalfOf = null)
     {
         if (rank < 1)
         {
@@ -38,6 +39,7 @@ public sealed class ApprovalDecision
         Approved = approved;
         Comment = normalizedComment;
         DecidedAt = decidedAt;
+        OnBehalfOf = string.IsNullOrWhiteSpace(onBehalfOf) ? null : onBehalfOf.Trim();
     }
 
     public Guid Id { get; private set; } = Guid.NewGuid();
@@ -55,6 +57,13 @@ public sealed class ApprovalDecision
     public string? Comment { get; private set; }
 
     public DateTimeOffset DecidedAt { get; private set; }
+
+    /// <summary>
+    /// Le délégant quand la décision a été prise par délégation (« validé par Y pour le compte de
+    /// X ») : <see cref="DecidedBy"/> reste celui qui a décidé, et cette colonne dit pour qui. Nul
+    /// pour une décision prise en propre.
+    /// </summary>
+    public string? OnBehalfOf { get; private set; }
 
     private static string? NormalizeComment(string? comment)
     {

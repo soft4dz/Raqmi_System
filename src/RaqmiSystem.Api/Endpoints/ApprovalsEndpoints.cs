@@ -20,7 +20,61 @@ internal static class ApprovalsEndpoints
     {
         MapCircuitEndpoints(api);
         MapInstanceEndpoints(api);
+        MapDelegationEndpoints(api);
         return api;
+    }
+
+    /// <summary>
+    /// « Mes délégations » (module 1.9). Même clé que Mon espace (workspace.self.read) : se
+    /// déléguer ses propres validations est un geste en libre-service, et le service vérifie
+    /// lui-même qu'on a un rôle de validation à déléguer. Agir pour un autre compte demande en
+    /// plus workflow.delegation.manage, exigée ici avant tout accès à la base.
+    /// </summary>
+    private static void MapDelegationEndpoints(RouteGroupBuilder api)
+    {
+        var delegations = api.MapGroup("/approvals/delegations")
+            .WithTags("Approval delegations");
+
+        delegations.MapGet("", async (
+            IApprovalDelegationService service,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.GetAsync(httpContext.ToOperationContext(), cancellationToken);
+            return result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.WorkspaceRead);
+
+        delegations.MapPost("", async (
+            CreateApprovalDelegationRequest request,
+            IApprovalDelegationService service,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            var context = httpContext.ToOperationContext();
+
+            if (!string.IsNullOrWhiteSpace(request.DelegatorUserName)
+                && !string.Equals(request.DelegatorUserName.Trim(), context.UserName, StringComparison.OrdinalIgnoreCase)
+                && !httpContext.User.HasPermission(PermissionCatalog.WorkflowDelegationManage))
+            {
+                return Results.Forbid();
+            }
+
+            var result = await service.CreateAsync(request, context, cancellationToken);
+
+            return result.Succeeded && result.Value is not null
+                ? Results.Created($"/api/v1/approvals/delegations/{result.Value.Id}", result.Value)
+                : result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.WorkspaceRead);
+
+        delegations.MapPost("/{id:guid}/revoke", async (
+            Guid id,
+            IApprovalDelegationService service,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.RevokeAsync(id, httpContext.ToOperationContext(), cancellationToken);
+            return result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.WorkspaceRead);
     }
 
     private static void MapCircuitEndpoints(RouteGroupBuilder api)
@@ -145,7 +199,10 @@ internal static class ApprovalsEndpoints
             HttpContext httpContext,
             CancellationToken cancellationToken) =>
         {
-            var result = await service.ListPendingAsync(GetRoleClaims(httpContext), cancellationToken);
+            var result = await service.ListPendingAsync(
+                GetRoleClaims(httpContext),
+                httpContext.ToOperationContext(),
+                cancellationToken);
             return Results.Ok(result);
         }).RequireAuthorization(PermissionCatalog.ApprovalsDecide);
 

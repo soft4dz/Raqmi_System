@@ -91,13 +91,16 @@ en base.
 
 | Sous-module | Pourquoi il n'est pas là |
 |---|---|
-| **Mes délégations** | le modèle de rôles n'a **aucune notion de délégation** ; un écran qui en montrerait serait un écran vide avec un titre |
 | **Messagerie interne** · **Mon agenda** | de vrais modules, hors agrégation — ils créeraient des données |
 
 **Ma sécurité** (module 1.6, onglet 54, [fiche](ma-securite.md)), **Mes préférences** (module 1.7,
-onglet 55, [fiche](mes-preferences.md)) et **Mes favoris** (module 1.8, onglet 56,
-[fiche](mes-favoris.md)) sont livrés. Les trois autres suivent l'ordre du
+onglet 55, [fiche](mes-preferences.md)), **Mes favoris** (module 1.8, onglet 56,
+[fiche](mes-favoris.md)) et **Mes délégations** (module 1.9, onglet 57,
+[fiche](mes-delegations.md)) sont livrés. Les deux autres suivent l'ordre du
 [cahier des charges](../reorganisation/14-cahier-des-charges-mon-espace.md).
+
+Depuis « Mes délégations », **mes demandes ne remontent plus dans ce qui attend ma décision** :
+celui qui ouvre une demande ne la valide pas (décision 4 du cahier des charges).
 
 ## Permissions
 
@@ -129,9 +132,8 @@ la clé de lecture est retirée entièrement, l'écran répondant quand même.
 
 ## Reste à faire
 
-1. **Mes délégations**, le jour où le modèle de rôles en portera une.
-2. Présélectionner l'unité par défaut du compte dans les autres listes d'unités (voir
+1. Présélectionner l'unité par défaut du compte dans les autres listes d'unités (voir
    `mes-preferences.md`).
-3. Messagerie interne et agenda — deux modules, pas des agrégations.
-4. Étendre « mes tâches » aux interventions de maintenance (13) et aux checklists (22.4), qui n'ont
+2. Messagerie interne et agenda — deux modules, pas des agrégations.
+3. Étendre « mes tâches » aux interventions de maintenance (13) et aux checklists (22.4), qui n'ont
    pas de porteur nommé aujourd'hui.

@@ -8,7 +8,8 @@ quelles.
 | Ma sécurité | ✅ livrée — module 1.6, onglet 54, [fiche](../modules/ma-securite.md) |
 | Mes préférences | ✅ livrée — module 1.7, onglet 55, [fiche](../modules/mes-preferences.md) |
 | Mes favoris | ✅ livrée — module 1.8, onglet 56, [fiche](../modules/mes-favoris.md) |
-| Mes délégations, Messagerie interne, Mon agenda | à faire, dans cet ordre |
+| Mes délégations | ✅ livrée — module 1.9, onglet 57, [fiche](../modules/mes-delegations.md) |
+| Messagerie interne, Mon agenda | à faire, dans cet ordre |
 
 Écarts assumés de « Mes préférences » par rapport au § 3 :
 
@@ -27,6 +28,21 @@ quelles.
   ouvre ;
 - la limite de 20 porte sur les favoris **visibles**. Un favori masqué (droit retiré) ne compte pas :
   le compte ne le voit pas et ne pourrait donc pas le retirer pour faire de la place.
+
+Écarts assumés de « Mes délégations » par rapport au § 5 :
+
+- la clé qui permet d'agir pour un absent s'appelle `workflow.delegation.manage` et non
+  `approvals.delegations.manage` : elle rejoint la famille `workflow.*` des clés cibles du
+  registre ;
+- le délégataire doit **déjà** pouvoir décider des validations (`approvals.decide`). La délégation
+  lui prête un rôle d'étape, pas l'accès à l'écran ;
+- « le créateur d'une demande » (décision 4) est celui qui l'a **ouverte**
+  (`ApprovalInstance.CreatedBy`). Il ne la valide pas, et personne ne la valide pour son compte. Une
+  demande ouverte par le système n'exclut personne ;
+- le délégataire ne peut pas révoquer ce qu'il a reçu (400) : seuls le délégant et un administrateur
+  le peuvent ;
+- le jeu de démonstration ouvre désormais ses demandes avec le compte administrateur, pour que les
+  directeurs puissent les valider, et pose une délégation Direction vers Contrôle de sept jours.
 
 Le domaine 01 « Mon espace » compte six sous-modules déclarés dans l'arbre fonctionnel
 (`FunctionalArchitectureCatalog.Tree.cs`) mais sans écran : **Ma sécurité**, **Mes préférences**,

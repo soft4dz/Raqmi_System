@@ -488,6 +488,10 @@ public partial class MainWindow
             case 56:
                 await AccountFavoritesView.LoadAsync();
                 break;
+
+            case 57:
+                await AccountDelegationsView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -659,6 +663,7 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountSecurityTabItem);
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountPreferencesTabItem);
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountFavoritesTabItem);
+        ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountDelegationsTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();

@@ -1166,6 +1166,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("instance_id");
 
+                    b.Property<string>("OnBehalfOf")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("on_behalf_of");
+
                     b.Property<int>("Rank")
                         .HasColumnType("integer")
                         .HasColumnName("rank");
@@ -1188,6 +1193,85 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.ToTable("approval_decisions", "approvals", t =>
                         {
                             t.HasCheckConstraint("ck_approval_decisions_rank_positive", "rank >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Approvals.ApprovalDelegation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DelegateUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("delegate_user_id");
+
+                    b.Property<Guid>("DelegatorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("delegator_user_id");
+
+                    b.Property<DateOnly>("EndsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("ends_on");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<string>("RevokedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("revoked_by");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("role");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DelegateUserId", "EndsOn")
+                        .HasDatabaseName("ix_approval_delegations_delegate_ends_on");
+
+                    b.HasIndex("DelegatorUserId", "EndsOn")
+                        .HasDatabaseName("ix_approval_delegations_delegator_ends_on");
+
+                    b.ToTable("approval_delegations", "approvals", t =>
+                        {
+                            t.HasCheckConstraint("ck_approval_delegations_distinct_accounts", "delegator_user_id <> delegate_user_id");
+
+                            t.HasCheckConstraint("ck_approval_delegations_period", "ends_on >= starts_on");
+
+                            t.HasCheckConstraint("ck_approval_delegations_role", "role IS NULL OR role IN ('system.administrator', 'direction', 'exploitation.control', 'unit.manager')");
                         });
                 });
 
@@ -13197,6 +13281,23 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasForeignKey("InstanceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Approvals.ApprovalDelegation", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("DelegateUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_approval_delegations_delegate");
+
+                    b.HasOne("RaqmiSystem.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("DelegatorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_approval_delegations_delegator");
                 });
 
             modelBuilder.Entity("RaqmiSystem.Domain.Approvals.ApprovalInstanceStep", b =>

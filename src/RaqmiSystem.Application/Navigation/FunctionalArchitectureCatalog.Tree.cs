@@ -59,7 +59,7 @@ public static partial class FunctionalArchitectureCatalog
     [
         ("01",
         [
-            Module("travail", "Mon travail", ["22.2", "1.5"],
+            Module("travail", "Mon travail", ["22.2", "1.5", "1.9"],
                 Sub("tableau-de-bord", "Tableau de bord personnel",
                     Screen("mon-espace", 49, "1.5", "Mon espace", PermissionCatalog.WorkspaceRead,
                         "Ce qui m'est confié, mes demandes, mes pièces et mon activité")),
@@ -68,9 +68,12 @@ public static partial class FunctionalArchitectureCatalog
                     Screen("validations", 16, "22.2", "Workflows & validations", PermissionCatalog.ApprovalsRead,
                         "Circuits d'approbation par type de sujet et décisions étape par étape")),
                 Sub("mes-demandes", "Mes demandes", Alias("mon-espace", 49)),
-                // Les délégations restent planifiées : le modèle de rôles n'en a aucune notion,
-                // et un écran qui en montrerait serait un écran vide avec un titre.
-                Sub("mes-delegations", "Mes délégations"),
+                // Une délégation prête un rôle de validation pour une période (approvals.
+                // approval_delegations) : même clé que Mon espace, le service refuse à qui n'a
+                // aucun rôle de validation en propre.
+                Sub("mes-delegations", "Mes délégations",
+                    Screen("mes-delegations", 57, "1.9", "Mes délégations", PermissionCatalog.WorkspaceRead,
+                        "Confier ses validations pendant une absence, et celles qu'on vous confie")),
                 Sub("mon-activite", "Mon activité", Alias("mon-espace", 49))),
             Module("communication", "Communication", ["25.2"],
                 Sub("notifications", "Notifications",

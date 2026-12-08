@@ -253,6 +253,13 @@ public partial class ApprovalsView : UserControl
             : $"Rejeter {selected.SubjectLabel} {selected.SubjectReference} ?\n" +
               $"Le rejet clôt définitivement l'instance de validation.\nMotif : {comment}";
 
+        // Par delegation, la decision engage aussi le delegant : la confirmation le nomme, comme
+        // la decision enregistree (« pour le compte de »).
+        if (selected.OnBehalfOf is { } onBehalfOf)
+        {
+            question += $"\n\nVous décidez par délégation, pour le compte de {onBehalfOf}.";
+        }
+
         if (!Confirm(question, approved ? "Approuver l'étape" : "Rejeter l'instance"))
         {
             return;
@@ -653,7 +660,9 @@ public partial class ApprovalsView : UserControl
                 decision.Rank,
                 decision.StepLabel,
                 decision.Approved ? "Approuvée" : "Rejetée",
-                decision.DecidedBy,
+                decision.OnBehalfOf is { } delegator
+                    ? $"{decision.DecidedBy} pour le compte de {delegator}"
+                    : decision.DecidedBy,
                 FormatLocal(decision.DecidedAt),
                 decision.Comment))
             .ToArray();
@@ -741,7 +750,9 @@ public partial class ApprovalsView : UserControl
                 ? $"{instance.CurrentRank} — {instance.CurrentStepLabel}"
                 : string.Empty,
             ApprovalDisplay.RoleLabel(instance.CurrentStepRequiredRole),
-            FormatLocal(instance.CreatedAt));
+            FormatLocal(instance.CreatedAt),
+            instance.DecidableOnBehalfOf,
+            instance.DecidableOnBehalfOf is { } delegator ? $"par délégation de {delegator}" : string.Empty);
     }
 
     private static CircuitRowView ToCircuitRow(ApprovalCircuitResponse circuit)
@@ -785,7 +796,9 @@ public partial class ApprovalsView : UserControl
         string CircuitLabel,
         string CurrentStepDisplay,
         string CurrentRoleLabel,
-        string OpenedAtDisplay);
+        string OpenedAtDisplay,
+        string? OnBehalfOf,
+        string OnBehalfOfDisplay);
 
     private sealed record CircuitRowView(
         ApprovalCircuitResponse Source,

@@ -1899,6 +1899,11 @@
                     <TabItem x:Name="AccountFavoritesTabItem" Header="Mes favoris">
                         <views:AccountFavoritesView x:Name="AccountFavoritesView" />
                     </TabItem>
+                    <!-- Onglet 57 - mes delegations (domaine 01). Confier ses validations pendant
+                         une absence ; le delegataire les decide depuis l'onglet 16. -->
+                    <TabItem x:Name="AccountDelegationsTabItem" Header="Mes délégations">
+                        <views:AccountDelegationsView x:Name="AccountDelegationsView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

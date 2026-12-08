@@ -387,6 +387,9 @@ public static class PermissionRegistry
             "Creer et modifier les circuits de validation, les activer ou les desactiver, et ouvrir une demande.", PermissionCatalog.ApprovalsWrite),
         Target(PermissionCatalog.WorkflowRequestDecide, DomainMonEspace, "Decider des validations",
             "Approuver ou rejeter une etape de validation qui vous est assignee.", PermissionCatalog.ApprovalsDecide),
+        // Sans cle historique : la delegation n'existait pas avant le module 1.9.
+        Target(PermissionCatalog.WorkflowDelegationManage, DomainAdministration, "Gérer les délégations des autres",
+            "Créer la délégation de validation d'un absent et révoquer celle de n'importe quel compte."),
 
         // ------------------------------ 20 Pilotage, KPI & BI ------------------------------
         Target(PermissionCatalog.PilotageDashboardRead, DomainPilotage, "Lire les tableaux de bord",

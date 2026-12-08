@@ -143,6 +143,9 @@ email/SMTP infrastructure in this repository yet). It is never written to the au
 | PUT /api/v1/account/preferences | workspace.self.read (own account) |
 | GET /api/v1/account/favorites | workspace.self.read (own account) |
 | PUT /api/v1/account/favorites | workspace.self.read (own account) |
+| GET /api/v1/approvals/delegations | workspace.self.read (own delegations; all with workflow.delegation.manage) |
+| POST /api/v1/approvals/delegations | workspace.self.read (own account; another delegator requires workflow.delegation.manage) |
+| POST /api/v1/approvals/delegations/{id}/revoke | workspace.self.read (delegator, or workflow.delegation.manage) |
 | GET /api/v1/audit | audit.read |
 | POST /api/v1/audit/purge | security.seed |
 | GET /api/v1/revenue/sample-summary | revenue.read |
@@ -233,6 +236,11 @@ historiques la couvre — équivalence stricte, aucune extension, et les clés h
 accordées. Les clés cibles sont des lignes de `security.permissions` insérées par le seeder sur une base
 déjà en service (aucune migration de schéma) ; un second passage ne change rien. La règle
 `RoleCatalog.ApprovalDeciderRoles` tient sur `approvals.decide` et sur `workflow.request.decide`.
+
+`workflow.delegation.manage` (01, lot « Mes délégations ») est une clé cible **sans clé historique** :
+aucun rôle système ne la reçoit par équivalence, seul le profil administrateur (toutes les clés) la
+détient. Elle permet de créer la délégation de validation d'un absent et de révoquer celle de
+n'importe quel compte ([fiche](modules/mes-delegations.md)).
 
 ### Rôles personnalisés : rapport puis migration
 

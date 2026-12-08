@@ -179,6 +179,11 @@
                                                         Binding="{Binding CurrentRoleLabel}"
                                                         Width="170"
                                                         ElementStyle="{StaticResource MutedCellText}" />
+                                    <!-- Mes delegations (module 1.9) : vide pour une etape decidee en propre,
+                                         le delegant quand c'est une delegation qui la rend decidable. -->
+                                    <DataGridTextColumn Header="Délégation"
+                                                        Binding="{Binding OnBehalfOfDisplay}"
+                                                        Width="190" />
                                     <DataGridTextColumn Header="Ouverte le"
                                                         Binding="{Binding OpenedAtDisplay}"
                                                         Width="150"
@@ -211,7 +216,7 @@
                                       Margin="0,0,0,10" />
                                 <TextBlock Text="Aucune décision en attente"
                                            Style="{StaticResource EmptyStateTitleText}" />
-                                <TextBlock Text="Les instances dont l'étape courante requiert un de vos rôles apparaîtront ici."
+                                <TextBlock Text="Les instances dont l'étape courante requiert un de vos rôles, ou un rôle qu'on vous a délégué, apparaîtront ici. Celles que vous avez ouvertes n'y figurent jamais."
                                            Style="{StaticResource EmptyStateHintText}" />
                             </StackPanel>
                         </Grid>

@@ -350,6 +350,11 @@ public static class PermissionCatalog
     public const string WorkflowCircuitManage = "workflow.circuit.manage";
     public const string WorkflowRequestDecide = "workflow.request.decide";
 
+    // Mes délégations (module 1.9). Se déléguer ses propres validations ne demande aucune clé de
+    // plus que Mon espace ; CETTE clé sert à agir pour un autre - créer la délégation d'un absent,
+    // révoquer celle de n'importe quel compte. Elle n'est semée que chez l'administrateur système.
+    public const string WorkflowDelegationManage = "workflow.delegation.manage";
+
     // 20 Pilotage, KPI & BI
     public const string PilotageDashboardRead = "pilotage.dashboard.read";
     public const string PilotageReportExecute = "pilotage.report.execute";

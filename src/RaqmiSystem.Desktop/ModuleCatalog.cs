@@ -42,8 +42,8 @@ public sealed record ModuleCatalogEntry(
 public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
-    public const int ExpectedTotal = 57;
-    public const int ExpectedAvailable = 57;
+    public const int ExpectedTotal = 58;
+    public const int ExpectedAvailable = 58;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
     public const int ExpectedPlanned = 0;
@@ -201,6 +201,11 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("1.8", Groups.Socle, "Mes favoris",
             "Les écrans épinglés en tête de la barre latérale et de l'accueil, sur tous vos postes",
             "P1", ModuleStatus.Disponible, PermissionCatalog.WorkspaceRead, 56),
+        // 1.9, quatrieme sous-module livre : meme cle. Se deleguer ses propres validations est un
+        // geste en libre-service ; l'ecran le refuse a qui n'a aucun role de validation en propre.
+        new ModuleCatalogEntry("1.9", Groups.Socle, "Mes délégations",
+            "Confier ses validations pendant une absence, et celles qu'on vous confie",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.WorkspaceRead, 57),
         new ModuleCatalogEntry("2", Groups.Socle, "Paramétrage global",
             "Identité de l'établissement, réglages du poste et santé du système",
             "P0", ModuleStatus.Disponible, PermissionCatalog.SettingsRead, 9),

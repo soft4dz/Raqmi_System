@@ -181,6 +181,7 @@ public static class DependencyInjection
         services.AddRaqmiCrmPorts();
         services.AddScoped<IApprovalService, ApprovalService>();
         services.AddScoped<IApprovalGate, ApprovalService>();
+        services.AddScoped<IApprovalDelegationService, ApprovalDelegationService>();
         services.AddScoped<IHumanResourcesService, HumanResourcesService>();
         services.AddScoped<IPayrollService, PayrollService>();
         services.AddScoped<IReportingService, ReportingService>();

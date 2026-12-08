@@ -176,7 +176,7 @@ public sealed class WorkspaceService(
         {
             var mine = await approvals.ListInstancesAsync(null, null, null, null, null, ct);
             var pending = await approvals.ListPendingAsync(
-                roleNames.Select(role => role.Name).ToList(), ct);
+                roleNames.Select(role => role.Name).ToList(), actor, ct);
             var pendingIds = pending.Select(instance => instance.Id).ToHashSet();
 
             requests.AddRange(mine
