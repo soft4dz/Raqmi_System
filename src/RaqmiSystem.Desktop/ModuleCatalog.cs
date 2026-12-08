@@ -42,8 +42,8 @@ public sealed record ModuleCatalogEntry(
 public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
-    public const int ExpectedTotal = 54;
-    public const int ExpectedAvailable = 54;
+    public const int ExpectedTotal = 55;
+    public const int ExpectedAvailable = 55;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
     public const int ExpectedPlanned = 0;
@@ -185,6 +185,12 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("1.5", Groups.Socle, "Mon espace",
             "Ce qui m'est confié, mes demandes, mes pièces et mon activité — regroupés par personne",
             "P1", ModuleStatus.Disponible, PermissionCatalog.WorkspaceRead, 49),
+        // 1.6, entree AJOUTEE comme 1.5 : le premier des six sous-modules planifies de « Mon
+        // espace » (docs/reorganisation/14). Meme cle que 1.5, semee dans tous les profils : voir
+        // ses connexions et fermer ses postes ne doit dependre d'aucun role.
+        new ModuleCatalogEntry("1.6", Groups.Socle, "Ma sécurité",
+            "Mes connexions, mes postes connectés et mon mot de passe",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.WorkspaceRead, 54),
         new ModuleCatalogEntry("2", Groups.Socle, "Paramétrage global",
             "Identité de l'établissement, réglages du poste et santé du système",
             "P0", ModuleStatus.Disponible, PermissionCatalog.SettingsRead, 9),

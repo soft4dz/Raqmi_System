@@ -22,6 +22,8 @@ The repository now contains the first security foundation:
 - Passwords are hashed with PBKDF2-SHA256 and a per-password salt.
 - JWT signing requires a key of at least 32 bytes.
 - Every authentication attempt is written to the audit log.
+- A locked-out account can no longer renew a session it already had open: `POST /api/v1/auth/refresh`
+  refuses it (`auth.refresh.failed`, reason `locked_out`) and the presented token is consumed.
 - Permissions are checked server-side through JWT claims and authorization policies.
 - Sign-in is limited per client address (`POST /api/v1/auth/login`, 20 attempts per minute by
   default, answer `429` with `Retry-After`). It complements the per-account lockout (5 failures,
@@ -131,6 +133,12 @@ email/SMTP infrastructure in this repository yet). It is never written to the au
 | POST /api/v1/security/users/{id}/unlock | users.write |
 | POST /api/v1/security/users/{id}/reset-password | users.write |
 | POST /api/v1/auth/refresh | Public (valid refresh token required) |
+| POST /api/v1/account/change-password | Authenticated (own account) |
+| GET /api/v1/account/security | workspace.self.read (own account) |
+| GET /api/v1/account/sessions | workspace.self.read (own account) |
+| POST /api/v1/account/sessions/{id}/revoke | workspace.self.read (own sessions only) |
+| POST /api/v1/account/sessions/revoke-others | workspace.self.read (own account) |
+| POST /api/v1/account/sessions/current/revoke | Authenticated (logout) |
 | GET /api/v1/audit | audit.read |
 | POST /api/v1/audit/purge | security.seed |
 | GET /api/v1/revenue/sample-summary | revenue.read |
@@ -387,10 +395,17 @@ non comme plafond global : une seule exception l'utilise, le déclenchement d'un
 soit les 15 minutes que le serveur accorde à `pg_dump` plus deux de marge). Un poste qui raccrochait
 au bout de 30 s coupait la requête, et le serveur tuait alors le dump en cours.
 
-La déconnexion (`Logout`) reste locale : l'API n'expose pas de route de révocation, le jeton de
-rafraîchissement reste valable côté serveur jusqu'à son expiration ou sa rotation. Le changement de mot
-de passe révoque toutes les sessions du compte, y compris celle du poste qui le demande : elle prend fin
-au plus tard à l'expiration de son jeton d'accès.
+**Sessions.** Chaque jeton de rafraîchissement porte sa session (`session_id`, héritée à chaque
+rotation) et le poste déclaré à la connexion (clé d'installation, nom de machine, version) ; chaque
+jeton d'accès porte la session dans le claim `session_id`. « Ma sécurité » (module 1.6,
+`docs/modules/ma-securite.md`) liste les sessions du compte et en ferme une, ou toutes sauf la
+courante. Fermer une session révoque sa famille de jetons : le poste ne peut plus renouveler, et son
+jeton d'accès en cours reste valable jusqu'à son expiration.
+
+La déconnexion (`LogoutAsync`) ferme la session côté serveur (`POST /account/sessions/current/revoke`,
+cinq secondes au plus, échec ignoré) puis localement. Le changement de mot de passe révoque toutes les
+sessions du compte, y compris celle du poste qui le demande : elle prend fin au plus tard à
+l'expiration de son jeton d'accès.
 
 ## Next security tasks
 
@@ -398,5 +413,5 @@ au plus tard à l'expiration de son jeton d'accès.
   paramètre d'unité, routes adressées par identifiant), en s'appuyant sur `IUnitScopeProvider`.
 - Retaguer les domaines hors P0 (socle, CRM, MICE, Housekeeping, F&B, Pilotage, Système) vers les clés
   cibles, puis faire évaluer les clés cibles par le client WPF.
-- Exposer une route de révocation du jeton de rafraîchissement pour que `Logout` ferme aussi la session
-  côté serveur.
+- Lire l'adresse transmise par le proxy (`X-Forwarded-For`, P1-14) : l'historique des connexions et
+  les sessions affichent aujourd'hui l'adresse du proxy.

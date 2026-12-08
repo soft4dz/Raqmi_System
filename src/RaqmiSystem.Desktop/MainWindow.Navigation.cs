@@ -474,6 +474,10 @@ public partial class MainWindow
             case 53:
                 await DevicesView.LoadAsync();
                 break;
+
+            case 54:
+                await AccountSecurityView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -642,6 +646,7 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.RolesRead, RolesTabItem);
         ApplyModuleAccess(PermissionCatalog.TenderRead, TendersTabItem);
         ApplyModuleAccess(PermissionCatalog.DeviceRead, DevicesTabItem);
+        ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountSecurityTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();

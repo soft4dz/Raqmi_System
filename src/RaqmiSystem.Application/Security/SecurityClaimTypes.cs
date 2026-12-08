@@ -5,6 +5,15 @@ public static class SecurityClaimTypes
     public const string Permission = "permission";
 
     /// <summary>
+    /// Session du jeton (identifiant de la famille de jetons de renouvellement, voir
+    /// <c>RefreshToken.SessionId</c>). Il permet a « Ma securite » de reconnaitre le poste de
+    /// l'appelant et de ne pas le deconnecter avec « les autres ». Pas « sid » : le nom enregistre
+    /// est remappe par le gestionnaire JWT, celui-ci traverse tel quel. Un jeton emis avant ce
+    /// lot n'en porte pas.
+    /// </summary>
+    public const string Session = "session_id";
+
+    /// <summary>
     /// Perimetre d'unites (lot 2.2). Le jeton porte SOIT un claim <c>scope</c> valant
     /// <see cref="GlobalScope"/>, SOIT un claim <see cref="Unit"/> par code d'unite autorise -
     /// jamais les deux. Codes seulement, pas de libelle : le jeton reste petit, et les routes

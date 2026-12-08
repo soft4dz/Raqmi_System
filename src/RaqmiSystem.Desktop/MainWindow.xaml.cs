@@ -331,6 +331,11 @@ public partial class MainWindow : Window
         ShowChangePasswordDialog(isMandatory: false);
     }
 
+    // « Ma securite » ne possede pas le changement de mot de passe : meme fenetre, memes
+    // consequences sur le poste que le bouton de l'en-tete.
+    private void AccountSecurityView_ChangePasswordRequested(object? sender, EventArgs e) =>
+        ChangePasswordButton_Click(this, new RoutedEventArgs());
+
     /// <summary>
     /// Ouvre la fenetre de changement de mot de passe et tire les consequences de son
     /// resultat sur ce poste.
@@ -423,6 +428,7 @@ public partial class MainWindow : Window
         RolesView.Initialize(context);
         TendersView.Initialize(context);
         DevicesView.Initialize(context);
+        AccountSecurityView.Initialize(context);
         OpportunityView.Initialize(context);
         AccountingFeedView.Initialize(context);
         HotelComplianceView.Initialize(context);
@@ -458,13 +464,20 @@ public partial class MainWindow : Window
         SettingsView.StationUnitChanged -= SettingsView_StationUnitChanged;
         SettingsView.StationUnitChanged += SettingsView_StationUnitChanged;
 
+        // Le changement de mot de passe appartient a la fenetre (elle efface les identifiants
+        // memorises du poste) : Ma securite le lui demande.
+        AccountSecurityView.ChangePasswordRequested -= AccountSecurityView_ChangePasswordRequested;
+        AccountSecurityView.ChangePasswordRequested += AccountSecurityView_ChangePasswordRequested;
+
         // Nouvelle session : aucune vue n'a encore charge ses donnees.
         loadedModuleTabs.Clear();
     }
 
-    private void LogoutButton_Click(object sender, RoutedEventArgs e)
+    private async void LogoutButton_Click(object sender, RoutedEventArgs e)
     {
-        apiClient.Logout();
+        // Ferme la session cote serveur (au mieux, cinq secondes au plus) puis localement : le
+        // poste quitte disparait aussitot de « Ma securite » sur les autres postes du compte.
+        await apiClient.LogoutAsync(ApiBaseUrlTextBox.Text);
         CurrentUserTextBlock.Text = "Non connecté";
         PasswordBox.Password = string.Empty;
 
@@ -538,6 +551,7 @@ public partial class MainWindow : Window
         RolesView.ResetState();
         TendersView.ResetState();
         DevicesView.ResetState();
+        AccountSecurityView.ResetState();
         OpportunityView.ResetState();
         AccountingFeedView.ResetState();
         HotelComplianceView.ResetState();

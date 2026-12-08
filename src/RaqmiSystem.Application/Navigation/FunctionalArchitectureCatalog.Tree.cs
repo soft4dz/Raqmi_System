@@ -83,10 +83,14 @@ public static partial class FunctionalArchitectureCatalog
                 // Les favoris restent planifiés : « les derniers écrans ouverts » existent déjà
                 // dans l'accueil, et ils sont propres AU POSTE, pas au compte.
                 Sub("mes-favoris", "Mes favoris")),
-            Module("compte", "Mon compte", [],
+            Module("compte", "Mon compte", ["1.6"],
                 Sub("profil", "Mon profil", Alias("mon-espace", 49)),
                 Sub("preferences", "Mes préférences"),
-                Sub("securite", "Ma sécurité"))
+                // Premier des six sous-modules planifiés livré (docs/reorganisation/14) : même clé
+                // que Mon espace, semée dans tous les profils.
+                Sub("securite", "Ma sécurité",
+                    Screen("ma-securite", 54, "1.6", "Ma sécurité", PermissionCatalog.WorkspaceRead,
+                        "Mes connexions, mes postes connectés et mon mot de passe")))
         ]),
 
         ("02",

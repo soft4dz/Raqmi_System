@@ -1787,6 +1787,13 @@
                     <TabItem x:Name="DevicesTabItem" Header="Matériels déclarés">
                         <views:DevicesView x:Name="DevicesView" />
                     </TabItem>
+
+                    <!-- Onglet 54 - ma securite (domaine 01). Connexions, postes connectes et mot
+                         de passe du compte du jeton, jamais d'un autre. Deconnecter un poste agit
+                         au renouvellement : l'ecran le dit. -->
+                    <TabItem x:Name="AccountSecurityTabItem" Header="Ma sécurité">
+                        <views:AccountSecurityView x:Name="AccountSecurityView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

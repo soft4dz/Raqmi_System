@@ -124,6 +124,16 @@ public sealed partial class RaqmiApiClient
         LoginRequest request,
         CancellationToken cancellationToken = default)
     {
+        // Le poste se declare a la connexion (cle d'installation, nom de machine, version) pour
+        // que « Ma securite » puisse dire QUEL poste porte chaque session. Declaratif, jamais une
+        // preuve : voir StationIdentity.
+        request = request with
+        {
+            StationKey = request.StationKey ?? StationIdentity.StationId,
+            StationLabel = request.StationLabel ?? StationIdentity.Label,
+            ClientVersion = request.ClientVersion ?? StationIdentity.AppVersion
+        };
+
         var response = await SendAsync(apiBaseUrl, HttpMethod.Post, "/api/v1/auth/login", request, includeAuthorization: false, cancellationToken);
         var login = await ReadResponseAsync<LoginResponse>(response, cancellationToken);
         session.Open(login);

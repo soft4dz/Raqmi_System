@@ -1,6 +1,12 @@
 # 14 - Cahier des charges : les six sous-modules planifiés de « Mon espace »
 
-Statut : **proposition, à valider par le propriétaire avant tout développement** (8 décembre 2026).
+Statut : **validé par le propriétaire le 8 décembre 2026**, avec les propositions du § 8 telles
+quelles.
+
+| Lot | État |
+|---|---|
+| Ma sécurité | ✅ livrée — module 1.6, onglet 54, [fiche](../modules/ma-securite.md) |
+| Mes préférences, Mes favoris, Mes délégations, Messagerie interne, Mon agenda | à faire, dans cet ordre |
 
 Le domaine 01 « Mon espace » compte six sous-modules déclarés dans l'arbre fonctionnel
 (`FunctionalArchitectureCatalog.Tree.cs`) mais sans écran : **Ma sécurité**, **Mes préférences**,

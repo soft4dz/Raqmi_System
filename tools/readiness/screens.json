@@ -1,7 +1,7 @@
 {
   "version": 1,
   "reference": "reorg/phase-1 - lot 1.3 (readiness par ecran)",
-  "updatedOn": "2026-12-07",
+  "updatedOn": "2026-12-08",
   "conventions": {
     "key": "x:Name de l'onglet MainWindow.xaml (un ecran = un onglet ; l'onglet 4 sert les ordres 22 et 30)",
     "orders": "ordres ModuleCatalog Disponible servis par l'ecran ; verifies contre ModuleCatalog.cs",
@@ -1497,6 +1497,36 @@
         "e2e": null
       },
       "notes": "RENOMME EN CONNAISSANCE DE CAUSE : le catalogue annoncait « Integrations materielles - serrures, PBX, TPE CIB et imprimantes », ce qui laisse croire qu'ouvrir une porte depuis la reception fonctionne. CE MODULE NE PILOTE RIEN. Aucun pilote de serrure, aucun protocole PBX, aucun ordre d'impression, aucun encodage de carte : chacun de ces gestes suppose le protocole proprietaire d'un constructeur donne, sous licence, et le produit n'en detient aucun. Le laisser croire couterait plus cher que de ne rien livrer - un exploitant qui croit son PMS capable d'encoder les cartes ne commande pas le logiciel de serrure dont il a besoin. CE QU'IL FAIT, ET QUI MANQUAIT : le REGISTRE de ce qui est installe (ou, quelle marque, quelle adresse), l'ESSAI DE JOIGNABILITE des materiels reseau, et la MAIN COURANTE de ces essais. Un exploitant qui doit dire a un installateur « la serrure du 204 ne repond plus depuis mardi 14 h » a enfin de quoi le dire. L'ESSAI EST UNE VRAIE CONNEXION TCP, PAS UN PING : un hote allume dont le service est mort repond au ping, et ce qui interesse l'exploitant c'est « est-ce que ca accepte une connexion ». UN PORT SERIE OU USB EST BRANCHE SUR LE POSTE, pas sur le serveur : l'essai est REFUSE plutot que simule, parce qu'un « joignable » invente sur un COM3 qu'on n'a pas ouvert serait pire que pas d'essai du tout. LA MAIN COURANTE S'AJOUTE ET NE SE MODIFIE JAMAIS - aucune methode de mutation n'existe sur DeviceEvent, et un test le verifie par reflexion : c'est ce qui la distingue d'un champ de commentaire. Un materiel se RETIRE et ne se supprime pas ; sa main courante reste lisible, et c'est souvent elle qu'on relit apres un remplacement. DEUX CLEFS SEULEMENT la ou les appels d'offres en demandent quatre : il n'y a ici aucun geste engageant a separer d'une simple saisie. NE SONT PAS LIVRES : tout pilotage, la decouverte automatique des equipements, la supervision periodique sans intervention humaine (aucun IHostedService dans le produit), et l'alerte sur materiel injoignable dans la boite 25.2."
+    },
+    "AccountSecurityTabItem": {
+      "title": "Ma securite - connexions, postes connectes et mot de passe du compte",
+      "orders": ["1.6"],
+      "permission": "WorkspaceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Identity/RefreshToken.cs"],
+        "application": [
+          "src/RaqmiSystem.Application/Identity/IAccountSecurityService.cs",
+          "src/RaqmiSystem.Application/Identity/AccountSecurityContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Identity/AccountSecurityService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/AccountEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261210000100_AccountSessions.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/AccountSecurityView.xaml"],
+        "tests": [
+          "tests/RaqmiSystem.Tests/AccountSecurityEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/RefreshTokenTests.cs"
+        ],
+        "documentation": "docs/modules/ma-securite.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "PREMIER DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14). UNE SESSION EST UNE FAMILLE DE JETONS : la rotation remplace le jeton de renouvellement a chaque renouvellement, le suivant herite donc de session_id, du debut de session et du poste declare. Deconnecter un poste revoque toute la famille, pas un jeton que la rotation aurait remplace. LE POSTE EST DECLARATIF (StationIdentity : cle d'installation, nom de machine, version) : il sert a reconnaitre une ligne, jamais a autoriser. LE COMPTE ET LA SESSION COURANTE VIENNENT DU JETON (claim session_id) ; seul l'identifiant d'une session a fermer voyage, et le service le cherche PARMI celles de l'appelant - celle d'un autre compte repond 404 comme une session inexistante. DECONNECTER AGIT AU RENOUVELLEMENT : le jeton d'acces en cours reste valable jusqu'a son expiration (60 minutes), l'API ne relisant pas la base a chaque appel ; l'ecran le dit. DEFAUT CORRIGE : un compte verrouille renouvelait encore sa session ; RefreshAsync le refuse desormais (auth.refresh.failed, locked_out). LA DECONNEXION FERME LA SESSION COTE SERVEUR (POST /account/sessions/current/revoke, sans cle, au mieux) : sinon le poste quitte restait « connecte » quatorze jours. CLE workspace.self.read sur les routes de l'ecran, semee dans tous les profils ; le changement de mot de passe et la deconnexion restent ouverts a tout compte connecte. MIGRATION NUMEROTEE 20261210 : les identifiants 202612090/202612091 sont reserves aux douze migrations du decoupage. L'ADRESSE AFFICHEE est celle du proxy tant que P1-14 n'est pas traite. NE SONT PAS LIVRES : la double authentification (hors v1), la coupure immediate d'un jeton d'acces, et la gestion des sessions des autres par un administrateur (domaine 02, planifie)."
     }
   }
 }

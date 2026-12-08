@@ -6054,6 +6054,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("ClientVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("client_version");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -6062,9 +6067,31 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ip_address");
+
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revoked_at");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<DateTimeOffset>("SessionStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("session_started_at");
+
+                    b.Property<Guid?>("StationKey")
+                        .HasColumnType("uuid")
+                        .HasColumnName("station_key");
+
+                    b.Property<string>("StationLabel")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("station_label");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
@@ -6077,6 +6104,8 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnName("user_id");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
 
                     b.HasIndex("TokenHash")
                         .IsUnique();
@@ -6416,7 +6445,7 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
 
                     b.ToTable("devices", "integration", t =>
                         {
-                            t.HasCheckConstraint("ck_devices_retirement_is_complete", "(\"State\" = 'Retire' AND \"RetiredAt\" IS NOT NULL AND \"RetirementReason\" IS NOT NULL)\nOR (\"State\" <> 'Retire' AND \"RetiredAt\" IS NULL AND \"RetirementReason\" IS NULL)");
+                            t.HasCheckConstraint("ck_devices_retirement_is_complete", "(\"State\" = 'Retire' AND \"RetiredAt\" IS NOT NULL AND \"RetirementReason\" IS NOT NULL)\r\nOR (\"State\" <> 'Retire' AND \"RetiredAt\" IS NULL AND \"RetirementReason\" IS NULL)");
                         });
                 });
 
@@ -11098,7 +11127,7 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
 
                     b.ToTable("tenders", "purchasing", t =>
                         {
-                            t.HasCheckConstraint("ck_tenders_opened_at_matches_status", "(\"Status\" IN ('Ouvert', 'Attribue') AND \"OpenedAt\" IS NOT NULL)\nOR (\"Status\" NOT IN ('Ouvert', 'Attribue') AND \"OpenedAt\" IS NULL)");
+                            t.HasCheckConstraint("ck_tenders_opened_at_matches_status", "(\"Status\" IN ('Ouvert', 'Attribue') AND \"OpenedAt\" IS NOT NULL)\r\nOR (\"Status\" NOT IN ('Ouvert', 'Attribue') AND \"OpenedAt\" IS NULL)");
                         });
                 });
 
@@ -11228,7 +11257,7 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
 
                     b.ToTable("tender_lots", "purchasing", t =>
                         {
-                            t.HasCheckConstraint("ck_tender_lots_outcome_is_complete", "(\"Outcome\" = 'EnAttente' AND \"AwardedSupplierCode\" IS NULL AND \"AwardedAmount\" IS NULL)\nOR (\"Outcome\" = 'Attribue' AND \"AwardedSupplierCode\" IS NOT NULL AND \"AwardedAmount\" IS NOT NULL)\nOR (\"Outcome\" = 'Infructueux' AND \"Reason\" IS NOT NULL)");
+                            t.HasCheckConstraint("ck_tender_lots_outcome_is_complete", "(\"Outcome\" = 'EnAttente' AND \"AwardedSupplierCode\" IS NULL AND \"AwardedAmount\" IS NULL)\r\nOR (\"Outcome\" = 'Attribue' AND \"AwardedSupplierCode\" IS NOT NULL AND \"AwardedAmount\" IS NOT NULL)\r\nOR (\"Outcome\" = 'Infructueux' AND \"Reason\" IS NOT NULL)");
                         });
                 });
 

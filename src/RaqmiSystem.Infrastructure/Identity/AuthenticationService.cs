@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Identity;
 using RaqmiSystem.Application.Security;
@@ -78,7 +79,7 @@ public sealed class AuthenticationService(
             user.RegisterFailedLogin(now);
 
             await auditLogWriter.WriteAsync(
-                new AuditLogEntry(user.Id, user.UserName, "auth.login.failed", "security.users", user.Id.ToString(), ipAddress, "{\"reason\":\"invalid_password\"}"),
+                new AuditLogEntry(user.Id, user.UserName, "auth.login.failed", "security.users", user.Id.ToString(), ipAddress, SignInDetails("invalid_password", request)),
                 cancellationToken);
 
             return null;
@@ -94,15 +95,27 @@ public sealed class AuthenticationService(
 
         user.RegisterSuccessfulLogin(now);
 
-        var rawRefreshToken = IssueRefreshToken(user.Id, now);
+        // Premier jeton d'une NOUVELLE session, avec le poste qui la declare (voir RefreshToken).
+        var rawRefreshToken = GenerateRawToken();
+        var refreshTokenEntity = new RefreshToken(
+            user.Id,
+            HashToken(rawRefreshToken),
+            now.Add(RefreshTokenLifetime),
+            now,
+            request.StationKey,
+            request.StationLabel,
+            request.ClientVersion,
+            ipAddress);
+
+        dbContext.RefreshTokens.Add(refreshTokenEntity);
 
         await auditLogWriter.WriteAsync(
-            new AuditLogEntry(user.Id, user.UserName, "auth.login.success", "security.users", user.Id.ToString(), ipAddress, null),
+            new AuditLogEntry(user.Id, user.UserName, "auth.login.success", "security.users", user.Id.ToString(), ipAddress, SignInDetails(null, request)),
             cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return tokenService.CreateToken(user, roles, permissions, unitScope, rawRefreshToken);
+        return tokenService.CreateToken(user, roles, permissions, unitScope, rawRefreshToken, refreshTokenEntity.SessionId);
     }
 
     public async Task<LoginResponse?> RefreshAsync(
@@ -166,6 +179,20 @@ public sealed class AuthenticationService(
             return null;
         }
 
+        // UN COMPTE VERROUILLE NE RENOUVELLE PLUS. Le verrouillage arretait les connexions par mot
+        // de passe, mais une session deja ouverte le traversait en se renouvelant indefiniment :
+        // c'est precisement la session d'un intrus qui devine des mots de passe ailleurs qu'il
+        // laissait vivre. Le jeton presente est deja consomme ci-dessus ; la session s'arrete la,
+        // et le titulaire se reconnectera a la levee du verrouillage.
+        if (user.IsLockedOut(now))
+        {
+            await auditLogWriter.WriteAsync(
+                new AuditLogEntry(user.Id, user.UserName, "auth.refresh.failed", "security.refresh_tokens", existingToken.Id.ToString(), ipAddress, "{\"reason\":\"locked_out\"}"),
+                cancellationToken);
+
+            return null;
+        }
+
         var roles = ExtractRoles(user);
         var permissions = ExtractPermissions(user);
 
@@ -174,7 +201,15 @@ public sealed class AuthenticationService(
         // suivant, exactement comme un role retire en fait disparaitre les permissions.
         var unitScope = await UnitScopeProvider.LoadAsync(dbContext, user.Id, now, cancellationToken);
 
-        var rawRefreshToken = IssueRefreshToken(user.Id, now);
+        // Jeton suivant de la MEME session : le poste et le debut de session suivent la rotation.
+        var rawRefreshToken = GenerateRawToken();
+        var nextToken = existingToken.Rotate(
+            HashToken(rawRefreshToken),
+            now.Add(RefreshTokenLifetime),
+            now,
+            ipAddress);
+
+        dbContext.RefreshTokens.Add(nextToken);
 
         await auditLogWriter.WriteAsync(
             new AuditLogEntry(user.Id, user.UserName, "auth.refresh.success", "security.users", user.Id.ToString(), ipAddress, null),
@@ -182,22 +217,35 @@ public sealed class AuthenticationService(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        return tokenService.CreateToken(user, roles, permissions, unitScope, rawRefreshToken);
+        return tokenService.CreateToken(user, roles, permissions, unitScope, rawRefreshToken, nextToken.SessionId);
     }
 
-    private string IssueRefreshToken(Guid userId, DateTimeOffset now)
+    /// <summary>
+    /// Details d'une tentative de connexion pour le journal : le motif d'un refus, et le poste
+    /// declare, que « Ma securite » affiche dans l'historique. Serialise, jamais concatene : le
+    /// nom de poste vient du client.
+    /// </summary>
+    private static string? SignInDetails(string? reason, LoginRequest request)
     {
-        var rawToken = GenerateRawToken();
+        // Dictionnaire et non objet anonyme : les cles restent en minuscules, comme le
+        // {"reason":...} que ce journal ecrit depuis toujours.
+        var details = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        var refreshTokenEntity = new RefreshToken(
-            userId,
-            HashToken(rawToken),
-            now.Add(RefreshTokenLifetime),
-            now);
+        if (reason is not null)
+        {
+            details["reason"] = reason;
+        }
 
-        dbContext.RefreshTokens.Add(refreshTokenEntity);
+        var station = request.StationLabel?.Trim();
 
-        return rawToken;
+        if (!string.IsNullOrEmpty(station))
+        {
+            details["station"] = station.Length <= RefreshToken.StationLabelMaxLength
+                ? station
+                : station[..RefreshToken.StationLabelMaxLength];
+        }
+
+        return details.Count == 0 ? null : JsonSerializer.Serialize(details);
     }
 
     private static string[] ExtractRoles(User user)
