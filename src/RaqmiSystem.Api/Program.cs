@@ -53,6 +53,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 
+// Adresse cliente reelle derriere un proxy de confiance (voir ForwardedHeadersSetup, P1-14).
+RaqmiSystem.Api.Security.ForwardedHeadersSetup.AddRaqmiForwardedHeaders(builder.Services);
+
 // Limite de tentatives de connexion par adresse cliente (voir LoginRateLimiting).
 RaqmiSystem.Api.Security.LoginRateLimiting.AddRaqmiLoginRateLimiting(builder.Services, builder.Configuration);
 
@@ -125,6 +128,9 @@ if (args.Contains("--seed-security", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+// En tete du pipeline : l'audit, les sessions et la limite de connexion lisent ensuite
+// RemoteIpAddress, qui porte alors l'adresse du poste et non celle du proxy.
+app.UseForwardedHeaders();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

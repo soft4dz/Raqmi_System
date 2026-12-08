@@ -221,6 +221,31 @@ Postgres for local development.
 Before real production use, edit `deploy/Caddyfile` and replace the
 `raqmi.example.com` placeholder with the actual domain.
 
+### Client address and host names behind Caddy (P1-14, P1-10)
+
+Caddy sends the browser's or workstation's address in `X-Forwarded-For`
+(and `X-Forwarded-Proto: https`), discarding any such header the client sent
+itself. The API reads it **only** from the `edge` network, which carries
+Caddy -> API traffic alone and has a fixed subnet (`RAQMI_PROXY_SUBNET`,
+default `172.30.80.0/24`, passed to the API as
+`RAQMI_SECURITY__FORWARDEDHEADERS__KNOWNNETWORKS__0`). The audit log, the
+session history and the sign-in limit therefore see the real client
+address; a request arriving any other way keeps its own address, whatever
+header it carries. Change `RAQMI_PROXY_SUBNET` in `.env` only if Docker
+reports that the pool overlaps an existing network.
+
+Set `RAQMI_ALLOWED_HOSTS` in `.env` to the public domain **plus
+`localhost`** (the container healthcheck calls `http://localhost:8080`), e.g.
+`raqmi.hotel.dz;localhost`. Unset, the API answers to any host name (the
+previous behaviour). Caddy already serves only its configured domain; the
+list is a second barrier against Host-header tricks.
+
+**Existing stack:** pull the new version and run `docker compose -f
+docker-compose.prod.yml up -d --build` again. Compose creates the `edge`
+network and recreates `api` and `caddy` on it (Postgres and its volume are
+untouched). Then add `RAQMI_ALLOWED_HOSTS` to `.env` and run the same command
+once more.
+
 ## CI image publishing
 
 The `dotnet` workflow has a `publish-api` job that runs only when a tag matching

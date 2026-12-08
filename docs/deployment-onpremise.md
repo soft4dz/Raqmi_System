@@ -99,7 +99,9 @@ It then performs, in order (mirroring `docs/deployment.md`):
    `RAQMI_JWT__*` variables including a freshly generated random 64-byte
    signing key (`JwtOptions.Validate()` refuses to start outside Development
    without a key of at least 32 bytes). The file's ACL is restricted to
-   Administrators + SYSTEM via `icacls`.
+   Administrators + SYSTEM via `icacls`. It also writes
+   `RAQMI_ALLOWEDHOSTS`, the host names the API answers to (see
+   "Host names" below).
 6. Seeds the security catalog (`RaqmiSystem.Api.exe --seed-security`) and
    the optional initial administrator.
 7. Registers the **"Raqmi System API"** scheduled task: SYSTEM account,
@@ -118,6 +120,42 @@ It then performs, in order (mirroring `docs/deployment.md`):
    running `scripts\backup-raqmi.ps1`.
 10. Starts the API task, polls `http://localhost:<port>/health`, and prints
     a recap with the URL to configure on the workstations.
+
+### Host names (`AllowedHosts`, P1-10)
+
+The API answers only to the host names listed in `RAQMI_ALLOWEDHOSTS`; a
+request addressed to any other name (the `Host` header) is refused with
+`400 Bad Request - Invalid Hostname`. This blocks DNS-rebinding and
+Host-header tricks. The installer fills the list itself
+(`deploy/onpremise/allowed-hosts.ps1`): `localhost`, `127.0.0.1`, `[::1]`,
+the computer name, its full DNS name when the server is in a domain, and
+every IPv4 address of the server. The value is printed at the start and in
+the recap.
+
+`-AllowedHosts` changes it:
+
+~~~powershell
+# Workstations use a DNS alias: keep the automatic list and add the alias
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\onpremise\install-server.ps1 -AllowedHosts "raqmi.hotel.local"
+# No filtering at all (the behaviour before P1-10)
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\onpremise\install-server.ps1 -AllowedHosts "*"
+~~~
+
+To change it later, edit the `$env:RAQMI_ALLOWEDHOSTS` line of
+`C:\RaqmiSystem\config\raqmi.env.ps1` (names separated by `;`, no port, no
+`http://`) and restart the task `Raqmi System API`, or run
+`update-server.ps1 -AllowedHosts ...`. **If the server's IP address changes**
+(DHCP) and the workstations use the address, add the new one - better, give
+the server a fixed address or a DNS name. `appsettings.Production.json`
+keeps `"*"`: a server whose config file has no `RAQMI_ALLOWEDHOSTS` line
+keeps answering to every name.
+
+The API is reached directly here, without a proxy, so `X-Forwarded-For` is
+ignored: the audit and the sign-in limit see the workstation's own address.
+A proxy installed on the server itself (IIS, Caddy) is trusted
+automatically through the loopback; one on another machine must be declared
+(`RAQMI_SECURITY__FORWARDEDHEADERS__KNOWNPROXIES__0=<its address>`, see
+`docs/security.md`).
 
 ### Verifying the server
 
@@ -229,9 +267,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File deploy\onpremise\update-serv
 ~~~
 
 Optional parameters: `-InstallDir C:\RaqmiSystem`, `-PgAdminUser postgres`,
-`-Force` (no confirmation). It reuses the existing protected config file
-untouched (same `raqmi_app` password, same JWT key) and only asks for the
-PostgreSQL admin password. In order:
+`-Force` (no confirmation), `-AllowedHosts` (see below). It reuses the
+existing protected config file untouched (same `raqmi_app` password, same
+JWT key) and only asks for the PostgreSQL admin password.
+
+**Servers installed before P1-10** have no `RAQMI_ALLOWEDHOSTS` line and keep
+answering to every host name: the update does not change that on its own,
+it prints the proposed list at the end. To restrict it, run the update with
+`-AllowedHosts auto` (or `-AllowedHosts "auto;raqmi.hotel.local"` when the
+workstations use a DNS alias) after checking, on one workstation, the URL it
+uses (`RAQMI_DESKTOP_API_URL` or `ApiBaseUrl`): its host must be in the
+list. `-AllowedHosts` is the only change the update ever makes to
+`raqmi.env.ps1` (it replaces that one line, ACL kept).
+
+In order:
 
 1. Pre-checks (installation present, tools, admin connection) and display of
    the version being deployed (`git describe`) and the current migration
@@ -356,6 +405,9 @@ Before opening the system to the unit's staff:
 - [ ] **Client installed on every workstation**: `RaqmiSystem-Setup.exe`
       run, API URL configured, `/health` reachable from each machine, and a
       real login performed.
+- [ ] **Host names restricted**: `raqmi.env.ps1` has a `RAQMI_ALLOWEDHOSTS`
+      line other than `*`, and the host of every workstation's API URL is in
+      it (a wrong one answers `400 Invalid Hostname`).
 - [ ] **Rollback procedure understood**: updates go through
       `update-server.ps1`, which takes the pre-update backup and keeps
       `api.previous`; rolling back is the three steps printed at its end

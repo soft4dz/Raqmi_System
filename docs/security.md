@@ -28,8 +28,14 @@ The repository now contains the first security foundation:
 - Sign-in is limited per client address (`POST /api/v1/auth/login`, 20 attempts per minute by
   default, answer `429` with `Retry-After`). It complements the per-account lockout (5 failures,
   15 minutes), which does nothing against one password tried on every account or against unknown
-  user names. Behind a reverse proxy that does not forward the client address, the limit is shared
-  by the whole site: raise it accordingly.
+  user names. The client address is the workstation's own, also behind a declared proxy (see
+  "Adresse cliente et noms d'hôte" below); behind a proxy that is NOT declared, the limit is shared
+  by the whole site: declare the proxy, or raise the limit.
+- The client address written to the audit log, the session history and used by the sign-in limit
+  comes from `X-Forwarded-For` only when the connection comes from a declared proxy; a client that
+  sends the header itself keeps its real address.
+- In production the API answers only to the host names of `AllowedHosts` (`RAQMI_ALLOWEDHOSTS`,
+  written by the installation scripts); any other `Host` gets `400`.
 - The audit purge (`POST /api/v1/audit/purge`) refuses a retention outside the bounds of the
   retention setting (`ApplicationSettings.MinimumAuditRetentionDays` to
   `MaximumAuditRetentionDays`, 30 to 3,650 days) and records itself (`audit.purged` on
@@ -54,6 +60,15 @@ RAQMI_JWT__ACCESSTOKENMINUTES=60
 # Optional - sign-in rate limit per client address (defaults shown)
 RAQMI_SECURITY__LOGINRATELIMIT__PERMITLIMIT=20
 RAQMI_SECURITY__LOGINRATELIMIT__WINDOWSECONDS=60
+
+# Optional - proxies whose X-Forwarded-For / X-Forwarded-Proto are trusted, in addition to the
+# loopback (127.0.0.0/8, ::1). One address or CIDR network per index.
+RAQMI_SECURITY__FORWARDEDHEADERS__KNOWNPROXIES__0=10.0.0.5
+RAQMI_SECURITY__FORWARDEDHEADERS__KNOWNNETWORKS__0=172.30.80.0/24
+
+# Host names the API answers to, separated by ";" ("*" = any, the value of
+# appsettings.Production.json when the variable is absent)
+RAQMI_ALLOWEDHOSTS=localhost;127.0.0.1;raqmi-srv;192.168.1.10
 ~~~
 
 ## Database preparation
@@ -445,11 +460,47 @@ cinq secondes au plus, échec ignoré) puis localement. Le changement de mot de 
 sessions du compte, y compris celle du poste qui le demande : elle prend fin au plus tard à
 l'expiration de son jeton d'accès.
 
+## Adresse cliente et noms d'hôte (P1-14, P1-10)
+
+**Adresse cliente.** `UseForwardedHeaders` est le premier middleware de l'API
+(`Security/ForwardedHeadersSetup.cs`). Il remplace l'adresse de la connexion par celle de
+`X-Forwarded-For`, et le schéma par celui de `X-Forwarded-Proto`, **seulement** quand la connexion
+vient d'un proxy de confiance : le bouclage local (`127.0.0.0/8`, `::1`, valeurs d'ASP.NET Core)
+plus les adresses de `Security:ForwardedHeaders:KnownProxies` et les réseaux CIDR de
+`Security:ForwardedHeaders:KnownNetworks`. Conséquences :
+
+- derrière Caddy (pile Docker), le journal d'audit, l'historique des connexions, les sessions et la
+  limite de connexion voient l'adresse du poste, et la limite compte chaque poste à part ;
+- un poste qui joint l'API directement et envoie lui-même `X-Forwarded-For` n'est pas cru : il ne
+  peut ni signer l'audit d'une autre adresse, ni changer d'adresse à chaque essai pour échapper à la
+  limite ;
+- `ForwardLimit = 1` : seule la dernière adresse de la chaîne, celle qu'a ajoutée le proxy de
+  confiance, est retenue ; ce qu'un client a glissé avant est ignoré. Caddy écarte de toute façon
+  l'en-tête reçu d'un client tant que `trusted_proxies` n'est pas réglé (`deploy/Caddyfile`) ;
+- `X-Forwarded-Host` n'est pas traité : le nom d'hôte reste celui que filtre `AllowedHosts` ;
+- une entrée illisible dans ces listes arrête le démarrage au lieu d'être ignorée.
+
+Pile Docker : le réseau `edge` de `docker-compose.prod.yml` ne porte que Caddy et l'API, sur un
+sous-réseau fixe (`RAQMI_PROXY_SUBNET`, par défaut `172.30.80.0/24`) déclaré à l'API ; la passerelle
+Docker de ce réseau (l'hôte) en fait partie, comme le bouclage en installation sur site. Installation
+sur site : pas de proxy, l'en-tête est donc ignoré ; un proxy sur une autre machine se déclare par
+`RAQMI_SECURITY__FORWARDEDHEADERS__KNOWNPROXIES__0`.
+
+**Noms d'hôte.** `appsettings.Production.json` garde `AllowedHosts: "*"` pour ne casser aucune
+installation : la valeur restrictive dépend de chaque hôtel et vient de l'installation.
+`deploy/onpremise/install-server.ps1` écrit `RAQMI_ALLOWEDHOSTS` dans `raqmi.env.ps1` (localhost,
+nom et adresses IPv4 du serveur, nom DNS complet en domaine, plus `-AllowedHosts` pour un alias) ;
+`update-server.ps1 -AllowedHosts auto` l'ajoute à un serveur déjà installé ; la pile Docker le lit
+dans `RAQMI_ALLOWED_HOSTS` (`.env`). Un `Host` hors liste reçoit `400 Invalid Hostname`. Détails :
+`docs/deployment-onpremise.md` et `docs/deployment.md`.
+
+Tests : `ForwardedHeadersTests` (adresse retenue par l'audit et par la limite derrière un proxy de
+confiance, réseau déclaré, bouclage, en-tête d'un client direct ignoré, chaîne d'adresses, entrée
+invalide).
+
 ## Next security tasks
 
 - Lot A6b : faire respecter le périmètre utilisateur ↔ unité dans chaque service métier (listes sans
   paramètre d'unité, routes adressées par identifiant), en s'appuyant sur `IUnitScopeProvider`.
 - Retaguer les domaines hors P0 (socle, CRM, MICE, Housekeeping, F&B, Pilotage, Système) vers les clés
   cibles, puis faire évaluer les clés cibles par le client WPF.
-- Lire l'adresse transmise par le proxy (`X-Forwarded-For`, P1-14) : l'historique des connexions et
-  les sessions affichent aujourd'hui l'adresse du proxy.
