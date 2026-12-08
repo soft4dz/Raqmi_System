@@ -142,6 +142,7 @@ public static class DependencyInjection
         services.AddScoped<IApplicationSettingsService, ApplicationSettingsService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IAccountSecurityService, AccountSecurityService>();
+        services.AddScoped<IAccountPreferencesService, AccountPreferencesService>();
         services.AddScoped<IAccountingService, AccountingService>();
         services.AddScoped<IAccountingCoreService, AccountingCoreService>();
         services.AddScoped<IVatRegisterService, VatRegisterService>();

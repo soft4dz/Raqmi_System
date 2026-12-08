@@ -1794,6 +1794,12 @@
                     <TabItem x:Name="AccountSecurityTabItem" Header="Ma sécurité">
                         <views:AccountSecurityView x:Name="AccountSecurityView" />
                     </TabItem>
+
+                    <!-- Onglet 55 - mes preferences (domaine 01). Ce qui suit le compte d'un poste
+                         a l'autre ; la fenetre applique ce qui peut l'etre des l'enregistrement. -->
+                    <TabItem x:Name="AccountPreferencesTabItem" Header="Mes préférences">
+                        <views:AccountPreferencesView x:Name="AccountPreferencesView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

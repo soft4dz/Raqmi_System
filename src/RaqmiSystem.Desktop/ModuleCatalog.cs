@@ -42,8 +42,8 @@ public sealed record ModuleCatalogEntry(
 public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
-    public const int ExpectedTotal = 55;
-    public const int ExpectedAvailable = 55;
+    public const int ExpectedTotal = 56;
+    public const int ExpectedAvailable = 56;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
     public const int ExpectedPlanned = 0;
@@ -191,6 +191,11 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("1.6", Groups.Socle, "Ma sécurité",
             "Mes connexions, mes postes connectés et mon mot de passe",
             "P1", ModuleStatus.Disponible, PermissionCatalog.WorkspaceRead, 54),
+        // 1.7, deuxieme sous-module livre : meme cle, memes raisons - choisir son ecran d'accueil
+        // ou couper une nature d'alerte ne doit dependre d'aucun role.
+        new ModuleCatalogEntry("1.7", Groups.Socle, "Mes préférences",
+            "Écran d'accueil, unité par défaut, apparence, format des nombres et alertes",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.WorkspaceRead, 55),
         new ModuleCatalogEntry("2", Groups.Socle, "Paramétrage global",
             "Identité de l'établissement, réglages du poste et santé du système",
             "P0", ModuleStatus.Disponible, PermissionCatalog.SettingsRead, 9),

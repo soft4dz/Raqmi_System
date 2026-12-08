@@ -1527,6 +1527,36 @@
         "e2e": null
       },
       "notes": "PREMIER DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14). UNE SESSION EST UNE FAMILLE DE JETONS : la rotation remplace le jeton de renouvellement a chaque renouvellement, le suivant herite donc de session_id, du debut de session et du poste declare. Deconnecter un poste revoque toute la famille, pas un jeton que la rotation aurait remplace. LE POSTE EST DECLARATIF (StationIdentity : cle d'installation, nom de machine, version) : il sert a reconnaitre une ligne, jamais a autoriser. LE COMPTE ET LA SESSION COURANTE VIENNENT DU JETON (claim session_id) ; seul l'identifiant d'une session a fermer voyage, et le service le cherche PARMI celles de l'appelant - celle d'un autre compte repond 404 comme une session inexistante. DECONNECTER AGIT AU RENOUVELLEMENT : le jeton d'acces en cours reste valable jusqu'a son expiration (60 minutes), l'API ne relisant pas la base a chaque appel ; l'ecran le dit. DEFAUT CORRIGE : un compte verrouille renouvelait encore sa session ; RefreshAsync le refuse desormais (auth.refresh.failed, locked_out). LA DECONNEXION FERME LA SESSION COTE SERVEUR (POST /account/sessions/current/revoke, sans cle, au mieux) : sinon le poste quitte restait « connecte » quatorze jours. CLE workspace.self.read sur les routes de l'ecran, semee dans tous les profils ; le changement de mot de passe et la deconnexion restent ouverts a tout compte connecte. MIGRATION NUMEROTEE 20261210 : les identifiants 202612090/202612091 sont reserves aux douze migrations du decoupage. L'ADRESSE AFFICHEE est celle du proxy tant que P1-14 n'est pas traite. NE SONT PAS LIVRES : la double authentification (hors v1), la coupure immediate d'un jeton d'acces, et la gestion des sessions des autres par un administrateur (domaine 02, planifie)."
+    },
+    "AccountPreferencesTabItem": {
+      "title": "Mes preferences - ecran d'accueil, unite par defaut, apparence, format des nombres et alertes",
+      "orders": ["1.7"],
+      "permission": "WorkspaceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Identity/UserPreferences.cs"],
+        "application": [
+          "src/RaqmiSystem.Application/Identity/IAccountPreferencesService.cs",
+          "src/RaqmiSystem.Application/Identity/AccountPreferencesContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Identity/AccountPreferencesService.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/AccountEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261210000200_UserPreferences.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/AccountPreferencesView.xaml"],
+        "tests": [
+          "tests/RaqmiSystem.Tests/AccountPreferencesEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/UserPreferencesTests.cs"
+        ],
+        "documentation": "docs/modules/mes-preferences.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "DEUXIEME DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14). UNE LIGNE PAR COMPTE (security.user_preferences, cle = user_id) creee au premier enregistrement ; sans ligne, chaque poste garde ses reglages comme avant. LES CHOIX SONT CALCULES PAR LE SERVEUR A CHAQUE LECTURE : ecrans primaires ouvrables dont le compte a la permission, unites actives du perimetre LU EN BASE (pas dans le jeton), natures d'alerte dont le compte lit le module. Une preference devenue impossible n'est pas effacee : l'ecran n'est plus ouvert (HomeScreenUnavailable), l'unite retombe sur la premiere unite affectee d'un compte restreint ; l'ecran le dit. UNE ALERTE URGENTE NE SE COUPE JAMAIS (UserPreferences.Mutes) ; les natures coupees se comportent comme des ecartees et reapparaissent avec « Voir aussi les alertes ecartees » ; les notifications (Event) ne se coupent pas. FORMAT DES NOMBRES : DEUX CHOIX SEULEMENT (Windows, ou 1 234,56 partout) parce que WPF formate les liaisons XAML avec la langue de l'element et ignore toute personnalisation des separateurs ; « Standard » pose fr-FR sans personnalisation a la fois sur la culture du processus et sur la langue des ecrans. APPARENCE ET DENSITE suivent le compte sur les postes regles « Selon mon compte » (nouveau choix de Parametrage global, valeur par defaut d'un poste qui n'a rien force) ; le theme se posant avant la premiere fenetre, celui du dernier compte est memorise pour le demarrage suivant et un changement en cours de session conseille un redemarrage. UNITE PAR DEFAUT : utilisee par l'accueil d'un poste sans unite et par la saisie des recettes ; les autres listes d'unites ne l'appliquent pas encore. CLE workspace.self.read, PUT idempotent audite (account.preferences.updated, liste des champs changes). NE SONT PAS LIVRES : le choix de la langue (l'arabe n'existe pas), d'autres separateurs, et la preselection dans les autres listes d'unites."
     }
   }
 }

@@ -173,6 +173,56 @@ public partial class MainWindow : Window
         HomeView.InvalidateWorkQueues();
     }
 
+    // ==================== Mes preferences ====================
+
+    // Les ecrans heberges par les onglets : certains posent leur propre langue a la
+    // construction, et le format des nombres du compte doit les atteindre aussi.
+    private IEnumerable<FrameworkElement> ModuleViewElements() =>
+        MainTabs.Items.OfType<TabItem>().Select(tab => tab.Content).OfType<FrameworkElement>();
+
+    // AU MIEUX : un serveur plus ancien (route absente), un profil sans la cle de Mon espace ou
+    // un reseau capricieux laissent le poste a ses propres reglages, sans bloquer la connexion.
+    private async Task LoadAccountPreferencesAsync()
+    {
+        if (!HasModulePermission(PermissionCatalog.WorkspaceRead))
+        {
+            AccountPreferenceSession.Reset(this, ModuleViewElements());
+            return;
+        }
+
+        try
+        {
+            ApplyAccountPreferences(await apiClient.GetMyPreferencesAsync(ApiBaseUrlTextBox.Text));
+        }
+        catch (Exception exception) when (exception is ApiRequestFailedException
+            or System.Net.Http.HttpRequestException
+            or TaskCanceledException)
+        {
+            AccountPreferenceSession.Reset(this, ModuleViewElements());
+        }
+    }
+
+    private void ApplyAccountPreferences(AccountPreferencesResponse preferences)
+    {
+        var notice = AccountPreferenceSession.Apply(preferences, this, ModuleViewElements());
+
+        // L'icone de bascule de l'en-tete doit suivre le theme que le compte vient d'imposer.
+        RefreshApparenceToggle();
+
+        if (notice is not null)
+        {
+            SetStatus(notice);
+        }
+    }
+
+    private void AccountPreferencesView_PreferencesSaved(object? sender, AccountPreferencesResponse preferences)
+    {
+        ApplyAccountPreferences(preferences);
+
+        // L'accueil d'un poste sans unite suit l'unite par defaut du compte : elle a pu changer.
+        HomeView.InvalidateWorkQueues();
+    }
+
     // Une cle est detenue des qu'une des claims que le SERVEUR accepte pour elle figure
     // dans le jeton (PermissionRegistry.AcceptedClaims) : c'est la regle exacte des
     // politiques de l'API. La comparer litteralement verrouillerait chez un role
@@ -274,7 +324,12 @@ public partial class MainWindow : Window
             // aucun appel reseau tant que l'onglet correspondant n'est pas ouvert.
             InitializeModuleViews();
 
-            // La session s'ouvre toujours sur l'ecran d'accueil.
+            // « Mes préférences » du compte, AVANT les premiers chargements : le format des
+            // nombres et l'unite par defaut doivent valoir des le premier ecran rempli.
+            await LoadAccountPreferencesAsync();
+
+            // La session s'ouvre sur l'accueil ; l'ecran choisi dans « Mes préférences » est
+            // ouvert a la fin, une fois la connexion terminee (voir plus bas).
             NavigateToModule(HomeTabIndex);
 
             SetStatus("Connexion réussie. Chargement des données...");
@@ -316,7 +371,18 @@ public partial class MainWindow : Window
         // ses cartes se remplissent au fil des reponses.
         if (apiClient.IsAuthenticated)
         {
-            await HomeView.LoadAsync();
+            if (AccountPreferenceSession.Current?.HomeTabIndex is { } homeTab
+                && homeTab != HomeTabIndex
+                && CanOpenModule(homeTab))
+            {
+                // L'ecran d'accueil choisi dans « Mes préférences » : la selection declenche son
+                // chargement, exactement comme un clic dans la barre laterale.
+                NavigateToModule(homeTab);
+            }
+            else
+            {
+                await HomeView.LoadAsync();
+            }
         }
     }
 
@@ -429,6 +495,7 @@ public partial class MainWindow : Window
         TendersView.Initialize(context);
         DevicesView.Initialize(context);
         AccountSecurityView.Initialize(context);
+        AccountPreferencesView.Initialize(context);
         OpportunityView.Initialize(context);
         AccountingFeedView.Initialize(context);
         HotelComplianceView.Initialize(context);
@@ -468,6 +535,11 @@ public partial class MainWindow : Window
         // memorises du poste) : Ma securite le lui demande.
         AccountSecurityView.ChangePasswordRequested -= AccountSecurityView_ChangePasswordRequested;
         AccountSecurityView.ChangePasswordRequested += AccountSecurityView_ChangePasswordRequested;
+
+        // Les preferences enregistrees s'appliquent aussitot sur ce poste : c'est la fenetre qui
+        // possede la langue des ecrans et le theme.
+        AccountPreferencesView.PreferencesSaved -= AccountPreferencesView_PreferencesSaved;
+        AccountPreferencesView.PreferencesSaved += AccountPreferencesView_PreferencesSaved;
 
         // Nouvelle session : aucune vue n'a encore charge ses donnees.
         loadedModuleTabs.Clear();
@@ -552,6 +624,7 @@ public partial class MainWindow : Window
         TendersView.ResetState();
         DevicesView.ResetState();
         AccountSecurityView.ResetState();
+        AccountPreferencesView.ResetState();
         OpportunityView.ResetState();
         AccountingFeedView.ResetState();
         HotelComplianceView.ResetState();
@@ -583,6 +656,10 @@ public partial class MainWindow : Window
         currentUserPermissions = null;
         currentUserId = null;
         HomeView.ResetState();
+
+        // Le compte suivant n'herite pas du format de nombres du precedent : le poste retrouve
+        // celui de Windows. L'apparence, elle, reste : elle est memorisee pour le poste.
+        AccountPreferenceSession.Reset(this, ModuleViewElements());
         ApplyModulePermissions();
 
         // A la reconnexion, la session reprendra sur l'ecran d'accueil.
@@ -673,7 +750,10 @@ public partial class MainWindow : Window
 
         if (RevenueUnitComboBox.SelectedItem is null && activeUnits.Length > 0)
         {
-            RevenueUnitComboBox.SelectedIndex = 0;
+            // L'unite par defaut du compte (« Mes préférences »), sinon la premiere de la liste.
+            RevenueUnitComboBox.SelectedItem = activeUnits.FirstOrDefault(unit =>
+                    string.Equals(unit.Code, AccountPreferenceSession.DefaultUnitCode, StringComparison.OrdinalIgnoreCase))
+                ?? activeUnits[0];
         }
     }
 

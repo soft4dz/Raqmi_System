@@ -65,8 +65,38 @@ internal static class AccountEndpoints
         }).RequireAuthorization();
 
         MapSecurityRoutes(account);
+        MapPreferencesRoutes(account);
 
         return api;
+    }
+
+    /// <summary>
+    /// « Mes préférences » (domaine 01) : même clé que « Ma sécurité » (workspace.self.read),
+    /// pour la même raison. Le compte visé vient du jeton ; le corps ne porte que les choix.
+    /// </summary>
+    private static void MapPreferencesRoutes(RouteGroupBuilder account)
+    {
+        account.MapGet("/preferences", async (
+            IAccountPreferencesService service,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.GetAsync(httpContext.ToOperationContext(), cancellationToken);
+
+            return result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.WorkspaceRead);
+
+        // PUT : remplacement complet et idempotent - rejouer la même requête ne change rien.
+        account.MapPut("/preferences", async (
+            UpdateAccountPreferencesRequest request,
+            IAccountPreferencesService service,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.UpdateAsync(request, httpContext.ToOperationContext(), cancellationToken);
+
+            return result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.WorkspaceRead);
     }
 
     /// <summary>

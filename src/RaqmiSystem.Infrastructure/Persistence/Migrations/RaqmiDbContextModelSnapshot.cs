@@ -6293,6 +6293,57 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.ToTable("users", "security");
                 });
 
+            modelBuilder.Entity("RaqmiSystem.Domain.Identity.UserPreferences", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Appearance")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("appearance");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DefaultUnitCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("default_unit_code");
+
+                    b.Property<string>("Density")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("density");
+
+                    b.Property<string>("HomeScreenKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("home_screen_key");
+
+                    b.Property<string>("MutedAlertKindCodes")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("muted_alert_kinds");
+
+                    b.Property<string>("NumberFormat")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("number_format");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("user_preferences", "security");
+                });
+
             modelBuilder.Entity("RaqmiSystem.Domain.Identity.UserRole", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -13652,6 +13703,15 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.Navigation("Permission");
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Identity.UserPreferences", b =>
+                {
+                    b.HasOne("RaqmiSystem.Domain.Identity.User", null)
+                        .WithOne()
+                        .HasForeignKey("RaqmiSystem.Domain.Identity.UserPreferences", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RaqmiSystem.Domain.Identity.UserRole", b =>

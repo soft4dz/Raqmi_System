@@ -476,6 +476,13 @@
                          ici qu'on rend la main a Windows. -->
                     <TextBlock Text="Apparence" Style="{StaticResource LabelText}" />
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <RadioButton x:Name="ApparenceCompteRadio"
+                                     Style="{StaticResource FilterChip}"
+                                     GroupName="Apparence"
+                                     Content="Selon mon compte"
+                                     Tag="Compte"
+                                     ToolTip="Appliquer l'apparence choisie dans « Mes préférences » par la personne connectée"
+                                     Checked="ApparenceRadio_Checked" />
                         <RadioButton x:Name="ApparenceSystemeRadio"
                                      Style="{StaticResource FilterChip}"
                                      GroupName="Apparence"
@@ -498,7 +505,7 @@
                                      ToolTip="Toujours l'apparence sombre sur ce poste"
                                      Checked="ApparenceRadio_Checked" />
                     </StackPanel>
-                    <TextBlock Text="Réglage du poste, pas du compte : il dépend de l'écran et de l'éclairage du lieu, et ne suit donc pas l'utilisateur d'un poste à l'autre."
+                    <TextBlock Text="« Selon mon compte » applique le choix de « Mes préférences », qui suit la personne d'un poste à l'autre. Les autres choix forcent l'apparence de CE poste, quel que soit le compte : utile quand l'écran ou l'éclairage du lieu décide."
                                Style="{StaticResource FieldHintText}"
                                Margin="0,8,0,0" />
 
@@ -507,6 +514,13 @@
                          nombre de lignes visibles, pas la finesse des caracteres. -->
                     <TextBlock Text="Densité des tableaux" Style="{StaticResource LabelText}" Margin="0,18,0,0" />
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <RadioButton x:Name="DensiteCompteRadio"
+                                     Style="{StaticResource FilterChip}"
+                                     GroupName="Densite"
+                                     Content="Selon mon compte"
+                                     Tag="Compte"
+                                     ToolTip="Appliquer la densité choisie dans « Mes préférences » par la personne connectée"
+                                     Checked="DensiteRadio_Checked" />
                         <RadioButton x:Name="DensiteConfortableRadio"
                                      Style="{StaticResource FilterChip}"
                                      GroupName="Densite"

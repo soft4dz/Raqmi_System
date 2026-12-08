@@ -6,7 +6,16 @@ quelles.
 | Lot | État |
 |---|---|
 | Ma sécurité | ✅ livrée — module 1.6, onglet 54, [fiche](../modules/ma-securite.md) |
-| Mes préférences, Mes favoris, Mes délégations, Messagerie interne, Mon agenda | à faire, dans cet ordre |
+| Mes préférences | ✅ livrée — module 1.7, onglet 55, [fiche](../modules/mes-preferences.md) |
+| Mes favoris, Mes délégations, Messagerie interne, Mon agenda | à faire, dans cet ordre |
+
+Écarts assumés de « Mes préférences » par rapport au § 3 :
+
+- le format des nombres offre **deux** choix (« selon Windows » ou « 1 234,56 » partout) et non un
+  choix libre des séparateurs. Les liaisons XAML de WPF ignorent toute personnalisation, et un même
+  écran aurait montré deux formats ;
+- l'unité par défaut s'applique à la saisie des recettes et à l'accueil d'un poste sans unité. Les
+  seize autres listes d'unités l'adopteront écran par écran.
 
 Le domaine 01 « Mon espace » compte six sous-modules déclarés dans l'arbre fonctionnel
 (`FunctionalArchitectureCatalog.Tree.cs`) mais sans écran : **Ma sécurité**, **Mes préférences**,

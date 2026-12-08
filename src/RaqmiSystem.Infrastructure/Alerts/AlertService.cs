@@ -4,6 +4,7 @@ using RaqmiSystem.Application.Alerts;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Alerts;
+using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Infrastructure.Persistence;
 
 namespace RaqmiSystem.Infrastructure.Alerts;
@@ -264,9 +265,21 @@ public sealed class AlertService(
             }
         }
 
+        // NATURES COUPEES PAR LE COMPTE (« Mes préférences ») : traitées comme un écartement
+        // permanent de toute la nature - « Afficher les écartées » les rend donc visibles. Une
+        // alerte URGENTE n'est jamais tue : couper le bruit ne doit pas cacher un retard.
+        var muted = actor.UserId is { } userId
+            ? await db.Set<UserPreferences>().AsNoTracking()
+                .Where(preferences => preferences.UserId == userId)
+                .SingleOrDefaultAsync(ct)
+            : null;
+
         var visible = includeDismissed
             ? alerts
-            : alerts.Where(alert => !hidden.Contains(alert.Key)).ToList();
+            : alerts
+                .Where(alert => !hidden.Contains(alert.Key))
+                .Where(alert => muted is null || !muted.Mutes(alert.SourceKind, alert.Severity))
+                .ToList();
 
         // LE PLUS URGENT D'ABORD, puis le plus proche : c'est l'ordre dans lequel on traite une
         // file, pas l'ordre des modules.

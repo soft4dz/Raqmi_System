@@ -94,10 +94,9 @@ en base.
 | **Mes délégations** | le modèle de rôles n'a **aucune notion de délégation** ; un écran qui en montrerait serait un écran vide avec un titre |
 | **Mes favoris** | « les derniers écrans ouverts » existent déjà à l'accueil, et ils sont propres **au poste**, pas au compte |
 | **Messagerie interne** · **Mon agenda** | de vrais modules, hors agrégation — ils créeraient des données |
-| **Mes préférences** | aucune préférence n'existe au niveau du compte ; celles du poste vivent dans `DesktopSettings` |
 
-**Ma sécurité** est livrée (module 1.6, onglet 54, [fiche](ma-securite.md)) : connexions, postes
-connectés et mot de passe. Les cinq autres suivent l'ordre du
+**Ma sécurité** (module 1.6, onglet 54, [fiche](ma-securite.md)) et **Mes préférences** (module 1.7,
+onglet 55, [fiche](mes-preferences.md)) sont livrées. Les quatre autres suivent l'ordre du
 [cahier des charges](../reorganisation/14-cahier-des-charges-mon-espace.md).
 
 ## Permissions
@@ -132,7 +131,8 @@ la clé de lecture est retirée entièrement, l'écran répondant quand même.
 
 1. **Mes délégations**, le jour où le modèle de rôles en portera une.
 2. **Mes favoris** par compte, distincts des derniers écrans ouverts du poste.
-3. **Mes préférences** (ma sécurité est livrée : voir `ma-securite.md`).
+3. Présélectionner l'unité par défaut du compte dans les autres listes d'unités (voir
+   `mes-preferences.md`).
 4. Messagerie interne et agenda — deux modules, pas des agrégations.
 5. Étendre « mes tâches » aux interventions de maintenance (13) et aux checklists (22.4), qui n'ont
    pas de porteur nommé aujourd'hui.

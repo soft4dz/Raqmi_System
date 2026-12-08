@@ -55,11 +55,11 @@ public sealed partial class RaqmiApiClient
 
     private const string AccountSessionsPath = "/api/v1/account/sessions";
 
-    private async Task<T> AccountCall<T>(string url, HttpMethod method, string path)
+    private async Task<T> AccountCall<T>(string url, HttpMethod method, string path, object? body = null)
     {
         EnsureAuthenticated();
 
-        var response = await SendAsync(url, method, path, null, includeAuthorization: true, CancellationToken.None);
+        var response = await SendAsync(url, method, path, body, includeAuthorization: true, CancellationToken.None);
 
         return await ReadResponseAsync<T>(response, CancellationToken.None);
     }
@@ -79,6 +79,18 @@ public sealed partial class RaqmiApiClient
     /// <summary>Deconnecte tous les postes du compte sauf celui-ci.</summary>
     public Task<RevokeSessionsResponse> RevokeMyOtherSessionsAsync(string url) =>
         AccountCall<RevokeSessionsResponse>(url, HttpMethod.Post, $"{AccountSessionsPath}/revoke-others");
+
+    // ------------------------------------------------------------- Mes preferences
+
+    private const string AccountPreferencesPath = "/api/v1/account/preferences";
+
+    /// <summary>Les preferences du compte, ce qui s'applique reellement et les choix permis.</summary>
+    public Task<AccountPreferencesResponse> GetMyPreferencesAsync(string url) =>
+        AccountCall<AccountPreferencesResponse>(url, HttpMethod.Get, AccountPreferencesPath);
+
+    /// <summary>Remplace toutes les preferences du compte (un champ nul efface la sienne).</summary>
+    public Task<AccountPreferencesResponse> UpdateMyPreferencesAsync(string url, UpdateAccountPreferencesRequest request) =>
+        AccountCall<AccountPreferencesResponse>(url, HttpMethod.Put, AccountPreferencesPath, request);
 
     /// <summary>
     /// Ferme cote serveur la session de ce poste, puis l'oublie localement : c'est la vraie

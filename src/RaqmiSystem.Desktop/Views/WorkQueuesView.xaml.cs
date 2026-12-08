@@ -44,6 +44,9 @@ public partial class WorkQueuesView : UserControl
     private Func<int, bool> canOpenModule = _ => false;
 
     private string? stationUnitCode;
+
+    // Vrai quand l'unite vient de « Mes préférences » du compte, le poste n'en ayant aucune.
+    private bool unitFromAccount;
     private string? currencyLabel;
     private DateTimeOffset? lastLoadedUtc;
     private bool isLoading;
@@ -119,7 +122,11 @@ public partial class WorkQueuesView : UserControl
 
         try
         {
-            stationUnitCode = DesktopSettings.LoadStationUnitCode();
+            // Poste sans unite : l'unite par defaut du compte (« Mes préférences ») prend le
+            // relais. L'unite du POSTE reste prioritaire - un comptoir appartient a son hotel.
+            var stationCode = DesktopSettings.LoadStationUnitCode();
+            stationUnitCode = stationCode ?? AccountPreferenceSession.DefaultUnitCode;
+            unitFromAccount = stationCode is null && stationUnitCode is not null;
 
             var layout = HomeComposer.Compose(grantedKeys(), stationUnitCode is not null);
             var results = new HomeSourceResults();
@@ -635,8 +642,10 @@ public partial class WorkQueuesView : UserControl
         StationUnitPanel.Visibility = layout.ShowUnitLine ? Visibility.Visible : Visibility.Collapsed;
         StationUnitTextBlock.Text = stationUnitCode is null
             ? "Unité du poste : — non définie"
-            : $"Unité du poste : {stationUnitCode}";
-        ChangeStationUnitButton.Content = stationUnitCode is null ? "Définir" : "Changer";
+            : unitFromAccount
+                ? $"Unité par défaut de votre compte : {stationUnitCode}"
+                : $"Unité du poste : {stationUnitCode}";
+        ChangeStationUnitButton.Content = stationUnitCode is null || unitFromAccount ? "Définir" : "Changer";
 
         // Le reglage s'ecrit dans « Paramétrage global › Poste de travail », et nulle part
         // ailleurs : un bouton qui n'y mene pas serait une promesse creuse, et un second
