@@ -2742,6 +2742,13 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("DepartedOn")
                         .HasColumnType("date");
 
+                    b.Property<DateOnly?>("DocumentIssuedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DocumentIssuedPlace")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("DocumentKind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -2756,6 +2763,10 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<string>("GoingTo")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("HotelUnitCode")
                         .IsRequired()
@@ -2778,6 +2789,10 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<string>("Profession")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<Guid>("ReservationId")
                         .HasColumnType("uuid");
 
@@ -2787,6 +2802,10 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(24)");
 
                     b.Property<string>("Residence")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("TaxExemptionReason")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
@@ -2807,7 +2826,10 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("\"IsCancelled\" = false");
 
-                    b.ToTable("police_records", "compliance");
+                    b.ToTable("police_records", "compliance", t =>
+                        {
+                            t.HasCheckConstraint("ck_police_records_departure", "\"DepartedOn\" IS NULL OR \"DepartedOn\" >= \"ArrivedOn\"");
+                        });
                 });
 
             modelBuilder.Entity("RaqmiSystem.Domain.Compliance.TouristTaxAssessment", b =>
@@ -2838,15 +2860,27 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)");
 
+                    b.Property<int?>("Classification")
+                        .HasColumnType("integer");
+
                     b.Property<DateOnly>("DepartureDate")
                         .HasColumnType("date");
+
+                    b.Property<int>("ExemptPersons")
+                        .HasColumnType("integer");
 
                     b.Property<string>("HotelUnitCode")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<bool>("IsAutomatic")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Nights")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReductionPercent")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("ReservationId")
@@ -2882,7 +2916,14 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("HotelUnitCode", "DepartureDate");
 
-                    b.ToTable("tourist_tax_assessments", "compliance");
+                    b.ToTable("tourist_tax_assessments", "compliance", t =>
+                        {
+                            t.HasCheckConstraint("ck_tourist_tax_assessments_exempt_persons", "\"ExemptPersons\" >= 0");
+
+                            t.HasCheckConstraint("ck_tourist_tax_assessments_persons_nights", "\"TaxablePersons\" > 0 AND \"Nights\" > 0");
+
+                            t.HasCheckConstraint("ck_tourist_tax_assessments_reduction", "\"ReductionPercent\" >= 0 AND \"ReductionPercent\" <= 100");
+                        });
                 });
 
             modelBuilder.Entity("RaqmiSystem.Domain.Compliance.TouristTaxTariff", b =>
@@ -2902,6 +2943,12 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)");
 
+                    b.Property<int>("ChildReductionPercent")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Classification")
+                        .HasColumnType("integer");
+
                     b.Property<DateOnly>("EffectiveFrom")
                         .HasColumnType("date");
 
@@ -2920,6 +2967,10 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)");
 
+                    b.Property<string>("LegalReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<bool>("TaxesChildren")
                         .HasColumnType("boolean");
 
@@ -2934,7 +2985,14 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("HotelUnitCode", "EffectiveFrom");
 
-                    b.ToTable("tourist_tax_tariffs", "compliance");
+                    b.ToTable("tourist_tax_tariffs", "compliance", t =>
+                        {
+                            t.HasCheckConstraint("ck_tourist_tax_tariffs_amount", "\"AmountPerPersonPerNight\" > 0");
+
+                            t.HasCheckConstraint("ck_tourist_tax_tariffs_child_reduction", "\"ChildReductionPercent\" >= 0 AND \"ChildReductionPercent\" <= 100");
+
+                            t.HasCheckConstraint("ck_tourist_tax_tariffs_classification", "\"Classification\" IS NULL OR (\"Classification\" >= 0 AND \"Classification\" <= 5)");
+                        });
                 });
 
             modelBuilder.Entity("RaqmiSystem.Domain.Crm.Campaign", b =>

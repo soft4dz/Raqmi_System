@@ -12,6 +12,10 @@ Le passage se fait par `ILodgingService.PostModuleFolioChargeAsync`, **jamais** 
 folio fermé, et tient l'index unique qui empêche la double pose. Le court-circuiter pour aller plus
 vite serait ouvrir une seconde porte sur la note d'un client.
 
+Seule exception, et elle est **dans** le service d'hébergement : la liquidation d'office au départ
+(`LodgingService.TouristTax.cs`) pose la ligne dans la transaction de préparation du départ, avec
+la **même** clé `SourceReference` — l'index unique du folio la protège de la même façon.
+
 La nature `ChargeKind.Tax` **existait déjà** dans le folio, et son commentaire nommait littéralement
 la taxe de séjour : « une taxe posée séparément de la prestation qu'elle accompagne […] elle ne se
 remise pas et part souvent sur un compte comptable différent ». Le folio avait été conçu pour ça.
@@ -30,6 +34,63 @@ pardonnable du module**, et c'est celle qui ne se voit pas le jour même.
 Lecture et écriture se font dans une transaction **Serializable** ; l'index unique ferme la course
 entre deux postes.
 
+## La taxe se pose d'office au départ
+
+Préparer le départ (`PrepareCheckOutAsync`, étape 1 du check-out) **liquide la taxe si personne ne
+l'a fait**. La liquidation d'office passe par le même calcul et la même clé `TAXE-SEJOUR:{numéro}`
+que le geste manuel (`TouristTaxLiquidation`, partagé par les deux services) : si la réception a
+déjà liquidé, le départ ne repose rien, et un geste manuel après le départ rend la liquidation
+d'office (`IsAutomatic = true`). Elle est écrite dans la transaction Serializable de la préparation
+du départ, au journal du séjour et à l'audit — c'est donc **avant** le contrôle du solde nul que la
+taxe arrive sur la note.
+
+Sans barème applicable ou sans folio ouvert, rien n'est posé : le départ n'est jamais bloqué par la
+taxe, et le séjour reste « non taxé » à l'écran.
+
+## Le barème légal algérien
+
+Source : Code des impôts directs et taxes assimilées (CIDTA), **articles 266 bis à 266 octies**,
+créés par l'**article 69 de la loi de finances pour 2022** (en vigueur au 1er janvier 2022).
+
+| Classement | Tarif par personne et par nuitée (art. 266 quinquies) | Réduction familiale (art. 266 sexies) |
+|---|---|---|
+| 5 étoiles | 600 DA | aucune |
+| 4 étoiles | 500 DA | aucune |
+| 3 étoiles | 300 DA | 10 % par enfant à charge |
+| 2 étoiles | 200 DA | 10 % par enfant à charge |
+| 1 étoile | 100 DA | 10 % par enfant à charge |
+| non classé | **aucun tarif légal** — barème saisi à la main | — |
+
+- Assujettis (art. 266 ter) : les personnes non résidentes de la commune. Un résident ou une
+  personne exonérée se déclare **sur sa fiche de police**, avec un motif écrit
+  (`TaxExemptionReason`) : une exonération sans raison ne se défend pas devant la recette.
+- Reversement (art. 266 septies) : au plus tard **le 20 du mois qui suit** celui de la collecte.
+- Le projet de loi de finances pour 2027 propose 50 DA pour les non-classés : c'est un projet, le
+  barème légal ne le connaît pas.
+
+**Le barème légal est un point de départ, pas une constante du calcul.** « Appliquer le barème
+légal » crée pour une unité un barème enregistré (`Classification`, `ChildReductionPercent`,
+`LegalReference`) daté du 1er janvier 2022 par défaut ; c'est ce barème — modifiable, daté — que la
+liquidation lit. Si la loi change, on enregistre un nouveau barème, on ne recompile pas. Un barème
+manuel reste possible (taux communal, non-classé), avec sa propre réduction par enfant.
+
+Calcul : `personnes redevables − exonérées` × nuits × tarif = **brut** ; brut × (100 − réduction) %
+= **montant posé sur la note**. La réduction est de `pourcentage × nombre d'enfants`, plafonnée à
+100 %. Tout est figé dans la liquidation (`GrossAmount`, `ReductionPercent`, `ExemptPersons`,
+`Classification`).
+
+> La circulaire d'application de la DGI n'a pas pu être lue directement ; les chiffres viennent du
+> texte des articles tel que repris par les compilations du CIDTA. À faire valider par le
+> comptable de l'établissement avant la première déclaration.
+
+## L'état récapitulatif pour la commune
+
+`GET /compliance/tourist-tax/declaration?from&to[&hotelUnitCode]` regroupe les liquidations par
+unité et par **mois de départ** — la taxe est collectée au départ, quand la note se solde — avec
+séjours, personnes taxées et exonérées, nuitées, brut, réduction familiale, montant à reverser et
+**date limite de reversement**. Période d'un an au plus. L'export CSV (`.../declaration/export`,
+séparateur `;`, UTF-8 avec BOM, formules neutralisées) est tracé à l'audit.
+
 ## Le barème ne parle pas d'âge, et c'est assumé
 
 Les communes exonèrent souvent les mineurs d'un certain âge. Mais le PMS tient des **comptes** —
@@ -43,7 +104,12 @@ Les bébés ne le sont jamais — un berceau n'est pas un couchage.
 |---|---|
 | `AmountPerPersonPerNight` | montant par personne et par nuit |
 | `TaxesChildren` | les enfants entrent-ils dans l'assiette |
+| `ChildReductionPercent` | réduction familiale par enfant (0 à 100, entier) |
+| `Classification` / `LegalReference` | classement et fondement, pour un barème légal |
 | `EffectiveFrom` / `EffectiveTo` | période de validité |
+
+La loi ne fixe pas d'âge (art. 266 sexies parle d'« enfant à charge ») : la réduction s'applique au
+compte d'enfants du séjour, sans condition d'âge.
 
 Un barème par unité, plus un barème par défaut du groupe. **Les périodes ne se chevauchent pas**
 pour une même unité : deux barèmes applicables le même jour, c'est un montant qui dépend de l'ordre
@@ -61,6 +127,32 @@ pas la date de liquidation.
 C'est **une obligation légale, pas un confort**. Et c'est l'exemple même que porte le module 23.2 :
 une fiche de police se traite au titre d'une **obligation légale**, jamais du consentement. Demander
 l'accord du client pour elle serait lui mentir — il ne peut pas la refuser.
+
+### Ce que la fiche exige
+
+| Obligatoire | Facultatif |
+|---|---|
+| nom, prénom(s), date de naissance, nationalité | profession |
+| **lieu de naissance**, **adresse habituelle** | date et lieu (ou autorité) de délivrance de la pièce |
+| type et numéro de pièce d'identité | motif d'exonération de la taxe |
+| **provenance** (« venant de »), **destination** (« se rendant à ») | |
+| date d'arrivée (celle du séjour), date de départ | |
+
+Le domaine refuse une fiche sans l'un des champs obligatoires, et une date de délivrance antérieure
+à la naissance ou postérieure à aujourd'hui. Les fiches saisies avant cette règle restent lisibles ;
+elles portent `IsComplete = false` jusqu'à leur rectification.
+
+### Impression et export
+
+| Sortie | Route | Contenu |
+|---|---|---|
+| Fiche individuelle de police | `GET /compliance/records/{id}/form` | PDF A5, à faire signer au voyageur |
+| Registre du jour | `GET /compliance/register/{unité}/{jour}/export?format=pdf\|csv` | voyageurs **arrivés** ce jour-là, fiches annulées comprises (barrées, avec leur motif) |
+
+Chaque sortie est **tracée à l'audit** (`compliance.police_record.printed`,
+`compliance.register.exported`) **sans recopier d'identité** : l'audit dit qui a sorti quoi, quel
+jour, combien de lignes — pas les noms ni les numéros de pièce. Le CSV neutralise les débuts de
+cellule `= + - @` (injection de formule dans un tableur).
 
 ### On ne déclare pas plus de voyageurs que le séjour n'en loge
 
@@ -107,8 +199,13 @@ effacerait sa présence du chiffre remis au tourisme. Les fiches annulées ne co
    « tourisme » au sens de la déclaration.
 3. **Pas de contre-passation d'une taxe liquidée à tort.** La ligne de folio s'annule côté
    hébergement ; la trace de liquidation, elle, reste.
-4. **Pas d'export du registre** au format attendu par l'administration : les données sont là, la
-   mise en forme réglementaire ne l'est pas.
+4. **Le registre s'exporte en PDF et CSV maison**, pas dans un format imposé : aucun format
+   d'échange réglementaire n'a été trouvé. La fiche imprimée reprend les rubriques de la fiche
+   individuelle de police, sans en être le modèle officiel.
+5. **Une exonération déclarée après la liquidation ne la modifie pas** : la taxe est figée. Il
+   faut annuler la ligne côté hébergement et relancer la liquidation.
+6. **L'état récapitulatif n'est pas le bordereau-avis de versement** : il en donne les chiffres,
+   le bordereau se remplit à la recette.
 
 ## Permissions
 
@@ -116,12 +213,18 @@ effacerait sa présence du chiffre remis au tourisme. Les fiches annulées ne co
 |---|---|
 | `legal.police_register.read` | consulter le registre, les liquidations, la fréquentation |
 | `legal.police_register.manage` | inscrire, rectifier, annuler une fiche |
+| `legal.police_register.export` | **imprimer une fiche, exporter le registre d'un jour** |
 | `legal.tourist_tax.assess` | **liquider la taxe et la poser sur la note** |
-| `legal.tourist_tax.configure` | fixer le barème |
+| `legal.tourist_tax.configure` | fixer le barème, appliquer le barème légal |
 
-Quatre clés parce que quatre gestes de nature différente : tenir le registre est un geste de
-réception répété ; liquider touche la note d'un client ; **définir le barème est une décision de
-direction** — la donner au comptoir laisserait rerouter le montant que paient tous les clients.
+Cinq clés parce que cinq gestes de nature différente : tenir le registre est un geste de réception
+répété ; **faire sortir des identités du poste** (papier, fichier) en est un autre, plus rare, qu'on
+veut pouvoir refuser à qui saisit ; liquider touche la note d'un client ; **définir le barème est
+une décision de direction** — la donner au comptoir laisserait rerouter le montant que paient tous
+les clients. La lecture de l'état récapitulatif suit `read` : il ne contient aucune identité.
+
+La liquidation d'office au départ n'exige pas `legal.tourist_tax.assess` : c'est le serveur qui
+l'applique, au titre du départ (`lodging.checkout`), selon le barème que la direction a fixé.
 
 ## Écran
 
@@ -132,18 +235,35 @@ Le bouton de liquidation s'éteint dès que la taxe est posée. Le serveur est i
 la liquidation existante sans rien reposer — mais laisser le bouton allumé ferait croire qu'un
 second clic ajoute quelque chose sur une facture.
 
+Le formulaire porte tous les champs de la fiche (obligatoires marqués `*`) et le motif
+d'exonération ; « Imprimer la fiche » et « Registre du jour (PDF / CSV) » ouvrent l'aperçu de
+document (clé `export`). L'onglet du barème propose « Appliquer le barème légal » (unité +
+classement) ; l'onglet « Déclaration de la taxe » s'ouvre sur le mois écoulé et exporte l'état en CSV.
+
 ## Tests
 
-`tests/RaqmiSystem.Tests/HotelComplianceTests.cs` — la taxe arrive réellement sur le folio en nature
-`Tax`, elle ne s'y pose jamais deux fois, les barèmes qui se chevauchent sont refusés, le registre
-plafonne au nombre d'occupants, et une fiche se rectifie ou s'annule sans jamais disparaître.
+- `tests/RaqmiSystem.Tests/HotelComplianceTests.cs` — la taxe arrive réellement sur le folio en
+  nature `Tax`, elle ne s'y pose jamais deux fois (ni par le geste manuel, ni par le départ, ni par
+  les deux), les barèmes qui se chevauchent sont refusés, le registre plafonne au nombre
+  d'occupants, une fiche incomplète est refusée, une fiche se rectifie ou s'annule sans jamais
+  disparaître ; barème légal 3 étoiles avec réduction familiale et exonération ; fiche PDF et
+  registre PDF/CSV refusés (403) sans la clé d'export ; état récapitulatif (montants, échéance au 20)
+  et son export CSV.
+- `tests/RaqmiSystem.Tests/TouristTaxScaleTests.cs` — le barème légal, le plafond de la réduction,
+  l'échéance de reversement.
+- `tests/RaqmiSystem.Tests/Postgres/PostgresConstraintTests.cs` — les contraintes
+  `ck_tourist_tax_tariffs_*` tiennent en PostgreSQL quand on écrit hors du domaine.
+
+Migration : `20261211000400_PoliceFormTouristTax` (colonnes de la fiche, du barème et de la
+liquidation ; sept contraintes CHECK). Pas de nouveau schéma.
 
 ## Reste à faire
 
 1. **Transmission** aux services de police et déclaration au ministère (dépend du module 25.2 pour
    le canal, et d'un format réglementaire à confirmer).
-2. Export du registre au format attendu par l'administration.
-3. Liquidation automatique de la taxe au check-out, plutôt qu'à la main.
-4. Contre-passation d'une taxe liquidée à tort, en un seul geste.
-5. Rattachement des fiches à l'occupant d'une rooming list (module 10.6), pour éviter la double
+2. Format d'échange réglementaire du registre, s'il en existe un.
+3. Contre-passation d'une taxe liquidée à tort, en un seul geste ; reliquidation après une
+   exonération tardive.
+4. Rattachement des fiches à l'occupant d'une rooming list (module 10.6), pour éviter la double
    saisie sur les groupes.
+5. Classement de l'établissement tenu dans la fiche de l'unité plutôt que dans son barème.

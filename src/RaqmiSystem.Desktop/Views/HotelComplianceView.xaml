@@ -133,6 +133,13 @@
                                           Content="Seulement les registres incomplets"
                                           VerticalAlignment="Center" Margin="18,0,0,0"
                                           Click="OnlyIncompleteClick" />
+                                <Button x:Name="ExportRegisterPdfButton" Content="Registre du jour (PDF)"
+                                        Style="{StaticResource SecondaryButton}" Margin="18,0,0,0"
+                                        ToolTip="Fiches des voyageurs arrivés ce jour-là. Sortie tracée au journal."
+                                        Click="ExportRegisterPdfClick" />
+                                <Button x:Name="ExportRegisterCsvButton" Content="CSV"
+                                        Style="{StaticResource GhostButton}" Margin="6,0,0,0"
+                                        Click="ExportRegisterCsvClick" />
                             </StackPanel>
 
                             <Grid Grid.Row="2">
@@ -223,7 +230,7 @@
 
                                     <TextBlock x:Name="TaxHintText" Style="{StaticResource CaptionText}"
                                                VerticalAlignment="Center" TextWrapping="Wrap"
-                                               Text="La taxe se pose sur la note du client, une seule fois par séjour." />
+                                               Text="La taxe se pose d'office sur la note à la préparation du départ, une seule fois par séjour. Liquider ici l'avance." />
 
                                     <Button x:Name="AssessTaxButton" Grid.Column="2"
                                             Content="Liquider la taxe de séjour"
@@ -326,8 +333,11 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <TextBlock Text="Lieu de naissance" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
-                                <TextBox x:Name="BirthPlaceBox" MaxLength="200" AutomationProperties.Name="Lieu de naissance"/>
+                                <TextBlock Text="Lieu de naissance *" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                                <TextBox x:Name="BirthPlaceBox" MaxLength="200" AutomationProperties.Name="Lieu de naissance" AutomationProperties.IsRequiredForForm="True"/>
+
+                                <TextBlock Text="Profession" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                                <TextBox x:Name="ProfessionBox" MaxLength="120" AutomationProperties.Name="Profession"/>
 
                                 <Grid Margin="0,10,0,0">
                                     <Grid.ColumnDefinitions>
@@ -347,11 +357,48 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <TextBlock Text="Résidence habituelle" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
-                                <TextBox x:Name="ResidenceBox" MaxLength="200" AutomationProperties.Name="Résidence habituelle"/>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
 
-                                <TextBlock Text="Provenance" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
-                                <TextBox x:Name="ComingFromBox" MaxLength="200" AutomationProperties.Name="Provenance"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Pièce délivrée le" Style="{StaticResource LabelText}" />
+                                        <DatePicker x:Name="DocumentIssuedOnPicker" AutomationProperties.Name="Pièce délivrée le"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Délivrée à / par" Style="{StaticResource LabelText}" />
+                                        <TextBox x:Name="DocumentIssuedPlaceBox" MaxLength="200" AutomationProperties.Name="Délivrée à ou par"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="Adresse habituelle *" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                                <TextBox x:Name="ResidenceBox" MaxLength="200" AutomationProperties.Name="Adresse habituelle" AutomationProperties.IsRequiredForForm="True"/>
+
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel>
+                                        <TextBlock Text="Venant de *" Style="{StaticResource LabelText}" />
+                                        <TextBox x:Name="ComingFromBox" MaxLength="200" AutomationProperties.Name="Venant de" AutomationProperties.IsRequiredForForm="True"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Se rendant à *" Style="{StaticResource LabelText}" />
+                                        <TextBox x:Name="GoingToBox" MaxLength="200" AutomationProperties.Name="Se rendant à" AutomationProperties.IsRequiredForForm="True"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="Exonéré de la taxe de séjour — motif" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                                <TextBox x:Name="TaxExemptionBox" MaxLength="200" AutomationProperties.Name="Motif d'exonération de la taxe de séjour"
+                                         ToolTip="Vide = la personne est taxée. Exemple légal : réside dans la commune (art. 266 ter du CIDTA)." />
 
                                 <CheckBox x:Name="IsPrimaryBox" Content="Titulaire du séjour" Margin="0,12,0,0" />
 
@@ -370,6 +417,12 @@
                                             Content="Vider"
                                             Style="{StaticResource GhostButton}"
                                             Click="ClearFormClick" />
+                                    <Button x:Name="PrintRecordButton"
+                                            Content="Imprimer la fiche"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Margin="0,8,0,0"
+                                            ToolTip="Fiche individuelle en PDF. La sortie est tracée au journal, sans les données d'identité."
+                                            Click="PrintRecordClick" />
                                 </WrapPanel>
 
                                 <Border Style="{StaticResource SubtleCardBorder}" Margin="0,14,0,0">
@@ -406,7 +459,37 @@
                         <StackPanel>
                             <TextBlock Text="Barème de taxe de séjour" Style="{StaticResource SectionTitleText}" />
                             <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                       Text="Le barème ne parle pas d'âge : le PMS tient des comptes — adultes, enfants, bébés — et aucune date de naissance d'occupant. Il dit donc ce que la donnée permet de dire : les enfants sont taxés, ou ils ne le sont pas. Les bébés ne le sont jamais." />
+                                       Text="Barème légal (CIDTA art. 266 quinquies et sexies, loi de finances 2022) : 600 DA par personne et par jour en 5 étoiles, 500 en 4, 300 en 3, 200 en 2, 100 en 1 ; réduction de 10 % par enfant à charge hors 4 et 5 étoiles. Rien n'est fixé pour un établissement non classé. La taxe se pose d'office au départ ; les bébés ne sont jamais taxés, et une personne exonérée l'est sur sa fiche, avec son motif." />
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="180" />
+                                    <ColumnDefinition Width="18" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Unité *" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="LegalUnitBox" MaxLength="32" AutomationProperties.Name="Unité du barème légal" AutomationProperties.IsRequiredForForm="True"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Classement *" Style="{StaticResource LabelText}" />
+                                    <ComboBox x:Name="ClassificationBox" DisplayMemberPath="Label" AutomationProperties.Name="Classement de l'établissement" AutomationProperties.IsRequiredForForm="True"/>
+                                </StackPanel>
+
+                                <Button x:Name="CreateLegalTariffButton" Grid.Column="4"
+                                        Content="Appliquer le barème légal"
+                                        Style="{StaticResource SecondaryButton}"
+                                        VerticalAlignment="Bottom"
+                                        ToolTip="Crée le barème de l'unité depuis son classement, en vigueur depuis le 01/01/2022"
+                                        Click="CreateLegalTariffClick" />
+                            </Grid>
+
+                            <TextBlock Text="Ou un barème à la main" Style="{StaticResource MetricLabelText}" Margin="0,16,0,0" />
 
                             <Grid Margin="0,14,0,0">
                                 <Grid.ColumnDefinitions>
@@ -456,7 +539,12 @@
                                         Click="CreateTariffClick" />
                             </Grid>
 
-                            <CheckBox x:Name="TaxesChildrenBox" Content="Les enfants sont taxés" Margin="0,12,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <CheckBox x:Name="TaxesChildrenBox" Content="Les enfants sont taxés" VerticalAlignment="Center" />
+                                <TextBlock Text="Réduction par enfant (%)" Style="{StaticResource FilterRowLabelText}" VerticalAlignment="Center" Margin="24,0,8,0" />
+                                <TextBox x:Name="ChildReductionBox" Width="60" MaxLength="3" Text="0" VerticalAlignment="Center"
+                                         AutomationProperties.Name="Réduction par enfant en pourcentage" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -492,6 +580,8 @@
                                                             ElementStyle="{StaticResource AmountCellText}"
                                                             HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
                                         <DataGridCheckBoxColumn Header="Enfants" Binding="{Binding TaxesChildren}" Width="70" />
+                                        <DataGridTextColumn Header="Réd./enf." Binding="{Binding ChildReductionPercent, StringFormat={}{0} %}" Width="75"
+                                                            ElementStyle="{StaticResource AmountCellText}" />
                                         <DataGridTextColumn Header="Du" Binding="{Binding EffectiveFrom, StringFormat={}{0:dd/MM/yy}}" Width="80"
                                                             ElementStyle="{StaticResource MutedCellText}" />
                                         <DataGridTextColumn Header="Au" Binding="{Binding EffectiveTo, StringFormat={}{0:dd/MM/yy}}" Width="80"
@@ -538,9 +628,16 @@
                                                             Binding="{Binding AmountPerPersonPerNight, StringFormat={}{0:N2}}" Width="90"
                                                             ElementStyle="{StaticResource AmountCellText}"
                                                             HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                        <DataGridTextColumn Header="Exon." Binding="{Binding ExemptPersons}" Width="60"
+                                                            ElementStyle="{StaticResource AmountCellText}"
+                                                            HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                        <DataGridTextColumn Header="Réd." Binding="{Binding ReductionPercent, StringFormat={}{0} %}" Width="60"
+                                                            ElementStyle="{StaticResource AmountCellText}"
+                                                            HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
                                         <DataGridTextColumn Header="Montant" Binding="{Binding Amount, StringFormat={}{0:N2}}" Width="120"
                                                             ElementStyle="{StaticResource TotalCellText}"
                                                             HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                        <DataGridCheckBoxColumn Header="D'office" Binding="{Binding IsAutomatic}" Width="70" />
                                         <DataGridTextColumn Header="Liquidée par" Binding="{Binding AssessedBy}" Width="*"
                                                             ElementStyle="{StaticResource MutedCellText}" />
                                     </DataGrid.Columns>
@@ -549,6 +646,74 @@
                         </Border>
                     </Grid>
                 </Grid>
+            </TabItem>
+
+            <!-- ===================== Déclaration à la commune ===================== -->
+            <TabItem Header="Déclaration de la taxe">
+                <Border Style="{StaticResource CardBorder}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="12" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="État récapitulatif" Style="{StaticResource SectionTitleText}" />
+                            <TextBlock Text="Du" Style="{StaticResource FilterRowLabelText}" VerticalAlignment="Center" Margin="18,0,8,0" />
+                            <DatePicker x:Name="DeclarationFromPicker" Width="140" VerticalAlignment="Center"
+                                        SelectedDateChanged="DeclarationRangeChanged" />
+                            <TextBlock Text="au" Style="{StaticResource FilterRowLabelText}" VerticalAlignment="Center" Margin="10,0,8,0" />
+                            <DatePicker x:Name="DeclarationToPicker" Width="140" VerticalAlignment="Center"
+                                        SelectedDateChanged="DeclarationRangeChanged" />
+                            <Button x:Name="ExportDeclarationButton" Content="Exporter (CSV)"
+                                    Style="{StaticResource SecondaryButton}" Margin="18,0,0,0"
+                                    Click="ExportDeclarationClick" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Text="La taxe est collectée au départ : chaque mois de collecte se reverse à la recette des impôts, par bordereau avis de versement, au plus tard le 20 du mois suivant (CIDTA art. 266 septies). L'unité filtrée est celle saisie en haut de l'écran ; vide, tout le groupe." />
+
+                        <DataGrid x:Name="DeclarationGrid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode}" Width="90" />
+                                <DataGridTextColumn Header="Mois" Width="90">
+                                    <DataGridTextColumn.Binding>
+                                        <MultiBinding StringFormat="{}{0:00}/{1}">
+                                            <Binding Path="Month" />
+                                            <Binding Path="Year" />
+                                        </MultiBinding>
+                                    </DataGridTextColumn.Binding>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Classement" Binding="{Binding Classification, Converter={StaticResource EnumLabel}}" Width="*"
+                                                    ElementStyle="{StaticResource MutedCellText}" />
+                                <DataGridTextColumn Header="Séjours" Binding="{Binding Stays}" Width="80"
+                                                    ElementStyle="{StaticResource AmountCellText}"
+                                                    HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                <DataGridTextColumn Header="Nuitées taxées" Binding="{Binding PersonNights}" Width="110"
+                                                    ElementStyle="{StaticResource AmountCellText}"
+                                                    HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                <DataGridTextColumn Header="Exonérés" Binding="{Binding ExemptPersons}" Width="90"
+                                                    ElementStyle="{StaticResource AmountCellText}"
+                                                    HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                <DataGridTextColumn Header="Brut" Binding="{Binding GrossAmount, StringFormat={}{0:N2}}" Width="110"
+                                                    ElementStyle="{StaticResource AmountCellText}"
+                                                    HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                <DataGridTextColumn Header="Réduction" Binding="{Binding ReductionAmount, StringFormat={}{0:N2}}" Width="110"
+                                                    ElementStyle="{StaticResource AmountCellText}"
+                                                    HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                <DataGridTextColumn Header="Collectée" Binding="{Binding Amount, StringFormat={}{0:N2}}" Width="120"
+                                                    ElementStyle="{StaticResource TotalCellText}"
+                                                    HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                <DataGridTextColumn Header="À reverser le" Binding="{Binding PaymentDueOn, StringFormat={}{0:dd/MM/yyyy}}" Width="110" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <TextBlock x:Name="DeclarationTotalText" Grid.Row="4" Style="{StaticResource CaptionText}" Margin="0,10,0,0" />
+                    </Grid>
+                </Border>
             </TabItem>
 
             <!-- ============================== Fréquentation ============================== -->

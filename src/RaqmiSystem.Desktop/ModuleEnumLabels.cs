@@ -134,6 +134,12 @@ public static class ModuleEnumLabels
         [IdentityDocumentKind.PermisConduire] = "Permis de conduire",
         [IdentityDocumentKind.TitreSejour] = "Titre de séjour",
         [IdentityDocumentKind.Autre] = "Autre",
+        [HotelClassification.NonClasse] = "Non classé",
+        [HotelClassification.UneEtoile] = "1 étoile",
+        [HotelClassification.DeuxEtoiles] = "2 étoiles",
+        [HotelClassification.TroisEtoiles] = "3 étoiles",
+        [HotelClassification.QuatreEtoiles] = "4 étoiles",
+        [HotelClassification.CinqEtoiles] = "5 étoiles",
 
         // ------------------------------------------------- Réclamations clients
         // DEUX LISTES DISTINCTES, et c'est le sujet du module : la CATÉGORIE dit ce dont le

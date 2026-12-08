@@ -1254,13 +1254,15 @@
           "src/RaqmiSystem.Api/Endpoints/HotelComplianceEndpoints.cs"
         ],
         "postgresql": [
-          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000600_HotelCompliance.cs"
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000600_HotelCompliance.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261211000400_PoliceFormTouristTax.cs"
         ],
         "desktop": [
           "src/RaqmiSystem.Desktop/Views/HotelComplianceView.xaml"
         ],
         "tests": [
-          "tests/RaqmiSystem.Tests/HotelComplianceTests.cs"
+          "tests/RaqmiSystem.Tests/HotelComplianceTests.cs",
+          "tests/RaqmiSystem.Tests/TouristTaxScaleTests.cs"
         ],
         "documentation": "docs/modules/conformite-hoteliere.md",
         "smoke": null
@@ -1269,7 +1271,7 @@
         "postgresqlCi": null,
         "e2e": null
       },
-      "notes": "PREMIER MODULE DE CES LOTS QUI ECRIT DANS UN AUTRE : la taxe de sejour se pose sur la note du client, par ILodgingService.PostModuleFolioChargeAsync en ChargeKind.Tax, avec une cle d'idempotence serveur et un index unique (une liquidation par sejour). AUCUNE TRANSMISSION automatique - ni aux services de police, ni au ministere du Tourisme : il n'existe aucun canal dans le produit (dependance 25.2). Le formulaire de declaration au ministere n'est PAS produit ; seule la frequentation par nationalite est rendue, lue dans le registre. Le bareme ne connait pas les AGES : le PMS tient des comptes (adultes, enfants, bebes) et aucune date de naissance d'occupant, donc l'exoneration se declare par categorie et non par age. Pas de contre-passation d'une taxe liquidee a tort : la ligne de folio s'annule cote hebergement."
+      "notes": "PREMIER MODULE DE CES LOTS QUI ECRIT DANS UN AUTRE : la taxe de sejour se pose sur la note du client en ChargeKind.Tax, avec une cle d'idempotence serveur (TAXE-SEJOUR:{numero}) et un index unique (une liquidation par sejour) - a la main par PostModuleFolioChargeAsync, ou D'OFFICE a la preparation du depart (meme calcul, meme cle, jamais deux fois). BAREME LEGAL ALGERIEN (CIDTA art. 266 bis a 266 octies, LF 2022 art. 69) : 600/500/300/200/100 DA par personne et par nuitee selon le classement, reduction familiale de 10 % par enfant hors 4 et 5 etoiles ; il cree un bareme enregistre et modifiable, il n'est pas une constante du calcul ; aucun tarif legal pour un non-classe. Exonerations declarees sur la fiche de police, avec motif. Fiche de police complete (lieu de naissance, adresse, provenance, destination obligatoires ; profession et delivrance de la piece facultatives), imprimable en PDF ; registre du jour exportable en PDF et CSV sous la cle legal.police_register.export, chaque sortie tracee a l'audit sans identite. Etat recapitulatif par mois de depart avec echeance au 20 du mois suivant, exportable en CSV. AUCUNE TRANSMISSION automatique - ni aux services de police, ni au ministere du Tourisme (dependance 25.2) ; le format d'echange reglementaire du registre n'est pas produit. Une exoneration declaree apres liquidation ne la modifie pas. Pas de contre-passation d'une taxe liquidee a tort : la ligne de folio s'annule cote hebergement."
     },
     "QualityTabItem": {
       "title": "Qualite et reclamations clients - delais et analyse des causes",

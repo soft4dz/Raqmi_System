@@ -39,6 +39,8 @@ public sealed class PoliceRecord : AuditableEntity
 
     public const int NoteMaxLength = 500;
 
+    public const int ProfessionMaxLength = 120;
+
     private PoliceRecord()
     {
     }
@@ -59,7 +61,12 @@ public sealed class PoliceRecord : AuditableEntity
         string? residence,
         string? comingFrom,
         bool isPrimary,
-        DateOnly today)
+        DateOnly today,
+        string? goingTo = null,
+        string? profession = null,
+        DateOnly? documentIssuedOn = null,
+        string? documentIssuedPlace = null,
+        string? taxExemptionReason = null)
     {
         ReservationId = reservationId;
         HotelUnitCode = DomainText.RequireCode(hotelUnitCode, nameof(hotelUnitCode), 32);
@@ -86,10 +93,11 @@ public sealed class PoliceRecord : AuditableEntity
 
         ArrivedOn = arrivedOn;
         DepartedOn = departedOn;
-        BirthPlace = DomainText.Optional(birthPlace, nameof(birthPlace), TextMaxLength);
-        Residence = DomainText.Optional(residence, nameof(residence), TextMaxLength);
-        ComingFrom = DomainText.Optional(comingFrom, nameof(comingFrom), TextMaxLength);
         IsPrimary = isPrimary;
+
+        ApplyTravelDetails(
+            birthDate, birthPlace, residence, comingFrom, goingTo, profession,
+            documentIssuedOn, documentIssuedPlace, taxExemptionReason, today);
     }
 
     public Guid ReservationId { get; private set; }
@@ -118,6 +126,33 @@ public sealed class PoliceRecord : AuditableEntity
 
     /// <summary>Provenance declaree a l'arrivee.</summary>
     public string? ComingFrom { get; private set; }
+
+    /// <summary>Destination declaree : ou le voyageur se rend en quittant l'etablissement.</summary>
+    public string? GoingTo { get; private set; }
+
+    public string? Profession { get; private set; }
+
+    /// <summary>Date de delivrance de la piece d'identite.</summary>
+    public DateOnly? DocumentIssuedOn { get; private set; }
+
+    /// <summary>Lieu ou autorite de delivrance de la piece d'identite.</summary>
+    public string? DocumentIssuedPlace { get; private set; }
+
+    /// <summary>
+    /// Motif d'exoneration de la taxe de sejour, ou nul : la personne est taxable. Le plus courant
+    /// est legal - la personne reside dans la commune (art. 266 ter du CIDTA). Un motif est
+    /// obligatoire : une exoneration sans raison ecrite ne se defend pas devant la recette.
+    /// </summary>
+    public string? TaxExemptionReason { get; private set; }
+
+    public bool IsTaxExempt => TaxExemptionReason is not null;
+
+    /// <summary>
+    /// La fiche porte-t-elle tous les champs que le registre exige ? Une fiche saisie avant que
+    /// ces champs deviennent obligatoires peut ne pas les avoir : elle se complete en la rectifiant.
+    /// </summary>
+    public bool IsComplete =>
+        BirthPlace is not null && Residence is not null && ComingFrom is not null && GoingTo is not null;
 
     public DateOnly ArrivedOn { get; private set; }
 
@@ -155,7 +190,12 @@ public sealed class PoliceRecord : AuditableEntity
         DateOnly? departedOn,
         DateOnly today,
         DateTimeOffset now,
-        string actor)
+        string actor,
+        string? goingTo = null,
+        string? profession = null,
+        DateOnly? documentIssuedOn = null,
+        string? documentIssuedPlace = null,
+        string? taxExemptionReason = null)
     {
         if (IsCancelled)
         {
@@ -178,14 +218,79 @@ public sealed class PoliceRecord : AuditableEntity
         Nationality = DomainText.Require(nationality, nameof(nationality), 80);
         DocumentKind = DomainText.RequireDefined(documentKind, nameof(documentKind));
         DocumentNumber = DomainText.Require(documentNumber, nameof(documentNumber), DocumentNumberMaxLength);
-        BirthPlace = DomainText.Optional(birthPlace, nameof(birthPlace), TextMaxLength);
-        Residence = DomainText.Optional(residence, nameof(residence), TextMaxLength);
-        ComingFrom = DomainText.Optional(comingFrom, nameof(comingFrom), TextMaxLength);
         DepartedOn = departedOn;
+
+        ApplyTravelDetails(
+            birthDate, birthPlace, residence, comingFrom, goingTo, profession,
+            documentIssuedOn, documentIssuedPlace, taxExemptionReason, today);
 
         AmendmentCount++;
         AmendedAt = now;
         AmendedBy = DomainText.Require(actor, nameof(actor), 160);
+    }
+
+    /// <summary>
+    /// Les champs de la fiche individuelle que le registre exige au-dela de l'identite : lieu de
+    /// naissance, adresse habituelle, provenance et destination. Ils sont OBLIGATOIRES - a la
+    /// creation comme a la rectification : une fiche qu'on rectifie se complete du meme coup.
+    /// </summary>
+    private void ApplyTravelDetails(
+        DateOnly birthDate,
+        string? birthPlace,
+        string? residence,
+        string? comingFrom,
+        string? goingTo,
+        string? profession,
+        DateOnly? documentIssuedOn,
+        string? documentIssuedPlace,
+        string? taxExemptionReason,
+        DateOnly today)
+    {
+        var missing = new List<string>();
+
+        if (string.IsNullOrWhiteSpace(birthPlace))
+        {
+            missing.Add("le lieu de naissance");
+        }
+
+        if (string.IsNullOrWhiteSpace(residence))
+        {
+            missing.Add("l'adresse habituelle");
+        }
+
+        if (string.IsNullOrWhiteSpace(comingFrom))
+        {
+            missing.Add("la provenance");
+        }
+
+        if (string.IsNullOrWhiteSpace(goingTo))
+        {
+            missing.Add("la destination");
+        }
+
+        if (missing.Count > 0)
+        {
+            throw new ArgumentException(
+                "La fiche de police exige " + string.Join(", ", missing) + ".", nameof(birthPlace));
+        }
+
+        // Une piece delivree demain, ou avant la naissance de son porteur, est une faute de saisie
+        // qui rendrait la fiche fausse devant un controle.
+        if (documentIssuedOn is { } issued && (issued > today || issued < birthDate))
+        {
+            throw new ArgumentException(
+                "La date de delivrance de la piece doit se situer entre la naissance et aujourd'hui.",
+                nameof(documentIssuedOn));
+        }
+
+        BirthPlace = DomainText.Require(birthPlace, nameof(birthPlace), TextMaxLength);
+        Residence = DomainText.Require(residence, nameof(residence), TextMaxLength);
+        ComingFrom = DomainText.Require(comingFrom, nameof(comingFrom), TextMaxLength);
+        GoingTo = DomainText.Require(goingTo, nameof(goingTo), TextMaxLength);
+        Profession = DomainText.Optional(profession, nameof(profession), ProfessionMaxLength);
+        DocumentIssuedOn = documentIssuedOn;
+        DocumentIssuedPlace = DomainText.Optional(documentIssuedPlace, nameof(documentIssuedPlace), TextMaxLength);
+        TaxExemptionReason = DomainText.Optional(taxExemptionReason, nameof(taxExemptionReason), TextMaxLength);
     }
 
     /// <summary>

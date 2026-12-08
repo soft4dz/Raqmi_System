@@ -33,6 +33,12 @@ public partial class HotelComplianceView : UserControl
         DocumentKindBox.ItemsSource = EnumOption<IdentityDocumentKind>.All;
         DocumentKindBox.SelectedIndex = 0;
 
+        // Un etablissement non classe n'a pas de tarif legal : il ne figure pas dans la liste.
+        ClassificationBox.ItemsSource = EnumOption<HotelClassification>.All
+            .Where(option => option.Value != HotelClassification.NonClasse)
+            .ToList();
+        ClassificationBox.SelectedIndex = 2;
+
         var today = DateTime.Today;
         DatePicker.SelectedDate = today;
         TariffFromPicker.SelectedDate = today;
@@ -40,6 +46,11 @@ public partial class HotelComplianceView : UserControl
         TaxToPicker.SelectedDate = today;
         FrequencyFromPicker.SelectedDate = new DateTime(today.Year, today.Month, 1);
         FrequencyToPicker.SelectedDate = today;
+
+        // La declaration a la commune porte sur le mois ecoule : c'est elle qu'on prepare.
+        var previousMonth = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
+        DeclarationFromPicker.SelectedDate = previousMonth;
+        DeclarationToPicker.SelectedDate = previousMonth.AddMonths(1).AddDays(-1);
     }
 
     public void Initialize(ModuleViewContext value)
@@ -56,6 +67,8 @@ public partial class HotelComplianceView : UserControl
         TariffsGrid.ItemsSource = null;
         AssessmentsGrid.ItemsSource = null;
         FrequencyGrid.ItemsSource = null;
+        DeclarationGrid.ItemsSource = null;
+        DeclarationTotalText.Text = string.Empty;
         ClearRecordForm();
         ClearTariffForm();
         CancelReasonBox.Clear();
@@ -94,6 +107,7 @@ public partial class HotelComplianceView : UserControl
         var manage = context?.HasPermission(PermissionCatalog.PoliceRegisterManage) == true;
         var assess = context?.HasPermission(PermissionCatalog.TouristTaxAssess) == true;
         var configure = context?.HasPermission(PermissionCatalog.TouristTaxConfigure) == true;
+        var export = context?.HasPermission(PermissionCatalog.PoliceRegisterExport) == true;
 
         var stay = StaysGrid.SelectedItem as ReservationRegisterStatus;
         var record = RecordsGrid.SelectedItem as PoliceRecordResponse;
@@ -107,6 +121,13 @@ public partial class HotelComplianceView : UserControl
         // La taxe ne se liquide QUE sur un sejour selectionne qui ne l'a pas deja.
         AssessTaxButton.IsEnabled = assess && stay is { HasTouristTax: false };
         TariffFormPanel.IsEnabled = configure;
+        CreateLegalTariffButton.IsEnabled = configure;
+
+        // Imprimer une fiche ou sortir le registre fait quitter des donnees d'identite du poste :
+        // cle distincte de la saisie, et chaque sortie est tracee par le serveur.
+        PrintRecordButton.IsEnabled = export && record is not null;
+        ExportRegisterPdfButton.IsEnabled = export;
+        ExportRegisterCsvButton.IsEnabled = export;
     }
 
     private async void RefreshClick(object sender, RoutedEventArgs e) => await LoadAsync();
@@ -116,6 +137,8 @@ public partial class HotelComplianceView : UserControl
     private async void TaxRangeChanged(object sender, SelectionChangedEventArgs e) => await Run(LoadAssessmentsAsync);
 
     private async void FrequencyRangeChanged(object sender, SelectionChangedEventArgs e) => await Run(LoadFrequencyAsync);
+
+    private async void DeclarationRangeChanged(object sender, SelectionChangedEventArgs e) => await Run(LoadDeclarationAsync);
 
     private async void StaySelected(object sender, SelectionChangedEventArgs e)
     {
@@ -155,6 +178,11 @@ public partial class HotelComplianceView : UserControl
             DocumentNumberBox.Text = record.DocumentNumber;
             ResidenceBox.Text = record.Residence ?? string.Empty;
             ComingFromBox.Text = record.ComingFrom ?? string.Empty;
+            GoingToBox.Text = record.GoingTo ?? string.Empty;
+            ProfessionBox.Text = record.Profession ?? string.Empty;
+            DocumentIssuedOnPicker.SelectedDate = record.DocumentIssuedOn?.ToDateTime(TimeOnly.MinValue);
+            DocumentIssuedPlaceBox.Text = record.DocumentIssuedPlace ?? string.Empty;
+            TaxExemptionBox.Text = record.TaxExemptionReason ?? string.Empty;
             IsPrimaryBox.IsChecked = record.IsPrimary;
             DocumentKindBox.SelectedItem = EnumOption<IdentityDocumentKind>.All
                 .First(option => option.Value == record.DocumentKind);
@@ -190,7 +218,12 @@ public partial class HotelComplianceView : UserControl
                 NullIfBlank(ResidenceBox.Text),
                 NullIfBlank(ComingFromBox.Text),
                 null,
-                IsPrimaryBox.IsChecked == true));
+                IsPrimaryBox.IsChecked == true,
+                NullIfBlank(GoingToBox.Text),
+                NullIfBlank(ProfessionBox.Text),
+                IssuedOn(),
+                NullIfBlank(DocumentIssuedPlaceBox.Text),
+                NullIfBlank(TaxExemptionBox.Text)));
 
         ClearRecordForm();
         await LoadStaysAsync();
@@ -223,10 +256,97 @@ public partial class HotelComplianceView : UserControl
                 NullIfBlank(BirthPlaceBox.Text),
                 NullIfBlank(ResidenceBox.Text),
                 NullIfBlank(ComingFromBox.Text),
-                record.DepartedOn));
+                record.DepartedOn,
+                NullIfBlank(GoingToBox.Text),
+                NullIfBlank(ProfessionBox.Text),
+                IssuedOn(),
+                NullIfBlank(DocumentIssuedPlaceBox.Text),
+                NullIfBlank(TaxExemptionBox.Text)));
 
         await LoadRecordsAsync(record.ReservationId);
     });
+
+    /// <summary>La fiche individuelle, en PDF, pour la signature du voyageur.</summary>
+    private async void PrintRecordClick(object sender, RoutedEventArgs e) => await Run(async () =>
+    {
+        if (RecordsGrid.SelectedItem is not PoliceRecordResponse record)
+        {
+            context!.SetStatus("Sélectionnez la fiche à imprimer.", true);
+            return;
+        }
+
+        var document = await context!.ApiClient.DownloadPoliceFormAsync(context.ApiBaseUrl, record.Id);
+        ShowDocument(document);
+    });
+
+    private async void ExportRegisterPdfClick(object sender, RoutedEventArgs e) => await Run(() => ExportRegisterAsync(false));
+
+    private async void ExportRegisterCsvClick(object sender, RoutedEventArgs e) => await Run(() => ExportRegisterAsync(true));
+
+    /// <summary>Le registre des voyageurs ARRIVES le jour affiche, fiches annulees comprises (barrees).</summary>
+    private async Task ExportRegisterAsync(bool csv)
+    {
+        if (string.IsNullOrWhiteSpace(UnitBox.Text) || DatePicker.SelectedDate is not DateTime day)
+        {
+            context!.SetStatus("Indiquez l'unité et la journée du registre.", true);
+            return;
+        }
+
+        var document = await context!.ApiClient.DownloadDailyRegisterAsync(
+            context.ApiBaseUrl, UnitBox.Text.Trim(), DateOnly.FromDateTime(day), csv);
+        ShowDocument(document);
+    }
+
+    private async void CreateLegalTariffClick(object sender, RoutedEventArgs e) => await Run(async () =>
+    {
+        if (string.IsNullOrWhiteSpace(LegalUnitBox.Text))
+        {
+            context!.SetStatus("Le barème légal s'applique à une unité : indiquez son code.", true);
+            return;
+        }
+
+        if (ClassificationBox.SelectedItem is not EnumOption<HotelClassification> classification)
+        {
+            context!.SetStatus("Choisissez le classement de l'établissement.", true);
+            return;
+        }
+
+        var tariff = await context!.ApiClient.CreateLegalTouristTaxTariffAsync(
+            context.ApiBaseUrl,
+            new CreateLegalTouristTaxTariffRequest(
+                LegalUnitBox.Text.Trim(),
+                classification.Value,
+                TariffFromPicker.SelectedDate is DateTime from ? DateOnly.FromDateTime(from) : null,
+                TariffToPicker.SelectedDate is DateTime to ? DateOnly.FromDateTime(to) : null));
+
+        context.SetStatus(
+            $"Barème légal appliqué à {tariff.HotelUnitCode} : "
+            + $"{tariff.AmountPerPersonPerNight.ToString("N2", CultureInfo.CurrentCulture)} par personne et par nuit.");
+
+        LegalUnitBox.Clear();
+        await LoadTariffsAsync();
+    });
+
+    private async void ExportDeclarationClick(object sender, RoutedEventArgs e) => await Run(async () =>
+    {
+        if (DeclarationFromPicker.SelectedDate is not DateTime from
+            || DeclarationToPicker.SelectedDate is not DateTime to)
+        {
+            context!.SetStatus("Indiquez la période de la déclaration.", true);
+            return;
+        }
+
+        var document = await context!.ApiClient.DownloadTouristTaxDeclarationAsync(
+            context.ApiBaseUrl, DateOnly.FromDateTime(from), DateOnly.FromDateTime(to), NullIfBlank(UnitBox.Text));
+        ShowDocument(document);
+    });
+
+    /// <summary>
+    /// Les fichiers du module sont fabriques par le serveur lui-meme (PDF QuestPDF, CSV neutralise) :
+    /// ils peuvent s'ouvrir depuis l'apercu.
+    /// </summary>
+    private void ShowDocument(RaqmiSystem.Desktop.Api.DownloadedDocument document) =>
+        new DocumentPreviewWindow(document) { Owner = Window.GetWindow(this) }.ShowDialog();
 
     private async void CancelRecordClick(object sender, RoutedEventArgs e) => await Run(async () =>
     {
@@ -277,6 +397,16 @@ public partial class HotelComplianceView : UserControl
             return;
         }
 
+        var childReduction = 0;
+
+        if (!string.IsNullOrWhiteSpace(ChildReductionBox.Text)
+            && (!int.TryParse(ChildReductionBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out childReduction)
+                || childReduction is < 0 or > 100))
+        {
+            context!.SetStatus("La réduction par enfant est un pourcentage entier entre 0 et 100.", true);
+            return;
+        }
+
         if (TariffFromPicker.SelectedDate is not DateTime from)
         {
             context!.SetStatus("La date d'entrée en vigueur est requise.", true);
@@ -291,7 +421,8 @@ public partial class HotelComplianceView : UserControl
                 TaxesChildrenBox.IsChecked == true,
                 DateOnly.FromDateTime(from),
                 NullIfBlank(TariffUnitBox.Text),
-                TariffToPicker.SelectedDate is DateTime to ? DateOnly.FromDateTime(to) : null));
+                TariffToPicker.SelectedDate is DateTime to ? DateOnly.FromDateTime(to) : null,
+                ChildReductionPercent: childReduction));
 
         ClearTariffForm();
         await LoadTariffsAsync();
@@ -304,6 +435,33 @@ public partial class HotelComplianceView : UserControl
         await LoadTariffsAsync();
         await LoadAssessmentsAsync();
         await LoadFrequencyAsync();
+        await LoadDeclarationAsync();
+    }
+
+    private async Task LoadDeclarationAsync()
+    {
+        if (context is null
+            || DeclarationFromPicker.SelectedDate is not DateTime from
+            || DeclarationToPicker.SelectedDate is not DateTime to)
+        {
+            return;
+        }
+
+        var token = generation;
+        var declaration = await context.ApiClient.GetTouristTaxDeclarationAsync(
+            context.ApiBaseUrl, DateOnly.FromDateTime(from), DateOnly.FromDateTime(to), NullIfBlank(UnitBox.Text));
+
+        if (token != generation)
+        {
+            return;
+        }
+
+        DeclarationGrid.ItemsSource = declaration.Rows;
+        DeclarationTotalText.Text =
+            $"{declaration.Stays} séjour(s), {declaration.PersonNights} nuitée(s) taxée(s) — "
+            + $"à reverser : {declaration.Amount.ToString("N2", CultureInfo.CurrentCulture)} "
+            + $"(réductions familiales : {declaration.ReductionAmount.ToString("N2", CultureInfo.CurrentCulture)}). "
+            + declaration.LegalReference;
     }
 
     private async Task LoadStaysAsync()
@@ -446,6 +604,11 @@ public partial class HotelComplianceView : UserControl
         DocumentNumberBox.Clear();
         ResidenceBox.Clear();
         ComingFromBox.Clear();
+        GoingToBox.Clear();
+        ProfessionBox.Clear();
+        DocumentIssuedPlaceBox.Clear();
+        TaxExemptionBox.Clear();
+        DocumentIssuedOnPicker.SelectedDate = null;
         BirthDatePicker.SelectedDate = null;
         IsPrimaryBox.IsChecked = false;
         DocumentKindBox.SelectedIndex = 0;
@@ -458,7 +621,11 @@ public partial class HotelComplianceView : UserControl
         TariffAmountBox.Clear();
         TariffToPicker.SelectedDate = null;
         TaxesChildrenBox.IsChecked = false;
+        ChildReductionBox.Clear();
     }
+
+    private DateOnly? IssuedOn() =>
+        DocumentIssuedOnPicker.SelectedDate is DateTime issued ? DateOnly.FromDateTime(issued) : null;
 
     private static string? NullIfBlank(string value) =>
         string.IsNullOrWhiteSpace(value) ? null : value;

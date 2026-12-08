@@ -25,8 +25,19 @@ public sealed record PoliceRecordResponse(
     string? CancellationReason,
     int AmendmentCount,
     DateTimeOffset? AmendedAt,
-    string? AmendedBy);
+    string? AmendedBy,
+    string? GoingTo = null,
+    string? Profession = null,
+    DateOnly? DocumentIssuedOn = null,
+    string? DocumentIssuedPlace = null,
+    string? TaxExemptionReason = null,
+    bool IsComplete = true);
 
+/// <summary>
+/// Fiche de police a inscrire. Lieu de naissance, adresse habituelle, provenance et destination
+/// sont OBLIGATOIRES, comme l'identite et la piece : le serveur refuse une fiche incomplete.
+/// Un motif d'exoneration renseigne sort la personne de l'assiette de la taxe de sejour.
+/// </summary>
 public sealed record CreatePoliceRecordRequest(
     Guid ReservationId,
     string LastName,
@@ -39,7 +50,12 @@ public sealed record CreatePoliceRecordRequest(
     string? Residence = null,
     string? ComingFrom = null,
     DateOnly? DepartedOn = null,
-    bool IsPrimary = false);
+    bool IsPrimary = false,
+    string? GoingTo = null,
+    string? Profession = null,
+    DateOnly? DocumentIssuedOn = null,
+    string? DocumentIssuedPlace = null,
+    string? TaxExemptionReason = null);
 
 public sealed record AmendPoliceRecordRequest(
     string LastName,
@@ -51,7 +67,12 @@ public sealed record AmendPoliceRecordRequest(
     string? BirthPlace = null,
     string? Residence = null,
     string? ComingFrom = null,
-    DateOnly? DepartedOn = null);
+    DateOnly? DepartedOn = null,
+    string? GoingTo = null,
+    string? Profession = null,
+    DateOnly? DocumentIssuedOn = null,
+    string? DocumentIssuedPlace = null,
+    string? TaxExemptionReason = null);
 
 public sealed record CancelPoliceRecordRequest(string Reason);
 
@@ -82,7 +103,10 @@ public sealed record TouristTaxTariffResponse(
     bool TaxesChildren,
     DateOnly EffectiveFrom,
     DateOnly? EffectiveTo,
-    bool IsActive);
+    bool IsActive,
+    HotelClassification? Classification = null,
+    int ChildReductionPercent = 0,
+    string? LegalReference = null);
 
 public sealed record CreateTouristTaxTariffRequest(
     string Label,
@@ -90,7 +114,33 @@ public sealed record CreateTouristTaxTariffRequest(
     bool TaxesChildren,
     DateOnly EffectiveFrom,
     string? HotelUnitCode = null,
+    DateOnly? EffectiveTo = null,
+    HotelClassification? Classification = null,
+    int ChildReductionPercent = 0,
+    string? LegalReference = null);
+
+/// <summary>
+/// Bareme d'une unite cree depuis son classement : le serveur reprend le tarif legal (art. 266
+/// quinquies) et la reduction familiale (art. 266 sexies). Sans date, il court depuis l'entree en
+/// vigueur de la loi de finances pour 2022.
+/// </summary>
+public sealed record CreateLegalTouristTaxTariffRequest(
+    string HotelUnitCode,
+    HotelClassification Classification,
+    DateOnly? EffectiveFrom = null,
     DateOnly? EffectiveTo = null);
+
+/// <summary>Le bareme legal, pour l'afficher avant de l'appliquer.</summary>
+public sealed record LegalTouristTaxScaleRow(
+    HotelClassification Classification,
+    string Label,
+    decimal? AmountPerPersonPerNight,
+    int ChildReductionPercent);
+
+public sealed record LegalTouristTaxScaleResponse(
+    string LegalReference,
+    DateOnly InForceSince,
+    IReadOnlyList<LegalTouristTaxScaleRow> Rows);
 
 public sealed record TouristTaxAssessmentResponse(
     Guid Id,
@@ -104,10 +154,56 @@ public sealed record TouristTaxAssessmentResponse(
     DateOnly ArrivalDate,
     DateOnly DepartureDate,
     DateTimeOffset AssessedAt,
-    string AssessedBy);
+    string AssessedBy,
+    int ExemptPersons = 0,
+    int ReductionPercent = 0,
+    decimal GrossAmount = 0m,
+    HotelClassification? Classification = null,
+    bool IsAutomatic = false);
+
+/// <summary>
+/// Une ligne de l'etat recapitulatif : ce qu'une unite a collecte sur un mois. La taxe est
+/// COLLECTEE AU DEPART - c'est la que la note se solde - et le mois de collecte est donc celui de
+/// la date de depart. Elle se reverse au plus tard le 20 du mois suivant (art. 266 septies).
+/// </summary>
+public sealed record TouristTaxDeclarationRow(
+    string HotelUnitCode,
+    int Year,
+    int Month,
+    HotelClassification? Classification,
+    int Stays,
+    int TaxablePersons,
+    int ExemptPersons,
+    int PersonNights,
+    decimal GrossAmount,
+    decimal ReductionAmount,
+    decimal Amount,
+    DateOnly PaymentDueOn);
+
+public sealed record TouristTaxDeclarationResponse(
+    DateOnly From,
+    DateOnly To,
+    string? HotelUnitCode,
+    string LegalReference,
+    IReadOnlyList<TouristTaxDeclarationRow> Rows,
+    int Stays,
+    int PersonNights,
+    decimal GrossAmount,
+    decimal ReductionAmount,
+    decimal Amount);
 
 /// <summary>Nuitees et arrivees d'une nationalite sur une periode.</summary>
 public sealed record NationalityFrequencyRow(string Nationality, int Arrivals, int Nights);
+
+/// <summary>Un fichier produit par le module : fiche imprimable, registre, etat de declaration.</summary>
+public sealed record ComplianceFile(string FileName, string ContentType, byte[] Content);
+
+/// <summary>Formats d'export du registre des voyageurs.</summary>
+public enum ComplianceExportFormat
+{
+    Pdf = 1,
+    Csv = 2
+}
 
 /// <summary>
 /// Conformite hoteliere : le registre des voyageurs, la taxe de sejour et la frequentation.
@@ -116,19 +212,19 @@ public sealed record NationalityFrequencyRow(string Nationality, int Arrivals, i
 /// fiche de police se traite au titre d'une obligation legale et JAMAIS du consentement - le
 /// client ne peut pas la refuser, et lui demander son accord serait lui mentir.
 ///
-/// LA TAXE DE SEJOUR TOUCHE LA NOTE D'UN CLIENT, et c'est le seul module de ce lot qui ecrit dans
-/// un autre. Elle passe par <c>ILodgingService.PostModuleFolioChargeAsync</c> avec une cle
-/// d'idempotence decidee par le serveur, en <c>ChargeKind.Tax</c> - une nature que le folio
-/// portait deja, dont le commentaire nomme litteralement la taxe de sejour. Une seule liquidation
-/// par sejour, garantie en base : faire payer deux fois la taxe a un client est la faute la moins
-/// pardonnable du module.
+/// LA TAXE DE SEJOUR TOUCHE LA NOTE D'UN CLIENT. A la main, elle passe par
+/// <c>ILodgingService.PostModuleFolioChargeAsync</c> avec une cle d'idempotence decidee par le
+/// serveur ; d'office, elle est posee par la preparation du depart du module Hebergement, avec LA
+/// MEME cle. Une seule liquidation par sejour, garantie en base : faire payer deux fois la taxe a
+/// un client est la faute la moins pardonnable du module.
 ///
-/// LA FREQUENTATION PAR NATIONALITE EST UNE LECTURE du registre, pas une seconde saisie : la
-/// nationalite exigee par la police est celle que le tourisme demande.
+/// LES DONNEES D'IDENTITE NE SORTENT QUE PAR UNE CLE DEDIEE. Imprimer une fiche ou exporter le
+/// registre met des pieces d'identite sur papier ou dans un fichier : c'est un geste trace, et la
+/// trace ne recopie jamais une donnee d'identite - seulement ce qui a ete sorti, et combien.
 ///
 /// LIMITES DITES : aucune transmission automatique aux services de police - il n'existe aucun
 /// canal dans le produit - et aucun formulaire de declaration au ministere du Tourisme. Le module
-/// tient le registre et rend les chiffres ; l'envoi reste manuel.
+/// tient le registre, imprime les fiches et rend les chiffres ; l'envoi reste manuel.
 /// </summary>
 public interface IHotelComplianceService
 {
@@ -148,11 +244,28 @@ public interface IHotelComplianceService
     Task<ApplicationResult<PoliceRecordResponse>> CancelRecordAsync(
         Guid recordId, CancelPoliceRecordRequest request, OperationContext actor, CancellationToken ct);
 
+    /// <summary>La fiche individuelle, imprimable, en PDF. Geste trace.</summary>
+    Task<ApplicationResult<ComplianceFile>> RenderPoliceFormAsync(
+        Guid recordId, OperationContext actor, CancellationToken ct);
+
+    /// <summary>
+    /// Le registre d'une journee : les fiches des voyageurs arrives ce jour-la, en PDF ou en CSV.
+    /// Geste trace.
+    /// </summary>
+    Task<ApplicationResult<ComplianceFile>> ExportDailyRegisterAsync(
+        string hotelUnitCode, DateOnly day, ComplianceExportFormat format, OperationContext actor, CancellationToken ct);
+
     Task<ApplicationResult<IReadOnlyList<TouristTaxTariffResponse>>> GetTariffsAsync(
         bool includeInactive, CancellationToken ct);
 
     Task<ApplicationResult<TouristTaxTariffResponse>> CreateTariffAsync(
         CreateTouristTaxTariffRequest request, OperationContext actor, CancellationToken ct);
+
+    LegalTouristTaxScaleResponse GetLegalScale();
+
+    /// <summary>Bareme d'une unite cree depuis son classement et le bareme legal.</summary>
+    Task<ApplicationResult<TouristTaxTariffResponse>> CreateLegalTariffAsync(
+        CreateLegalTouristTaxTariffRequest request, OperationContext actor, CancellationToken ct);
 
     /// <summary>
     /// Liquide la taxe de sejour d'un sejour et la pose sur la note. Idempotent : rejouer rend la
@@ -163,6 +276,14 @@ public interface IHotelComplianceService
 
     Task<ApplicationResult<IReadOnlyList<TouristTaxAssessmentResponse>>> GetAssessmentsAsync(
         DateOnly from, DateOnly to, CancellationToken ct);
+
+    /// <summary>Etat recapitulatif de la taxe collectee par unite et par mois, pour la declaration.</summary>
+    Task<ApplicationResult<TouristTaxDeclarationResponse>> GetTouristTaxDeclarationAsync(
+        DateOnly from, DateOnly to, string? hotelUnitCode, CancellationToken ct);
+
+    /// <summary>Le meme etat, en CSV. Aucune donnee d'identite : des comptes et des montants.</summary>
+    Task<ApplicationResult<ComplianceFile>> ExportTouristTaxDeclarationAsync(
+        DateOnly from, DateOnly to, string? hotelUnitCode, OperationContext actor, CancellationToken ct);
 
     /// <summary>Frequentation par nationalite sur une periode, lue dans le registre.</summary>
     Task<ApplicationResult<IReadOnlyList<NationalityFrequencyRow>>> GetNationalityFrequencyAsync(

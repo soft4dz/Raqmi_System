@@ -28,9 +28,6 @@ public sealed class HotelComplianceService(
 {
     private const string Entity = "hotel_compliance";
 
-    /// <summary>Prefixe de la cle d'idempotence posee sur le folio. Ne change jamais.</summary>
-    private const string TaxSourcePrefix = "TAXE-SEJOUR:";
-
     private IQueryable<Reservation> Reservations() => currentScope.Scope.IsGlobal
         ? db.Set<Reservation>()
         : db.Set<Reservation>().Where(r => currentScope.Scope.AllowedUnitCodes.Contains(r.HotelUnitCode));
@@ -176,7 +173,12 @@ public sealed class HotelComplianceService(
                 request.Residence,
                 request.ComingFrom,
                 request.IsPrimary,
-                Today);
+                Today,
+                request.GoingTo,
+                request.Profession,
+                request.DocumentIssuedOn,
+                request.DocumentIssuedPlace,
+                request.TaxExemptionReason);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
@@ -210,7 +212,9 @@ public sealed class HotelComplianceService(
             (record, now) => record.Amend(
                 request.LastName, request.FirstName, request.BirthDate, request.Nationality,
                 request.DocumentKind, request.DocumentNumber, request.BirthPlace, request.Residence,
-                request.ComingFrom, request.DepartedOn, Today, now, actor.UserName),
+                request.ComingFrom, request.DepartedOn, Today, now, actor.UserName,
+                request.GoingTo, request.Profession, request.DocumentIssuedOn, request.DocumentIssuedPlace,
+                request.TaxExemptionReason),
             actor,
             "compliance.police_record.amended",
             ct);
@@ -226,6 +230,93 @@ public sealed class HotelComplianceService(
             actor,
             "compliance.police_record.cancelled",
             ct);
+
+    // ------------------------------------------- Sorties du registre (fiche, journee)
+
+    public async Task<ApplicationResult<ComplianceFile>> RenderPoliceFormAsync(
+        Guid recordId,
+        OperationContext actor,
+        CancellationToken ct)
+    {
+        var record = await Records().AsNoTracking().SingleOrDefaultAsync(current => current.Id == recordId, ct);
+
+        if (record is null)
+        {
+            return ApplicationResult<ComplianceFile>.NotFound("Fiche inaccessible.");
+        }
+
+        var rooms = await RoomNumbersAsync([record.ReservationId], ct);
+        var establishment = await EstablishmentNameAsync(record.HotelUnitCode, ct);
+        var now = DateTimeOffset.UtcNow;
+
+        var content = PoliceRegisterDocuments.RenderForm(
+            establishment, new PoliceFormLine(record, rooms.GetValueOrDefault(record.ReservationId)), now);
+
+        // LA TRACE DIT QUELLE FICHE EST SORTIE, JAMAIS CE QU'ELLE CONTIENT : un journal d'audit
+        // qui recopierait des numeros de passeport deviendrait lui-meme un fichier d'identite.
+        await WriteExportAuditAsync(
+            actor, "compliance.police_record.printed", record.Id.ToString(),
+            new { record.HotelUnitCode, record.ReservationNumber }, ct);
+
+        return ApplicationResult<ComplianceFile>.Success(new ComplianceFile(
+            $"fiche-police-{record.ReservationNumber}-{record.Id.ToString("N")[..8]}.pdf",
+            "application/pdf",
+            content));
+    }
+
+    public async Task<ApplicationResult<ComplianceFile>> ExportDailyRegisterAsync(
+        string hotelUnitCode,
+        DateOnly day,
+        ComplianceExportFormat format,
+        OperationContext actor,
+        CancellationToken ct)
+    {
+        var unit = hotelUnitCode?.Trim().ToUpperInvariant() ?? string.Empty;
+
+        if (!currentScope.Scope.Allows(unit))
+        {
+            return ApplicationResult<ComplianceFile>.NotFound("Unite inaccessible.");
+        }
+
+        if (!Enum.IsDefined(format))
+        {
+            return ApplicationResult<ComplianceFile>.Validation("Format d'export inconnu : pdf ou csv.");
+        }
+
+        // LE REGISTRE D'UNE JOURNEE : les fiches des voyageurs ARRIVES ce jour-la, annulees
+        // comprises - barrees, avec leur motif. Une ligne annulee qui disparaitrait de l'export
+        // ferait croire a un registre qu'on a nettoye.
+        var records = await Records()
+            .AsNoTracking()
+            .Where(record => record.HotelUnitCode == unit && record.ArrivedOn == day)
+            .OrderBy(record => record.ReservationNumber)
+            .ThenByDescending(record => record.IsPrimary)
+            .ThenBy(record => record.LastName)
+            .Take(2000)
+            .ToListAsync(ct);
+
+        var rooms = await RoomNumbersAsync(records.Select(record => record.ReservationId).Distinct().ToArray(), ct);
+        var lines = records
+            .Select(record => new PoliceFormLine(record, rooms.GetValueOrDefault(record.ReservationId)))
+            .ToList();
+
+        var now = DateTimeOffset.UtcNow;
+        var stem = $"registre-voyageurs-{unit}-{day:yyyy-MM-dd}";
+
+        var file = format == ComplianceExportFormat.Pdf
+            ? new ComplianceFile(
+                stem + ".pdf",
+                "application/pdf",
+                PoliceRegisterDocuments.RenderDailyRegister(
+                    await EstablishmentNameAsync(unit, ct), unit, day, lines, now))
+            : new ComplianceFile(stem + ".csv", "text/csv", PoliceRegisterDocuments.DailyRegisterCsv(lines));
+
+        await WriteExportAuditAsync(
+            actor, "compliance.register.exported", unit,
+            new { Day = day, Format = format.ToString(), Records = lines.Count }, ct);
+
+        return ApplicationResult<ComplianceFile>.Success(file);
+    }
 
     // ------------------------------------------------------------- Taxe de sejour
 
@@ -275,12 +366,70 @@ public sealed class HotelComplianceService(
         {
             tariff = new TouristTaxTariff(
                 unit, request.Label, request.AmountPerPersonPerNight,
-                request.TaxesChildren, request.EffectiveFrom, request.EffectiveTo);
+                request.TaxesChildren, request.EffectiveFrom, request.EffectiveTo,
+                request.Classification, request.ChildReductionPercent, request.LegalReference);
         }
         catch (ArgumentException exception)
         {
             return ApplicationResult<TouristTaxTariffResponse>.Validation(exception.Message);
         }
+
+        return await SaveTariffAsync(tariff, actor, ct);
+    }
+
+    public LegalTouristTaxScaleResponse GetLegalScale() => new(
+        AlgerianTouristTaxScale.LegalReference,
+        AlgerianTouristTaxScale.InForceSince,
+        Enum.GetValues<HotelClassification>()
+            .OrderByDescending(classification => classification)
+            .Select(classification => new LegalTouristTaxScaleRow(
+                classification,
+                AlgerianTouristTaxScale.Describe(classification),
+                AlgerianTouristTaxScale.AmountFor(classification),
+                AlgerianTouristTaxScale.AmountFor(classification) is null
+                    ? 0
+                    : AlgerianTouristTaxScale.ChildReductionPercentFor(classification)))
+            .ToList());
+
+    public async Task<ApplicationResult<TouristTaxTariffResponse>> CreateLegalTariffAsync(
+        CreateLegalTouristTaxTariffRequest request,
+        OperationContext actor,
+        CancellationToken ct)
+    {
+        var unit = request.HotelUnitCode?.Trim().ToUpperInvariant() ?? string.Empty;
+
+        // LE CLASSEMENT EST CELUI D'UN ETABLISSEMENT : le bareme legal se pose sur une unite,
+        // jamais sur le groupe - deux hotels du groupe n'ont pas forcement le meme nombre d'etoiles.
+        if (!currentScope.Scope.Allows(unit)
+            || !await db.Set<HotelUnit>().AnyAsync(u => u.Code == unit && u.IsActive, ct))
+        {
+            return ApplicationResult<TouristTaxTariffResponse>.NotFound("Unite inaccessible.");
+        }
+
+        TouristTaxTariff tariff;
+
+        try
+        {
+            tariff = TouristTaxTariff.FromLegalScale(
+                unit,
+                request.Classification,
+                request.EffectiveFrom ?? AlgerianTouristTaxScale.InForceSince,
+                request.EffectiveTo);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            return ApplicationResult<TouristTaxTariffResponse>.Validation(exception.Message);
+        }
+
+        return await SaveTariffAsync(tariff, actor, ct);
+    }
+
+    private async Task<ApplicationResult<TouristTaxTariffResponse>> SaveTariffAsync(
+        TouristTaxTariff tariff,
+        OperationContext actor,
+        CancellationToken ct)
+    {
+        var unit = tariff.HotelUnitCode;
 
         // DEUX BAREMES APPLICABLES LE MEME JOUR, c'est un montant qui depend de l'ordre de
         // lecture. Le chevauchement se lit puis s'ecrit : la transaction serialise la course.
@@ -292,7 +441,7 @@ public sealed class HotelComplianceService(
                 .Where(current => current.HotelUnitCode == unit && current.IsActive)
                 .ToListAsync(ct);
 
-            if (siblings.Any(current => current.OverlapsValidity(request.EffectiveFrom, request.EffectiveTo)))
+            if (siblings.Any(current => current.OverlapsValidity(tariff.EffectiveFrom, tariff.EffectiveTo)))
             {
                 return ApplicationResult<TouristTaxTariffResponse>.Conflict(
                     unit is null
@@ -353,16 +502,7 @@ public sealed class HotelComplianceService(
                     "La taxe de sejour ne se liquide qu'a partir de l'arrivee : un no-show ne loge personne.");
             }
 
-            // Bareme de l'unite, sinon celui du groupe, applicable A LA DATE D'ARRIVEE : c'est
-            // celle qui fixe le tarif du sejour, pas la date de liquidation.
-            var tariff = await db.Set<TouristTaxTariff>()
-                .AsNoTracking()
-                .Where(current => current.IsActive
-                    && (current.HotelUnitCode == stay.HotelUnitCode || current.HotelUnitCode == null)
-                    && current.EffectiveFrom <= stay.ArrivalDate
-                    && (current.EffectiveTo == null || current.EffectiveTo >= stay.ArrivalDate))
-                .OrderByDescending(current => current.HotelUnitCode)
-                .FirstOrDefaultAsync(ct);
+            var tariff = await TouristTaxLiquidation.ResolveTariffAsync(db, stay.HotelUnitCode, stay.ArrivalDate, ct);
 
             if (tariff is null)
             {
@@ -370,30 +510,15 @@ public sealed class HotelComplianceService(
                     $"Aucun bareme de taxe de sejour applicable au {stay.ArrivalDate:dd/MM/yyyy} pour l'unite {stay.HotelUnitCode}.");
             }
 
-            TouristTaxAssessment assessment;
+            var exempt = await TouristTaxLiquidation.CountExemptAsync(db, stay.Id, ct);
+            var (assessment, refusal) = TouristTaxLiquidation.Build(
+                stay, tariff, exempt, automatic: false, DateTimeOffset.UtcNow, actor.UserName);
 
-            try
+            if (assessment is null)
             {
-                assessment = new TouristTaxAssessment(
-                    stay.Id,
-                    stay.HotelUnitCode,
-                    stay.Number,
-                    tariff.Id,
-                    tariff.AmountPerPersonPerNight,
-                    tariff.TaxablePersons(stay.Adults, stay.Children),
-                    stay.Nights,
-                    stay.ArrivalDate,
-                    stay.DepartureDate,
-                    TaxSourcePrefix + stay.Number,
-                    DateTimeOffset.UtcNow,
-                    actor.UserName);
-            }
-            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
-            {
-                return ApplicationResult<TouristTaxAssessmentResponse>.Validation(exception.Message);
+                return ApplicationResult<TouristTaxAssessmentResponse>.Validation(refusal!);
             }
 
-            assessment.MarkCreated(actor.UserName, DateTimeOffset.UtcNow);
             db.Add(assessment);
 
             // LA LIGNE PART SUR LA NOTE PAR LE CHEMIN DU MODULE HEBERGEMENT, avec sa cle
@@ -403,10 +528,7 @@ public sealed class HotelComplianceService(
                 stay.Id,
                 new ModuleFolioChargeRequest(
                     stay.DepartureDate,
-                    // LIBELLE ACCENTUE, contrairement aux commentaires de ce fichier : il part sur
-                    // la NOTE D'UN CLIENT, et la charte est explicite - tout libelle visible est
-                    // en francais accentue.
-                    $"Taxe de séjour — {assessment.TaxablePersons} personne(s) × {assessment.Nights} nuit(s)",
+                    TouristTaxLiquidation.FolioLabel(assessment),
                     assessment.Amount,
                     ChargeKind.Tax,
                     assessment.SourceReference,
@@ -458,6 +580,123 @@ public sealed class HotelComplianceService(
             .ToListAsync(ct);
 
         return ApplicationResult<IReadOnlyList<TouristTaxAssessmentResponse>>.Success(rows.Select(Map).ToList());
+    }
+
+    public async Task<ApplicationResult<TouristTaxDeclarationResponse>> GetTouristTaxDeclarationAsync(
+        DateOnly from,
+        DateOnly to,
+        string? hotelUnitCode,
+        CancellationToken ct)
+    {
+        if (to < from)
+        {
+            return ApplicationResult<TouristTaxDeclarationResponse>.Validation("La fin de periode precede son debut.");
+        }
+
+        if (to.DayNumber - from.DayNumber > 366)
+        {
+            return ApplicationResult<TouristTaxDeclarationResponse>.Validation(
+                "L'etat recapitulatif couvre au plus un an : la declaration est mensuelle.");
+        }
+
+        var unit = string.IsNullOrWhiteSpace(hotelUnitCode) ? null : hotelUnitCode.Trim().ToUpperInvariant();
+
+        if (unit is not null && !currentScope.Scope.Allows(unit))
+        {
+            return ApplicationResult<TouristTaxDeclarationResponse>.NotFound("Unite inaccessible.");
+        }
+
+        // LA TAXE EST COLLECTEE AU DEPART, la ou la note se solde : le mois de collecte - celui
+        // que la declaration vise - est donc celui de la date de depart du sejour.
+        var query = Assessments().AsNoTracking()
+            .Where(assessment => assessment.DepartureDate >= from && assessment.DepartureDate <= to);
+
+        if (unit is not null)
+        {
+            query = query.Where(assessment => assessment.HotelUnitCode == unit);
+        }
+
+        var assessments = await query.ToListAsync(ct);
+
+        var rows = assessments
+            .GroupBy(assessment => new
+            {
+                assessment.HotelUnitCode,
+                assessment.DepartureDate.Year,
+                assessment.DepartureDate.Month
+            })
+            .Select(group =>
+            {
+                var gross = group.Sum(assessment => assessment.GrossAmount);
+                var amount = group.Sum(assessment => assessment.Amount);
+
+                // Un mois peut mêler deux classements (reclassement en cours de mois) : la ligne
+                // garde le plus recent, l'unite de collecte restant la meme.
+                var classification = group
+                    .OrderByDescending(assessment => assessment.DepartureDate)
+                    .Select(assessment => assessment.Classification)
+                    .FirstOrDefault();
+
+                return new TouristTaxDeclarationRow(
+                    group.Key.HotelUnitCode,
+                    group.Key.Year,
+                    group.Key.Month,
+                    classification,
+                    group.Count(),
+                    group.Sum(assessment => assessment.TaxablePersons),
+                    group.Sum(assessment => assessment.ExemptPersons),
+                    group.Sum(assessment => assessment.PersonNights),
+                    gross,
+                    gross - amount,
+                    amount,
+                    AlgerianTouristTaxScale.PaymentDueOn(group.Key.Year, group.Key.Month));
+            })
+            .OrderBy(row => row.HotelUnitCode)
+            .ThenBy(row => row.Year)
+            .ThenBy(row => row.Month)
+            .ToList();
+
+        return ApplicationResult<TouristTaxDeclarationResponse>.Success(new TouristTaxDeclarationResponse(
+            from,
+            to,
+            unit,
+            AlgerianTouristTaxScale.LegalReference,
+            rows,
+            rows.Sum(row => row.Stays),
+            rows.Sum(row => row.PersonNights),
+            rows.Sum(row => row.GrossAmount),
+            rows.Sum(row => row.ReductionAmount),
+            rows.Sum(row => row.Amount)));
+    }
+
+    public async Task<ApplicationResult<ComplianceFile>> ExportTouristTaxDeclarationAsync(
+        DateOnly from,
+        DateOnly to,
+        string? hotelUnitCode,
+        OperationContext actor,
+        CancellationToken ct)
+    {
+        var declaration = await GetTouristTaxDeclarationAsync(from, to, hotelUnitCode, ct);
+
+        if (!declaration.Succeeded)
+        {
+            return declaration.ErrorType switch
+            {
+                ApplicationErrorType.NotFound =>ApplicationResult<ComplianceFile>.NotFound(declaration.Error!),
+                _ => ApplicationResult<ComplianceFile>.Validation(declaration.Error!)
+            };
+        }
+
+        var value = declaration.Value!;
+
+        await WriteExportAuditAsync(
+            actor, "compliance.tourist_tax.declaration_exported", value.HotelUnitCode ?? "*",
+            new { From = from, To = to, value.Stays, value.Amount }, ct);
+
+        return ApplicationResult<ComplianceFile>.Success(new ComplianceFile(
+            $"taxe-sejour-{value.HotelUnitCode ?? "groupe"}-{from:yyyy-MM-dd}-{to:yyyy-MM-dd}.csv",
+            "text/csv",
+            PoliceRegisterDocuments.DeclarationCsv(value)));
     }
 
     // ------------------------------------------------------------- Frequentation
@@ -542,19 +781,69 @@ public sealed class HotelComplianceService(
         }
     }
 
+    private async Task<Dictionary<Guid, string>> RoomNumbersAsync(Guid[] reservationIds, CancellationToken ct)
+    {
+        var stays = await db.Set<Reservation>()
+            .AsNoTracking()
+            .Where(reservation => reservationIds.Contains(reservation.Id) && reservation.RoomId != null)
+            .Select(reservation => new { reservation.Id, reservation.RoomId })
+            .ToListAsync(ct);
+
+        var roomIds = stays.Select(stay => stay.RoomId!.Value).Distinct().ToArray();
+        var rooms = await db.Set<Room>()
+            .AsNoTracking()
+            .Where(room => roomIds.Contains(room.Id))
+            .ToDictionaryAsync(room => room.Id, room => room.Number, ct);
+
+        return stays
+            .Where(stay => rooms.ContainsKey(stay.RoomId!.Value))
+            .ToDictionary(stay => stay.Id, stay => rooms[stay.RoomId!.Value]);
+    }
+
+    private async Task<string> EstablishmentNameAsync(string hotelUnitCode, CancellationToken ct) =>
+        await db.Set<HotelUnit>()
+            .AsNoTracking()
+            .Where(unit => unit.Code == hotelUnitCode)
+            .Select(unit => unit.Name)
+            .FirstOrDefaultAsync(ct)
+        ?? hotelUnitCode;
+
+    /// <summary>
+    /// Trace d'une sortie du registre. Le detail ne porte QUE des references et des comptes :
+    /// aucun nom, aucune date de naissance, aucun numero de piece.
+    /// </summary>
+    private async Task WriteExportAuditAsync(
+        OperationContext actor,
+        string action,
+        string entityId,
+        object details,
+        CancellationToken ct)
+    {
+        await audit.WriteAsync(
+            new AuditLogEntry(actor.UserId, actor.UserName, action, Entity, entityId, actor.IpAddress,
+                System.Text.Json.JsonSerializer.Serialize(details)),
+            ct);
+        await db.SaveChangesAsync(ct);
+    }
+
     private static PoliceRecordResponse Map(PoliceRecord record) => new(
         record.Id, record.ReservationId, record.ReservationNumber, record.HotelUnitCode,
         record.LastName, record.FirstName, record.BirthDate, record.BirthPlace, record.Nationality,
         record.DocumentKind, record.DocumentNumber, record.Residence, record.ComingFrom,
         record.ArrivedOn, record.DepartedOn, record.IsPrimary, record.IsCancelled,
-        record.CancellationReason, record.AmendmentCount, record.AmendedAt, record.AmendedBy);
+        record.CancellationReason, record.AmendmentCount, record.AmendedAt, record.AmendedBy,
+        record.GoingTo, record.Profession, record.DocumentIssuedOn, record.DocumentIssuedPlace,
+        record.TaxExemptionReason, record.IsComplete);
 
     private static TouristTaxTariffResponse Map(TouristTaxTariff tariff) => new(
         tariff.Id, tariff.HotelUnitCode, tariff.Label, tariff.AmountPerPersonPerNight,
-        tariff.TaxesChildren, tariff.EffectiveFrom, tariff.EffectiveTo, tariff.IsActive);
+        tariff.TaxesChildren, tariff.EffectiveFrom, tariff.EffectiveTo, tariff.IsActive,
+        tariff.Classification, tariff.ChildReductionPercent, tariff.LegalReference);
 
     private static TouristTaxAssessmentResponse Map(TouristTaxAssessment assessment) => new(
         assessment.Id, assessment.ReservationId, assessment.ReservationNumber, assessment.HotelUnitCode,
         assessment.AmountPerPersonPerNight, assessment.TaxablePersons, assessment.Nights, assessment.Amount,
-        assessment.ArrivalDate, assessment.DepartureDate, assessment.AssessedAt, assessment.AssessedBy);
+        assessment.ArrivalDate, assessment.DepartureDate, assessment.AssessedAt, assessment.AssessedBy,
+        assessment.ExemptPersons, assessment.ReductionPercent, assessment.GrossAmount,
+        assessment.Classification, assessment.IsAutomatic);
 }
