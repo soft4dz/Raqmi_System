@@ -219,7 +219,8 @@ public sealed class SecuritySeederTests
             PermissionCatalog.AlertRead,
             // Meme raison : « Mon espace » regroupe par personne ce que le comptoir voit deja,
             // et il est borne par les memes cles que le reste de son profil.
-            PermissionCatalog.WorkspaceRead
+            PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse
         ];
 
         var expected = legacyKeys

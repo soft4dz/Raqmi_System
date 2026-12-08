@@ -42,8 +42,8 @@ public sealed record ModuleCatalogEntry(
 public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
-    public const int ExpectedTotal = 58;
-    public const int ExpectedAvailable = 58;
+    public const int ExpectedTotal = 59;
+    public const int ExpectedAvailable = 59;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
     public const int ExpectedPlanned = 0;
@@ -206,6 +206,11 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("1.9", Groups.Socle, "Mes délégations",
             "Confier ses validations pendant une absence, et celles qu'on vous confie",
             "P1", ModuleStatus.Disponible, PermissionCatalog.WorkspaceRead, 57),
+        // 1.10, cinquieme sous-module livre : sa propre cle, semee dans tous les profils. Elle
+        // n'ouvre que ses propres conversations, administrateur compris (decision 5).
+        new ModuleCatalogEntry("1.10", Groups.Socle, "Messagerie interne",
+            "Échanger entre collègues, de préférence à propos d'un dossier",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.MessagingUse, 58),
         new ModuleCatalogEntry("2", Groups.Socle, "Paramétrage global",
             "Identité de l'établissement, réglages du poste et santé du système",
             "P0", ModuleStatus.Disponible, PermissionCatalog.SettingsRead, 9),

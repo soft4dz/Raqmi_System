@@ -4,6 +4,7 @@ using RaqmiSystem.Domain.Accounting;
 using RaqmiSystem.Domain.Approvals;
 using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Identity;
+using RaqmiSystem.Domain.Messaging;
 using RaqmiSystem.Domain.Organization;
 using RaqmiSystem.Domain.Revenue;
 using RaqmiSystem.Infrastructure.Persistence;
@@ -152,6 +153,87 @@ public sealed class PostgresConstraintTests(PostgresDatabaseFixture fixture)
 
         await using var verification = fixture.CreateDbContext();
         Assert.Equal(1, await verification.Set<ApprovalDelegation>().CountAsync(delegation => delegation.DelegatorUserId == delegator.Id));
+    }
+
+    [PostgresFact]
+    public async Task Un_message_ecrit_hors_du_domaine_respecte_ses_regles_et_retient_ses_auteurs()
+    {
+        var suffix = Suffix();
+        var author = new User($"auteur-{suffix}", $"auteur-{suffix}@example.com", "Auteur", "hash", mustChangePassword: false);
+        var reader = new User($"lecteur-{suffix}", $"lecteur-{suffix}@example.com", "Lecteur", "hash", mustChangePassword: false);
+        var now = new DateTimeOffset(2030, 4, 1, 8, 0, 0, TimeSpan.Zero);
+        var conversation = new Conversation("Contraintes", null, null, null, now);
+
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            dbContext.Users.AddRange(author, reader);
+            dbContext.Add(conversation);
+            dbContext.Add(new ConversationParticipant(conversation.Id, author.Id, now));
+            dbContext.Add(new ConversationParticipant(conversation.Id, reader.Id, now));
+            dbContext.Add(new ConversationMessage(conversation.Id, conversation.RegisterMessage(now), author.Id, "Premier message", now));
+            await dbContext.SaveChangesAsync();
+        }
+
+        // Le domaine refuse ces lignes ; la base les refuse aussi quand on écrit sans lui.
+        var illegal = new (int Sequence, string? Body, DateTimeOffset? WithdrawnAt, string SqlState, string Constraint)[]
+        {
+            (2, null, null, PostgresErrorCodes.CheckViolation, "ck_messages_body_or_withdrawn"),
+            (2, "Texte gardé", now, PostgresErrorCodes.CheckViolation, "ck_messages_body_or_withdrawn"),
+            (0, "Rang nul", null, PostgresErrorCodes.CheckViolation, "ck_messages_sequence"),
+            (1, "Rang déjà pris", null, PostgresErrorCodes.UniqueViolation, "ux_messages_conversation_sequence")
+        };
+
+        foreach (var (sequence, body, withdrawnAt, sqlState, constraint) in illegal)
+        {
+            await using var dbContext = fixture.CreateDbContext();
+
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => dbContext.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO messaging.messages
+                    (id, conversation_id, sequence, author_user_id, body, sent_at, withdrawn_at)
+                VALUES
+                    ({Guid.NewGuid()}, {conversation.Id}, {sequence}, {author.Id}, {body}, {now}, {withdrawnAt})
+                """));
+
+            Assert.Equal(sqlState, exception.SqlState);
+            Assert.Equal(constraint, exception.ConstraintName);
+        }
+
+        // Un dossier se lie en entier ou pas du tout.
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => dbContext.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO messaging.conversations
+                    (id, linked_subject_type, message_count, last_message_at, created_at, created_by)
+                VALUES
+                    ({Guid.NewGuid()}, {"SupplierInvoice"}, {0}, {now}, {now}, {"tests"})
+                """));
+
+            Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
+            Assert.Equal("ck_conversations_linked_subject", exception.ConstraintName);
+        }
+
+        // Un compte qui a écrit ou participé ne se supprime pas sous la conversation.
+        await using (var removal = fixture.CreateDbContext())
+        {
+            var exception = await Assert.ThrowsAnyAsync<Exception>(() =>
+                removal.Users.Where(candidate => candidate.Id == author.Id).ExecuteDeleteAsync());
+
+            var postgres = Assert.IsType<PostgresException>(exception.GetBaseException());
+            Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, postgres.SqlState);
+            Assert.Contains(postgres.ConstraintName, new[] { "fk_participants_user", "fk_messages_author" });
+        }
+
+        // La purge de rétention, elle, supprime la conversation et tout ce qui en dépend.
+        await using (var purge = fixture.CreateDbContext())
+        {
+            await purge.Set<Conversation>().Where(candidate => candidate.Id == conversation.Id).ExecuteDeleteAsync();
+        }
+
+        await using var verification = fixture.CreateDbContext();
+        Assert.Equal(0, await verification.Set<ConversationMessage>().CountAsync(message => message.ConversationId == conversation.Id));
+        Assert.Equal(0, await verification.Set<ConversationParticipant>().CountAsync(participant => participant.ConversationId == conversation.Id));
     }
 
     [PostgresFact]

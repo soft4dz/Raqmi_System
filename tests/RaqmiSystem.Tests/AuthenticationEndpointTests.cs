@@ -61,6 +61,7 @@ public sealed class AuthenticationEndpointTests : IClassFixture<RaqmiApiFactory>
             // Module 1.5 : « Mon espace » est personnel, donc dans tous les profils. Il ne
             // montre que ce qui est deja accessible a celui qui le lit.
             PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
             PermissionCatalog.TreasuryRead,
@@ -195,6 +196,7 @@ public sealed class AuthenticationEndpointTests : IClassFixture<RaqmiApiFactory>
             // Module 1.5 : « Mon espace » est personnel, donc dans tous les profils. Il ne
             // montre que ce qui est deja accessible a celui qui le lit.
             PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.DashboardRead,

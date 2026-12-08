@@ -6,12 +6,12 @@ namespace RaqmiSystem.Tests;
 
 /// <summary>
 /// Forme de l'arbre Domaine → Module → Sous-module → Écran : identifiants, couverture des
-/// 30 onglets, permissions, alias, rattachement des 58 entrées historiques.
+/// 30 onglets, permissions, alias, rattachement des 59 entrées historiques.
 /// </summary>
 public sealed class NavigationTreeTests
 {
     private const int HomeTab = 0;
-    private const int TabCount = 57;
+    private const int TabCount = 58;
 
     private static readonly Regex IdSegment = new("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant);
 

@@ -387,6 +387,9 @@ public partial class MainWindow : Window
             {
                 await HomeView.LoadAsync();
             }
+
+            // Compteur de la messagerie interne : un premier relevé, puis toutes les 60 s.
+            StartMessagingUnreadPolling();
         }
     }
 
@@ -502,6 +505,7 @@ public partial class MainWindow : Window
         AccountPreferencesView.Initialize(context);
         AccountFavoritesView.Initialize(context, CanOpenModule);
         AccountDelegationsView.Initialize(context);
+        MessagingView.Initialize(context, ApplyMessagingUnread);
         OpportunityView.Initialize(context);
         AccountingFeedView.Initialize(context);
         HotelComplianceView.Initialize(context);
@@ -638,6 +642,8 @@ public partial class MainWindow : Window
         AccountPreferencesView.ResetState();
         AccountFavoritesView.ResetState();
         AccountDelegationsView.ResetState();
+        MessagingView.ResetState();
+        StopMessagingUnreadPolling();
         OpportunityView.ResetState();
         AccountingFeedView.ResetState();
         HotelComplianceView.ResetState();

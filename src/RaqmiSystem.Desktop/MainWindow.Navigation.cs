@@ -492,6 +492,14 @@ public partial class MainWindow
             case 57:
                 await AccountDelegationsView.LoadAsync();
                 break;
+
+            case MessagingLaunch.TabIndex:
+                // Comme l'accueil, la messagerie n'est pas « chargée une fois » : sans temps
+                // réel, chaque ouverture relit la liste, et « Discuter de ce dossier » y dépose
+                // sa demande juste avant d'y mener.
+                loadedModuleTabs.Remove(MessagingLaunch.TabIndex);
+                await MessagingView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -664,6 +672,7 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountPreferencesTabItem);
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountFavoritesTabItem);
         ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountDelegationsTabItem);
+        ApplyModuleAccess(PermissionCatalog.MessagingUse, MessagingTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();

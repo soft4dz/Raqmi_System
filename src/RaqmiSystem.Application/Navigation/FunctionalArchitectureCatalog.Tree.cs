@@ -75,11 +75,15 @@ public static partial class FunctionalArchitectureCatalog
                     Screen("mes-delegations", 57, "1.9", "Mes délégations", PermissionCatalog.WorkspaceRead,
                         "Confier ses validations pendant une absence, et celles qu'on vous confie")),
                 Sub("mon-activite", "Mon activité", Alias("mon-espace", 49))),
-            Module("communication", "Communication", ["25.2"],
+            Module("communication", "Communication", ["25.2", "1.10"],
                 Sub("notifications", "Notifications",
                     Screen("alertes", 48, "25.2", "Mes alertes", PermissionCatalog.AlertRead,
                         "Échéances qui approchent et faits qui vous sont signalés")),
-                Sub("messagerie", "Messagerie interne"),
+                // Schéma messaging : seuls les participants lisent une conversation, aucun
+                // administrateur compris (décision 5). Clé semée dans tous les profils.
+                Sub("messagerie", "Messagerie interne",
+                    Screen("messagerie", 58, "1.10", "Messagerie interne", PermissionCatalog.MessagingUse,
+                        "Échanger entre collègues, de préférence à propos d'un dossier")),
                 Sub("agenda", "Mon agenda")),
             Module("documents", "Mes documents et favoris", ["1.8"],
                 Sub("mes-documents", "Mes documents", Alias("mon-espace", 49)),

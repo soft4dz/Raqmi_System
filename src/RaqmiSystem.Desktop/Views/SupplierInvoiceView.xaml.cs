@@ -112,6 +112,24 @@ public partial class SupplierInvoiceView : UserControl
         ApproveButton.IsEnabled = approve && editable;
         RejectButton.IsEnabled = CancelButton.IsEnabled = manage && editable;
         ReasonBox.IsEnabled = (manage || approve) && editable;
+
+        DiscussButton.IsEnabled = selected is not null
+            && context?.HasPermission(PermissionCatalog.MessagingUse) == true;
+    }
+
+    /// <summary>
+    /// « Discuter de ce dossier » : la messagerie ouvre la conversation rattachée à la facture,
+    /// ou en prépare une. Le serveur revérifie que la facture existe et qu'on la voit.
+    /// </summary>
+    private void DiscussClick(object sender, RoutedEventArgs e)
+    {
+        if (context is null || InvoicesGrid.SelectedItem is not SupplierInvoiceResponse invoice)
+        {
+            return;
+        }
+
+        MessagingLaunch.Request(new MessagingDossier(DocumentSubjectType.SupplierInvoice, invoice.Id, invoice.Reference));
+        context.NavigateTo(MessagingLaunch.TabIndex);
     }
 
     private async void RefreshClick(object sender, RoutedEventArgs e) => await LoadAsync();

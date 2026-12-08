@@ -91,13 +91,18 @@ en base.
 
 | Sous-module | Pourquoi il n'est pas là |
 |---|---|
-| **Messagerie interne** · **Mon agenda** | de vrais modules, hors agrégation — ils créeraient des données |
+| **Mon agenda** | un vrai module, hors agrégation — il créerait des données |
 
 **Ma sécurité** (module 1.6, onglet 54, [fiche](ma-securite.md)), **Mes préférences** (module 1.7,
 onglet 55, [fiche](mes-preferences.md)), **Mes favoris** (module 1.8, onglet 56,
-[fiche](mes-favoris.md)) et **Mes délégations** (module 1.9, onglet 57,
-[fiche](mes-delegations.md)) sont livrés. Les deux autres suivent l'ordre du
+[fiche](mes-favoris.md)), **Mes délégations** (module 1.9, onglet 57,
+[fiche](mes-delegations.md)) et la **Messagerie interne** (module 1.10, onglet 58,
+[fiche](messagerie-interne.md)) sont livrés. L'agenda suit, selon le
 [cahier des charges](../reorganisation/14-cahier-des-charges-mon-espace.md).
+
+Depuis la messagerie, **l'en-tête de cet écran annonce les messages non lus** (« 3 messages non lus
+dans 2 conversation(s) ») ; un clic ouvre la messagerie. Le chiffre vient du relevé de 60 s de la
+fenêtre principale, pas d'un appel de cet écran : il reste une agrégation qui n'écrit rien.
 
 Depuis « Mes délégations », **mes demandes ne remontent plus dans ce qui attend ma décision** :
 celui qui ouvre une demande ne la valide pas (décision 4 du cahier des charges).
@@ -134,6 +139,6 @@ la clé de lecture est retirée entièrement, l'écran répondant quand même.
 
 1. Présélectionner l'unité par défaut du compte dans les autres listes d'unités (voir
    `mes-preferences.md`).
-2. Messagerie interne et agenda — deux modules, pas des agrégations.
+2. Mon agenda — un module, pas une agrégation.
 3. Étendre « mes tâches » aux interventions de maintenance (13) et aux checklists (22.4), qui n'ont
    pas de porteur nommé aujourd'hui.

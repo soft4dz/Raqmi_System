@@ -1,0 +1,279 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.MessagingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <UserControl.Resources>
+        <Style x:Key="FieldHintText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Messagerie interne (module 1.10, domaine 01 Mon espace).
+
+         SEULS LES PARTICIPANTS LISENT. L'ecran ne montre que les conversations du compte connecte ;
+         aucun profil, administrateur compris, n'y voit celles des autres (decision 5).
+
+         UN MESSAGE ENVOYE NE SE MODIFIE PAS. Son auteur peut le retirer : le fil garde sa place,
+         marquee « message retire ». Pas de temps reel : la liste se recharge a chaque ouverture et
+         apres chaque envoi ; seul le compteur de non-lus est interroge toutes les 60 s. -->
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
+                      Stroke="{StaticResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Messagerie interne" Style="{StaticResource PageTitleText}" />
+                    <TextBlock Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Échangez avec vos collègues, de préférence à propos d'un dossier. Seuls les participants lisent une conversation." />
+                    <TextBlock x:Name="CountText"
+                               Style="{StaticResource SubtitleText}"
+                               Margin="0,6,0,0"
+                               AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button x:Name="NewConversationButton"
+                            Content="Nouvelle conversation"
+                            Style="{StaticResource PrimaryButton}"
+                            Margin="0,0,8,0"
+                            Click="NewConversationClick" />
+                    <Button x:Name="RefreshButton"
+                            Content="Actualiser"
+                            Style="{StaticResource SecondaryButton}"
+                            Click="RefreshClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" MinWidth="260" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="3*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ===================== Conversations ===================== -->
+            <Border Style="{StaticResource CardBorder}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Conversations" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Style="{StaticResource FieldHintText}" Margin="0,4,0,10"
+                                   Text="Les non lues en tête, puis de la plus récente à la plus ancienne." />
+                    </StackPanel>
+
+                    <Grid Grid.Row="1">
+                        <ListBox x:Name="ConversationsListBox"
+                                 HorizontalContentAlignment="Stretch"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 SelectionChanged="ConversationsListBox_SelectionChanged"
+                                 AutomationProperties.Name="Conversations">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="2,4" AutomationProperties.Name="{Binding AccessibleName}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontWeight="{Binding TitleWeight}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Participants}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Preview}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding When}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding UnreadLabel}" FontWeight="SemiBold" Foreground="{StaticResource AccentActionBrush}"
+                                                       HorizontalAlignment="Right" Visibility="{Binding UnreadVisibility}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Items.Count, ElementName=ConversationsListBox}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="Aucune conversation" Style="{StaticResource EmptyStateTitleText}" />
+                            <TextBlock Text="« Nouvelle conversation » écrit à un ou plusieurs collègues."
+                                       Style="{StaticResource EmptyStateHintText}" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ===================== Fil d'une conversation ===================== -->
+            <Border x:Name="ThreadPanel" Grid.Column="2" Style="{StaticResource CardBorder}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                        <TextBlock x:Name="ThreadTitleText" Text="Sélectionnez une conversation" Style="{StaticResource SectionTitleText}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="ThreadDossierText" Style="{StaticResource FieldHintText}" Margin="0,4,0,0" Visibility="Collapsed" />
+                        <TextBlock x:Name="ThreadParticipantsText" Style="{StaticResource FieldHintText}" Margin="0,4,0,10" />
+                    </StackPanel>
+
+                    <ListBox x:Name="MessagesListBox"
+                             Grid.Row="1"
+                             HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             SelectionChanged="MessagesListBox_SelectionChanged"
+                             AutomationProperties.Name="Messages de la conversation">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="2,6" AutomationProperties.Name="{Binding AccessibleName}">
+                                    <TextBlock Text="{Binding Header}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontStyle="{Binding TextStyle}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding DocumentsLine}" FontSize="11" TextWrapping="Wrap"
+                                               Foreground="{StaticResource AccentActionBrush}" Visibility="{Binding DocumentsVisibility}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                        <Button x:Name="WithdrawButton"
+                                Content="Retirer ce message"
+                                Style="{StaticResource GhostButton}"
+                                HorizontalAlignment="Left"
+                                ToolTip="Seul l'auteur retire un message ; le fil garde la trace « message retiré »"
+                                Click="WithdrawClick" />
+
+                        <TextBlock Text="Répondre" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                        <TextBox x:Name="ReplyTextBox"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 MinHeight="70"
+                                 MaxHeight="160"
+                                 MaxLength="4000"
+                                 VerticalScrollBarVisibility="Auto"
+                                 TextChanged="ReplyTextBox_TextChanged"
+                                 AutomationProperties.Name="Votre réponse" />
+                        <TextBlock x:Name="ReplyLengthText" Style="{StaticResource FieldHintText}" Margin="0,2,0,0" />
+
+                        <TextBlock Text="Pièces de la GED (facultatif)" Style="{StaticResource LabelText}" Margin="0,8,0,0" />
+                        <TextBox x:Name="ReplyDocumentsTextBox"
+                                 Tag="Références séparées par des virgules, ex. GED-2026-00012"
+                                 AutomationProperties.Name="Références des pièces de la GED à citer" />
+
+                        <Button x:Name="SendButton"
+                                Content="Envoyer"
+                                Style="{StaticResource PrimaryButton}"
+                                HorizontalAlignment="Left"
+                                Margin="0,10,0,0"
+                                Click="SendClick" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ===================== Nouvelle conversation ===================== -->
+            <Border x:Name="NewPanel" Grid.Column="2" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock Text="Nouvelle conversation" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Style="{StaticResource FieldHintText}" Margin="0,4,0,10"
+                                   Text="Un ou plusieurs destinataires, parmi les comptes actifs. Le sujet est facultatif ; le premier message ne l'est pas." />
+
+                        <Border x:Name="DossierBanner" Style="{StaticResource SubtleCardBorder}" Margin="0,0,0,10" Visibility="Collapsed">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="DossierText" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <Button Grid.Column="1"
+                                        Content="Détacher"
+                                        Style="{StaticResource GhostButton}"
+                                        Margin="8,0,0,0"
+                                        ToolTip="Écrire sans rattacher la conversation à ce dossier"
+                                        Click="DetachDossierClick" />
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Text="Destinataires" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="RecipientFilterTextBox"
+                                 Tag="Filtrer par nom…"
+                                 TextChanged="RecipientFilterTextBox_TextChanged"
+                                 AutomationProperties.Name="Filtrer les destinataires" />
+                        <ListBox x:Name="RecipientsListBox"
+                                 SelectionMode="Multiple"
+                                 DisplayMemberPath="Display"
+                                 Height="160"
+                                 Margin="0,4,0,0"
+                                 SelectionChanged="RecipientsListBox_SelectionChanged"
+                                 AutomationProperties.Name="Destinataires : cliquez pour cocher ou décocher" />
+                        <TextBlock x:Name="RecipientsSelectedText" Style="{StaticResource FieldHintText}" Margin="0,4,0,0"
+                                   AutomationProperties.LiveSetting="Polite" />
+
+                        <TextBlock Text="Sujet (facultatif)" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                        <TextBox x:Name="SubjectTextBox" MaxLength="200" AutomationProperties.Name="Sujet de la conversation" />
+
+                        <TextBlock Text="Message" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                        <TextBox x:Name="FirstMessageTextBox"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 MinHeight="90"
+                                 MaxHeight="200"
+                                 MaxLength="4000"
+                                 VerticalScrollBarVisibility="Auto"
+                                 TextChanged="FirstMessageTextBox_TextChanged"
+                                 AutomationProperties.Name="Premier message" />
+                        <TextBlock x:Name="FirstMessageLengthText" Style="{StaticResource FieldHintText}" Margin="0,2,0,0" />
+
+                        <TextBlock Text="Pièces de la GED (facultatif)" Style="{StaticResource LabelText}" Margin="0,8,0,0" />
+                        <TextBox x:Name="NewDocumentsTextBox"
+                                 Tag="Références séparées par des virgules, ex. GED-2026-00012"
+                                 AutomationProperties.Name="Références des pièces de la GED à citer" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button x:Name="CreateButton"
+                                    Content="Envoyer"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Margin="0,0,8,0"
+                                    Click="CreateClick" />
+                            <Button Content="Annuler"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Click="CancelNewClick" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

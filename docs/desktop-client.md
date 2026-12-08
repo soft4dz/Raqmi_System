@@ -37,11 +37,17 @@ Les règles qui tiennent l'écran :
 - **Un appel par source, une `RunAsync` par appel** (charte § 3.1), de la plus légère à la plus lourde.
   Une source en échec bascule *ses* cartes en « Indisponible » sans arrêter les suivantes ; un encart
   agrégé nomme les écrans concernés et `F5` relance tout.
-- **Rien qui n'existe pas côté serveur.** Tâches transverses, notifications, messagerie, agenda,
-  documents et demandes restent des nœuds « Planifié » de l'arbre : visibles avec leur badge
-  dans le catalogue, jamais présentés comme une fonction. Les délégations de validation sont
-  livrées (module 1.9, [fiche](modules/mes-delegations.md)) : un écran à part, pas une carte de
-  l'accueil.
+- **Rien qui n'existe pas côté serveur.** Tâches transverses, notifications, agenda, documents et
+  demandes restent des nœuds « Planifié » de l'arbre : visibles avec leur badge dans le
+  catalogue, jamais présentés comme une fonction. Les délégations de validation sont livrées
+  (module 1.9, [fiche](modules/mes-delegations.md)) : un écran à part, pas une carte de
+  l'accueil. La messagerie interne aussi (module 1.10, [fiche](modules/messagerie-interne.md)) ;
+  son compteur de non-lus apparaît dans la barre latérale, sous les sections, seulement quand des
+  messages attendent.
+- **Un seul minuteur, assumé.** Le compteur de la messagerie est relevé toutes les 60 s par un
+  `DispatcherTimer` (décision 2 du cahier des charges de Mon espace) : une seule route
+  (`/messaging/unread-count`), jamais pendant un appel de l'opérateur, jamais hors session, et un
+  échec est avalé sans message.
 - **Mes favoris** du compte (module 1.8, [fiche](modules/mes-favoris.md)) : une section au-dessus des
   derniers écrans ouverts, dans l'ordre choisi, la même sur tous les postes.
 

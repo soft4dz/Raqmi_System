@@ -182,6 +182,7 @@ public static class DependencyInjection
         services.AddScoped<IApprovalService, ApprovalService>();
         services.AddScoped<IApprovalGate, ApprovalService>();
         services.AddScoped<IApprovalDelegationService, ApprovalDelegationService>();
+        services.AddScoped<RaqmiSystem.Application.Messaging.IMessagingService, RaqmiSystem.Infrastructure.Messaging.MessagingService>();
         services.AddScoped<IHumanResourcesService, HumanResourcesService>();
         services.AddScoped<IPayrollService, PayrollService>();
         services.AddScoped<IReportingService, ReportingService>();

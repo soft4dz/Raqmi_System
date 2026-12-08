@@ -1627,6 +1627,46 @@
         "e2e": null
       },
       "notes": "QUATRIEME DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14, decisions 3 et 4). UNE LIGNE PAR DELEGATION (approvals.approval_delegations) : delegant, delegataire, role (ou tous), du / au en jours d'Alger, motif, revocation. QUATRE-VINGT-DIX JOURS AU PLUS, PAS DE DEBUT DANS LE PASSE, PAS DE CHAINE : seuls les roles de validation detenus EN PROPRE se delegent, une delegation recue ne se delegue pas a son tour. PAS DE CHEVAUCHEMENT pour un meme delegant sur le meme role (ou tous) : 409. LE DELEGATAIRE doit etre un compte actif qui decide deja des validations (approvals.decide) et couvrir toutes les unites du delegant ; il voit les demandes de l'etape dans « Mes validations » avec la mention « par delegation de X » et sa decision est tracee « X pour le compte de Y » (approval_decisions.on_behalf_of, audit OnBehalfOf et DelegationId). DECISION 4 : CELUI QUI A OUVERT UNE DEMANDE NE LA VALIDE PAS, NI DIRECTEMENT NI PAR DELEGATION, ET PERSONNE NE LA VALIDE POUR SON COMPTE (ApprovalInstance.IsOpenedBy sur CreatedBy, ouvreur systeme exclu) ; ses propres demandes ne figurent jamais dans ses validations en attente. REVOCATION par le delegant ou par un administrateur (workflow.delegation.manage, nouvelle cle cible), jamais par le delegataire (400) ; une delegation terminee ou deja revoquee : 409. Creation et revocation notifient le delegataire et sont auditees (approvals.delegation.created / revoked). UN ADMINISTRATEUR peut creer la delegation d'un absent (403 sans la cle). ECARTS : cle workflow.delegation.manage au lieu de approvals.delegations.manage ; le jeu de demonstration ouvre desormais les demandes avec le compte administrateur et ajoute une delegation Direction vers Controle de sept jours. NE SONT PAS LIVRES : la delegation d'autre chose que les validations (hors perimetre, decision 3) et la reponse automatique d'absence de la messagerie (lot suivant)."
+    },
+    "MessagingTabItem": {
+      "title": "Messagerie interne - echanger entre collegues, de preference a propos d'un dossier",
+      "orders": ["1.10"],
+      "permission": "MessagingUse",
+      "declared": "Functional",
+      "evidence": {
+        "domain": [
+          "src/RaqmiSystem.Domain/Messaging/Conversation.cs",
+          "src/RaqmiSystem.Domain/Messaging/ConversationParticipant.cs",
+          "src/RaqmiSystem.Domain/Messaging/ConversationMessage.cs",
+          "src/RaqmiSystem.Domain/Messaging/ConversationMessageDocument.cs"
+        ],
+        "application": [
+          "src/RaqmiSystem.Application/Messaging/IMessagingService.cs",
+          "src/RaqmiSystem.Application/Messaging/MessagingContracts.cs",
+          "src/RaqmiSystem.Infrastructure/Messaging/MessagingService.cs",
+          "src/RaqmiSystem.Infrastructure/Messaging/MessagingConfigurations.cs"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/MessagingEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261210000500_Messaging.cs"
+        ],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/MessagingView.xaml",
+          "src/RaqmiSystem.Desktop/MainWindow.Messaging.cs",
+          "src/RaqmiSystem.Desktop/Views/SupplierInvoiceView.xaml"
+        ],
+        "tests": [
+          "tests/RaqmiSystem.Tests/MessagingEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/MessagingTests.cs"
+        ],
+        "documentation": "docs/modules/messagerie-interne.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "CINQUIEME DES SIX SOUS-MODULES PLANIFIES DE MON ESPACE (docs/reorganisation/14, § 6 et decisions du § 8). NOUVEAU SCHEMA messaging : conversations, participants (marque de lecture par rang), messages (rang unique par conversation) et message_documents (liens GED). MESSAGES IMMUABLES : l'auteur seul peut retirer le sien, le texte et les liens disparaissent et la trace « message retire » demeure (409 au second retrait). SEULS LES PARTICIPANTS LISENT UNE CONVERSATION, ADMINISTRATEURS COMPRIS : 404 pour tout autre compte, aucune route d'administration ne lit les messages. DESTINATAIRES : comptes actifs, sans restriction d'unite (50 participants au plus) ; une conversation liee a un dossier (« Discuter de ce dossier », livre sur les factures fournisseurs) exige que chaque destinataire ait l'unite du dossier dans son perimetre. Les pieces GED jointes par reference doivent etre lisibles par tous les participants. AUDIT messaging.conversation.created / messaging.message.sent / messaging.message.withdrawn SANS JAMAIS LE TEXTE ; les marques de lecture ne sont pas auditees. RETENTION : la purge du journal d'audit supprime aussi les conversations dont le dernier message est plus ancien que le seuil. COMPTEUR DE NON-LUS : un DispatcherTimer de 60 s n'appelle que /messaging/unread-count, jamais pendant un appel de l'operateur, et alimente la barre laterale et « Mon espace ». ECARTS : cle messaging.conversation.use au lieu de messaging.use (le registre exige trois segments) ; route supplementaire GET /messaging/recipients. NE SONT PAS LIVRES : l'agenda (§ 7), les pieces jointes televersees hors GED, la notification push et la reponse automatique d'absence."
     }
   }
 }
