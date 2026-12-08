@@ -132,8 +132,7 @@
                         <StackPanel>
                             <TextBlock x:Name="FormTitleTextBlock"
                                        Text="Nouveau compte"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14"
+                                       Style="{StaticResource SubsectionTitleText}"
                                        Margin="0,0,0,12" />
 
                             <Grid>
@@ -151,7 +150,7 @@
                                     <TextBox x:Name="UserNameTextBox"
                                              Tag="ex. n.benali"
                                              ToolTip="Nom d'utilisateur saisi sur l'écran de connexion"
-                                             MaxLength="80" />
+                                             MaxLength="80" AutomationProperties.Name="Identifiant de connexion"/>
                                     <TextBlock x:Name="UserNameHintTextBlock"
                                                Style="{StaticResource FieldHintText}" />
                                 </StackPanel>
@@ -160,7 +159,7 @@
                                     <TextBlock Text="Nom affiché" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="DisplayNameTextBox"
                                              Tag="Prénom et nom de la personne"
-                                             MaxLength="160" />
+                                             MaxLength="160" AutomationProperties.Name="Nom affiché"/>
                                     <TextBlock Text="Nom présenté dans l'application et dans le journal d'audit."
                                                Style="{StaticResource FieldHintText}" />
                                 </StackPanel>
@@ -170,7 +169,7 @@
                                 <TextBlock Text="Courriel" Style="{StaticResource LabelText}" />
                                 <TextBox x:Name="EmailTextBox"
                                          Tag="prenom.nom@exemple.dz"
-                                         MaxLength="160" />
+                                         MaxLength="160" AutomationProperties.Name="Courriel"/>
                                 <TextBlock Text="Unique dans le système : il permet aussi de se connecter."
                                            Style="{StaticResource FieldHintText}" />
                             </StackPanel>
@@ -286,7 +285,6 @@
 
                                     <TextBlock Text="Ce mot de passe ne sera PLUS JAMAIS affiché : copiez-le maintenant et remettez-le à son titulaire par un canal sûr. Il devra le changer dès sa première connexion."
                                                Style="{StaticResource SecretHintText}"
-                                               FontWeight="SemiBold"
                                                Margin="0,10,0,0" />
                                 </StackPanel>
                             </Border>
@@ -298,8 +296,7 @@
                         <StackPanel>
                             <TextBlock x:Name="RolesTitleTextBlock"
                                        Text="Rôles du nouveau compte"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14" />
+                                       Style="{StaticResource SubsectionTitleText}" />
                             <TextBlock x:Name="RolesHintTextBlock"
                                        Style="{StaticResource FieldHintText}"
                                        Margin="0,4,0,10" />
@@ -316,7 +313,6 @@
                                                           VerticalContentAlignment="Top">
                                                     <StackPanel Margin="4,0,0,0">
                                                         <TextBlock Text="{Binding DisplayName}"
-                                                                   FontWeight="SemiBold"
                                                                    TextWrapping="Wrap" />
                                                         <TextBlock Text="{Binding Description}"
                                                                    Style="{StaticResource CaptionText}"
@@ -359,8 +355,7 @@
                                  l'ecran ne fait que la montrer et la modifier. -->
                             <TextBlock x:Name="UnitsTitleTextBlock"
                                        Text="Unités du nouveau compte"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14"
+                                       Style="{StaticResource SubsectionTitleText}"
                                        Margin="0,14,0,0" />
                             <TextBlock x:Name="UnitsHintTextBlock"
                                        Style="{StaticResource FieldHintText}"
@@ -378,7 +373,6 @@
                                                           VerticalContentAlignment="Top">
                                                     <StackPanel Margin="4,0,0,0">
                                                         <TextBlock Text="{Binding Label}"
-                                                                   FontWeight="SemiBold"
                                                                    TextWrapping="Wrap" />
                                                         <TextBlock Text="{Binding Description}"
                                                                    Style="{StaticResource CaptionText}"
@@ -465,17 +459,11 @@
                             <DataGridTemplateColumn Header="Statut" Width="130" SortMemberPath="StatusKind">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border x:Name="StatusBadge"
-                                                CornerRadius="10"
-                                                Padding="10,3"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Center"
+                                        <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
                                                 ToolTip="{Binding StatusTooltip}"
                                                 Background="{StaticResource StatusValidatedBackgroundBrush}">
                                             <TextBlock x:Name="StatusBadgeText"
                                                        Text="Actif"
-                                                       FontSize="11.5"
-                                                       FontWeight="SemiBold"
                                                        Foreground="{StaticResource StatusValidatedForegroundBrush}" />
                                         </Border>
                                         <DataTemplate.Triggers>

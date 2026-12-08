@@ -101,16 +101,11 @@
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="ANCIENNETÉ"
                                        Style="{StaticResource MetricLabelText}" />
-                            <Border x:Name="AgeBadgeBorder"
-                                    CornerRadius="10"
-                                    Padding="12,4"
-                                    HorizontalAlignment="Left"
+                            <Border x:Name="AgeBadgeBorder" Style="{StaticResource StatusPill}"
                                     Margin="0,6,0,0"
                                     Background="{StaticResource StatusDraftBackgroundBrush}">
                                 <TextBlock x:Name="AgeBadgeTextBlock"
                                            Text="—"
-                                           FontSize="11.5"
-                                           FontWeight="SemiBold"
                                            Foreground="{StaticResource StatusDraftForegroundBrush}" />
                             </Border>
                             <TextBlock x:Name="AgeCaptionTextBlock"
@@ -151,7 +146,6 @@
                     <StackPanel>
                         <TextBlock x:Name="NotConfiguredTitleTextBlock"
                                    Text="Dossier de sauvegarde non configuré sur le serveur"
-                                   FontWeight="SemiBold"
                                    FontSize="12.5"
                                    TextWrapping="Wrap"
                                    Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
@@ -215,16 +209,10 @@
                             <DataGridTemplateColumn Header="Palier" Width="150" SortMemberPath="Tier">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border x:Name="TierBadge"
-                                                CornerRadius="10"
-                                                Padding="10,3"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Center"
+                                        <Border x:Name="TierBadge" Style="{StaticResource StatusPill}"
                                                 Background="{StaticResource StatusDraftBackgroundBrush}">
                                             <TextBlock x:Name="TierBadgeText"
                                                        Text="{Binding TierLabel}"
-                                                       FontSize="11.5"
-                                                       FontWeight="SemiBold"
                                                        Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                         </Border>
                                         <DataTemplate.Triggers>

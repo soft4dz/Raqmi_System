@@ -190,14 +190,14 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Date d'encaissement *" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ReceiptDatePicker" />
+                                    <DatePicker x:Name="ReceiptDatePicker" AutomationProperties.Name="Date d'encaissement" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Unité hôtelière *" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReceiptUnitComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Unité hôtelière" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
@@ -205,14 +205,14 @@
                                     <ComboBox x:Name="ReceiptMethodComboBox"
                                               DisplayMemberPath="Label"
                                               SelectedValuePath="Value"
-                                              SelectionChanged="ReceiptMethodComboBox_SelectionChanged" />
+                                              SelectionChanged="ReceiptMethodComboBox_SelectionChanged" AutomationProperties.Name="Mode de paiement" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Montant *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="ReceiptAmountTextBox"
                                              Style="{StaticResource AmountTextBox}"
-                                             Tag="0,00" />
+                                             Tag="0,00" AutomationProperties.Name="Montant" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8">
@@ -222,7 +222,7 @@
                                     <!-- Bornes du domaine (CashReceipt.Reference : 80 caracteres). -->
                                     <TextBox x:Name="ReceiptReferenceTextBox"
                                              MaxLength="80"
-                                             Tag="N° de chèque, avis de virement..." />
+                                             Tag="N° de chèque, avis de virement..." AutomationProperties.Name="Référence"/>
                                 </StackPanel>
                             </Grid>
 
@@ -243,7 +243,7 @@
                                                Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReceiptBankAccountComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Compte bancaire"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -251,7 +251,7 @@
                                     <!-- Bornes du domaine (CashReceipt.Notes : 1000 caracteres). -->
                                     <TextBox x:Name="ReceiptNotesTextBox"
                                              MaxLength="1000"
-                                             Tag="Commentaire facultatif" />
+                                             Tag="Commentaire facultatif" AutomationProperties.Name="Notes"/>
                                 </StackPanel>
 
                                 <Button x:Name="SaveReceiptButton"
@@ -311,31 +311,31 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ReceiptFromDatePicker" />
+                                    <DatePicker x:Name="ReceiptFromDatePicker" AutomationProperties.Name="Du"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ReceiptToDatePicker" />
+                                    <DatePicker x:Name="ReceiptToDatePicker" AutomationProperties.Name="Au"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Unité hôtelière" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReceiptFilterUnitComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Unité hôtelière"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Mode de paiement" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReceiptFilterMethodComboBox"
-                                              DisplayMemberPath="Label" />
+                                              DisplayMemberPath="Label" AutomationProperties.Name="Mode de paiement"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8">
                                     <TextBlock Text="Statut" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReceiptFilterStatusComboBox"
-                                              DisplayMemberPath="Label" />
+                                              DisplayMemberPath="Label" AutomationProperties.Name="Statut"/>
                                 </StackPanel>
 
                                 <Button x:Name="RefreshReceiptsButton"
@@ -435,7 +435,7 @@
                                     <!-- Bornes du domaine (CashReceipt.Cancel : motif de 500 caracteres). -->
                                     <TextBox x:Name="ReceiptCancelReasonTextBox"
                                              MaxLength="500"
-                                             Tag="Obligatoire pour annuler" />
+                                             Tag="Obligatoire pour annuler" AutomationProperties.Name="Motif d'annulation (encaissement sélectionné)" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <Button x:Name="ConfirmReceiptButton"
@@ -486,16 +486,10 @@
                                         <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="StatusBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusDraftBackgroundBrush}">
                                                         <TextBlock x:Name="StatusBadgeText"
                                                                    Text="Brouillon"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
@@ -600,7 +594,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Date d'ordre *" Style="{StaticResource LabelText}" />
                                     <DatePicker x:Name="OrderDatePicker"
-                                                SelectedDateChanged="OrderDatePicker_SelectedDateChanged" />
+                                                SelectedDateChanged="OrderDatePicker_SelectedDateChanged" AutomationProperties.Name="Date d'ordre" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -608,19 +602,19 @@
                                     <!-- Bornes du domaine (PaymentOrder.Beneficiary : 200 caracteres). -->
                                     <TextBox x:Name="OrderBeneficiaryTextBox"
                                              MaxLength="200"
-                                             Tag="Fournisseur, prestataire..." />
+                                             Tag="Fournisseur, prestataire..." AutomationProperties.Name="Bénéficiaire" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Montant *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="OrderAmountTextBox"
                                              Style="{StaticResource AmountTextBox}"
-                                             Tag="0,00" />
+                                             Tag="0,00" AutomationProperties.Name="Montant" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Échéance *" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="OrderDueDatePicker" />
+                                    <DatePicker x:Name="OrderDueDatePicker" AutomationProperties.Name="Échéance" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
                             </Grid>
 
@@ -639,7 +633,7 @@
                                     <TextBlock Text="Compte bancaire *" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="OrderBankAccountComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Compte bancaire" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -647,7 +641,7 @@
                                     <!-- Bornes du domaine (PaymentOrder.Reference : 80 caracteres). -->
                                     <TextBox x:Name="OrderReferenceTextBox"
                                              MaxLength="80"
-                                             Tag="N° de facture, de marché..." />
+                                             Tag="N° de facture, de marché..." AutomationProperties.Name="Référence"/>
                                 </StackPanel>
 
                                 <Button x:Name="CreatePaymentOrderButton"
@@ -699,25 +693,25 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="OrderFromDatePicker" />
+                                    <DatePicker x:Name="OrderFromDatePicker" AutomationProperties.Name="Du"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="OrderToDatePicker" />
+                                    <DatePicker x:Name="OrderToDatePicker" AutomationProperties.Name="Au"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Compte bancaire" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="OrderFilterBankAccountComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Compte bancaire"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Statut" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="OrderFilterStatusComboBox"
-                                              DisplayMemberPath="Label" />
+                                              DisplayMemberPath="Label" AutomationProperties.Name="Statut"/>
                                 </StackPanel>
 
                                 <Button x:Name="RefreshPaymentOrdersButton"
@@ -747,7 +741,7 @@
                                     <!-- Bornes du domaine (PaymentOrder.Cancel : motif de 500 caracteres). -->
                                     <TextBox x:Name="OrderCancelReasonTextBox"
                                              MaxLength="500"
-                                             Tag="Obligatoire pour annuler" />
+                                             Tag="Obligatoire pour annuler" AutomationProperties.Name="Motif d'annulation (ordre sélectionné)" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <!-- Passerelle vers le module Workflows & validations : quand un circuit
@@ -813,16 +807,10 @@
                                         <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="OrderStatusBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="OrderStatusBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusDraftBackgroundBrush}">
                                                         <TextBlock x:Name="OrderStatusBadgeText"
                                                                    Text="Brouillon"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
@@ -941,28 +929,28 @@
                                          banque 160, numero de compte 34 caracteres). -->
                                     <TextBox x:Name="BankAccountCodeTextBox"
                                              MaxLength="40"
-                                             Tag="BNA-001" />
+                                             Tag="BNA-001" AutomationProperties.Name="Code" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Libellé *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="BankAccountLabelTextBox"
                                              MaxLength="160"
-                                             Tag="Compte d'exploitation" />
+                                             Tag="Compte d'exploitation" AutomationProperties.Name="Libellé" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Banque *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="BankAccountBankNameTextBox"
                                              MaxLength="160"
-                                             Tag="Nom de la banque" />
+                                             Tag="Nom de la banque" AutomationProperties.Name="Banque" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Numéro de compte *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="BankAccountNumberTextBox"
                                              MaxLength="34"
-                                             Tag="RIB / IBAN (34 caractères max.)" />
+                                             Tag="RIB / IBAN (34 caractères max.)" AutomationProperties.Name="Numéro de compte" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <Button x:Name="SaveBankAccountButton"
@@ -1053,16 +1041,10 @@
                                         <DataGridTemplateColumn Header="État" Width="110" SortMemberPath="IsActive">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="AccountStatusBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                    <Border x:Name="AccountStatusBadge" Style="{StaticResource StatusPill}"
                                                             Background="{StaticResource StatusDraftBackgroundBrush}">
                                                         <TextBlock x:Name="AccountStatusBadgeText"
                                                                    Text="Inactif"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
                                                                    Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>

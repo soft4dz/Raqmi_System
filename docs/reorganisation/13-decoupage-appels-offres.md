@@ -38,6 +38,7 @@ seul.
 | 9-10 | Alertes, Mon espace et journal d'audit en instant UTC | `20261209000900_AlertsAndNotifications`, `20261209001000_AuditLogUtcInstant` | 48, 49 | - |
 | 11 | Factures fournisseurs | `20261209001100_SupplierInvoices` | 50 | - |
 | 12 | Appels d'offres, matériels déclarés et rôles | `20261209001200_TendersAndDevices` | 51 à 53 | `integration` |
+| 13 | Passe du système de design et reliquats | - | - | - |
 
 ### Lot 1-2 - Opérations V1 et encaissement POS
 
@@ -117,3 +118,20 @@ de la GED (`DocumentSubjectType.SupplierInvoice`). 53e entrée du catalogue.
 Mise en concurrence (plis scellés jusqu'à l'ouverture), registre des matériels (sans pilote
 d'équipement) et fabrique de rôles personnalisés. Les rôles accompagnent ce lot parce que leur
 onglet (51) précède les deux autres. Le catalogue est entièrement Disponible.
+
+### Lot 13 - Passe du système de design et reliquats
+
+Ce qui ne relève d'aucun module : la barre latérale perd ses libellés de section, la couleur
+des barres du planning passe du serveur au client (`PlanningBarPalette`), les écrans existants
+reçoivent les pastilles et titres du thème, et la garde readiness contrôle la maturité déclarée
+des domaines (le domaine 07 devient fonctionnel).
+
+## Ce qui diffère du commit source
+
+- Les migrations portent de nouveaux horodatages (`20261209000100` à `20261209001200`) ; leurs
+  `Designer` intermédiaires incluent les entités de la branche de travail (avoirs, fiscalité…).
+- `DateOnly.FromDateTime(DateTime.UtcNow)` est remplacé par `BusinessClock.Today()` dans le code
+  repris ; une exception subsiste dans le domaine (`TimeClockEntities`), qui ne peut pas
+  référencer la couche application.
+- `create-app-role.sql` accorde aussi le schéma `integration`, que le commit source oubliait.
+- Les fiches readiness sont ajoutées dans l'ordre des lots, et non dans celui du commit source.

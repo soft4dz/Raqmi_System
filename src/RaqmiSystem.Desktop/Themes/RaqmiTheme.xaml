@@ -26,7 +26,6 @@
          sur deux lignes les depasse au lieu d'etre coupe. -->
     <sys:Double x:Key="SidebarDomainRowHeight">36</sys:Double>
     <sys:Double x:Key="SidebarScreenRowHeight">34</sys:Double>
-    <sys:Double x:Key="SidebarSectionRowHeight">24</sys:Double>
 
     <!-- Cartes de file de travail de l'accueil (Mon Espace, Mon travail) : meme
          mecanique et memes raisons. Compact retire de l'air autour du chiffre,
@@ -186,7 +185,6 @@
     <SolidColorBrush x:Key="SidebarBorderBrush" Color="{StaticResource BorderStrongColor}" />
     <SolidColorBrush x:Key="SidebarTextBrush" Color="{StaticResource TextPrimaryColor}" />
     <SolidColorBrush x:Key="SidebarScreenTextBrush" Color="{StaticResource TextSecondaryColor}" />
-    <SolidColorBrush x:Key="SidebarSectionLabelBrush" Color="{StaticResource TextLabelColor}" />
     <SolidColorBrush x:Key="SidebarIconBrush" Color="{StaticResource TextSecondaryColor}" />
     <SolidColorBrush x:Key="SidebarHoverBrush" Color="{StaticResource SurfaceHoverColor}" />
     <SolidColorBrush x:Key="SidebarActiveBackgroundBrush" Color="{StaticResource AccentSoftColor}" />
@@ -1266,6 +1264,34 @@
 
          Defaut = Draft (gris neutre) : un etat non prevu par les declencheurs s'affiche en
          sourdine plutot que de se faire passer pour un succes. -->
+    <!-- ===================== Barres du planning (tape chart) =====================
+         LA COULEUR D'UNE BARRE N'EST PAS DECORATIVE : au comptoir, le plan se lit de loin, et
+         une surreservation ou un dossier non garanti doit sauter aux yeux.
+
+         Ces jetons viennent de reprendre une decision qui vivait CHEZ LE SERVEUR :
+         LodgingService.Forecast renvoyait un hexadecimal par statut, que la legende du client
+         recopiait a la main. Deux exemplaires de la meme decision, dans deux couches - et aucun
+         des deux ne pouvait suivre le theme, un serveur ne sachant rien de l'apparence choisie
+         sur le poste. D'ou un planning qui restait en couleurs claires sur un ecran de nuit.
+
+         Le serveur envoie desormais le STATUT ; la correspondance statut -> couleur est ici, et
+         PlanningBarPalette la lit pour les barres COMME pour la legende - une seule table, elles
+         ne peuvent plus diverger.
+
+         Toutes portent du texte blanc (PlanningBarForegroundBrush) : chacune tient 4,5:1 avec
+         lui en clair, et leurs versions sombres sont eclaircies pour tenir le meme rapport sur
+         le fond sombre. -->
+    <SolidColorBrush x:Key="PlanningBarOptionBrush" Color="#A16207" />
+    <SolidColorBrush x:Key="PlanningBarConfirmedBrush" Color="#1D4ED8" />
+    <SolidColorBrush x:Key="PlanningBarGuaranteedBrush" Color="#15803D" />
+    <SolidColorBrush x:Key="PlanningBarCheckedInBrush" Color="#0F766E" />
+    <SolidColorBrush x:Key="PlanningBarCheckedOutBrush" Color="#6B7280" />
+    <SolidColorBrush x:Key="PlanningBarUnknownBrush" Color="#9CA3AF" />
+    <SolidColorBrush x:Key="PlanningBarOutOfOrderBrush" Color="#B00020" />
+    <SolidColorBrush x:Key="PlanningBarOutOfServiceBrush" Color="#8A6D3B" />
+    <SolidColorBrush x:Key="PlanningBarOverbookingBrush" Color="#C2410C" />
+    <SolidColorBrush x:Key="PlanningBarForegroundBrush" Color="#FFFFFF" />
+
     <Style x:Key="StatusPill" TargetType="Border">
         <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="10,3" />
@@ -1603,20 +1629,6 @@
                 <Setter Property="Cursor" Value="Arrow" />
             </Trigger>
         </Style.Triggers>
-    </Style>
-
-    <!-- Libelle de section : le nom d'un module qui regroupe au moins deux ecrans, en
-         majuscules de 11 px, aligne sur les ecrans. Ni cliquable ni focalisable : il
-         separe, il n'ouvre rien ; le fil d'Ariane, lui, montre toujours le module. -->
-    <Style x:Key="ModuleNavSectionLabel" TargetType="TextBlock">
-        <Setter Property="MinHeight" Value="{DynamicResource SidebarSectionRowHeight}" />
-        <Setter Property="Padding" Value="36,6,10,0" />
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource SidebarSectionLabelBrush}" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        <Setter Property="IsHitTestVisible" Value="False" />
-        <Setter Property="Focusable" Value="False" />
     </Style>
 
     <!-- En-tete d'un domaine : icone, libelle court, compteur de recherche, point et

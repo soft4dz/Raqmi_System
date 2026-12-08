@@ -189,7 +189,12 @@ public sealed class RoomAllotmentTests
             harness,
             "GRP-1",
             roomsHeld: 3,
-            releaseDate: DateOnly.FromDateTime(DateTime.Today).AddDays(-1));
+            // DATE D'ALGER, NI LOCALE NI UTC. Le service compare la date de release a
+            // BusinessClock.Today() (LodgingService.Inventory.cs). Sur un poste ou un runner
+            // dans un autre fuseau, « hier » vu localement peut etre encore « aujourd'hui » vu du serveur
+            // pendant l'heure de decalage, et le bloc tenait toujours ses chambres : ce test
+            // echouait deux heures par jour.
+            releaseDate: BusinessClock.Today().AddDays(-1));
 
         var availability = await harness.Lodging.GetAvailabilityAsync(
             Unit, Arrival, Departure, 2, null, CancellationToken.None);

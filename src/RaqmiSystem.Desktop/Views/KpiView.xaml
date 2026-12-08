@@ -50,19 +50,19 @@
                     <StackPanel>
                         <TextBlock Text="Du" Style="{StaticResource LabelText}" />
                         <DatePicker x:Name="FromDatePicker"
-                                    ToolTip="Début de la période analysée (le mois courant par défaut)" />
+                                    ToolTip="Début de la période analysée (le mois courant par défaut)" AutomationProperties.Name="Du"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Au" Style="{StaticResource LabelText}" />
                         <DatePicker x:Name="ToDatePicker"
-                                    ToolTip="Fin de la période analysée" />
+                                    ToolTip="Fin de la période analysée" AutomationProperties.Name="Au"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="4">
                         <TextBlock Text="Périmètre" Style="{StaticResource LabelText}" />
                         <ComboBox x:Name="UnitComboBox"
-                                  ToolTip="Groupe entier, ou une unité hôtelière" />
+                                  ToolTip="Groupe entier, ou une unité hôtelière" AutomationProperties.Name="Périmètre"/>
                     </StackPanel>
 
                     <TextBlock x:Name="PeriodSummaryTextBlock"
@@ -121,7 +121,10 @@
         </ItemsControl>
 
         <!-- ======================== Les quatre volets ======================== -->
-        <TabControl x:Name="KpiTabs" Grid.Row="4">
+        <!-- Style explicite obligatoire : voir PmsView.xaml. Le style implicite de
+             TabControl du theme supprime la barre d'onglets de tout controle qui ne
+             s'en exclut pas. -->
+        <TabControl x:Name="KpiTabs" Grid.Row="4" Style="{StaticResource SectionTabControl}">
 
             <!-- ============================ Bibliotheque ============================ -->
             <TabItem Header="Bibliothèque">
@@ -290,27 +293,27 @@
 
                             <StackPanel>
                                 <TextBlock Text="Indicateur" Style="{StaticResource LabelText}" />
-                                <ComboBox x:Name="ThresholdKpiComboBox" />
+                                <ComboBox x:Name="ThresholdKpiComboBox" AutomationProperties.Name="Indicateur"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Périmètre" Style="{StaticResource LabelText}" />
-                                <ComboBox x:Name="ThresholdUnitComboBox" />
+                                <ComboBox x:Name="ThresholdUnitComboBox" AutomationProperties.Name="Périmètre"/>
                             </StackPanel>
                             <StackPanel Grid.Column="4">
                                 <TextBlock Text="Favorable" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="ThresholdFavorableTextBox" />
+                                <TextBox x:Name="ThresholdFavorableTextBox" AutomationProperties.Name="Favorable"/>
                             </StackPanel>
                             <StackPanel Grid.Column="6">
                                 <TextBlock Text="Critique" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="ThresholdCriticalTextBox" />
+                                <TextBox x:Name="ThresholdCriticalTextBox" AutomationProperties.Name="Critique"/>
                             </StackPanel>
                             <StackPanel Grid.Column="8">
                                 <TextBlock Text="Objectif" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="ThresholdTargetTextBox" />
+                                <TextBox x:Name="ThresholdTargetTextBox" AutomationProperties.Name="Objectif"/>
                             </StackPanel>
                             <StackPanel Grid.Column="10">
                                 <TextBlock Text="Responsable" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="ThresholdOwnerTextBox" />
+                                <TextBox x:Name="ThresholdOwnerTextBox" AutomationProperties.Name="Responsable"/>
                             </StackPanel>
                             <Button x:Name="SaveThresholdButton"
                                     Grid.Column="12"
@@ -359,15 +362,15 @@
                             <StackPanel>
                                 <TextBlock Text="Préfixe" Style="{StaticResource LabelText}" />
                                 <TextBox x:Name="MappingPrefixTextBox"
-                                         ToolTip="Début du code de compte : « 70 » couvre 70, 701, 7011…" />
+                                         ToolTip="Début du code de compte : « 70 » couvre 70, 701, 7011…" AutomationProperties.Name="Préfixe"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Groupe de gestion" Style="{StaticResource LabelText}" />
-                                <ComboBox x:Name="MappingGroupComboBox" />
+                                <ComboBox x:Name="MappingGroupComboBox" AutomationProperties.Name="Groupe de gestion"/>
                             </StackPanel>
                             <StackPanel Grid.Column="4">
                                 <TextBlock Text="Intitulé" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="MappingLabelTextBox" />
+                                <TextBox x:Name="MappingLabelTextBox" AutomationProperties.Name="Intitulé"/>
                             </StackPanel>
                             <Button x:Name="SaveMappingButton"
                                     Grid.Column="6"

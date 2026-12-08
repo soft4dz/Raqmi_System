@@ -128,19 +128,8 @@
             </Button>
         </DataTemplate>
 
-        <!-- Libelle de section (ModuleNavigationSectionLabel) : le nom d'un module qui
-             regroupe au moins deux ecrans. Un intertitre pour l'oeil et pour le lecteur
-             d'ecran, jamais une cible. -->
-        <DataTemplate DataType="{x:Type desktop:ModuleNavigationSectionLabel}">
-            <TextBlock Text="{Binding DisplayText}"
-                       Style="{StaticResource ModuleNavSectionLabel}"
-                       AutomationProperties.Name="{Binding Label}"
-                       AutomationProperties.HeadingLevel="Level3" />
-        </DataTemplate>
-
         <!-- Gabarit d'un domaine de la barre laterale (ModuleNavigationGroup) : un en-tete
-             repliable, puis ses rangees a plat (ecrans, libelles de section) choisies par
-             les deux gabarits implicites ci-dessus. Partage par la liste defilante et par
+             repliable, puis ses ecrans a plat, rendus par le gabarit implicite ci-dessus. Partage par la liste defilante et par
              le pied epingle, pour qu'ils ne divergent jamais. -->
         <DataTemplate x:Key="SidebarGroupTemplate">
             <!-- Un domaine sans ecran ouvrable (ou sans resultat de recherche) disparait
@@ -181,8 +170,7 @@
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Raqmi System"
                                    Foreground="{StaticResource HeaderForegroundBrush}"
-                                   FontSize="21"
-                                   FontWeight="SemiBold" />
+                                   FontSize="21" />
                         <TextBlock Text="Un système. Toute votre entreprise."
                                    Foreground="{StaticResource HeaderMutedBrush}"
                                    FontSize="12" />
@@ -356,12 +344,12 @@
                             <TextBox x:Name="UserNameTextBox"
                                      TabIndex="0"
                                      Tag="Nom d'utilisateur"
-                                     Margin="0,0,0,16" />
+                                     Margin="0,0,0,16" AutomationProperties.Name="Utilisateur"/>
 
                             <TextBlock Text="Mot de passe" Style="{StaticResource LabelText}" />
                             <PasswordBox x:Name="PasswordBox"
                                          TabIndex="1"
-                                         Margin="0,0,0,14" />
+                                         Margin="0,0,0,14" AutomationProperties.Name="Mot de passe"/>
 
                             <!-- Le mot de passe mémorisé est chiffré via DPAPI Windows
                                  (session utilisateur), jamais stocké en clair. -->
@@ -454,7 +442,6 @@
                             <TextBlock Text="URL de l'API"
                                        Foreground="{StaticResource TextMutedBrush}"
                                        FontSize="11"
-                                       FontWeight="SemiBold"
                                        Margin="0,0,0,4" />
                             <TextBox x:Name="ApiBaseUrlTextBox"
                                      TabIndex="4"
@@ -765,8 +752,7 @@
 
                                         <TextBlock x:Name="UnitFormTitleTextBlock"
                                                    Text="Nouvelle unité"
-                                                   Style="{StaticResource SectionTitleText}"
-                                                   FontSize="14"
+                                                   Style="{StaticResource SubsectionTitleText}"
                                                    Margin="0,0,0,4" />
 
                                         <Grid Grid.Row="2">
@@ -792,30 +778,30 @@
 
                                             <StackPanel>
                                                 <TextBlock Text="Code" Style="{StaticResource LabelText}" />
-                                                <TextBox x:Name="UnitCodeTextBox" MaxLength="40" Tag="ex. HTL-01" />
+                                                <TextBox x:Name="UnitCodeTextBox" MaxLength="40" Tag="ex. HTL-01" AutomationProperties.Name="Code"/>
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="2">
                                                 <TextBlock Text="Nom" Style="{StaticResource LabelText}" />
-                                                <TextBox x:Name="UnitNameTextBox" MaxLength="160" Tag="Nom de l'unité" />
+                                                <TextBox x:Name="UnitNameTextBox" MaxLength="160" Tag="Nom de l'unité" AutomationProperties.Name="Nom"/>
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="4">
                                                 <TextBlock Text="Type" Style="{StaticResource LabelText}" />
-                                                <ComboBox x:Name="UnitTypeComboBox" />
+                                                <ComboBox x:Name="UnitTypeComboBox" AutomationProperties.Name="Type"/>
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="6">
                                                 <TextBlock Text="Secteur" Style="{StaticResource LabelText}" />
                                                 <ComboBox x:Name="UnitSectorComboBox"
-                                                          ToolTip="Secteur d'activité de l'établissement : décide des modules proposés par défaut" />
+                                                          ToolTip="Secteur d'activité de l'établissement : décide des modules proposés par défaut" AutomationProperties.Name="Secteur"/>
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="8">
                                                 <TextBlock Text="Ordre" Style="{StaticResource LabelText}" />
                                                 <TextBox x:Name="UnitDisplayOrderTextBox"
                                                          Text="0"
-                                                         Style="{StaticResource AmountTextBox}" />
+                                                         Style="{StaticResource AmountTextBox}" AutomationProperties.Name="Ordre"/>
                                             </StackPanel>
 
                                             <Button x:Name="NewUnitButton"
@@ -971,7 +957,7 @@
 
                                         <StackPanel>
                                             <TextBlock Text="Date d'exploitation" Style="{StaticResource LabelText}" />
-                                            <DatePicker x:Name="BusinessDatePicker" />
+                                            <DatePicker x:Name="BusinessDatePicker" AutomationProperties.Name="Date d'exploitation"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="2">
@@ -981,12 +967,12 @@
                                             <ComboBox x:Name="RevenueUnitComboBox"
                                                       DisplayMemberPath="Name"
                                                       SelectedValuePath="Code"
-                                                      SelectionChanged="RevenueUnitComboBox_SelectionChanged" />
+                                                      SelectionChanged="RevenueUnitComboBox_SelectionChanged" AutomationProperties.Name="Unité hôtelière"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="4">
                                             <TextBlock Text="Notes" Style="{StaticResource LabelText}" />
-                                            <TextBox x:Name="NotesTextBox" MaxLength="1000" Tag="Commentaire facultatif" />
+                                            <TextBox x:Name="NotesTextBox" MaxLength="1000" Tag="Commentaire facultatif" AutomationProperties.Name="Notes"/>
                                         </StackPanel>
                                     </Grid>
 
@@ -1017,7 +1003,7 @@
                                                                        Style="{StaticResource LabelText}"
                                                                        ToolTip="{Binding Code}" />
                                                             <TextBox Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                     Style="{StaticResource AmountTextBox}" />
+                                                                     Style="{StaticResource AmountTextBox}" AutomationProperties.Name="{Binding Label}"/>
                                                         </StackPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
@@ -1123,7 +1109,7 @@
 
                                         <StackPanel>
                                             <TextBlock Text="Motif de rejet (recette sélectionnée)" Style="{StaticResource LabelText}" />
-                                            <TextBox x:Name="RejectReasonTextBox" MaxLength="500" Tag="Obligatoire pour rejeter" />
+                                            <TextBox x:Name="RejectReasonTextBox" MaxLength="500" Tag="Obligatoire pour rejeter" AutomationProperties.Name="Motif de rejet (recette sélectionnée)"/>
                                         </StackPanel>
 
                                         <Button x:Name="ValidateRevenueButton"
@@ -1165,16 +1151,10 @@
                                                 <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
-                                                            <Border x:Name="StatusBadge"
-                                                                    CornerRadius="10"
-                                                                    Padding="10,3"
-                                                                    HorizontalAlignment="Left"
-                                                                    VerticalAlignment="Center"
+                                                            <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
                                                                     Background="{StaticResource StatusDraftBackgroundBrush}">
                                                                 <TextBlock x:Name="StatusBadgeText"
                                                                            Text="Brouillon"
-                                                                           FontSize="11.5"
-                                                                           FontWeight="SemiBold"
                                                                            Foreground="{StaticResource StatusDraftForegroundBrush}" />
                                                             </Border>
                                                             <DataTemplate.Triggers>
@@ -1263,7 +1243,7 @@
                                                 VerticalAlignment="Bottom">
                                         <StackPanel Width="150" Margin="0,0,14,0">
                                             <TextBlock Text="Date d'exploitation" Style="{StaticResource LabelText}" />
-                                            <DatePicker x:Name="DashboardDatePicker" />
+                                            <DatePicker x:Name="DashboardDatePicker" AutomationProperties.Name="Date d'exploitation"/>
                                         </StackPanel>
 
                                         <Button x:Name="RefreshDashboardButton"
@@ -1445,17 +1425,17 @@
 
                                     <StackPanel>
                                         <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                        <DatePicker x:Name="AuditFromDatePicker" />
+                                        <DatePicker x:Name="AuditFromDatePicker" AutomationProperties.Name="Du"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                        <DatePicker x:Name="AuditToDatePicker" />
+                                        <DatePicker x:Name="AuditToDatePicker" AutomationProperties.Name="Au"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="4">
                                         <TextBlock Text="Action" Style="{StaticResource LabelText}" />
-                                        <TextBox x:Name="AuditActionTextBox" MaxLength="160" Tag="Filtrer par action (ex. Login)" />
+                                        <TextBox x:Name="AuditActionTextBox" MaxLength="160" Tag="Filtrer par action (ex. Login)" AutomationProperties.Name="Action"/>
                                     </StackPanel>
                                 </Grid>
 
@@ -1474,14 +1454,8 @@
                                             <DataGridTemplateColumn Header="Action" Width="170" SortMemberPath="Action">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <Border Background="{StaticResource SurfaceSubtleBrush}"
-                                                                CornerRadius="9"
-                                                                Padding="9,2.5"
-                                                                HorizontalAlignment="Left"
-                                                                VerticalAlignment="Center">
+                                                        <Border Style="{StaticResource StatusPill}" Background="{StaticResource SurfaceSubtleBrush}">
                                                             <TextBlock Text="{Binding Action}"
-                                                                       FontSize="11.5"
-                                                                       FontWeight="SemiBold"
                                                                        Foreground="{StaticResource SecondaryBrush}" />
                                                         </Border>
                                                     </DataTemplate>

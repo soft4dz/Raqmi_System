@@ -390,15 +390,14 @@ public sealed class NavigationTreeBuilderTests
         rows.OfType<SidebarScreenRow>().Select(row => row.TabIndex);
 
     [Fact]
-    public void Flattening_labels_a_module_only_when_it_keeps_at_least_two_screens()
+    public void Flattening_lists_every_screen_flat_under_its_domain()
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar);
 
-        // Pilotage : Dashboards (3 écrans) porte un séparateur ; KPI Engine et BI (1 écran) sont à plat.
+        // Pilotage : les trois écrans de Dashboards, puis KPI Engine et BI — tout à plat.
         var pilotage = SidebarProjection.FlattenForSidebar(tree.FindDomain("20")!);
         Assert.Collection(
             pilotage,
-            row => Assert.Equal("Dashboards", Assert.IsType<SidebarSectionRow>(row).Label),
             row => Assert.Equal(3, Assert.IsType<SidebarScreenRow>(row).TabIndex),
             row => Assert.Equal(19, Assert.IsType<SidebarScreenRow>(row).TabIndex),
             row => Assert.Equal(20, Assert.IsType<SidebarScreenRow>(row).TabIndex),
@@ -406,22 +405,27 @@ public sealed class NavigationTreeBuilderTests
             row => Assert.Equal(17, Assert.IsType<SidebarScreenRow>(row).TabIndex));
         Assert.All(pilotage.OfType<SidebarScreenRow>().Take(3), row => Assert.Equal("20.dashboards", row.Module.Id));
 
-        // Finance : « Comptabilité » porte deux écrans depuis l'alimentation comptable (la tenue
-        // des livres et le versement de l'exploitation vers eux) et reçoit un séparateur ; les
-        // cinq autres modules, un écran chacun, sont à plat.
+        // Finance : les deux écrans de « Comptabilité » depuis l'alimentation comptable (la tenue
+        // des livres et le versement de l'exploitation vers eux) ouvrent la liste, puis les cinq
+        // autres modules, un écran chacun.
         var finance = SidebarProjection.FlattenForSidebar(tree.FindDomain("03")!);
-        Assert.Equal(["Comptabilité"], finance.OfType<SidebarSectionRow>().Select(row => row.Label));
-        Assert.Equal([11, 44, 6, 13, 12, 31, 2], Tabs(finance));
+        Assert.Collection(
+            finance,
+            row => Assert.Equal(11, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(44, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(6, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(13, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(12, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(31, Assert.IsType<SidebarScreenRow>(row).TabIndex),
+            row => Assert.Equal(2, Assert.IsType<SidebarScreenRow>(row).TabIndex));
 
-        // Administration Système : Maintenance (2 écrans) séparée, Diagnostic (1 écran) à plat.
+        // Administration Système : les deux écrans de Maintenance, puis Diagnostic.
         var system = SidebarProjection.FlattenForSidebar(tree.FindDomain("22")!);
-        Assert.Equal(["Maintenance"], system.OfType<SidebarSectionRow>().Select(row => row.Label));
         Assert.Equal([18, 4, 27], Tabs(system));
-        Assert.IsType<SidebarSectionRow>(system[0]);
     }
 
     [Fact]
-    public void Flattening_drops_the_section_label_when_a_search_leaves_a_single_screen()
+    public void Flattening_keeps_the_last_screen_of_a_search_alone()
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar with { SearchText = "PDG" });
 
@@ -434,10 +438,9 @@ public sealed class NavigationTreeBuilderTests
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar with { IncludeAliases = true });
 
-        // L'hébergement atteint le PMS par cinq chemins : une rangée, et aucun séparateur né des alias.
+        // L'hébergement atteint le PMS par cinq chemins : une seule rangée.
         var lodging = SidebarProjection.FlattenForSidebar(tree.FindDomain("06")!);
         Assert.Equal([15, 30, 5], Tabs(lodging));
-        Assert.DoesNotContain(lodging, row => row is SidebarSectionRow);
     }
 
     [Fact]
@@ -527,6 +530,5 @@ public sealed class NavigationTreeBuilderTests
         // Finance = Budget + CA journalier seulement, à plat.
         var finance = layout.Domains.Single(domain => domain.Id == "03");
         Assert.Equal([12, 2], finance.Screens.Select(screen => screen.TabIndex));
-        Assert.DoesNotContain(finance.Rows, row => row is SidebarSectionRow);
     }
 }

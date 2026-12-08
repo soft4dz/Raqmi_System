@@ -778,7 +778,7 @@ public partial class MainWindow
     // Le premier ecran ouvrable dans l'ordre d'affichage : Mon Espace, la liste, le pied.
     private ModuleNavigationScreen? FirstOpenableSidebarScreen() =>
         sidebarGroups
-            .SelectMany(group => group.Rows.OfType<ModuleNavigationScreen>())
+            .SelectMany(group => group.Rows)
             .FirstOrDefault(screen => screen.Tile.IsClickable);
 
     private void ClearModuleSearchButton_Click(object sender, RoutedEventArgs e)

@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using RaqmiSystem.Application.Navigation;
 
@@ -71,10 +70,9 @@ public sealed class ModuleNavigationGroup : INotifyPropertyChanged
     // l'administration systeme, qu'on ouvre rarement et jamais dans le flux de la journee.
     public bool IsPinned { get; }
 
-    // Ce que le panneau rend sous l'en-tete : des ModuleNavigationScreen et, devant un
-    // module qui en retient au moins deux, un ModuleNavigationSectionLabel. Le gabarit
-    // choisit par type (deux DataTemplate implicites).
-    public ObservableCollection<object> Rows { get; } = [];
+    // Ce que le panneau rend sous l'en-tete : des ModuleNavigationScreen, a plat, dans
+    // l'ordre de l'arbre.
+    public ObservableCollection<ModuleNavigationScreen> Rows { get; } = [];
 
     // Nombre d'ecrans retenus : le compteur affiche pendant une recherche.
     public int ScreenCount
@@ -187,9 +185,7 @@ public sealed class ModuleNavigationGroup : INotifyPropertyChanged
     /// Reconstruction plutot que filtrage en place : une section compte au plus une
     /// demi-douzaine de rangees, et la collection reste ainsi la seule verite de ce qui
     /// est affiche. Un ecran sans tuile de catalogue est ignore : la barre laterale ne
-    /// propose que ce que l'accueil connait. Le libelle de section n'est emis que si le
-    /// module garde au moins deux ecrans APRES ce filtre : il n'y a jamais de titre
-    /// au-dessus d'un ecran seul.
+    /// propose que ce que l'accueil connait.
     /// </remarks>
     public int Apply(DomainNode? visibleDomain, Func<int, ModuleTile?> tileForTab)
     {
@@ -200,19 +196,12 @@ public sealed class ModuleNavigationGroup : INotifyPropertyChanged
         {
             foreach (var row in SidebarProjection.FlattenForSidebar(visibleDomain))
             {
-                switch (row)
+                if (row is SidebarScreenRow screen && tileForTab(screen.TabIndex) is { } tile)
                 {
-                    case SidebarSectionRow section:
-                        Rows.Add(new ModuleNavigationSectionLabel(section.Label));
-                        break;
-                    case SidebarScreenRow screen when tileForTab(screen.TabIndex) is { } tile:
-                        Rows.Add(new ModuleNavigationScreen(screen.Screen, tile));
-                        count++;
-                        break;
+                    Rows.Add(new ModuleNavigationScreen(screen.Screen, tile));
+                    count++;
                 }
             }
-
-            RemoveOrphanSectionLabels();
         }
 
         ScreenCount = count;
@@ -224,45 +213,10 @@ public sealed class ModuleNavigationGroup : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    // Un ecran sans tuile de catalogue ayant ete ignore, un libelle de section peut se
-    // retrouver au-dessus d'un seul ecran, ou d'aucun : on le retire, la regle « separateur
-    // seulement devant deux ecrans ou plus » vaut pour ce qui est affiche.
-    private void RemoveOrphanSectionLabels()
-    {
-        for (var index = Rows.Count - 1; index >= 0; index--)
-        {
-            if (Rows[index] is not ModuleNavigationSectionLabel)
-            {
-                continue;
-            }
-
-            var screensBelow = 0;
-
-            for (var next = index + 1; next < Rows.Count && Rows[next] is ModuleNavigationScreen; next++)
-            {
-                screensBelow++;
-            }
-
-            if (screensBelow < SidebarProjection.SectionLabelThreshold)
-            {
-                Rows.RemoveAt(index);
-            }
-        }
-    }
-
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
-}
-
-// Libelle de section de la barre laterale : le nom d'un module qui regroupe au moins deux
-// ecrans retenus. Non cliquable, non focalisable : il separe, il n'ouvre rien.
-public sealed record ModuleNavigationSectionLabel(string Label)
-{
-    // En majuscules, comme un intertitre : WPF n'a pas de transformation de casse, le
-    // texte affiche est donc calcule ici, dans la culture du poste.
-    public string DisplayText => Label.ToUpper(CultureInfo.CurrentCulture);
 }
 
 // Un ecran de la barre laterale : le noeud de l'arbre (libelle, chemin) et la tuile de

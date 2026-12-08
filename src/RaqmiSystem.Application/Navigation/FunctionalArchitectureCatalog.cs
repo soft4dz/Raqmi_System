@@ -44,7 +44,7 @@ public static partial class FunctionalArchitectureCatalog
         Domain("04", "Commercial, Clients & CRM", "Commercial", FunctionalMaturity.Functional, "9.2", "10.4", "18", "20.2"),
         Domain("05", "Facturation & Ventes", "Facturation", FunctionalMaturity.Functional, "8"),
         Domain("06", "PMS / Hébergement", "Hebergement", FunctionalMaturity.Functional, "4.5", "10", "10.1"),
-        Domain("07", "Revenue Management & Distribution", "Revenue", FunctionalMaturity.TechnicalPreview, "14.5"),
+        Domain("07", "Revenue Management & Distribution", "Revenue", FunctionalMaturity.Functional, "14.5"),
         Domain("08", "Housekeeping", "Housekeeping", FunctionalMaturity.Functional, "10.2"),
         Domain("09", "Groupes, MICE & Événementiel", "Evenementiel", FunctionalMaturity.Functional, "10.6"),
         Domain("10", "F&B / Restauration", "Restauration", FunctionalMaturity.Functional, "11.5", "11.6"),
