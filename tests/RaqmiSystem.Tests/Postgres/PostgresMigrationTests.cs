@@ -170,11 +170,18 @@ public sealed class PostgresMigrationTests(PostgresDatabaseFixture fixture)
         var keptPlan = new RatePlan("NONREMB", "Plan non remboursable", unitCode);
         keptPlan.SetTerms("EUR", BoardType.HalfBoard, null, GuaranteeKind.CreditCard, 30m, isRefundable: false);
 
-        // Le modele n'a pas change entre la migration precedente et la reprise : EF peut ecrire
-        // les lignes, le SQL brut les remet ensuite dans l'etat laisse par WavePmsFrontOffice.
+        // Les plans tarifaires n'ont pas change depuis cette migration : EF peut les ecrire, le SQL
+        // brut les remet ensuite dans l'etat laisse par WavePmsFrontOffice. L'unite, elle, a gagne
+        // des colonnes depuis (document_prefix, 20261211000100) : elle est ecrite en SQL brut, avec
+        // les seules colonnes du schema de l'epoque (le secteur prend sa valeur par defaut).
         await using (var dbContext = database.CreateDbContext())
         {
-            dbContext.HotelUnits.Add(new HotelUnit(unitCode, "Unite plans herites", HotelUnitType.Hotel));
+            await dbContext.Database.ExecuteSqlRawAsync(
+                "INSERT INTO organization.hotel_units (id, code, name, unit_type, display_order, is_active, created_at, created_by) "
+                + "VALUES ({0}, {1}, 'Unite plans herites', 'Hotel', 0, TRUE, now(), 'tests');",
+                Guid.NewGuid(),
+                unitCode);
+
             dbContext.Set<RatePlan>().AddRange(legacyPlan, keptPlan);
             await dbContext.SaveChangesAsync();
 

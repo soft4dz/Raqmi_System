@@ -172,7 +172,7 @@ public sealed class SalesInvoicingTests
             CancellationToken.None);
 
         SalesHarness.AssertSucceeded(issued);
-        Assert.Equal(Invoice.FormatNumber(DateTime.UtcNow.Year, 1), issued.Value!.Number);
+        Assert.Equal(Invoice.FormatNumber(SalesHarness.UnitCode, DateTime.UtcNow.Year, 1), issued.Value!.Number);
         Assert.Equal(4m, await harness.StockAsync(SalesHarness.CocaStockItem));
     }
 
