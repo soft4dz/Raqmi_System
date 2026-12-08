@@ -246,6 +246,8 @@ api.MapAccountingFeedEndpoints();
 api.MapHotelComplianceEndpoints();
 api.MapQualityEndpoints();
 api.MapGedEndpoints();
+api.MapAlertEndpoints();
+api.MapWorkspaceEndpoints();
 
 app.Run();
 

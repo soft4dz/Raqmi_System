@@ -35,6 +35,7 @@ seul.
 | 6 | Conformité hôtelière | `20261209000600_HotelCompliance` | 45 | - |
 | 7 | Qualité et réclamations clients | `20261209000700_CustomerComplaints` | 46 | - |
 | 8 | Gestion documentaire | `20261209000800_GedDocumentLibrary` | 47 | - |
+| 9-10 | Alertes, Mon espace et journal d'audit en instant UTC | `20261209000900_AlertsAndNotifications`, `20261209001000_AuditLogUtcInstant` | 48, 49 | - |
 
 ### Lot 1-2 - Opérations V1 et encaissement POS
 
@@ -92,3 +93,14 @@ La GED arrive avec ses paquets (PdfPig, Tesseract) et se branche sur les cinq é
 qui portent des pièces : anomalies, réclamations, contrats fournisseurs, instructions, textes
 réglementaires (`DocumentSubjectType` 1 à 6). La facture fournisseur, septième sujet, attend son
 module (lot 11).
+
+### Lot 9-10 - Alertes, Mon espace et journal d'audit en instant UTC
+
+Les lots 9 et 10 sont **fusionnés**. « Mon espace » montre l'activité de la personne, lue dans
+le journal d'audit ; cette requête n'est traduisible sous SQLite qu'avec le convertisseur
+`UtcInstant` que la migration (vide) `AuditLogUtcInstant` pose sur `AuditLog.OccurredAt`. La
+porte readiness le dit aussi : la preuve PostgreSQL de l'écran est cette migration.
+
+Les notifications à l'affectation (anomalies, réclamations) sont branchées ici, ainsi que
+`ModuleViewContext.NavigateTo`. Les clefs `alerts.read` et `workspace.read` rejoignent tous les
+profils semés.

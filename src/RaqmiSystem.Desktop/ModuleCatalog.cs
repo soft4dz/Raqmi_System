@@ -42,11 +42,11 @@ public sealed record ModuleCatalogEntry(
 public static class ModuleCatalog
 {
     // Totaux attendus - garde de coherence verifiee au chargement du type.
-    public const int ExpectedTotal = 51;
-    public const int ExpectedAvailable = 48;
+    public const int ExpectedTotal = 52;
+    public const int ExpectedAvailable = 50;
     public const int ExpectedApiReady = 0;
     public const int ExpectedPartial = 0;
-    public const int ExpectedPlanned = 3;
+    public const int ExpectedPlanned = 2;
 
     // Libelles affiches des groupes fonctionnels (ordre d'apparition).
     public static class Groups
@@ -135,6 +135,17 @@ public static class ModuleCatalog
         // qu'une signature electronique au sens legal suppose un certificat qualifie et une
         // autorite de certification, dont le produit ne dispose pas. Le module SCELLE - il
         // atteste que ces octets etaient la a cette date sous ce nom - et rien de plus.
+        // Les alertes et notifications (25.2, onglet 48) passent Disponible (48 -> 49
+        // Disponible, 3 -> 2 Planifie). Passees en P1 et non P2 : NEUF modules livres
+        // portaient « aucun canal de diffusion » comme limite ecrite, et ce module les
+        // debloque tous. Sa description dit ce qu'il NE fait PAS - ni courriel, ni SMS - parce
+        // qu'un exploitant qui croit avoir ete prevenu par courriel ne viendra jamais ouvrir
+        // l'ecran.
+        // Mon espace (1.5, onglet 49) ajoute la 52e ligne (49 -> 50 Disponible, 2 Planifie
+        // inchange). C'est le SEUL ecran qui regroupe par PERSONNE ce que tous les autres
+        // rangent par objet : anomalies, reclamations, chambres, pieces reservees, demandes
+        // d'approbation et activite. Il n'a AUCUNE table et n'ecrit rien - il lit six modules,
+        // filtre chacun par la cle de lecture de son module d'origine, et mene a leur ecran.
         // Toute edition qui casse ces totaux doit etre volontaire et reportee ici.
         EnsureCount("total", Entries.Count, ExpectedTotal);
         EnsureCount("Disponible", CountOf(ModuleStatus.Disponible), ExpectedAvailable);
@@ -149,6 +160,13 @@ public static class ModuleCatalog
         new ModuleCatalogEntry("1", Groups.Socle, "Administration & utilisateurs",
             "Comptes, rôles, permissions et périmètres",
             "P0", ModuleStatus.Disponible, PermissionCatalog.UsersRead, 10),
+        // 1.5 n'existe pas dans le tableau source : c'est une entree AJOUTEE, comme 10.1 et 5.6
+        // avant elle. Le domaine « Mon Espace » avait deux ecrans (validations, alertes) et
+        // aucun qui reponde a « qu'attend-on de moi ? » - une entree ne pouvant porter qu'un
+        // seul onglet, il fallait la sienne.
+        new ModuleCatalogEntry("1.5", Groups.Socle, "Mon espace",
+            "Ce qui m'est confié, mes demandes, mes pièces et mon activité — regroupés par personne",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.WorkspaceRead, 49),
         new ModuleCatalogEntry("2", Groups.Socle, "Paramétrage global",
             "Identité de l'établissement, réglages du poste et santé du système",
             "P0", ModuleStatus.Disponible, PermissionCatalog.SettingsRead, 9),
@@ -347,8 +365,8 @@ public static class ModuleCatalog
             "Catalogue de rapports paramétrables, export CSV et journal des exécutions",
             "P1", ModuleStatus.Disponible, PermissionCatalog.ReportsRead, 17),
         new ModuleCatalogEntry("25.2", Groups.Pilotage, "Alertes & notifications",
-            "Règles d'alerte et préférences de diffusion",
-            "P2", ModuleStatus.Planifie),
+            "Boîte d'alertes dans l'application : échéances calculées et faits signalés (aucun courriel ni SMS)",
+            "P1", ModuleStatus.Disponible, PermissionCatalog.AlertRead, 48),
         new ModuleCatalogEntry("25.4", Groups.Pilotage, "Comparatif inter-unités",
             "Bibliothèque KPI, classement des unités et comparaisons N/N-1",
             "P2", ModuleStatus.Disponible, PermissionCatalog.DashboardRead, 29),

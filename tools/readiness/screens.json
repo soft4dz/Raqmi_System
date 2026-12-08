@@ -1332,6 +1332,58 @@
         "e2e": null
       },
       "notes": "PREMIER ET SEUL MODULE OU UN FICHIER ETRANGER ENTRE DANS LE PRODUIT : tous les octets stockes jusqu'ici etaient PRODUITS par le serveur (rendered_documents, la facture rendue). Consequences tenues ici : transport multipart avec plafond leve PAR REQUETE a 50 Mo (Kestrel s'arrete a 30 par defaut ; le relever globalement ouvrirait 50 Mo a toutes les routes JSON), TYPE REEL lu dans les premiers octets et conserve a cote du type DECLARE, et verdict d'ouverture rendu par le SERVEUR - un executable depose sous le nom contrat.pdf est servi pour ce qu'il est et le poste n'a pas le droit de l'ouvrir. Le stockage, lui, accepte TOUS les formats : c'est l'arbitrage de l'exploitant, et AUCUN ANTIVIRUS n'existe dans le produit. LE MODULE PORTE LE RATTACHEMENT : les cinq modules consommateurs (22.6, 18, 20, 22.8, 23.6) n'ont recu ni colonne, ni migration, ni changement de domaine ; un seul controle WPF reutilisable est pose dans leurs ecrans. Les DROITS SE CUMULENT - joindre une piece a une anomalie exige la cle GED ET quality.anomaly.manage. SCELLEMENT, PAS SIGNATURE : le mot signature n'apparait nulle part, le produit n'a ni certificat qualifie ni autorite de certification ; sceller atteste que ces octets etaient la a cette date sous ce nom. RECHERCHE PLEIN TEXTE par colonne ordinaire et comparaison LIKE, PAS par tsvector+GIN : le depot n'a aucune configuration specifique a PostgreSQL, et ce serait la premiere - elle casserait la construction du schema sous SQLite dont depend toute la suite de tests. EXTRACTION A LA DEMANDE et non au depot : aucun IHostedService n'existe dans le produit pour mettre le travail en file. OCR (Tesseract fra+ara) livre pour les IMAGES seulement et DEGRADE PROPREMENT : sans binaire natif ni fichier .traineddata, il rend « format non pris en charge » avec un message, et le fichier reste depose et telechargeable. PAS d'OCR de PDF scanne (rasterisation non livree), PAS de purge a echeance (la date de conservation s'affiche, elle ne declenche rien), PAS de notification de depot (dependance 25.2). STOCKAGE EN BASE (bytea) : mille pieces au plafond pesent jusqu'a 50 Go dans chaque sauvegarde - point de bascule vers un stockage externe documente dans la fiche."
+    },
+    "AlertsTabItem": {
+      "title": "Alertes et notifications - echeances calculees et faits signales",
+      "orders": ["25.2"],
+      "permission": "AlertRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Domain/Alerts"],
+        "application": [
+          "src/RaqmiSystem.Application/Alerts",
+          "src/RaqmiSystem.Infrastructure/Alerts"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/AlertEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000900_AlertsAndNotifications.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/AlertsView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/AlertTests.cs"],
+        "documentation": "docs/modules/alertes-notifications.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "LE MODULE QUI EFFACE UNE PHRASE DE NEUF FICHES : « aucun canal de diffusion dans le produit ». Il n'en ouvre AUCUN pour autant - ni courriel, ni SMS, ni passerelle : il n'y a pas une ligne de SMTP dans le depot, et en ajouter une supposerait configuration, identifiants, file d'envoi et service de fond, dont aucun n'existe. La boite est DANS l'application, et l'ecran le dit en bandeau parce qu'un exploitant qui croit avoir ete prevenu par courriel ne viendra jamais l'ouvrir. DEUX NATURES : les ALERTES d'echeance sont CALCULEES a chaque ouverture depuis sept modules et jamais stockees - elles disparaissent d'elles-memes quand leur cause disparait, ce qui est indispensable puisqu'AUCUN IHostedService n'existe pour faire ce menage ; les NOTIFICATIONS d'evenement sont STOCKEES parce qu'un fait passe ne se recalcule pas. AUCUN ORDONNANCEUR : rien ne se declenche a une heure, la boite calcule quand on l'ouvre. FILTRE PAR MODULE, source par source (ICurrentPermissions) : sept sources derriere UNE route, sans ce filtre la boite contournerait sept politiques d'autorisation d'un coup. L'ECARTEMENT a une cle STABLE, sans date ni nombre de jours - sinon il serait perdu des le lendemain quand le libelle change. Le REPORT existe parce qu'ecarter definitivement une echeance legale revient a s'aveugler. La cle notification.inbox.read est semee dans TOUS les profils : une boite que la moitie du personnel ne peut pas ouvrir ne previent personne. DEUX PRODUCTEURS BRANCHES pour l'instant - affectation d'une anomalie (22.6) et d'une reclamation (18) - la notification part dans la MEME transaction que le geste qu'elle annonce, ou pas du tout. Le dispatcher n'est PAS expose en route : notifier n'est pas un geste d'utilisateur."
+    },
+    "WorkspaceTabItem": {
+      "title": "Mon espace - ce qui m'est confie, mes demandes, mes pieces et mon activite",
+      "orders": ["1.5"],
+      "permission": "WorkspaceRead",
+      "declared": "Functional",
+      "evidence": {
+        "domain": ["src/RaqmiSystem.Application/Workspace"],
+        "application": [
+          "src/RaqmiSystem.Application/Workspace",
+          "src/RaqmiSystem.Infrastructure/Workspace"
+        ],
+        "api": ["src/RaqmiSystem.Api/Endpoints/WorkspaceEndpoints.cs"],
+        "postgresql": [
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209001000_AuditLogUtcInstant.cs"
+        ],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/WorkspaceView.xaml"],
+        "tests": ["tests/RaqmiSystem.Tests/WorkspaceTests.cs"],
+        "documentation": "docs/modules/mon-espace.md",
+        "smoke": null
+      },
+      "productionReady": {
+        "postgresqlCi": null,
+        "e2e": null
+      },
+      "notes": "LE SEUL ECRAN QUI REGROUPE PAR PERSONNE ce que tous les autres rangent par objet. AUCUNE TABLE, AUCUNE MIGRATION D'ENTITE : il lit six modules - anomalies (22.6), reclamations (18), housekeeping (10.2), pieces reservees (27), approbations (22.2) et journal d'audit - et n'ecrit rien. Une seule route, SANS PARAMETRE : l'espace est celui du jeton, et une route qui accepterait un nom transformerait un ecran personnel en outil de surveillance. LE REGROUPEMENT SE FAIT PAR LE NOM D'ACTEUR, convention de tout le depot ; inventer ici une resolution vers un identifiant de compte ferait diverger cet ecran de ceux d'origine. FILTRE PAR MODULE, source par source (ICurrentPermissions), comme la boite d'alertes : montrer une tache qu'on ne peut pas ouvrir est pire que ne rien montrer. EXCEPTION ASSUMEE : « mon activite » n'exige PAS audit.read - lire ses propres actions n'est pas lire le journal d'audit, et l'exiger viderait la section pour presque tout le monde. AUCUN GESTE METIER : chaque ligne mene a l'ecran d'origine, dupliquer les actions creerait deux facons de traiter la meme anomalie. UNE MIGRATION VIDE accompagne le lot (AuditLogUtcInstant) : audit_logs.occurred_at etait le SEUL DateTimeOffset du depot sans UtcInstant.Converter, ce qui rendait toute requete du journal - y compris AuditQueryService.GetAsync - intraduisible sous SQLite tout en fonctionnant en production. Cote PostgreSQL, rien ne change. RESTENT PLANIFIES dans ce domaine : mes delegations (le modele de roles n'a aucune notion de delegation), mes favoris (les « derniers ecrans ouverts » existent deja et sont propres AU POSTE), messagerie interne et agenda (vrais modules, hors agregation)."
     }
   }
 }

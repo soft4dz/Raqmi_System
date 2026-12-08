@@ -212,7 +212,14 @@ public sealed class SecuritySeederTests
             PermissionCatalog.CrmRead,
             PermissionCatalog.HousekeepingRead,
             PermissionCatalog.InvoicesRead,
-            PermissionCatalog.TreasuryRead
+            PermissionCatalog.TreasuryRead,
+            // La boite d'alertes est PERSONNELLE : elle est semee dans TOUS les profils, comptoir
+            // compris. Ce qu'elle MONTRE reste borne par les autres cles du profil - la reception
+            // ne verra pas l'echeance d'un contrat fournisseur, faute de legal.contract.read.
+            PermissionCatalog.AlertRead,
+            // Meme raison : « Mon espace » regroupe par personne ce que le comptoir voit deja,
+            // et il est borne par les memes cles que le reste de son profil.
+            PermissionCatalog.WorkspaceRead
         ];
 
         var expected = legacyKeys

@@ -1,9 +1,11 @@
 ﻿using System.Data;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using RaqmiSystem.Application.Alerts;
 using RaqmiSystem.Application.Anomalies;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
+using RaqmiSystem.Domain.Alerts;
 using RaqmiSystem.Domain.Anomalies;
 using RaqmiSystem.Domain.Organization;
 using RaqmiSystem.Infrastructure.Persistence;
@@ -20,6 +22,7 @@ namespace RaqmiSystem.Infrastructure.Anomalies;
 public sealed class AnomalyService(
     RaqmiDbContext db,
     ICurrentUnitScope currentScope,
+    INotificationDispatcher notifications,
     IAuditLogWriter audit) : IAnomalyService
 {
     private const string Entity = "anomaly";
@@ -128,8 +131,12 @@ public sealed class AnomalyService(
     }
 
     /// <summary>
-    /// Affecte l'anomalie. La personne affectee n'est PAS prevenue : aucun canal de
-    /// diffusion n'existe encore, l'affectation se dit de vive voix - limite ecrite du module.
+    /// Affecte l'anomalie, et PREVIENT la personne.
+    ///
+    /// Jusqu'au module 25.2, ce module portait « l'affectation se dit de vive voix » comme limite
+    /// ecrite : personne n'etait averti. La notification part AVEC l'affectation - meme
+    /// transaction - ou ne part pas du tout, ce qui est la bonne reponse : une notification qui
+    /// annonce une affectation qui n'a pas eu lieu serait pire que pas de notification.
     /// </summary>
     public async Task<ApplicationResult<AnomalyReportResponse>> AssignAsync(
         Guid anomalyId,
@@ -142,7 +149,23 @@ public sealed class AnomalyService(
             (anomaly, now) => anomaly.Assign(request.Assignee, now),
             actor,
             "anomaly.assigned",
-            ct);
+            ct,
+            async (anomaly, _) => await notifications.NotifyAsync(
+                new NotifyRequest(
+                    request.Assignee,
+                    $"Anomalie {anomaly.Reference} vous est affectée",
+                    anomaly.DueOn is { } due
+                        ? $"{anomaly.Title} — à traiter pour le {due:dd/MM/yyyy}."
+                        : anomaly.Title,
+                    anomaly.Severity == AnomalySeverity.Critique
+                        ? AlertSeverity.Urgent
+                        : AlertSeverity.Attention,
+                    AlertSourceKind.Event,
+                    anomaly.Id,
+                    anomaly.Reference,
+                    anomaly.HotelUnitCode),
+                actor,
+                ct));
 
         return result;
     }

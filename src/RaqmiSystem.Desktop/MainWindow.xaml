@@ -1769,6 +1769,20 @@
                     <TabItem x:Name="GedTabItem" Header="Gestion documentaire">
                         <views:GedView x:Name="GedView" />
                     </TabItem>
+
+                    <!-- Onglet 48 - alertes et notifications. Il efface la mention « aucun
+                         canal de diffusion » que NEUF modules livres portaient comme limite
+                         ecrite. Aucun courriel pour autant : la boite est dans l'application. -->
+                    <TabItem x:Name="AlertsTabItem" Header="Mes alertes">
+                        <views:AlertsView x:Name="AlertsView" />
+                    </TabItem>
+
+                    <!-- Onglet 49 - mon espace. Le SEUL ecran du produit qui regroupe par
+                         PERSONNE ce que tous les autres rangent par objet. Aucune table : il
+                         lit six modules et n'ecrit rien. -->
+                    <TabItem x:Name="WorkspaceTabItem" Header="Mon espace">
+                        <views:WorkspaceView x:Name="WorkspaceView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

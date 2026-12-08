@@ -1,10 +1,12 @@
 ﻿using System.Data;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using RaqmiSystem.Application.Alerts;
 using RaqmiSystem.Application.Anomalies;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Quality;
 using RaqmiSystem.Application.Security;
+using RaqmiSystem.Domain.Alerts;
 using RaqmiSystem.Domain.Anomalies;
 using RaqmiSystem.Domain.Lodging;
 using RaqmiSystem.Domain.Organization;
@@ -23,6 +25,7 @@ public sealed class QualityService(
     RaqmiDbContext db,
     ICurrentUnitScope currentScope,
     IAnomalyService anomalies,
+    INotificationDispatcher notifications,
     IAuditLogWriter audit) : IQualityService
 {
     private const string Entity = "complaint";
@@ -231,8 +234,11 @@ public sealed class QualityService(
     }
 
     /// <summary>
-    /// Affecte la reclamation. La personne affectee n'est PAS prevenue : aucun canal de
-    /// diffusion n'existe encore, l'affectation se dit de vive voix - limite ecrite du module.
+    /// Affecte la reclamation, et PREVIENT la personne.
+    ///
+    /// La fiche de ce module disait, noir sur blanc, « l'affectation se dit de vive voix » : il
+    /// n'existait aucun canal. C'est cette phrase que le module 25.2 efface - et la notification
+    /// part dans la meme transaction que l'affectation, ou pas du tout.
     /// </summary>
     public Task<ApplicationResult<ComplaintResponse>> AssignAsync(
         Guid complaintId,
@@ -244,7 +250,23 @@ public sealed class QualityService(
             (complaint, now) => complaint.Assign(request.Assignee, now),
             actor,
             "complaint.assigned",
-            ct);
+            ct,
+            async (complaint, _) => await notifications.NotifyAsync(
+                new NotifyRequest(
+                    request.Assignee,
+                    $"Réclamation {complaint.Reference} vous est affectée",
+                    complaint.IsAwaitingFirstResponse
+                        ? $"{complaint.Title} — ce client attend encore une première réponse."
+                        : complaint.Title,
+                    // SANS PREMIERE REPONSE, C'EST URGENT : un client qui attend qu'on le rappelle
+                    // est le seul etat que ce module met en avant.
+                    complaint.IsAwaitingFirstResponse ? AlertSeverity.Urgent : AlertSeverity.Attention,
+                    AlertSourceKind.Event,
+                    complaint.Id,
+                    complaint.Reference,
+                    complaint.HotelUnitCode),
+                actor,
+                ct));
 
     public Task<ApplicationResult<ComplaintResponse>> RespondAsync(
         Guid complaintId,

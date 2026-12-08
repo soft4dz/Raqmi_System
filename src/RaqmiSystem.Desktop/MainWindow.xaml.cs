@@ -385,7 +385,8 @@ public partial class MainWindow : Window
             SetStatus,
             RunApiActionAsync,
             HasModulePermission,
-            () => currentUserId);
+            () => currentUserId,
+            NavigateToModule);
 
         ClosingView.Initialize(context);
         TreasuryView.Initialize(context);
@@ -423,6 +424,8 @@ public partial class MainWindow : Window
         HotelComplianceView.Initialize(context);
         QualityView.Initialize(context);
         GedView.Initialize(context);
+        AlertsView.Initialize(context);
+        WorkspaceView.Initialize(context);
         DecCockpitView.Initialize(context);
         HousekeepingView.Initialize(context);
         HumanResourcesView.Initialize(context);
@@ -532,6 +535,8 @@ public partial class MainWindow : Window
         HotelComplianceView.ResetState();
         QualityView.ResetState();
         GedView.ResetState();
+        AlertsView.ResetState();
+        WorkspaceView.ResetState();
 
         // Remis a zero pour que la prochaine session batte immediatement : le registre doit
         // refleter le NOUVEL utilisateur du poste sans attendre cinq minutes.

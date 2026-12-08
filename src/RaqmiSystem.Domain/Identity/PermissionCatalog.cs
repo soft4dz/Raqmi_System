@@ -85,6 +85,21 @@ public static class PermissionCatalog
     public const string DocumentSeal = "document.file.seal";
     public const string DocumentForceCheckIn = "document.file.force_checkin";
 
+    // ---- Alertes et notifications. DEUX CLES SEULEMENT, et la premiere a vocation a etre dans
+    // TOUS les profils : une boite d'alertes que la moitie du personnel ne peut pas ouvrir ne
+    // previent personne. Ce qu'elle montre reste borne par les cles des modules d'origine - la
+    // boite agrege sept sources, et chacune est retiree a qui n'a pas le droit de la lire.
+    //
+    // REGLER LES DELAIS est une decision de direction, prise une fois : le delai de prevenance
+    // d'un preavis de contrat engage l'etablissement, et le baisser silencieusement ferait rater
+    // des denonciations sans que personne comprenne pourquoi.
+    public const string AlertRead = "notification.inbox.read";
+    public const string AlertConfigure = "notification.alert.configure";
+
+    // ---- Mon espace. UNE SEULE CLE, dans tous les profils : cet ecran ne montre QUE ce qui est
+    // deja accessible a celui qui le lit, regroupe par lui-meme au lieu de par module. La borner
+    // reviendrait a cacher a quelqu'un ce qu'on attend de lui.
+    public const string WorkspaceRead = "workspace.self.read";
     public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
     public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";
     public const string ChecklistsRead = "quality.checklist.read";

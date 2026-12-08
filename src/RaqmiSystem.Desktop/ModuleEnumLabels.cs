@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Windows.Data;
+using RaqmiSystem.Domain.Alerts;
 using RaqmiSystem.Domain.Anomalies;
 using RaqmiSystem.Domain.Assets;
 using RaqmiSystem.Domain.Compliance;
@@ -12,6 +13,7 @@ using RaqmiSystem.Domain.Purchasing;
 using RaqmiSystem.Domain.Quality;
 using RaqmiSystem.Domain.Regulatory;
 using RaqmiSystem.Domain.TimeClock;
+using RaqmiSystem.Application.Workspace;
 
 namespace RaqmiSystem.Desktop;
 
@@ -174,6 +176,25 @@ public static class ModuleEnumLabels
         [TextExtractionOutcome.Unsupported] = "Format non lu",
         [TextExtractionOutcome.Failed] = "Lecture impossible",
 
+        // ------------------------------------------------- Alertes & notifications
+        [AlertSeverity.Information] = "Pour information",
+        [AlertSeverity.Attention] = "À traiter",
+        [AlertSeverity.Urgent] = "En retard",
+        [AlertSourceKind.Anomaly] = "Anomalie",
+        [AlertSourceKind.Complaint] = "Réclamation",
+        [AlertSourceKind.SupplierContract] = "Contrat fournisseur",
+        [AlertSourceKind.RegulatoryDeadline] = "Échéance réglementaire",
+        [AlertSourceKind.Instruction] = "Instruction",
+        [AlertSourceKind.Opportunity] = "Affaire commerciale",
+        [AlertSourceKind.Document] = "Conservation documentaire",
+        [AlertSourceKind.Event] = "Signalement",
+
+
+        // ------------------------------------------------------------ Mon espace
+        [WorkspaceTaskKind.Anomaly] = "Anomalie",
+        [WorkspaceTaskKind.Complaint] = "Réclamation",
+        [WorkspaceTaskKind.Housekeeping] = "Chambre à faire",
+        [WorkspaceTaskKind.DocumentCheckedOut] = "Pièce réservée"
     };
 
     /// <summary>

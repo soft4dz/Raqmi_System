@@ -85,8 +85,8 @@ public sealed class NavigationTreeBuilderTests
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar);
 
-        Assert.Equal(47, tree.OpenableTabOrder.Count);
-        Assert.Equal(Enumerable.Range(1, 47).OrderBy(tab => tab), tree.OpenableTabOrder.OrderBy(tab => tab));
+        Assert.Equal(49, tree.OpenableTabOrder.Count);
+        Assert.Equal(Enumerable.Range(1, 49).OrderBy(tab => tab), tree.OpenableTabOrder.OrderBy(tab => tab));
         Assert.Equal(
             FunctionalArchitectureCatalog.PrimaryPaths.Select(path => path.Screen.LegacyTabIndex!.Value),
             tree.OpenableTabOrder);
@@ -108,7 +108,7 @@ public sealed class NavigationTreeBuilderTests
         Assert.NotNull(withAliases.FindDomain("15"));
 
         // Même avec les alias, l'ordre clavier ne compte chaque onglet qu'une fois.
-        Assert.Equal(47, withAliases.OpenableTabOrder.Count);
+        Assert.Equal(49, withAliases.OpenableTabOrder.Count);
     }
 
     // ---------------------------------------------------------------- recherche
@@ -169,7 +169,7 @@ public sealed class NavigationTreeBuilderTests
     public void Empty_search_is_no_filter()
     {
         var tree = NavigationTreeBuilder.Build(Tree, AllPermissions, NavigationFilter.Sidebar with { SearchText = "   " });
-        Assert.Equal(47, tree.OpenableTabOrder.Count);
+        Assert.Equal(49, tree.OpenableTabOrder.Count);
     }
 
     // ------------------------------------------------------------------ filtres
@@ -200,7 +200,7 @@ public sealed class NavigationTreeBuilderTests
             AllPermissions,
             NavigationFilter.Home with { Maturities = new HashSet<FunctionalMaturity> { FunctionalMaturity.Functional } });
 
-        Assert.Equal(47, functionalOnly.OpenableTabOrder.Count);
+        Assert.Equal(49, functionalOnly.OpenableTabOrder.Count);
         Assert.All(
             functionalOnly.Domains.SelectMany(domain => domain.Modules).SelectMany(module => module.Submodules),
             submodule => Assert.NotEmpty(submodule.Screens));
@@ -317,8 +317,10 @@ public sealed class NavigationTreeBuilderTests
         var first = order[0];
         var last = order[^1];
 
-        // Le premier écran de l'arbre est celui de Mon Espace (validations), pas l'onglet 1.
-        Assert.Equal(16, first);
+        // Le premier écran de l'arbre est celui de Mon Espace, pas l'onglet 1. C'est désormais
+        // « Mon espace » (49) et non plus « Mes validations » (16) : le module 1.5 se place en tête
+        // de « Mon travail », ce qui est sa place — on ouvre sa journée avant ses validations.
+        Assert.Equal(49, first);
         Assert.Equal(first, NavigationKeyboardOrder.Next(order, HomeTab, HomeTab, +1));
         Assert.Equal(last, NavigationKeyboardOrder.Next(order, HomeTab, HomeTab, -1));
         Assert.Equal(HomeTab, NavigationKeyboardOrder.Next(order, HomeTab, last, +1));
@@ -446,7 +448,10 @@ public sealed class NavigationTreeBuilderTests
         Assert.NotNull(layout.Home);
         Assert.Equal("01", layout.Home!.Id);
         Assert.True(layout.Home.IsHome);
-        Assert.Equal([16], layout.Home.Screens.Select(screen => screen.TabIndex));
+        // 48 rejoint 16 : « Mon Espace » n'avait qu'un écran (Workflows & validations) ; le module
+        // 25.2 lui donne le second, la boîte d'alertes. C'est sa place naturelle - une boîte
+        // d'alertes est personnelle avant d'être un module de pilotage.
+        Assert.Equal([49, 16, 48], layout.Home.Screens.Select(screen => screen.TabIndex));
 
         // Le domaine 01 élagué ne contient que des écrans ouvrables, jamais un alias.
         Assert.All(
@@ -514,9 +519,10 @@ public sealed class NavigationTreeBuilderTests
         Assert.DoesNotContain(layout.Domains, domain => domain.Id is "13" or "22");
         Assert.Null(layout.Pinned);
 
-        // Mon Espace : « Workflows & validations » (approvals.read), sous la rangée fixe.
+        // Mon Espace : « Workflows & validations » (approvals.read) et « Mes alertes »
+        // (notification.inbox.read, semée dans TOUS les profils), sous la rangée fixe.
         Assert.NotNull(layout.Home);
-        Assert.Equal([16], layout.Home!.Screens.Select(screen => screen.TabIndex));
+        Assert.Equal([49, 16, 48], layout.Home!.Screens.Select(screen => screen.TabIndex));
 
         // Finance = Budget + CA journalier seulement, à plat.
         var finance = layout.Domains.Single(domain => domain.Id == "03");

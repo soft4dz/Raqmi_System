@@ -453,6 +453,12 @@ public partial class MainWindow
             case 47:
                 await GedView.LoadAsync();
                 break;
+            case 48:
+                await AlertsView.LoadAsync();
+                break;
+            case 49:
+                await WorkspaceView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -615,6 +621,8 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.PoliceRegisterRead, HotelComplianceTabItem);
         ApplyModuleAccess(PermissionCatalog.ComplaintRead, QualityTabItem);
         ApplyModuleAccess(PermissionCatalog.DocumentRead, GedTabItem);
+        ApplyModuleAccess(PermissionCatalog.AlertRead, AlertsTabItem);
+        ApplyModuleAccess(PermissionCatalog.WorkspaceRead, WorkspaceTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();

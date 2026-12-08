@@ -97,6 +97,18 @@ public static class DependencyInjection
         services.AddScoped<RaqmiSystem.Application.Compliance.IHotelComplianceService, RaqmiSystem.Infrastructure.Compliance.HotelComplianceService>();
         services.AddScoped<RaqmiSystem.Application.Quality.IQualityService, RaqmiSystem.Infrastructure.Quality.QualityService>();
         services.AddScoped<RaqmiSystem.Application.Ged.IGedService, RaqmiSystem.Infrastructure.Ged.GedService>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertService, RaqmiSystem.Infrastructure.Alerts.AlertService>();
+        services.AddScoped<RaqmiSystem.Application.Workspace.IWorkspaceService, RaqmiSystem.Infrastructure.Workspace.WorkspaceService>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.INotificationDispatcher, RaqmiSystem.Infrastructure.Alerts.NotificationDispatcher>();
+        // Les sources d'alerte sont enregistrees EN LOT : la boite interroge celles dont l'appelant
+        // detient la cle de lecture. En brancher une de plus est une ligne ici.
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.AnomalyAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.ComplaintAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.SupplierContractAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.RegulatoryAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.InstructionAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.OpportunityAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.DocumentAlertSource>();
         services.AddScoped<RaqmiSystem.Application.Ged.IDocumentSubjectResolver, RaqmiSystem.Infrastructure.Ged.DocumentSubjectResolver>();
         // Les moteurs d'extraction sont enregistres EN LOT : le service prend le premier qui sait
         // traiter le type reel du fichier. En ajouter un (OCR d'un autre alphabet, lecture des
