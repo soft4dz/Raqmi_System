@@ -36,6 +36,9 @@ public partial class AccountingFeedView : UserControl
         DatePicker.SelectedDate = today.AddDays(-1);
         FromPicker.SelectedDate = new DateTime(today.Year, today.Month, 1);
         ToPicker.SelectedDate = today;
+        AutoToPicker.SelectedDate = today;
+        AutoFromPicker.SelectedDate = today.AddMonths(-1);
+        AutoStartsOnPicker.SelectedDate = new DateTime(today.Year, today.Month, 1);
     }
 
     public void Initialize(ModuleViewContext value)
@@ -51,6 +54,9 @@ public partial class AccountingFeedView : UserControl
         PreviewGrid.ItemsSource = null;
         RunsGrid.ItemsSource = null;
         SchemesGrid.ItemsSource = null;
+        PendingGrid.ItemsSource = null;
+        PostingsGrid.ItemsSource = null;
+        AutoSettingsGrid.ItemsSource = null;
         BlockingPanel.Visibility = Visibility.Collapsed;
         BalanceText.Text = string.Empty;
         ClearPreviewTotals();
@@ -92,6 +98,8 @@ public partial class AccountingFeedView : UserControl
         var run = context?.HasPermission(PermissionCatalog.PostingRun) == true;
 
         SchemeFormPanel.IsEnabled = configure;
+        AutoSettingsPanel.IsEnabled = configure;
+        AutoRunButton.IsEnabled = run;
 
         // Rien a comptabiliser tant que l'apercu n'existe pas, qu'il bloque, ou qu'il est vide.
         CentraliseButton.IsEnabled = run
@@ -213,6 +221,7 @@ public partial class AccountingFeedView : UserControl
     {
         await LoadSchemesAsync();
         await LoadRunsAsync();
+        await LoadAutomaticAsync();
     }
 
     private async Task LoadSchemesAsync()
@@ -298,6 +307,128 @@ public partial class AccountingFeedView : UserControl
         Vat19Box.Clear();
     }
 
+
+    // ------------------------------------------------------ Ecritures automatiques (P1-6)
+
+    private async void AutoRefreshClick(object sender, RoutedEventArgs e) => await Run(LoadAutomaticAsync);
+
+    /// <summary>
+    /// Le meme passage que celui du serveur, tout de suite. Le resultat dit ce qui a ete fait ET ce
+    /// qui a ete refuse, piece par piece : un refus muet laisserait croire que tout est porte.
+    /// </summary>
+    private async void AutoRunClick(object sender, RoutedEventArgs e) => await Run(async () =>
+    {
+        var report = await context!.ApiClient.RunAutomaticPostingsAsync(context.ApiBaseUrl, NullIfBlank(AutoUnitBox.Text));
+
+        AutoRunText.Text =
+            $"{report.Generated} écriture(s) générée(s), {report.Posted} comptabilisée(s), {report.Reversed} contre-passée(s), "
+            + $"{report.DraftsCancelled} brouillon(s) annulé(s), {report.Abandoned} brouillon(s) abandonné(s) libéré(s), "
+            + $"{report.Pending} pièce(s) en attente."
+            + (report.Problems.Count > 0 ? "  Refus : " + string.Join("  ", report.Problems) : string.Empty);
+
+        context.SetStatus(report.Problems.Count > 0
+            ? "Passage terminé avec des refus : voir le détail."
+            : "Passage des écritures automatiques terminé.", report.Problems.Count > 0);
+
+        await LoadAutomaticAsync();
+    });
+
+    private async void SaveAutoSettingsClick(object sender, RoutedEventArgs e) => await Run(async () =>
+    {
+        if (AutoStartsOnPicker.SelectedDate is not DateTime startsOn)
+        {
+            context!.SetStatus("La date de départ est obligatoire : rien d'antérieur ne sera porté.", true);
+            return;
+        }
+
+        await context!.ApiClient.SaveAutomaticPostingSettingsAsync(
+            context.ApiBaseUrl,
+            new SaveAutomaticPostingSettingsRequest(
+                AutoEnabledCheckBox.IsChecked == true,
+                DateOnly.FromDateTime(startsOn),
+                NullIfBlank(AutoSettingsUnitBox.Text),
+                AutoPostImmediatelyCheckBox.IsChecked == true,
+                NullIfBlank(AutoCashJournalBox.Text),
+                NullIfBlank(AutoBankJournalBox.Text),
+                NullIfBlank(AutoCashAccountBox.Text),
+                NullIfBlank(AutoCardAccountBox.Text),
+                NullIfBlank(AutoChequeAccountBox.Text),
+                NullIfBlank(AutoTransferAccountBox.Text),
+                NullIfBlank(AutoUnallocatedAccountBox.Text),
+                NullIfBlank(AutoPurchaseJournalBox.Text),
+                NullIfBlank(AutoSupplierAccountBox.Text),
+                NullIfBlank(AutoExpenseAccountBox.Text),
+                NullIfBlank(AutoPurchaseVatAccountBox.Text)));
+
+        context.SetStatus("Réglages des écritures automatiques enregistrés.");
+        await LoadAutomaticAsync();
+    });
+
+    private void AutoSettingsSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (AutoSettingsGrid.SelectedItem is not AutomaticPostingSettingsResponse settings)
+        {
+            return;
+        }
+
+        AutoSettingsUnitBox.Text = settings.HotelUnitCode ?? string.Empty;
+        AutoStartsOnPicker.SelectedDate = settings.StartsOn.ToDateTime(TimeOnly.MinValue);
+        AutoEnabledCheckBox.IsChecked = settings.IsEnabled;
+        AutoPostImmediatelyCheckBox.IsChecked = settings.PostImmediately;
+        AutoCashJournalBox.Text = settings.CashJournalCode ?? string.Empty;
+        AutoBankJournalBox.Text = settings.BankJournalCode ?? string.Empty;
+        AutoCashAccountBox.Text = settings.CashAccountCode ?? string.Empty;
+        AutoCardAccountBox.Text = settings.CardAccountCode ?? string.Empty;
+        AutoChequeAccountBox.Text = settings.ChequeAccountCode ?? string.Empty;
+        AutoTransferAccountBox.Text = settings.TransferAccountCode ?? string.Empty;
+        AutoUnallocatedAccountBox.Text = settings.UnallocatedReceiptAccountCode ?? string.Empty;
+        AutoPurchaseJournalBox.Text = settings.PurchaseJournalCode ?? string.Empty;
+        AutoSupplierAccountBox.Text = settings.SupplierAccountCode ?? string.Empty;
+        AutoExpenseAccountBox.Text = settings.PurchaseExpenseAccountCode ?? string.Empty;
+        AutoPurchaseVatAccountBox.Text = settings.PurchaseVatAccountCode ?? string.Empty;
+    }
+
+    /// <summary>Rechargement interne, deja sous <see cref="Run"/>.</summary>
+    private async Task LoadAutomaticAsync()
+    {
+        if (context is null)
+        {
+            return;
+        }
+
+        var token = generation;
+        var unit = NullIfBlank(AutoUnitBox.Text);
+        var to = AutoToPicker.SelectedDate is DateTime end ? DateOnly.FromDateTime(end) : DateOnly.FromDateTime(DateTime.Today);
+        var from = AutoFromPicker.SelectedDate is DateTime start ? DateOnly.FromDateTime(start) : to.AddMonths(-1);
+
+        var settings = await context.ApiClient.GetAutomaticPostingSettingsAsync(context.ApiBaseUrl);
+        var pending = await context.ApiClient.GetPendingPostingsAsync(context.ApiBaseUrl, unit);
+        var postings = await context.ApiClient.GetAutomaticPostingsAsync(context.ApiBaseUrl, from, to, unit);
+
+        if (token != generation)
+        {
+            return;
+        }
+
+        AutoSettingsGrid.ItemsSource = settings;
+        PendingGrid.ItemsSource = pending
+            .Select(row => new PendingPostingView(
+                row.SourceType, row.SourceNumber, row.HotelUnitCode, row.SourceDate, row.Amount, row.JournalCode,
+                row.Blocking.Count == 0 ? "prête : portée au prochain passage" : string.Join(" ; ", row.Blocking)))
+            .ToList();
+        PostingsGrid.ItemsSource = postings;
+    }
+
     private static string? NullIfBlank(string value) =>
         string.IsNullOrWhiteSpace(value) ? null : value;
 }
+
+/// <summary>Une piece en attente, la raison en une colonne.</summary>
+public sealed record PendingPostingView(
+    RaqmiSystem.Domain.Accounting.AutomaticPostingSource SourceType,
+    string SourceNumber,
+    string HotelUnitCode,
+    DateOnly SourceDate,
+    decimal Amount,
+    string? JournalCode,
+    string BlockingText);

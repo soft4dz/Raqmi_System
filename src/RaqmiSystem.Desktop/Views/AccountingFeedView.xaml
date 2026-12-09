@@ -474,6 +474,208 @@
                     </Border>
                 </Grid>
             </TabItem>
+
+            <!-- ======================= Écritures automatiques (P1-6) ======================= -->
+            <!-- Chaque piece produit SON ecriture, une seule fois : factures, avoirs, encaissements,
+                 factures fournisseurs. Le serveur passe tout seul (toutes les 15 min en production) ;
+                 le bouton declenche le meme passage, immediatement. Ce qui attend est montre avec la
+                 raison en clair - un compte absent, une periode close - parce que c'est ce qu'on repare. -->
+            <TabItem Header="Écritures automatiques">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="14" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="14" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <WrapPanel>
+                                <StackPanel Margin="0,0,14,0">
+                                    <TextBlock Text="Unité" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoUnitBox" Width="130" MaxLength="32"
+                                             ToolTip="Vide = toutes les unités de votre périmètre" AutomationProperties.Name="Unité" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,0">
+                                    <TextBlock Text="Écritures du" Style="{StaticResource LabelText}" />
+                                    <DatePicker x:Name="AutoFromPicker" Width="140" AutomationProperties.Name="Début de période" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,0">
+                                    <TextBlock Text="au" Style="{StaticResource LabelText}" />
+                                    <DatePicker x:Name="AutoToPicker" Width="140" AutomationProperties.Name="Fin de période" />
+                                </StackPanel>
+                                <Button Content="Actualiser" Style="{StaticResource SecondaryButton}" VerticalAlignment="Bottom"
+                                        Margin="0,0,10,0" Click="AutoRefreshClick" />
+                                <Button x:Name="AutoRunButton" Content="Générer maintenant" Style="{StaticResource PrimaryButton}"
+                                        VerticalAlignment="Bottom" Click="AutoRunClick" />
+                            </WrapPanel>
+                            <TextBlock x:Name="AutoRunText" Style="{StaticResource CaptionText}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                       Text="Le serveur porte les pièces nouvelles de lui-même. « Générer maintenant » fait le même passage tout de suite ; le rejouer ne double rien." />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" Style="{StaticResource CardBorder}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="Pièces en attente" Style="{StaticResource SectionTitleText}" />
+                                <Border Style="{StaticResource CountPill}">
+                                    <TextBlock Text="{Binding Items.Count, ElementName=PendingGrid}" />
+                                </Border>
+                            </StackPanel>
+                            <DataGrid x:Name="PendingGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Pièce" Binding="{Binding SourceType}" Width="120" />
+                                    <DataGridTextColumn Header="Numéro" Binding="{Binding SourceNumber}" Width="150" />
+                                    <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode}" Width="80" />
+                                    <DataGridTextColumn Header="Date" Binding="{Binding SourceDate, StringFormat={}{0:dd/MM/yyyy}}" Width="100" />
+                                    <DataGridTextColumn Header="Montant" Binding="{Binding Amount, StringFormat={}{0:N2}}" Width="120"
+                                                        ElementStyle="{StaticResource AmountCellText}" HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                    <DataGridTextColumn Header="Journal" Binding="{Binding JournalCode}" Width="80" />
+                                    <DataGridTextColumn Header="Ce qui la retient" Binding="{Binding BlockingText}" Width="*"
+                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Row="4" Style="{StaticResource CardBorder}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="Pièces portées" Style="{StaticResource SectionTitleText}" />
+                                <Border Style="{StaticResource CountPill}">
+                                    <TextBlock Text="{Binding Items.Count, ElementName=PostingsGrid}" />
+                                </Border>
+                            </StackPanel>
+                            <DataGrid x:Name="PostingsGrid" AutoGenerateColumns="False" IsReadOnly="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Pièce" Binding="{Binding SourceType}" Width="120" />
+                                    <DataGridTextColumn Header="Numéro" Binding="{Binding SourceNumber}" Width="150" />
+                                    <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode}" Width="80" />
+                                    <DataGridTextColumn Header="Date" Binding="{Binding SourceDate, StringFormat={}{0:dd/MM/yyyy}}" Width="100" />
+                                    <DataGridTextColumn Header="Montant" Binding="{Binding Amount, StringFormat={}{0:N2}}" Width="120"
+                                                        ElementStyle="{StaticResource AmountCellText}" HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                    <DataGridTextColumn Header="Écriture" Binding="{Binding JournalEntryNumber}" Width="150"
+                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                    <DataGridTextColumn Header="Statut" Binding="{Binding JournalEntryStatus}" Width="100" />
+                                    <DataGridTextColumn Header="Clôture" Binding="{Binding Closure}" Width="160" />
+                                    <DataGridTextColumn Header="Par" Binding="{Binding GeneratedBy}" Width="*"
+                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ======================= Réglages des écritures automatiques ======================= -->
+            <TabItem Header="Réglages automatiques">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="14" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource CardBorder}" x:Name="AutoSettingsPanel">
+                        <StackPanel>
+                            <TextBlock Text="Réglages" Style="{StaticResource SectionTitleText}" />
+                            <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Text="Ventes et avoirs suivent le schéma de comptabilisation des ventes. Ici : l'activation, la date de départ (rien d'antérieur n'est porté), la trésorerie et les achats. Un compte vide suspend les pièces qui en ont besoin, en le nommant. Une unité dont les écritures automatiques sont actives ne se centralise plus par journée." />
+
+                            <WrapPanel Margin="0,14,0,0">
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Unité" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoSettingsUnitBox" Width="120" MaxLength="32"
+                                             ToolTip="Vide = réglages par défaut du groupe" AutomationProperties.Name="Unité des réglages" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Départ *" Style="{StaticResource LabelText}" />
+                                    <DatePicker x:Name="AutoStartsOnPicker" Width="140" AutomationProperties.Name="Date de départ" AutomationProperties.IsRequiredForForm="True" />
+                                </StackPanel>
+                                <CheckBox x:Name="AutoEnabledCheckBox" Content="Activées" VerticalAlignment="Bottom" Margin="0,0,14,12" />
+                                <CheckBox x:Name="AutoPostImmediatelyCheckBox" Content="Comptabiliser aussitôt (sinon brouillon)"
+                                          VerticalAlignment="Bottom" Margin="0,0,14,12" />
+                            </WrapPanel>
+
+                            <WrapPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Journal de caisse" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoCashJournalBox" Width="110" MaxLength="10" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Journal de banque" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoBankJournalBox" Width="110" MaxLength="10" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Caisse (espèces)" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoCashAccountBox" Width="110" MaxLength="20" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Carte" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoCardAccountBox" Width="110" MaxLength="20" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Chèque" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoChequeAccountBox" Width="110" MaxLength="20" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Virement" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoTransferAccountBox" Width="110" MaxLength="20" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Attente encaissements" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoUnallocatedAccountBox" Width="130" MaxLength="20"
+                                             ToolTip="Contrepartie d'un encaissement sans facture (point de vente, acompte). Vide : ces encaissements restent en attente." />
+                                </StackPanel>
+                            </WrapPanel>
+
+                            <WrapPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Journal des achats" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoPurchaseJournalBox" Width="110" MaxLength="10" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Fournisseurs" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoSupplierAccountBox" Width="110" MaxLength="20" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Charge des achats" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoExpenseAccountBox" Width="110" MaxLength="20" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="TVA déductible" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoPurchaseVatAccountBox" Width="110" MaxLength="20" />
+                                </StackPanel>
+                            </WrapPanel>
+
+                            <Button Content="Enregistrer les réglages" Style="{StaticResource PrimaryButton}"
+                                    HorizontalAlignment="Left" Margin="0,6,0,0" Click="SaveAutoSettingsClick" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" Style="{StaticResource CardBorder}">
+                        <DataGrid x:Name="AutoSettingsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                                  SelectionMode="Single" SelectionChanged="AutoSettingsSelected">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode, TargetNullValue=Groupe}" Width="90" />
+                                <DataGridCheckBoxColumn Header="Activées" Binding="{Binding IsEnabled}" Width="80" />
+                                <DataGridTextColumn Header="Départ" Binding="{Binding StartsOn, StringFormat={}{0:dd/MM/yyyy}}" Width="100" />
+                                <DataGridCheckBoxColumn Header="Aussitôt" Binding="{Binding PostImmediately}" Width="80" />
+                                <DataGridTextColumn Header="Caisse" Binding="{Binding CashAccountCode}" Width="90" />
+                                <DataGridTextColumn Header="Carte" Binding="{Binding CardAccountCode}" Width="90" />
+                                <DataGridTextColumn Header="Chèque" Binding="{Binding ChequeAccountCode}" Width="90" />
+                                <DataGridTextColumn Header="Virement" Binding="{Binding TransferAccountCode}" Width="90" />
+                                <DataGridTextColumn Header="Attente" Binding="{Binding UnallocatedReceiptAccountCode}" Width="90" />
+                                <DataGridTextColumn Header="Fournisseurs" Binding="{Binding SupplierAccountCode}" Width="100" />
+                                <DataGridTextColumn Header="Charge" Binding="{Binding PurchaseExpenseAccountCode}" Width="90" />
+                                <DataGridTextColumn Header="TVA déd." Binding="{Binding PurchaseVatAccountCode}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
         </TabControl>
     </Grid>
 </UserControl>
