@@ -17,7 +17,7 @@ public enum ModuleStatus
     Planifie
 }
 
-// Une ligne du catalogue des 49 modules de l'ERP.
+// Une ligne du catalogue des modules de l'ERP (leur nombre : ModuleCatalog.ExpectedTotal).
 //   Order         : numero d'ordre fonctionnel ("4.5", "22.8"), non numerique.
 //   PermissionKey : cle de PermissionCatalog exigee pour ouvrir le module ;
 //                   null = module jamais verrouille par permission.
@@ -35,7 +35,7 @@ public sealed record ModuleCatalogEntry(
     int? TabIndex = null,
     string? StatusNote = null);
 
-// Source unique de verite de l'ecran d'accueil : les 49 modules de l'ERP, leur
+// Source unique de verite de l'ecran d'accueil : les modules de l'ERP (ExpectedTotal), leur
 // groupe fonctionnel, leur priorite et leur avancement dans ce depot.
 // L'ordre de la liste est l'ordre d'affichage ; le regroupement par Group est
 // realise par la vue (CollectionViewSource), pas ici.

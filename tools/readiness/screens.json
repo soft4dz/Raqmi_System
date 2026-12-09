@@ -542,7 +542,8 @@
         "tests": [
           "tests/RaqmiSystem.Tests/HumanResourcesDomainTests.cs",
           "tests/RaqmiSystem.Tests/HumanResourcesEndpointTests.cs",
-          "tests/RaqmiSystem.Tests/AlgerianPayrollEngineTests.cs"
+          "tests/RaqmiSystem.Tests/AlgerianPayrollEngineTests.cs",
+          "tests/RaqmiSystem.Tests/AlgerianIrgFinanceAct2022Tests.cs"
         ],
         "documentation": "docs/modules/ressources-humaines.md",
         "smoke": null

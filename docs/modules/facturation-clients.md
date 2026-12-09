@@ -295,10 +295,13 @@ leurs notes de modification. Le texte du Journal officiel de la LF 2025 n'a pas 
    collision (`409` rejouable) ; les pièces déjà émises restent dans l'ancienne série unique.
 5. **Corrigé le 2026-12-08 (P1-3)** : le droit de timbre est calculé (voir « Droit de timbre »).
    Restent : pas d'écran pour le barème ni pour déclarer « payable en espèces » (l'écran
-   Facturation émet sans mode de règlement, l'API seule le déclare) ; pas d'écriture comptable ni
-   de déclaration du droit collecté ; les points à valider par l'expert-comptable.
-6. **Dates en UTC** (P1-12) : une facture émise le 1er janvier entre 0 h et 1 h (heure d'Alger)
-   prend un numéro de l'année précédente et une date de 31 décembre au registre TVA.
+   Facturation émet sans mode de règlement, l'API seule le déclare) ; la déclaration G50 du droit
+   collecté n'est pas produite ; les points à valider par l'expert-comptable. Le droit perçu est
+   comptabilisé au crédit d'un compte d'État par les [écritures automatiques](ecritures-automatiques.md)
+   (`18ec596`).
+6. **Corrigé le 2026-12-08 (P1-12, `11b43e4`)** : l'année du numéro, la date de la ligne au registre
+   TVA, la date d'encaissement et la date d'avoir sont prises à l'heure d'Alger (`BusinessClock`),
+   plus en UTC.
 7. **L'écran règle sans mode de paiement** : « Marquer payée » passe la facture à `Paid` sans
    encaissement en trésorerie (le serveur le signale). L'encaissement réel n'existe que par l'API.
    Ni paiement partiel, ni remboursement.

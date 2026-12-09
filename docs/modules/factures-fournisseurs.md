@@ -163,8 +163,10 @@ l'exiger de l'approbateur l'obligerait à détenir un droit d'écriture dont il 
 ## Ce que le module ne fait pas
 
 - **Il ne règle rien.** Approuver dit « bon à payer ». Le règlement est un geste de trésorerie.
-- **Il n'écrit aucune écriture comptable.** C'est l'affaire de l'alimentation comptable (module 5.4),
-  qui pourra désormais s'appuyer sur les factures approuvées — ce branchement n'est pas livré ici.
+- **Il n'écrit aucune écriture comptable lui-même.** C'est l'affaire de l'alimentation comptable
+  (module 5.6) : depuis P1-6, une facture **approuvée** y devient une écriture (charge HT et TVA
+  déductible au débit, 401 fournisseur au crédit pour le TTC), voir
+  [écritures automatiques](ecritures-automatiques.md).
 - **Les avoirs ne sont pas livrés.** Une facture négative demande un signe que le domaine refuse
   aujourd'hui, et le rapprochement cumulatif devrait alors les déduire du facturé. Le libellé du
   sous-module ne les annonce plus.
