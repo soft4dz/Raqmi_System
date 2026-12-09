@@ -50,7 +50,7 @@
                 <StackPanel Grid.Column="1">
                     <TextBlock Text="Factures fournisseurs" Style="{StaticResource PageTitleText}" />
                     <TextBlock Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
-                               Text="Commandé, reçu, facturé : les trois côte à côte. Approuver dit « bon à payer » — ce module ne règle rien et n'écrit aucune écriture comptable." />
+                               Text="Commandé, reçu, facturé : les trois côte à côte. Approuver dit « bon à payer » — ce module ne règle rien. L'écriture comptable d'une facture approuvée vient de l'alimentation comptable, si son unité l'a activée : un brouillon à comptabiliser au journal des achats." />
                 </StackPanel>
 
                 <Button Grid.Column="2" Content="Actualiser"

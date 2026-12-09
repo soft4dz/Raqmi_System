@@ -315,10 +315,11 @@ public static class ModuleCatalog
             "Fournisseurs, bons de commande et réceptions entrées en stock",
             "P2", ModuleStatus.Disponible, PermissionCatalog.PurchasingRead, 25),
         // LE CHAINON QUI MANQUAIT. La description dit ce que le module NE FAIT PAS - il ne paie
-        // pas et n'ecrit aucune ecriture - parce que « bon a payer » se confond facilement avec
+        // pas, et l'ecriture comptable ne vient pas de lui mais de l'alimentation comptable (5.6,
+        // P1-6) - parce que « bon a payer » se confond facilement avec
         // « paye » quand on lit vite.
         new ModuleCatalogEntry("12.2", Groups.Exploitation, "Factures fournisseurs",
-            "Factures reçues et rapprochement à trois voies commandé / reçu / facturé (ne règle rien, n'écrit aucune écriture comptable)",
+            "Factures reçues et rapprochement à trois voies commandé / reçu / facturé (ne règle rien ; l'écriture vient de l'alimentation comptable)",
             "P1", ModuleStatus.Disponible, PermissionCatalog.SupplierInvoiceRead, 50),
         // Le DERNIER MAILLON du domaine 12 : la commande, la reception et la facture existaient
         // depuis des mois, la MISE EN CONCURRENCE qui les precede n'existait nulle part. Le secret
