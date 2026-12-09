@@ -311,14 +311,70 @@ public sealed class PostgresConstraintTests(PostgresDatabaseFixture fixture)
 
         var exception = await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync());
 
-        // Le numero FAC-{annee}-{sequence} et le couple (annee, sequence) qui le forme sont
-        // proteges par deux index uniques ; PostgreSQL signale le premier qu'il verifie. L'un
-        // comme l'autre est exactement ce que BillingService.IssueInvoiceAsync attend pour
-        // rejouer l'allocation, puis repondre 409.
+        // Facture de l'ancienne serie (sans prefixe) : le numero FAC-{annee}-{sequence} et le
+        // couple (annee, sequence) qui le forme sont proteges par deux index uniques ; PostgreSQL
+        // signale le premier qu'il verifie.
         var postgres = AssertPostgresViolation(exception, PostgresErrorCodes.UniqueViolation);
 
-        Assert.Contains(postgres.ConstraintName, new[] { "ux_invoices_number", "ux_invoices_issued_year_sequence" });
+        Assert.Contains(postgres.ConstraintName, new[] { "ux_invoices_number", "ux_invoices_legacy_year_sequence" });
         Assert.True(exception.IsUniqueViolation());
+    }
+
+    [PostgresFact]
+    public async Task La_serie_d_un_etablissement_refuse_le_doublon_et_laisse_chaque_etablissement_a_sa_serie()
+    {
+        var suffix = Suffix();
+        var unitCode = $"PGN{suffix}";
+        var otherUnitCode = $"PGM{suffix}";
+        var customerCode = $"PGC{suffix}";
+        var year = Random.Shared.Next(2000, 3000);
+        var sequence = Random.Shared.Next(1, 1_000_000);
+
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            dbContext.HotelUnits.Add(new HotelUnit(unitCode, "Unite serie", HotelUnitType.Hotel));
+            dbContext.HotelUnits.Add(new HotelUnit(otherUnitCode, "Autre unite", HotelUnitType.Hotel));
+            dbContext.Customers.Add(new Customer(customerCode, "Client PostgreSQL", CustomerType.Company));
+            dbContext.Invoices.Add(BuildIssuedInvoice(customerCode, unitCode, year, sequence, "S" + suffix));
+
+            // Meme annee, meme sequence, AUTRE etablissement : sa propre serie, permis.
+            dbContext.Invoices.Add(BuildIssuedInvoice(customerCode, otherUnitCode, year, sequence, "M" + suffix));
+            await dbContext.SaveChangesAsync();
+        }
+
+        // Meme etablissement, meme annee, meme sequence, sous un autre prefixe (donc un autre
+        // numero) : seul l'index de la serie peut le refuser, et c'est lui qui le refuse.
+        await using var second = fixture.CreateDbContext();
+        second.Invoices.Add(BuildIssuedInvoice(customerCode, unitCode, year, sequence, "T" + suffix));
+
+        var exception = await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync());
+
+        AssertPostgresViolation(exception, PostgresErrorCodes.UniqueViolation, "ux_invoices_unit_year_sequence");
+        Assert.True(exception.IsUniqueViolation());
+    }
+
+    [PostgresFact]
+    public async Task Deux_etablissements_ne_portent_pas_le_meme_prefixe_choisi()
+    {
+        var suffix = Suffix();
+        var prefix = "P" + suffix[..5];
+
+        await using (var dbContext = fixture.CreateDbContext())
+        {
+            var first = new HotelUnit($"PGP{suffix}", "Premier", HotelUnitType.Hotel);
+            first.ChangeDocumentPrefix(prefix);
+            dbContext.HotelUnits.Add(first);
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using var second = fixture.CreateDbContext();
+        var duplicate = new HotelUnit($"PGQ{suffix}", "Second", HotelUnitType.Hotel);
+        duplicate.ChangeDocumentPrefix(prefix);
+        second.HotelUnits.Add(duplicate);
+
+        var exception = await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync());
+
+        AssertPostgresViolation(exception, PostgresErrorCodes.UniqueViolation, "ux_hotel_units_document_prefix");
     }
 
     [PostgresFact]
@@ -433,14 +489,14 @@ public sealed class PostgresConstraintTests(PostgresDatabaseFixture fixture)
         }
     }
 
-    private static Invoice BuildIssuedInvoice(string customerCode, string unitCode, int year, int sequence)
+    private static Invoice BuildIssuedInvoice(string customerCode, string unitCode, int year, int sequence, string? numberPrefix = null)
     {
         var invoice = new Invoice(customerCode, unitCode, new DateOnly(2030, 3, 1));
 
         invoice.ReplaceLines([new InvoiceLine("Nuitee", 1m, 10_000m, 19m)]);
         invoice.CaptureCustomerSnapshot("Client PostgreSQL", null, null, null, null, null);
         invoice.CaptureIssuerSnapshot("Hotel PostgreSQL", "098765432112345", null, null, null, null);
-        invoice.Issue(year, sequence, "tests", DateTimeOffset.UtcNow);
+        invoice.Issue(year, sequence, "tests", DateTimeOffset.UtcNow, numberPrefix);
 
         return invoice;
     }

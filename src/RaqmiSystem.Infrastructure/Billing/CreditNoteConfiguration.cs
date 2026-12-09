@@ -31,6 +31,7 @@ public sealed class CreditNoteConfiguration : IEntityTypeConfiguration<CreditNot
         builder.Property(note => note.UpdatedBy).HasColumnName("updated_by").HasMaxLength(160);
 
         builder.Property(note => note.Number).HasColumnName("number").HasMaxLength(30).IsRequired();
+        builder.Property(note => note.NumberPrefix).HasColumnName("number_prefix").HasMaxLength(HotelUnit.DocumentPrefixMaxLength);
         builder.Property(note => note.IssuedYear).HasColumnName("issued_year");
         builder.Property(note => note.IssuedSequence).HasColumnName("issued_sequence");
 
@@ -69,10 +70,19 @@ public sealed class CreditNoteConfiguration : IEntityTypeConfiguration<CreditNot
             .IsUnique()
             .HasDatabaseName("ux_credit_notes_number");
 
-        // Garde de concurrence de la numerotation, comme ux_invoices_issued_year_sequence.
+        // Garde de concurrence de la numerotation, comme ux_invoices_unit_year_sequence : une serie
+        // par etablissement et par annee d'emission.
+        builder.HasIndex(note => new { note.HotelUnitCode, note.IssuedYear, note.IssuedSequence })
+            .IsUnique()
+            .HasFilter("number_prefix IS NOT NULL")
+            .HasDatabaseName("ux_credit_notes_unit_year_sequence");
+
+        // Les avoirs emis avant la serie par etablissement gardent l'unicite de l'ancienne serie
+        // unique par annee.
         builder.HasIndex(note => new { note.IssuedYear, note.IssuedSequence })
             .IsUnique()
-            .HasDatabaseName("ux_credit_notes_issued_year_sequence");
+            .HasFilter("number_prefix IS NULL")
+            .HasDatabaseName("ux_credit_notes_legacy_year_sequence");
 
         builder.HasIndex(note => note.OriginalInvoiceId)
             .HasDatabaseName("ix_credit_notes_original_invoice_id");

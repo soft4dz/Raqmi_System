@@ -68,8 +68,8 @@ accès à ces deux écrans.
   vers l'encaissement de trésorerie, **cumul TTC des avoirs** (`credited_total_incl_vat`) ; le
   reste dû (`AmountDue`) est le TTC moins ce cumul.
 - **`CreditNote`** (`finance.credit_notes`) et **`CreditNoteLine`** (`finance.credit_note_lines`) :
-  facture d'avoir, émise dès sa création (pas de brouillon), numéro `AV-{année}-{séquence:D6}`
-  (séquence propre, année d'émission), facture corrigée (identifiant, numéro, date), motif,
+  facture d'avoir, émise dès sa création (pas de brouillon), numéro `AV-{préfixe}-{année}-{séquence:D6}`
+  (série propre à l'établissement, année d'émission), facture corrigée (identifiant, numéro, date), motif,
   instantanés client et émetteur **recopiés de la facture corrigée**, totaux positifs ; chaque
   ligne désigne la ligne de facture créditée (identifiant et numéro) et en recopie désignation,
   prix unitaire, taux et code article. Entité distincte de `Invoice` à dessein : les lecteurs des
@@ -80,7 +80,7 @@ accès à ces deux écrans.
 stateDiagram-v2
     [*] --> Draft : POST invoices
     Draft --> Draft : PUT lines
-    Draft --> Issued : issue, numéro FAC-AAAA-NNNNNN
+    Draft --> Issued : issue, numéro FAC-PREFIXE-AAAA-NNNNNN
     Draft --> Cancelled : cancel avec motif
     Issued --> Paid : pay
     Issued --> Issued : avoir partiel (reste dû diminué)
@@ -114,6 +114,45 @@ centime, TVA = HT × taux arrondie, bornés au reste à créditer ; la part qui 
 prend exactement le reste (HT et TVA), si bien que le cumul des avoirs retombe au centime sur la
 facture, y compris quand la TVA de la ligne avait été figée.
 
+### Numérotation par établissement (P1-2, 2026-12-08)
+
+Chaque établissement (`HotelUnit`, l'unité de la facture) tient **sa propre série par année
+d'émission**, une pour ses factures et une pour ses avoirs :
+
+| Pièce | Format | Exemple |
+|---|---|---|
+| Facture | `FAC-{préfixe}-{année}-{séquence:D6}` | `FAC-ELMANAR-2027-000001` |
+| Avoir | `AV-{préfixe}-{année}-{séquence:D6}` | `AV-ELMANAR-2027-000001` |
+
+- **Préfixe** : choisi par établissement (`documentPrefix`, 1 à 8 lettres A-Z ou chiffres, pas de
+  tiret, unique entre établissements), sinon **dérivé du code** (ses lettres et chiffres, tronqués
+  à 8 : `EL-MANAR` donne `ELMANAR`). Il rend le numéro lisible et unique d'un établissement à
+  l'autre, et le plus long numéro (24 caractères) tient dans les colonnes de 30 qui le recopient
+  (registre TVA, stock, relances, archives). Il se règle par l'API des unités
+  (`docs/modules/unites-hotelieres.md`) et se **fige** dès la première pièce numérotée de
+  l'établissement. Deux établissements dont les préfixes (choisis ou dérivés) coïncident ne
+  peuvent pas émettre : l'émission le refuse (`400`, brouillon intact) et demande d'en choisir un.
+- **Sans trou** : la séquence est `max + 1` sur la série au moment de l'émission ; rien n'est
+  réservé d'avance, un brouillon abandonné ou une émission refusée ne consomme aucun numéro.
+- **Sans doublon, sous concurrence** : index uniques filtrés `ux_invoices_unit_year_sequence` et
+  `ux_credit_notes_unit_year_sequence` sur (unité, année, séquence), plus `ux_invoices_number` et
+  `ux_credit_notes_number`. Deux caisses du même établissement qui calculent le même numéro se
+  heurtent à l'index ; l'émission sans stock recalcule et réessaie, jusqu'à 5 enregistrements en
+  tout (`PostgresInvoiceNumberingConcurrencyTests`) ; l'émission avec sortie de stock et l'avoir,
+  en `Serializable`, rendent un `409` rejouable sans rien écrire.
+- **Numéros déjà émis inchangés** : les pièces émises avant cette numérotation gardent leur numéro
+  `FAC-{année}-…` / `AV-{année}-…` et `number_prefix` nul. Elles restent sous l'unicité de
+  l'ancienne série unique par année (index filtrés `ux_invoices_legacy_year_sequence`,
+  `ux_credit_notes_legacy_year_sequence`) et **n'entrent pas** dans le `max` des séries par
+  établissement : la série de chaque établissement commence à `000001` sous son préfixe, y compris
+  pour l'année en cours au moment du déploiement.
+
+Choix écartés : un compteur réservé d'avance (table de séquences) laisserait un trou à chaque
+émission annulée après réservation ; une séquence continuée après les anciens numéros ferait
+démarrer la série d'un établissement à un numéro arbitraire, avec les numéros des autres
+établissements comme trous apparents ; un préfixe modifiable après usage permettrait à un autre
+établissement de reprendre un préfixe abandonné et de réémettre ses numéros.
+
 ## Règles
 
 | Règle | Où |
@@ -127,15 +166,16 @@ facture, y compris quand la TVA de la ligne avait été figée.
 | Ligne d'article : désignation, prix et taux repris du catalogue s'ils sont omis, puis figés ; article inconnu ou inactif refusé | `BillingService.BuildLinesAsync` |
 | Seul un brouillon se modifie | `Invoice.ReplaceLines` |
 | Émission refusée sans paramètres globaux, ou sans NIF, RC, AI ou adresse de l'établissement | `BillingService.DescribeMissingIssuerIdentity` ; `Invoice.Issue` |
-| Numéro `FAC-{année}-{séquence:D6}` ; année d'**émission** (UTC), séquence = max + 1 | `Invoice.FormatNumber`, `BillingService.NextIssueSequenceAsync` |
-| Collision de numéro : index `ux_invoices_number` et `ux_invoices_issued_year_sequence` ; une reprise sans stock, sinon `409` | `BillingService.IssueInvoiceAsync`, `IssueWithStockOutflowAsync` |
+| Numéro `FAC-{préfixe}-{année}-{séquence:D6}` ; série par établissement et année d'**émission**, séquence = max + 1 sur la série ; préfixe de l'établissement, unique, figé après la première pièce | `Invoice.FormatNumber`, `DocumentNumbering.ResolvePrefixAsync`, `NextInvoiceSequenceAsync` ; `HotelUnit.EffectiveDocumentPrefix` |
+| Collision de numéro : index `ux_invoices_number` et `ux_invoices_unit_year_sequence` ; jusqu'à 5 enregistrements sans stock, sinon `409` | `BillingService.IssueInvoiceAsync`, `IssueWithStockOutflowAsync` |
+| Factures émises avant la série par établissement : numéro inchangé, `number_prefix` nul, unicité (année, séquence) conservée par `ux_invoices_legacy_year_sequence` | `InvoiceConfiguration` ; migration `20261211000100_InvoiceNumberingPerUnit` |
 | Identité du client et de l'émetteur figée à l'émission ; une facture émise s'affiche avec l'instantané | `Invoice.CaptureCustomerSnapshot`, `CaptureIssuerSnapshot` ; `BillingService.Map` |
 | Stock insuffisant : rien n'est écrit, la facture reste un brouillon sans numéro | `BillingService.IssueWithStockOutflowAsync` |
 | `Paid` seulement depuis `Issued` ; un seul encaissement par facture (`ux_invoices_cash_receipt_id`) | `Invoice.MarkPaid`, `AttachCashReceipt` |
 | Règlement avec encaissement : `Serializable` et `UPDATE` conditionnel sur le statut ; course perdue = `409` | `BillingService.PayInvoiceAsync`, `TryClaimInvoiceStatusAsync` |
 | Annulation : **brouillon seulement**, motif obligatoire (500 caractères) ; émise, payée ou avoirée = refus (« émettez une facture d'avoir ») | `Invoice.Cancel` |
 | Avoir : facture numérotée (`Issued`, `Paid`, ou `Cancelled` avec numéro) ; motif obligatoire ; ligne inconnue, en double, quantité ≤ 0, plus de 3 décimales ou au-delà du reste à créditer = refus ; montant nul = refus | `CreditNote.IssueAgainst` |
-| Numéro d'avoir `AV-{année}-{séquence:D6}`, séquence propre, année d'émission (UTC) ; index `ux_credit_notes_number` et `ux_credit_notes_issued_year_sequence` ; collision = `409` rejouable, rien d'écrit | `CreditNote.FormatNumber`, `BillingService.NextCreditNoteSequenceAsync` |
+| Numéro d'avoir `AV-{préfixe}-{année}-{séquence:D6}`, série propre à l'établissement de la facture, année d'émission ; index `ux_credit_notes_number` et `ux_credit_notes_unit_year_sequence` (anciens avoirs : `ux_credit_notes_legacy_year_sequence`) ; collision = `409` rejouable, rien d'écrit | `CreditNote.FormatNumber`, `DocumentNumbering.NextCreditNoteSequenceAsync` |
 | Avoirs concurrents sur la même facture : `Serializable` + `UPDATE` conditionnel sur le statut ; course perdue = `409` | `BillingService.IssueCreditNoteAsync` |
 | Cumul des avoirs ≤ TTC de la facture ; `Credited` quand toutes les quantités sont créditées | `Invoice.RegisterCreditNote` |
 | Audit : `finance.customer.*`, `finance.invoice.created`, `.lines_updated`, `.issued`, `.paid`, `.cancelled`, `finance.credit_note.issued` ; `.reopened` par la trésorerie ; `documents.credit_note.rendered` au premier rendu du PDF d'avoir | `BillingService.WriteAuditAsync`, `TreasuryService.CancelReceiptAsync`, `DocumentService` |
@@ -169,8 +209,10 @@ facture, y compris quand la TVA de la ligne avait été figée.
    intact (`InvoiceIssuanceVatRegisterTests`). Reste sans preuve PostgreSQL : la retentative du
    numéro sur collision, qui tourne désormais dans cette transaction (points de sauvegarde
    automatiques d'EF Core).
-4. **Numérotation par année seulement** : une séquence unique pour tout le groupe, pas par
-   établissement ni par unité (P1-2).
+4. **Corrigé le 2026-12-08 (P1-2)** : la numérotation est par établissement et par année (voir
+   « Numérotation par établissement »). Restent : le préfixe ne se règle que par l'API (l'écran
+   des unités ne l'affiche pas encore) ; l'émission avec sortie de stock ne réessaie pas sur
+   collision (`409` rejouable) ; les pièces déjà émises restent dans l'ancienne série unique.
 5. **Droit de timbre non calculé** : seulement mentionné dans le texte du PDF (P1-3).
 6. **Dates en UTC** (P1-12) : une facture émise le 1er janvier entre 0 h et 1 h (heure d'Alger)
    prend un numéro de l'année précédente et une date de 31 décembre au registre TVA.
@@ -212,9 +254,9 @@ facture, y compris quand la TVA de la ligne avait été figée.
 | Domain | `src/RaqmiSystem.Domain/Billing/` |
 | Application | `src/RaqmiSystem.Application/Billing/`, `src/RaqmiSystem.Infrastructure/Billing/` |
 | API | `src/RaqmiSystem.Api/Endpoints/BillingEndpoints.cs` |
-| PostgreSQL | `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs`, `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs`, `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829214749_GlobalSettings.cs` (instantané de l'émetteur), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs` (code article, TVA figée, lien d'encaissement), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261208100000_CreditNotes.cs` (avoirs, cumul crédité, statut `Credited` ; écrite à la main, `dotnet ef` étant bloqué sur le poste — validée par `PostgresMigrationTests` en CI) |
+| PostgreSQL | `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs`, `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs`, `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829214749_GlobalSettings.cs` (instantané de l'émetteur), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs` (code article, TVA figée, lien d'encaissement), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261208100000_CreditNotes.cs` (avoirs, cumul crédité, statut `Credited` ; écrite à la main, `dotnet ef` étant bloqué sur le poste — validée par `PostgresMigrationTests` en CI), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261211000100_InvoiceNumberingPerUnit.cs` (série par établissement : préfixes, index filtrés ; écrite à la main) |
 | Desktop | `src/RaqmiSystem.Desktop/Views/InvoicesView.xaml` |
-| Tests | `tests/RaqmiSystem.Tests/BillingTests.cs`, `tests/RaqmiSystem.Tests/BillingEndpointTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs`, `tests/RaqmiSystem.Tests/CreditNoteTests.cs`, `tests/RaqmiSystem.Tests/CreditNoteServiceTests.cs` |
+| Tests | `tests/RaqmiSystem.Tests/BillingTests.cs`, `tests/RaqmiSystem.Tests/BillingEndpointTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs`, `tests/RaqmiSystem.Tests/CreditNoteTests.cs`, `tests/RaqmiSystem.Tests/CreditNoteServiceTests.cs`, `tests/RaqmiSystem.Tests/InvoiceNumberingPerUnitTests.cs`, `tests/RaqmiSystem.Tests/Postgres/PostgresInvoiceNumberingConcurrencyTests.cs` |
 
 Les tests de domaine couvrent le NIF, les totaux aux trois taux, la précision, la TVA figée, les
 instantanés, le numéro et les transitions. Les tests HTTP tournent sur SQLite en mémoire : cycle

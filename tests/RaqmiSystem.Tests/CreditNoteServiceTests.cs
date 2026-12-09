@@ -37,7 +37,7 @@ public sealed class CreditNoteServiceTests
         SalesHarness.AssertSucceeded(result);
         var note = result.Value!;
 
-        Assert.Matches($@"^AV-{DateTime.UtcNow.Year}-\d{{6}}$", note.Number);
+        Assert.Matches($@"^AV-VTE1-{DateTime.UtcNow.Year}-\d{{6}}$", note.Number);
         Assert.Equal(invoice.Number, note.OriginalInvoiceNumber);
         Assert.True(note.FullyCreditsInvoice);
         Assert.Equal(invoice.TotalExclVat, note.TotalExclVat);
@@ -85,12 +85,12 @@ public sealed class CreditNoteServiceTests
         SalesHarness.AssertSucceeded(secondNote);
 
         var year = DateTime.UtcNow.Year;
-        Assert.Equal($"AV-{year}-000001", firstNote.Value!.Number);
-        Assert.Equal($"AV-{year}-000002", secondNote.Value!.Number);
+        Assert.Equal($"AV-VTE1-{year}-000001", firstNote.Value!.Number);
+        Assert.Equal($"AV-VTE1-{year}-000002", secondNote.Value!.Number);
 
         // La sequence des factures n'a pas avance pour autant.
         var third = await IssueInvoiceAsync(harness, 1m);
-        Assert.Equal($"FAC-{year}-000003", third.Number);
+        Assert.Equal($"FAC-VTE1-{year}-000003", third.Number);
     }
 
     [Fact]

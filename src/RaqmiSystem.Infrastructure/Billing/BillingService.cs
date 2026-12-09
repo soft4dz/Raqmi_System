@@ -43,6 +43,12 @@ public sealed class BillingService(
         "Facture marquee payee sans encaissement en tresorerie : precisez le mode de paiement " +
         "(et la caisse ou le compte bancaire encaisseur) pour que le reglement cree l'encaissement.";
 
+    /// <summary>
+    /// Enregistrements tentes pour numeroter une facture quand des emissions concurrentes de la
+    /// meme serie se heurtent a l'index unique : chaque tour en fait aboutir au moins une.
+    /// </summary>
+    private const int MaxNumberAllocationAttempts = 5;
+
     public async Task<IReadOnlyCollection<CustomerResponse>> ListCustomersAsync(
         string? search,
         bool includeInactive,
@@ -519,12 +525,24 @@ public sealed class BillingService(
             return ApplicationResult<InvoiceResponse>.Validation(missingIssuerIdentity);
         }
 
+        // Serie de l'etablissement de la facture (voir DocumentNumbering) : son prefixe est
+        // resolu, et un prefixe partage refuse, AVANT toute mutation, comme les controles ci-dessus.
+        var (numberPrefix, prefixFailure) = await DocumentNumbering.ResolvePrefixAsync(
+            dbContext,
+            invoice.HotelUnitCode,
+            cancellationToken);
+
+        if (prefixFailure is not null)
+        {
+            return ApplicationResult<InvoiceResponse>.Validation(prefixFailure);
+        }
+
         var now = DateTimeOffset.UtcNow;
 
         // The legal numbering follows the ISSUE date, not the (backdatable) invoice date:
-        // FAC-{year}- sequences are per issuance year, so an invoice antedated to a previous
-        // year still consumes a number in the year it is actually issued. This matches the
-        // norm that the chronological, gapless numbering tracks emission.
+        // FAC-{prefix}-{year}- sequences are per establishment and issuance year, so an invoice
+        // antedated to a previous year still consumes a number in the year it is actually issued.
+        // This matches the norm that the chronological, gapless numbering tracks emission.
         var year = BusinessClock.DateOf(now).Year;
 
         try
@@ -552,9 +570,10 @@ public sealed class BillingService(
 
             invoice.Issue(
                 year,
-                await NextIssueSequenceAsync(year, cancellationToken),
+                await DocumentNumbering.NextInvoiceSequenceAsync(dbContext, invoice.HotelUnitCode, year, cancellationToken),
                 context.UserName,
-                now);
+                now,
+                numberPrefix);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException or InvalidOperationException)
         {
@@ -582,11 +601,13 @@ public sealed class BillingService(
         }
         else
         {
-            // The number is allocated as SELECT max(sequence)+1 protected by the unique index
-            // ux_invoices_issued_year_sequence. If a concurrent issue won the race, the save throws
-            // a unique-violation DbUpdateException and we retry exactly once with a freshly computed
-            // sequence; a second collision surfaces as a 409. Only unique violations are treated as
-            // sequence collisions - any other DbUpdateException keeps propagating.
+            // The number is allocated as SELECT max(sequence)+1 over the establishment's series,
+            // protected by the unique index ux_invoices_unit_year_sequence. If a concurrent issue
+            // won the race, the save throws a unique-violation DbUpdateException and we retry with
+            // a freshly computed sequence, up to MaxNumberAllocationAttempts saves in all (several
+            // cashiers of the same establishment issuing at once each win one round); beyond, a
+            // 409. Only unique violations are treated as sequence collisions - any other
+            // DbUpdateException keeps propagating.
             //
             // Note on optimistic concurrency: Invoice carries no rowversion/xmin token (the
             // Npgsql-specific xmin mapping would break the SQLite test provider - same constraint
@@ -603,33 +624,36 @@ public sealed class BillingService(
             // transaction is disposed, rolled back, and the invoice stays a Draft.
             await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-            try
+            for (var attempt = 1; ; attempt++)
             {
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex) when (ex.IsUniqueViolation())
-            {
-                var statusInDatabase = await dbContext.Set<Invoice>()
-                    .AsNoTracking()
-                    .Where(current => current.Id == id)
-                    .Select(current => current.Status)
-                    .SingleAsync(cancellationToken);
-
-                if (statusInDatabase != InvoiceStatus.Draft)
-                {
-                    return ApplicationResult<InvoiceResponse>.Conflict(
-                        "The invoice has already been issued by a concurrent operation.");
-                }
-
                 try
                 {
-                    invoice.ReassignIssueNumber(year, await NextIssueSequenceAsync(year, cancellationToken));
                     await dbContext.SaveChangesAsync(cancellationToken);
+                    break;
                 }
-                catch (DbUpdateException retryEx) when (retryEx.IsUniqueViolation())
+                catch (DbUpdateException ex) when (ex.IsUniqueViolation())
                 {
-                    return ApplicationResult<InvoiceResponse>.Conflict(
-                        "Invoice number allocation conflict. Please retry the operation.");
+                    var statusInDatabase = await dbContext.Set<Invoice>()
+                        .AsNoTracking()
+                        .Where(current => current.Id == id)
+                        .Select(current => current.Status)
+                        .SingleAsync(cancellationToken);
+
+                    if (statusInDatabase != InvoiceStatus.Draft)
+                    {
+                        return ApplicationResult<InvoiceResponse>.Conflict(
+                            "The invoice has already been issued by a concurrent operation.");
+                    }
+
+                    if (attempt >= MaxNumberAllocationAttempts)
+                    {
+                        return ApplicationResult<InvoiceResponse>.Conflict(
+                            "Invoice number allocation conflict. Please retry the operation.");
+                    }
+
+                    invoice.ReassignIssueNumber(
+                        year,
+                        await DocumentNumbering.NextInvoiceSequenceAsync(dbContext, invoice.HotelUnitCode, year, cancellationToken));
                 }
             }
 
@@ -884,6 +908,17 @@ public sealed class BillingService(
                 .SelectMany(note => note.Lines)
                 .ToArrayAsync(cancellationToken);
 
+            // L'avoir se numerote dans la serie des avoirs de l'etablissement de la facture.
+            var (numberPrefix, prefixFailure) = await DocumentNumbering.ResolvePrefixAsync(
+                dbContext,
+                invoice.HotelUnitCode,
+                cancellationToken);
+
+            if (prefixFailure is not null)
+            {
+                return ApplicationResult<CreditNoteResponse>.Validation(prefixFailure);
+            }
+
             var statusBefore = invoice.Status;
             var now = DateTimeOffset.UtcNow;
 
@@ -905,9 +940,10 @@ public sealed class BillingService(
                     request.Reason,
                     creditNoteDate,
                     year,
-                    await NextCreditNoteSequenceAsync(year, cancellationToken),
+                    await DocumentNumbering.NextCreditNoteSequenceAsync(dbContext, invoice.HotelUnitCode, year, cancellationToken),
                     context.UserName,
-                    now);
+                    now,
+                    numberPrefix);
             }
             catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException or InvalidOperationException)
             {
@@ -1002,10 +1038,12 @@ public sealed class BillingService(
             .ToArrayAsync(cancellationToken);
 
         // Tri en memoire par le numero (annee puis sequence) : SQLite ne sait pas ordonner sur un
-        // DateTimeOffset, et la sequence dit deja l'ordre d'emission.
+        // DateTimeOffset, et la sequence dit deja l'ordre d'emission. Les avoirs de l'ancienne serie
+        // unique (sans prefixe) precedent tous ceux de la serie de l'etablissement, qui l'a suivie.
         return ApplicationResult<IReadOnlyCollection<CreditNoteResponse>>.Success(
             notes
-                .OrderBy(note => note.IssuedYear)
+                .OrderBy(note => note.NumberPrefix is not null)
+                .ThenBy(note => note.IssuedYear)
                 .ThenBy(note => note.IssuedSequence)
                 .Select(Map)
                 .ToArray());
@@ -1023,20 +1061,6 @@ public sealed class BillingService(
         return note is null
             ? ApplicationResult<CreditNoteResponse>.NotFound("La facture d'avoir est introuvable.")
             : ApplicationResult<CreditNoteResponse>.Success(Map(note));
-    }
-
-    /// <summary>
-    /// Sequence des avoirs, propre et independante de celle des factures (AV- et FAC- ne se
-    /// partagent aucun numero), meme regle : max + 1 sur l'annee d'emission, garantie en base par
-    /// ux_credit_notes_issued_year_sequence.
-    /// </summary>
-    private async Task<int> NextCreditNoteSequenceAsync(int year, CancellationToken cancellationToken)
-    {
-        var maxSequence = await dbContext.Set<CreditNote>()
-            .Where(note => note.IssuedYear == year)
-            .MaxAsync(note => (int?)note.IssuedSequence, cancellationToken);
-
-        return (maxSequence ?? 0) + 1;
     }
 
     /// <summary>
@@ -1124,15 +1148,6 @@ public sealed class BillingService(
 
         return ApplicationResult<InvoiceResponse>.Success(
             Map(invoice, await LoadCustomerNameAsync(invoice.CustomerCode, cancellationToken)));
-    }
-
-    private async Task<int> NextIssueSequenceAsync(int year, CancellationToken cancellationToken)
-    {
-        var maxSequence = await dbContext.Set<Invoice>()
-            .Where(invoice => invoice.IssuedYear == year)
-            .MaxAsync(invoice => (int?)invoice.IssuedSequence, cancellationToken);
-
-        return (maxSequence ?? 0) + 1;
     }
 
     /// <summary>

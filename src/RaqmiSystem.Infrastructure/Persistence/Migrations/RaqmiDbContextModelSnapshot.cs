@@ -1706,6 +1706,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("number");
 
+                    b.Property<string>("NumberPrefix")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("number_prefix");
+
                     b.Property<DateOnly>("OriginalInvoiceDate")
                         .HasColumnType("date")
                         .HasColumnName("original_invoice_date");
@@ -1770,7 +1775,13 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IssuedYear", "IssuedSequence")
                         .IsUnique()
-                        .HasDatabaseName("ux_credit_notes_issued_year_sequence");
+                        .HasDatabaseName("ux_credit_notes_legacy_year_sequence")
+                        .HasFilter("number_prefix IS NULL");
+
+                    b.HasIndex("HotelUnitCode", "IssuedYear", "IssuedSequence")
+                        .IsUnique()
+                        .HasDatabaseName("ux_credit_notes_unit_year_sequence")
+                        .HasFilter("number_prefix IS NOT NULL");
 
                     b.ToTable("credit_notes", "finance", t =>
                         {
@@ -2093,6 +2104,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("number");
 
+                    b.Property<string>("NumberPrefix")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("number_prefix");
+
                     b.Property<DateTimeOffset?>("PaidAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("paid_at");
@@ -2155,7 +2171,13 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IssuedYear", "IssuedSequence")
                         .IsUnique()
-                        .HasDatabaseName("ux_invoices_issued_year_sequence");
+                        .HasDatabaseName("ux_invoices_legacy_year_sequence")
+                        .HasFilter("number_prefix IS NULL");
+
+                    b.HasIndex("HotelUnitCode", "IssuedYear", "IssuedSequence")
+                        .IsUnique()
+                        .HasDatabaseName("ux_invoices_unit_year_sequence")
+                        .HasFilter("number_prefix IS NOT NULL");
 
                     b.ToTable("invoices", "finance", t =>
                         {
@@ -10442,6 +10464,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("display_order");
 
+                    b.Property<string>("DocumentPrefix")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("document_prefix");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -10478,6 +10505,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DisplayOrder");
+
+                    b.HasIndex("DocumentPrefix")
+                        .IsUnique()
+                        .HasDatabaseName("ux_hotel_units_document_prefix")
+                        .HasFilter("document_prefix IS NOT NULL");
 
                     b.ToTable("hotel_units", "organization", t =>
                         {
