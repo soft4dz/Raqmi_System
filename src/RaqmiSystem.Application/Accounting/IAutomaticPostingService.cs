@@ -20,7 +20,8 @@ public sealed record AutomaticPostingSettingsResponse(
     string? PurchaseJournalCode,
     string? SupplierAccountCode,
     string? PurchaseExpenseAccountCode,
-    string? PurchaseVatAccountCode);
+    string? PurchaseVatAccountCode,
+    string? StampDutyAccountCode);
 
 public sealed record SaveAutomaticPostingSettingsRequest(
     bool IsEnabled,
@@ -37,7 +38,8 @@ public sealed record SaveAutomaticPostingSettingsRequest(
     string? PurchaseJournalCode = null,
     string? SupplierAccountCode = null,
     string? PurchaseExpenseAccountCode = null,
-    string? PurchaseVatAccountCode = null);
+    string? PurchaseVatAccountCode = null,
+    string? StampDutyAccountCode = null);
 
 /// <summary>
 /// Une piece qui attend son ecriture. <paramref name="Blocking"/> vide : elle sera portee au

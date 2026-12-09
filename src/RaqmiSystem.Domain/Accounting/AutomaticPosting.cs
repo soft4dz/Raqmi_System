@@ -110,6 +110,9 @@ public sealed class AutomaticPostingSettings : AuditableEntity
 
     public string? PurchaseVatAccountCode { get; private set; }
 
+    /// <summary>Compte d'Etat credite du droit de timbre percu sur les reglements en especes (P1-3).</summary>
+    public string? StampDutyAccountCode { get; private set; }
+
     public void Update(AutomaticPostingSettingsValues values) => Apply(values);
 
     /// <summary>Journal de tresorerie d'un mode de reglement : especes en caisse, le reste en banque.</summary>
@@ -148,6 +151,7 @@ public sealed class AutomaticPostingSettings : AuditableEntity
         SupplierAccountCode = Account(values.SupplierAccountCode, nameof(values.SupplierAccountCode));
         PurchaseExpenseAccountCode = Account(values.PurchaseExpenseAccountCode, nameof(values.PurchaseExpenseAccountCode));
         PurchaseVatAccountCode = Account(values.PurchaseVatAccountCode, nameof(values.PurchaseVatAccountCode));
+        StampDutyAccountCode = Account(values.StampDutyAccountCode, nameof(values.StampDutyAccountCode));
     }
 
     private static string? Account(string? value, string name) =>
@@ -169,7 +173,8 @@ public sealed record AutomaticPostingSettingsValues(
     string? PurchaseJournalCode = null,
     string? SupplierAccountCode = null,
     string? PurchaseExpenseAccountCode = null,
-    string? PurchaseVatAccountCode = null);
+    string? PurchaseVatAccountCode = null,
+    string? StampDutyAccountCode = null);
 
 /// <summary>
 /// Le lien entre une piece d'exploitation et l'ecriture qu'elle a produite.

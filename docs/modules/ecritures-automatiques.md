@@ -10,8 +10,8 @@ de résultat.
 | Pièce d'exploitation | Quand elle est portée | Écriture (sens normal) | Journal |
 |---|---|---|---|
 | Facture de vente | statut *Émise*, *Payée* ou *Avoir émis* | 411 client D (TTC) / 706x par taux C (HT) / 4457x par taux C (TVA) | ventes du schéma |
-| Avoir | dès son émission | mêmes comptes, **sens inversés** | ventes du schéma |
-| Encaissement | statut *Confirmé* | trésorerie du mode D / 411 client (ou compte d'attente) C | caisse (espèces) ou banque |
+| Avoir | dès son émission | mêmes comptes, **sens inversés** ; + droit de timbre rendu (compte d'État D, client C) s'il avait été encaissé | ventes du schéma |
+| Encaissement | statut *Confirmé* | trésorerie du mode D (montant encaissé) / 411 client (ou compte d'attente) C (montant imputé) / droit de timbre C (compte d'État, espèces seulement) | caisse (espèces) ou banque |
 | Facture fournisseur | statut *Approuvée* | charge D (HT) / TVA déductible D / 401 fournisseur C (TTC) | achats |
 
 - **Une écriture par pièce**, référence `AUTO:FAC:<n°>`, `AUTO:AV:<n°>`, `AUTO:ENC-<id>`,
@@ -40,6 +40,29 @@ de résultat.
   `AutomaticPostings:IntervalMinutes`, 15 min en production, 0 = arrêté) pour toutes les unités
   actives, et bouton *Générer maintenant* (permission `finance.posting.run`). Lots de 500 pièces.
 
+## Droit de timbre (P1-3)
+
+Un règlement de facture **en espèces** encaisse le reste dû **plus** le droit de timbre de quittance
+(voir [Facturation](facturation-clients.md)). L'écriture d'encaissement le sépare :
+
+| Compte | Débit | Crédit |
+|---|---|---|
+| Caisse (530) | montant réellement encaissé (ex. 12 019) | |
+| Client (411) | | reste dû imputé à la facture (ex. 11 900) |
+| Compte d'État du droit de timbre (447000 proposé) | | droit perçu (ex. 119) |
+
+- Le reste dû imputé = TTC de la facture moins les avoirs émis **avant** l'encaissement ; le droit
+  est la différence avec le montant encaissé. Virement, chèque, carte : aucun droit, deux lignes.
+- **Annulation de l'encaissement** : la contre-passation reprend les trois lignes, le compte d'État
+  revient à zéro.
+- **Avoir émis après un règlement en espèces** : l'avoir porte le droit qu'il contre-passe ; ce droit
+  ayant déjà été crédité à l'État, il est rendu (compte d'État au débit, client crédité du TTC plus
+  le droit). Un avoir émis **avant** le règlement ne touche pas le compte d'État : il diminue
+  seulement le droit qui sera perçu.
+- Le compte d'État se règle dans les **réglages automatiques** (« Droit de timbre (État) »). Tant qu'il
+  est vide, un encaissement ou un avoir portant un droit reste **en attente** avec la raison.
+- Limite : la déclaration G50 du droit collecté n'est pas produite.
+
 ## Ce qui reste en attente et pourquoi
 
 L'onglet *En attente* liste chaque pièce non portée avec ses lignes prévues et **la raison** :
@@ -54,7 +77,8 @@ close à la date de la pièce, écart d'arrondi. Rien n'est deviné.
   activation, date de départ (obligatoire, pour ne pas reprendre tout l'historique), comptabilisation
   immédiate, journaux caisse/banque/achats, compte de trésorerie par mode (espèces, carte, chèque,
   virement), compte d'attente des encaissements non rattachés, compte fournisseurs, compte de charge
-  des achats, compte de TVA déductible.
+  des achats, compte de TVA déductible, compte d'État du droit de timbre (migration
+  `20261211000700_AutomaticPostingStampDuty`).
 
 ## États financiers SCF
 
@@ -103,7 +127,7 @@ Migration `20261211000500_AutomaticPostings` (schéma `accounting`) :
 - `tests/RaqmiSystem.Tests/AutomaticPostingRulesTests.cs` — équilibre et ventilation par taux,
   inversion des avoirs, écart d'un centime bloquant, encaissement banque/caisse, achat, cohérence
   du lien ; bilan équilibré et résultat identique au compte de résultat.
-- `tests/RaqmiSystem.Tests/AutomaticPostingTests.cs` (HTTP) — facture → un brouillon équilibré lié
+- `tests/RaqmiSystem.Tests/AutomaticPostingTests.cs` (HTTP) — encaissement en espèces avec droit de timbre (caisse / client / État) puis annulation contre-passée entière ; avoir après règlement en espèces qui rend le droit ; encaissement par virement sans droit ; facture → un brouillon équilibré lié
   à sa pièce, rejouer ne génère rien, centralisation refusée ; compte de TVA manquant nommé et rien
   écrit ; encaissement comptabilisé puis annulé → contre-passé ; avoir inversé ; abandon manuel →
   régénération ; date de départ respectée ; bilan équilibré et résultat = compte de résultat.
@@ -119,6 +143,9 @@ Migration `20261211000500_AutomaticPostings` (schéma `accounting`) :
 3. **Encaissements** : un compte de trésorerie par mode de paiement (ex. 530 espèces, 512 banque
    pour carte et virement, 511 « valeurs à l'encaissement » pour les chèques ?) et journal caisse
    pour les espèces, banque pour le reste.
+3 bis. **Droit de timbre perçu en espèces** : compte d'État proposé 447000 (« autres impôts, taxes et
+   versements assimilés »), droit rendu au client par l'avoir émis après règlement (ou acquis au
+   Trésor ?), écriture à la date de l'encaissement.
 4. **Encaissements non rattachés à une facture** (tickets de point de vente, acomptes) : compte
    d'attente à choisir (471, 4191 « clients – avances reçues », ou 411 client de passage ?).
 5. **Factures fournisseurs** : 401 unique, **un seul compte de charge** pour tous les achats

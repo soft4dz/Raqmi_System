@@ -31,6 +31,7 @@ public sealed class AutomaticPostingTests(RaqmiApiFactory factory) : IClassFixtu
     private const string Vat9Account = "445709";
     private const string CashAccount = "530000";
     private const string BankAccount = "512000";
+    private const string StampDutyAccount = "447000";
 
     [Fact]
     public async Task Une_facture_emise_produit_une_ecriture_equilibree_liee_et_une_seule()
@@ -107,7 +108,7 @@ public sealed class AutomaticPostingTests(RaqmiApiFactory factory) : IClassFixtu
     }
 
     [Fact]
-    public async Task Un_encaissement_annule_apres_comptabilisation_est_contre_passe()
+    public async Task Un_encaissement_par_virement_annule_apres_comptabilisation_est_contre_passe()
     {
         using var client = await ClientAsync();
         var unit = await SetupAsync(client, "AUC");
@@ -119,8 +120,11 @@ public sealed class AutomaticPostingTests(RaqmiApiFactory factory) : IClassFixtu
 
         var payment = await Read<InvoicePaymentResponse>(await client.PostAsJsonAsync(
             $"/api/v1/billing/invoices/{invoice.Id}/pay",
-            new PayInvoiceRequest(PaymentMethod.Cash, ReceiptDate: date),
+            new PayInvoiceRequest(PaymentMethod.BankTransfer, await BankAccountAsync(client), "VIR-" + unit, ReceiptDate: date),
             RaqmiApiFactory.JsonOptions));
+
+        // Un virement ne porte pas de droit de timbre : la banque recoit exactement le TTC.
+        Assert.Equal(0m, payment.Invoice.StampDutyAmount);
 
         var run = await RunAsync(client, unit);
         Assert.Equal(2, run.Generated);
@@ -132,9 +136,10 @@ public sealed class AutomaticPostingTests(RaqmiApiFactory factory) : IClassFixtu
         var receiptEntry = await Read<JournalEntryResponse>(
             await client.GetAsync($"/api/v1/accounting/entries/{receiptPosting.JournalEntryId}"));
 
-        // Caisse au debit, client au credit : l'encaissement solde la facture.
+        // Banque au debit, client au credit : l'encaissement solde la facture, sans droit de timbre.
         Assert.Equal(EntryStatus.Posted, receiptEntry.Status);
-        Assert.Contains(receiptEntry.Lines, line => line.AccountCode == CashAccount && line.Debit == invoice.TotalInclVat);
+        Assert.Equal(2, receiptEntry.Lines.Count);
+        Assert.Contains(receiptEntry.Lines, line => line.AccountCode == BankAccount && line.Debit == invoice.TotalInclVat);
         Assert.Contains(receiptEntry.Lines, line => line.AccountCode == CustomerAccount && line.Credit == invoice.TotalInclVat);
         Assert.Contains(invoice.Number!, receiptEntry.Label);
 
@@ -142,7 +147,7 @@ public sealed class AutomaticPostingTests(RaqmiApiFactory factory) : IClassFixtu
         Assert.NotNull(payment.Receipt);
         await Succeeds(client.PostAsJsonAsync(
             $"/api/v1/treasury/receipts/{payment.Receipt!.Id}/cancel",
-            new CancelCashReceiptRequest("Chèque refusé, encaissement saisi par erreur"),
+            new CancelCashReceiptRequest("Virement rejeté, encaissement saisi par erreur"),
             RaqmiApiFactory.JsonOptions));
 
         var closing = await RunAsync(client, unit);
@@ -158,10 +163,107 @@ public sealed class AutomaticPostingTests(RaqmiApiFactory factory) : IClassFixtu
             await client.GetAsync($"/api/v1/accounting/entries/{closed.ReversalEntryId}"));
         Assert.Equal(EntryStatus.Posted, reversal.Status);
         Assert.Equal(receiptEntry.Id, reversal.ReversesEntryId);
-        Assert.Contains(reversal.Lines, line => line.AccountCode == CashAccount && line.Credit == invoice.TotalInclVat);
+        Assert.Contains(reversal.Lines, line => line.AccountCode == BankAccount && line.Credit == invoice.TotalInclVat);
 
         // Un passage de plus ne contre-passe pas deux fois.
         Assert.Equal(0, (await RunAsync(client, unit)).Reversed);
+    }
+
+    [Fact]
+    public async Task Un_reglement_en_especes_porte_le_droit_de_timbre_a_l_etat_et_se_contre_passe_entier()
+    {
+        using var client = await ClientAsync();
+        var unit = await SetupAsync(client, "AUT");
+        var date = new DateOnly(2026, 5, 19);
+
+        var invoice = await IssuedInvoiceAsync(client, unit, date, [new InvoiceLineRequest("Séminaire", 1m, 10_000m, 19m)]);
+        await SaveSchemeAsync(client, unit);
+        await SaveSettingsAsync(client, unit, date, postImmediately: true);
+
+        var payment = await Read<InvoicePaymentResponse>(await client.PostAsJsonAsync(
+            $"/api/v1/billing/invoices/{invoice.Id}/pay",
+            new PayInvoiceRequest(PaymentMethod.Cash, ReceiptDate: date),
+            RaqmiApiFactory.JsonOptions));
+
+        // P1-3 : le reglement en especes encaisse le TTC PLUS le droit de timbre.
+        var stampDuty = payment.Invoice.StampDutyAmount;
+        Assert.True(stampDuty > 0m);
+        Assert.Equal(invoice.TotalInclVat + stampDuty, payment.Receipt!.Amount);
+
+        var run = await RunAsync(client, unit);
+        Assert.Equal(2, run.Posted);
+        Assert.Empty(run.Problems);
+
+        var receiptPosting = Assert.Single(await PostingsAsync(client, unit, date),
+            row => row.SourceType == AutomaticPostingSource.CashReceipt);
+        var receiptEntry = await Read<JournalEntryResponse>(
+            await client.GetAsync($"/api/v1/accounting/entries/{receiptPosting.JournalEntryId}"));
+
+        // Caisse : ce qui est reellement encaisse ; client : ce qui est impute a la facture ;
+        // Etat : le droit de timbre percu.
+        Assert.True(receiptEntry.IsBalanced);
+        Assert.Equal(3, receiptEntry.Lines.Count);
+        Assert.Contains(receiptEntry.Lines, line => line.AccountCode == CashAccount && line.Debit == invoice.TotalInclVat + stampDuty);
+        Assert.Contains(receiptEntry.Lines, line => line.AccountCode == CustomerAccount && line.Credit == invoice.TotalInclVat);
+        Assert.Contains(receiptEntry.Lines, line => line.AccountCode == StampDutyAccount && line.Credit == stampDuty);
+
+        await Succeeds(client.PostAsJsonAsync(
+            $"/api/v1/treasury/receipts/{payment.Receipt.Id}/cancel",
+            new CancelCashReceiptRequest("Encaissement saisi sur la mauvaise facture"),
+            RaqmiApiFactory.JsonOptions));
+
+        Assert.Equal(1, (await RunAsync(client, unit)).Reversed);
+
+        var closed = Assert.Single(await PostingsAsync(client, unit, date),
+            row => row.SourceType == AutomaticPostingSource.CashReceipt);
+        var reversal = await Read<JournalEntryResponse>(
+            await client.GetAsync($"/api/v1/accounting/entries/{closed.ReversalEntryId}"));
+
+        // La contre-passation rend aussi le droit : caisse, client ET Etat reviennent a zero.
+        Assert.True(reversal.IsBalanced);
+        Assert.Contains(reversal.Lines, line => line.AccountCode == CashAccount && line.Credit == invoice.TotalInclVat + stampDuty);
+        Assert.Contains(reversal.Lines, line => line.AccountCode == CustomerAccount && line.Debit == invoice.TotalInclVat);
+        Assert.Contains(reversal.Lines, line => line.AccountCode == StampDutyAccount && line.Debit == stampDuty);
+    }
+
+    [Fact]
+    public async Task Un_avoir_apres_reglement_en_especes_rend_le_droit_de_timbre_percu()
+    {
+        using var client = await ClientAsync();
+        var unit = await SetupAsync(client, "AUV");
+        var date = new DateOnly(2026, 6, 9);
+
+        var invoice = await IssuedInvoiceAsync(client, unit, date, [new InvoiceLineRequest("Hébergement", 1m, 8_000m, 9m)]);
+        await SaveSchemeAsync(client, unit);
+        // L'avoir est date du jour reel : la date de depart le precede donc a coup sur.
+        await SaveSettingsAsync(client, unit, new DateOnly(2026, 1, 1));
+
+        var payment = await Read<InvoicePaymentResponse>(await client.PostAsJsonAsync(
+            $"/api/v1/billing/invoices/{invoice.Id}/pay",
+            new PayInvoiceRequest(PaymentMethod.Cash, ReceiptDate: date),
+            RaqmiApiFactory.JsonOptions));
+        Assert.True(payment.Invoice.StampDutyAmount > 0m);
+
+        var note = await Read<CreditNoteResponse>(await client.PostAsJsonAsync(
+            $"/api/v1/billing/invoices/{invoice.Id}/credit-notes",
+            new IssueCreditNoteRequest("Séjour annulé après règlement"),
+            RaqmiApiFactory.JsonOptions));
+        Assert.True(note.StampDutyAmount > 0m);
+
+        var run = await RunAsync(client, unit);
+        Assert.Equal(3, run.Generated);
+        Assert.Empty(run.Problems);
+
+        var creditPosting = Assert.Single(await PostingsAsync(client, unit, new DateOnly(2000, 1, 1), new DateOnly(2100, 12, 31)),
+            row => row.SourceType == AutomaticPostingSource.CreditNote);
+        var entry = await Read<JournalEntryResponse>(await client.GetAsync($"/api/v1/accounting/entries/{creditPosting.JournalEntryId}"));
+
+        // Le droit deja verse a l'Etat est rendu au client : le compte d'Etat est debite, le
+        // client credite du TTC plus le droit.
+        Assert.True(entry.IsBalanced);
+        Assert.Contains(entry.Lines, line => line.AccountCode == CustomerAccount && line.Credit == note.TotalInclVat + note.StampDutyAmount);
+        Assert.Contains(entry.Lines, line => line.AccountCode == StampDutyAccount && line.Debit == note.StampDutyAmount);
+        Assert.Contains(entry.Lines, line => line.AccountCode == RevenueAccount && line.Debit == 8_000m);
     }
 
     [Fact]
@@ -291,6 +393,8 @@ public sealed class AutomaticPostingTests(RaqmiApiFactory factory) : IClassFixtu
             new CreateChartAccountRequest(Vat19Account, "TVA collectée 19 %", AccountKind.Liability), RaqmiApiFactory.JsonOptions));
         await Tolerate(client.PostAsJsonAsync("/api/v1/accounting/accounts",
             new CreateChartAccountRequest(Vat9Account, "TVA collectée 9 %", AccountKind.Liability), RaqmiApiFactory.JsonOptions));
+        await Tolerate(client.PostAsJsonAsync("/api/v1/accounting/accounts",
+            new CreateChartAccountRequest(StampDutyAccount, "Droit de timbre à reverser", AccountKind.Liability), RaqmiApiFactory.JsonOptions));
         await Tolerate(client.PostAsJsonAsync("/api/v1/accounting/journals",
             new CreateAccountingJournalRequest("VE", "Journal des ventes"), RaqmiApiFactory.JsonOptions));
         await Tolerate(client.PostAsJsonAsync("/api/v1/accounting/journals",
@@ -314,6 +418,16 @@ public sealed class AutomaticPostingTests(RaqmiApiFactory factory) : IClassFixtu
         return unit;
     }
 
+    private static async Task<string> BankAccountAsync(HttpClient client)
+    {
+        var code = "BQ" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        await Succeeds(client.PostAsJsonAsync(
+            "/api/v1/treasury/bank-accounts",
+            new CreateBankAccountRequest(code, "Compte écritures", "Banque", "0000" + code),
+            RaqmiApiFactory.JsonOptions));
+        return code;
+    }
+
     private static Task SaveSchemeAsync(HttpClient client, string unit) =>
         Succeeds(client.PutAsJsonAsync("/api/v1/accounting/feed/schemes",
             new SaveSalesPostingSchemeRequest("VE", CustomerAccount, unit,
@@ -333,7 +447,8 @@ public sealed class AutomaticPostingTests(RaqmiApiFactory factory) : IClassFixtu
                 CashAccountCode: CashAccount,
                 CardAccountCode: BankAccount,
                 ChequeAccountCode: BankAccount,
-                TransferAccountCode: BankAccount),
+                TransferAccountCode: BankAccount,
+                StampDutyAccountCode: StampDutyAccount),
             RaqmiApiFactory.JsonOptions));
 
     private static async Task<AutomaticPostingRunResponse> RunAsync(HttpClient client, string unit) =>

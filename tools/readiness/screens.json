@@ -1232,7 +1232,8 @@
         ],
         "postgresql": [
           "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261209000500_AccountingFeed.cs",
-          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261211000500_AutomaticPostings.cs"
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261211000500_AutomaticPostings.cs",
+          "src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261211000700_AutomaticPostingStampDuty.cs"
         ],
         "desktop": [
           "src/RaqmiSystem.Desktop/Views/AccountingFeedView.xaml"
