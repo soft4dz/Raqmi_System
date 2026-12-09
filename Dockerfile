@@ -24,11 +24,25 @@ COPY src/RaqmiSystem.Application/ src/RaqmiSystem.Application/
 COPY src/RaqmiSystem.Infrastructure/ src/RaqmiSystem.Infrastructure/
 COPY src/RaqmiSystem.Api/ src/RaqmiSystem.Api/
 
-RUN dotnet publish src/RaqmiSystem.Api/RaqmiSystem.Api.csproj -c Release -o /app/publish --no-restore
+# Version of the product: read from Directory.Build.props (the single source, see
+# docs/versionnage.md). The build context excludes .git (.dockerignore), so Source Link cannot
+# read the commit: CI passes it as SOURCE_REVISION and it lands in the assembly's
+# InformationalVersion (1.0.0-alpha+<sha>), exposed by GET /health as "commit".
+ARG SOURCE_REVISION=
+RUN dotnet publish src/RaqmiSystem.Api/RaqmiSystem.Api.csproj -c Release -o /app/publish --no-restore \
+    ${SOURCE_REVISION:+-p:SourceRevisionId=$SOURCE_REVISION}
 
 # ---- Runtime stage ----
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
+
+# OCI labels: the version is the git tag the image was built from (CI checks that it matches
+# Directory.Build.props), the revision the commit SHA. Both empty on a local build.
+ARG RAQMI_VERSION=
+ARG SOURCE_REVISION=
+LABEL org.opencontainers.image.title="Raqmi System API" \
+      org.opencontainers.image.version="${RAQMI_VERSION}" \
+      org.opencontainers.image.revision="${SOURCE_REVISION}"
 
 # curl is used by the HEALTHCHECK below to probe the API's own /health endpoint.
 RUN apt-get update \

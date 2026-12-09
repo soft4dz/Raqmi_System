@@ -7,4 +7,25 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
+
+  <!--
+    VERSION DU PRODUIT : la seule source. API, client WPF, tests et image Docker la lisent ici,
+    puis a l'execution dans les attributs d'assembly (RaqmiSystem.Application.Common.ProductVersion).
+    Aucune autre chaine de version ne doit etre ecrite en dur.
+
+    - VersionPrefix : MAJEUR.MINEUR.CORRECTIF, a monter a chaque livraison.
+    - VersionSuffix : etiquette de pre-version (alpha, beta.1, rc.1) ; VIDE pour une version finale.
+    - Le SDK compose Version = VersionPrefix[-VersionSuffix] et en tire AssemblyVersion,
+      FileVersion et InformationalVersion. Il ajoute a cette derniere « +<SHA du commit> »
+      (SourceRevisionId, lu dans le depot git par Source Link ; l'image Docker, construite
+      sans .git, le recoit en argument SOURCE_REVISION).
+
+    Procedure de montee de version : docs/versionnage.md.
+  -->
+  <PropertyGroup>
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionSuffix>alpha</VersionSuffix>
+    <Product>Raqmi System</Product>
+    <Company>Raqmi System</Company>
+  </PropertyGroup>
 </Project>

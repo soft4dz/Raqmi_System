@@ -262,6 +262,8 @@ compiler (`iscc.exe`) available.
 iscc deploy/installer/RaqmiSystemDesktop.iss
 ~~~
 
+The installer takes its version from the published `RaqmiSystem.Desktop.exe`, itself
+compiled from `Directory.Build.props` (see `docs/versionnage.md`): publish first.
 The compiled installer is written to `deploy/installer/output/RaqmiSystem-Setup.exe`
 (that output directory is git-ignored — installer binaries are not committed).
 The installer copies the published files, creates Start Menu and optional

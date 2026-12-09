@@ -250,12 +250,31 @@ jobs:
         id: image
         run: echo "name=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
 
+      # P1-11 : la version du produit n'a qu'une source, Directory.Build.props. Un tag v1.2.3
+      # posé sur un commit dont le fichier annonce autre chose publierait une image dont /health
+      # contredit l'étiquette : la publication est refusée (procédure : docs/versionnage.md).
+      - name: Check tag against Directory.Build.props
+        id: version
+        run: |
+          prefix="$(sed -n 's:.*<VersionPrefix>\(.*\)</VersionPrefix>.*:\1:p' Directory.Build.props)"
+          suffix="$(sed -n 's:.*<VersionSuffix>\(.*\)</VersionSuffix>.*:\1:p' Directory.Build.props)"
+          expected="$prefix${suffix:+-$suffix}"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$tag" != "$expected" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} ne correspond pas à Directory.Build.props (${expected}) : monter la version dans le fichier, puis re-taguer."
+            exit 1
+          fi
+          echo "version=$expected" >> "$GITHUB_OUTPUT"
+
       - name: Build and push API image
         uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile
           push: true
+          build-args: |
+            RAQMI_VERSION=${{ steps.version.outputs.version }}
+            SOURCE_REVISION=${{ github.sha }}
           tags: |
             ghcr.io/${{ steps.image.outputs.name }}:${{ github.ref_name }}
             ghcr.io/${{ steps.image.outputs.name }}:latest
