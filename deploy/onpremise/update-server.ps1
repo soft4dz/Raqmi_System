@@ -36,7 +36,9 @@
 #      api.new -> api.
 #   9. RaqmiSystem.Api.exe --seed-security (idempotent: adds the permissions
 #      and roles the new version introduces, never touches custom roles).
-#  10. Refreshes the operational scripts in <InstallDir>\scripts (start-api,
+#  10. Only with -AllowedHosts: replaces the RAQMI_ALLOWEDHOSTS line of
+#      raqmi.env.ps1 (the only change this script ever makes to that file).
+#      Refreshes the operational scripts in <InstallDir>\scripts (start-api,
 #      backup-raqmi, check-health, restore-raqmi, create-app-role.sql).
 #  11. Re-enables the tasks, starts the API, polls /health and
 #      /health/database, appends a line to logs\update-history.log.
@@ -60,6 +62,12 @@
 param(
     [string]$InstallDir = 'C:\RaqmiSystem',
     [string]$PgAdminUser = 'postgres',
+    # Host names the API answers to (P1-10, see allowed-hosts.ps1). Empty (the
+    # default): RAQMI_ALLOWEDHOSTS is left as it is in raqmi.env.ps1 - a server
+    # installed before P1-10 has none and keeps answering to any name. 'auto' =
+    # this server's names and addresses; 'a;b' = auto PLUS these names; '*' =
+    # no host filtering. Given, it replaces the line in raqmi.env.ps1.
+    [string]$AllowedHosts = '',
     [switch]$Force
 )
 
@@ -125,6 +133,16 @@ if ($null -eq (Get-Command dotnet -ErrorAction SilentlyContinue)) {
 }
 
 . $configFile
+
+# Host names (P1-10): resolved now, so a wrong value stops the update before
+# anything is touched; written at step 10.
+. (Join-Path $PSScriptRoot 'allowed-hosts.ps1')
+$currentAllowedHosts = $env:RAQMI_ALLOWEDHOSTS
+$allowedHostsValue = $null
+if (-not [string]::IsNullOrWhiteSpace($AllowedHosts)) {
+    $allowedHostsValue = Resolve-RaqmiAllowedHosts -Requested $AllowedHosts
+    Write-UpdateLog "Host names the API will answer to: $allowedHostsValue"
+}
 
 $pgHost = $env:RAQMI_POSTGRES__HOST
 if ([string]::IsNullOrWhiteSpace($pgHost)) { $pgHost = 'localhost' }
@@ -360,7 +378,18 @@ try {
     & $apiExe --seed-security
     Assert-LastExitCode -Step 'RaqmiSystem.Api.exe --seed-security'
 
-    # --- 10. Operational scripts ----------------------------------------------------
+    # --- 10. Host names, operational scripts ------------------------------------------
+    # Set-Content rewrites the existing file in place: its ACL (Administrators
+    # + SYSTEM) is kept.
+
+    if ($null -ne $allowedHostsValue) {
+        $configLines = @(Get-Content -Path $configFile |
+            Where-Object { $_ -notmatch '^\s*\$env:RAQMI_ALLOWEDHOSTS\s*=' -and $_ -notmatch '^# Host names the API answers to' })
+        $configLines += '# Host names the API answers to (P1-10), set by update-server.ps1 -AllowedHosts.'
+        $configLines += ('$env:RAQMI_ALLOWEDHOSTS = ' + "'" + ($allowedHostsValue -replace "'", "''") + "'")
+        Set-Content -Path $configFile -Value $configLines -Encoding utf8
+        Write-UpdateLog "RAQMI_ALLOWEDHOSTS written to $configFile."
+    }
 
     New-Item -ItemType Directory -Force -Path $scriptsDir | Out-Null
     foreach ($script in @('start-api.ps1', 'backup-raqmi.ps1', 'check-health.ps1', 'restore-raqmi.ps1')) {
@@ -464,6 +493,12 @@ finally {
             Write-Host "      Enable-ScheduledTask '$ApiTaskName'; Start-ScheduledTask '$ApiTaskName'"
         }
         Write-Host ' Keep the pre-update backup and api.previous until the new version is validated.'
+    }
+    if ($null -eq $allowedHostsValue -and [string]::IsNullOrWhiteSpace($currentAllowedHosts)) {
+        Write-Host ' Host names: not restricted (installed before P1-10, AllowedHosts = *).' -ForegroundColor Yellow
+        Write-Host '   To restrict them to this server''s names and addresses, run the update again with'
+        Write-Host "   -AllowedHosts auto   (proposed: $(Resolve-RaqmiAllowedHosts -Requested 'auto'))"
+        Write-Host '   or -AllowedHosts "auto;alias.hotel.local" if the workstations use a DNS alias.'
     }
     if ($transcriptStarted) {
         Write-Host " Transcript: $(Join-Path $logsDir ('update_{0}.log' -f $timestamp))"

@@ -45,9 +45,18 @@ services:
       RAQMI_JWT__AUDIENCE: ${RAQMI_JWT__AUDIENCE}
       RAQMI_JWT__SIGNINGKEY: ${RAQMI_JWT__SIGNINGKEY}
       RAQMI_JWT__ACCESSTOKENMINUTES: ${RAQMI_JWT__ACCESSTOKENMINUTES}
+      # Client address (P1-14): X-Forwarded-For is read only from the `edge`
+      # network, where Caddy is the only other container (docs/deployment.md).
+      RAQMI_SECURITY__FORWARDEDHEADERS__KNOWNNETWORKS__0: ${RAQMI_PROXY_SUBNET:-172.30.80.0/24}
+      # Host names the API answers to (P1-10): set RAQMI_ALLOWED_HOSTS in .env to
+      # the public domain plus localhost (the healthcheck below). Unset = any.
+      RAQMI_ALLOWEDHOSTS: ${RAQMI_ALLOWED_HOSTS:-*}
     depends_on:
       postgres:
         condition: service_healthy
+    networks:
+      - default
+      - edge
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
@@ -68,7 +77,19 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    networks:
+      - edge
     restart: unless-stopped
+
+# `edge` carries only Caddy -> API traffic. Its subnet is fixed so the API can
+# trust exactly it for X-Forwarded-For (P1-14); change RAQMI_PROXY_SUBNET in
+# .env if it overlaps a network of the host.
+networks:
+  default:
+  edge:
+    ipam:
+      config:
+        - subnet: ${RAQMI_PROXY_SUBNET:-172.30.80.0/24}
 
 volumes:
   postgres_data_prod:

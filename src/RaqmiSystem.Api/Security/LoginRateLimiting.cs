@@ -27,9 +27,11 @@ public sealed class LoginRateLimitOptions
 /// nothing against trying one common password on every account, nor against unknown user names,
 /// which never reach a lockout. This limit covers both.
 ///
-/// The partition key is the connection's remote address. Behind a reverse proxy that does not
-/// forward the client address, every request shares the proxy's address and the limit becomes
-/// global to the site: the default (20 per minute) is sized so that a whole shift signing in at
+/// The partition key is the connection's remote address, as rewritten by UseForwardedHeaders:
+/// behind a declared proxy (ForwardedHeadersSetup) it is the workstation's address, and a client
+/// that is not a declared proxy cannot change it by sending X-Forwarded-For itself. Behind a proxy
+/// that is NOT declared, every request shares the proxy's address and the limit becomes global to
+/// the site: the default (20 per minute) is sized so that a whole shift signing in at
 /// once is not refused, and it can be raised through configuration.
 /// </summary>
 internal static class LoginRateLimiting
