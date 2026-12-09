@@ -16,5 +16,6 @@ public sealed record PayrollParameterSetResponse(
     decimal IncomeTaxAbatementPerChild,
     decimal MinimumWage,
     IReadOnlyCollection<IncomeTaxBracketResponse> Brackets,
+    IncomeTaxRulesResponse IncomeTaxRules,
     DateTimeOffset CreatedAt,
     string CreatedBy);

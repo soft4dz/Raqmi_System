@@ -33,8 +33,20 @@ public sealed record PayslipComputation
 
     public required decimal EmployeeSocialContribution { get; init; }
 
-    /// <summary>IRG base after the employee contribution and the abatement, floored at zero.</summary>
+    /// <summary>
+    /// IRG base (revenu imposable): gross minus the employee contribution (and the legacy base
+    /// abatement, 0 by default), floored at zero and rounded down to the configured step.
+    /// </summary>
     public required decimal IncomeTaxBase { get; init; }
+
+    /// <summary>IRG from the progressive scale, before the abatement on the tax.</summary>
+    public decimal IncomeTaxBeforeAbatement { get; init; }
+
+    /// <summary>Abatement deducted from the tax (article 104: 40%, bounded).</summary>
+    public decimal IncomeTaxAbatement { get; init; }
+
+    /// <summary>True when the low-wage smoothing formula set the IRG of the month.</summary>
+    public bool IncomeTaxSmoothed { get; init; }
 
     public required decimal IncomeTax { get; init; }
 

@@ -81,20 +81,63 @@ public sealed class PayrollParameterSet : AuditableEntity
 
     public decimal MinimumWage { get; private set; }
 
+    // Règles IRG de l'article 104 du CIDTA (voir IncomeTaxRules). Colonnes ajoutées par la
+    // migration 20261211000300_PayrollIrg, à 0 pour les jeux antérieurs : 0 partout reproduit le
+    // calcul d'avant, ce qui garde recalculables les périodes déjà produites avec ces jeux.
+    public decimal IrgBaseRoundingStep { get; private set; }
+
+    public decimal IrgTaxAbatementRate { get; private set; }
+
+    public decimal IrgTaxAbatementMinimum { get; private set; }
+
+    public decimal IrgTaxAbatementMaximum { get; private set; }
+
+    public decimal IrgExemptionThreshold { get; private set; }
+
+    public decimal IrgSmoothingUpperBound { get; private set; }
+
+    public decimal IrgSmoothingMultiplier { get; private set; }
+
+    public decimal IrgSmoothingDeduction { get; private set; }
+
+    public decimal IrgSpecialSmoothingUpperBound { get; private set; }
+
+    public decimal IrgSpecialSmoothingMultiplier { get; private set; }
+
+    public decimal IrgSpecialSmoothingDeduction { get; private set; }
+
+    public IncomeTaxRules IncomeTaxRules => new()
+    {
+        BaseRoundingStep = IrgBaseRoundingStep,
+        TaxAbatementRate = IrgTaxAbatementRate,
+        TaxAbatementMinimum = IrgTaxAbatementMinimum,
+        TaxAbatementMaximum = IrgTaxAbatementMaximum,
+        ExemptionThreshold = IrgExemptionThreshold,
+        SmoothingUpperBound = IrgSmoothingUpperBound,
+        SmoothingMultiplier = IrgSmoothingMultiplier,
+        SmoothingDeduction = IrgSmoothingDeduction,
+        SpecialSmoothingUpperBound = IrgSpecialSmoothingUpperBound,
+        SpecialSmoothingMultiplier = IrgSpecialSmoothingMultiplier,
+        SpecialSmoothingDeduction = IrgSpecialSmoothingDeduction
+    };
+
     public IReadOnlyList<PayrollTaxBracket> Brackets => _brackets.AsReadOnly();
 
     /// <summary>
-    /// The parameter set shipped with the module, reproducing the rules the legacy Hotel Metrics
-    /// Pro payroll engine implemented: 173.33 monthly reference hours (40h week), overtime at
-    /// +50%, unpaid days valued on a 30-day month, CNAS 9% employee and 26% employer, employer
-    /// payroll taxes of 1.25% work accident, 1.5% unemployment insurance and 1% vocational
-    /// training, an IRG abatement of 40 000 DZD plus 1 000 per dependent child, a 23/27/33
-    /// progressive scale and a 20 000 DZD minimum wage.
+    /// The parameter set shipped with the module: 173.33 monthly reference hours (40h week),
+    /// overtime at +50%, unpaid days valued on a 30-day month, CNAS 9% employee and 26% employer,
+    /// employer payroll taxes of 1.25% work accident, 1.5% unemployment insurance and 1%
+    /// vocational training (ported from the legacy Hotel Metrics Pro engine), a 20 000 DZD
+    /// minimum wage, and the IRG of article 104 of the CIDTA as worded by the 2022 finance act:
+    /// monthly scale 0 / 23 / 27 / 30 / 33 / 35% with bounds 20 000, 40 000, 80 000, 160 000 and
+    /// 320 000 DZD, and the rules of <see cref="IncomeTaxRules.FinanceAct2022"/>.
     ///
-    /// MUST BE CONFIRMED against the finance act in force before the first real payroll run. It
-    /// is a faithful port of what the previous system computed, which is not the same claim as
-    /// being current - and the whole point of this entity is that confirming it is a data edit,
-    /// not a code change.
+    /// P1-4: the legacy engine took a 40 000 DZD (+1 000 per child) abatement off the BASE and
+    /// applied a 23/27/33 scale from the first dinar - neither exists in the tax code. Both legacy
+    /// knobs are now 0 here. See docs/modules/paie-irg-controle.md.
+    ///
+    /// MUST BE CONFIRMED by a chartered accountant before the first real payroll run - and the
+    /// whole point of this entity is that confirming it is a data edit, not a code change.
     /// </summary>
     public static PayrollParameterSet CreateStatutoryDefault(PayrollMonth effectiveFrom, string label)
     {
@@ -109,16 +152,12 @@ public sealed class PayrollParameterSet : AuditableEntity
             workAccidentRate: 0.0125m,
             unemploymentInsuranceRate: 0.015m,
             vocationalTrainingRate: 0.01m,
-            incomeTaxAbatement: 40_000m,
-            incomeTaxAbatementPerChild: 1_000m,
+            incomeTaxAbatement: 0m,
+            incomeTaxAbatementPerChild: 0m,
             minimumWage: 20_000m);
 
-        set.ReplaceBrackets(new[]
-        {
-            new IncomeTaxBracket(30_000m, 0.23m),
-            new IncomeTaxBracket(120_000m, 0.27m),
-            new IncomeTaxBracket(null, 0.33m)
-        });
+        set.ReplaceBrackets(FinanceAct2022MonthlyScale);
+        set.SetIncomeTaxRules(IncomeTaxRules.FinanceAct2022);
 
         return set;
     }
@@ -187,6 +226,43 @@ public sealed class PayrollParameterSet : AuditableEntity
         }
     }
 
+    /// <summary>
+    /// Barème mensuel de l'article 104 du CIDTA (LF 2022) : le barème annuel 240 000 / 480 000 /
+    /// 960 000 / 1 920 000 / 3 840 000 DA ramené au mois en divisant ses bornes par douze.
+    /// </summary>
+    public static IReadOnlyList<IncomeTaxBracket> FinanceAct2022MonthlyScale { get; } = new[]
+    {
+        new IncomeTaxBracket(20_000m, 0m),
+        new IncomeTaxBracket(40_000m, 0.23m),
+        new IncomeTaxBracket(80_000m, 0.27m),
+        new IncomeTaxBracket(160_000m, 0.30m),
+        new IncomeTaxBracket(320_000m, 0.33m),
+        new IncomeTaxBracket(null, 0.35m)
+    };
+
+    /// <summary>
+    /// Remplace les règles IRG de l'article 104 (abattement sur l'impôt, exonération, lissage).
+    /// Les coefficients de lissage sont ramenés à la précision de leur colonne, pour que le jeu
+    /// relu en base calcule au centime près ce que calculait le jeu en mémoire.
+    /// </summary>
+    public void SetIncomeTaxRules(IncomeTaxRules rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        rules.Validate();
+
+        IrgBaseRoundingStep = rules.BaseRoundingStep;
+        IrgTaxAbatementRate = rules.TaxAbatementRate;
+        IrgTaxAbatementMinimum = rules.TaxAbatementMinimum;
+        IrgTaxAbatementMaximum = rules.TaxAbatementMaximum;
+        IrgExemptionThreshold = rules.ExemptionThreshold;
+        IrgSmoothingUpperBound = rules.SmoothingUpperBound;
+        IrgSmoothingMultiplier = RoundTo(rules.SmoothingMultiplier, IncomeTaxRules.MultiplierScale);
+        IrgSmoothingDeduction = RoundTo(rules.SmoothingDeduction, IncomeTaxRules.DeductionScale);
+        IrgSpecialSmoothingUpperBound = rules.SpecialSmoothingUpperBound;
+        IrgSpecialSmoothingMultiplier = RoundTo(rules.SpecialSmoothingMultiplier, IncomeTaxRules.MultiplierScale);
+        IrgSpecialSmoothingDeduction = RoundTo(rules.SpecialSmoothingDeduction, IncomeTaxRules.DeductionScale);
+    }
+
     public void UpdateLabel(string label)
     {
         Label = HumanResourcesText.Require(label, nameof(label), 160);
@@ -214,11 +290,17 @@ public sealed class PayrollParameterSet : AuditableEntity
             IncomeTaxAbatement = IncomeTaxAbatement,
             IncomeTaxAbatementPerChild = IncomeTaxAbatementPerChild,
             MinimumWage = MinimumWage,
+            IncomeTaxRules = IncomeTaxRules,
             IncomeTaxBrackets = _brackets
                 .OrderBy(bracket => bracket.Ordinal)
                 .Select(bracket => bracket.ToBracket())
                 .ToArray()
         };
+    }
+
+    private static decimal RoundTo(decimal value, int scale)
+    {
+        return Math.Round(value, scale, MidpointRounding.AwayFromZero);
     }
 
     private static decimal RequirePositive(decimal value, string argumentName)

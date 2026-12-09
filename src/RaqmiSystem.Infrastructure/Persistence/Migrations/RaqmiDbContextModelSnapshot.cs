@@ -5548,6 +5548,10 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("hotel_unit_code");
 
+                    b.Property<bool>("IrgSpecialRegime")
+                        .HasColumnType("boolean")
+                        .HasColumnName("irg_special_regime");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -5801,6 +5805,61 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("income_tax_abatement_per_child");
+
+                    b.Property<decimal>("IrgBaseRoundingStep")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("irg_base_rounding_step");
+
+                    b.Property<decimal>("IrgExemptionThreshold")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("irg_exemption_threshold");
+
+                    b.Property<decimal>("IrgSmoothingDeduction")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("irg_smoothing_deduction");
+
+                    b.Property<decimal>("IrgSmoothingMultiplier")
+                        .HasPrecision(18, 12)
+                        .HasColumnType("numeric(18,12)")
+                        .HasColumnName("irg_smoothing_multiplier");
+
+                    b.Property<decimal>("IrgSmoothingUpperBound")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("irg_smoothing_upper_bound");
+
+                    b.Property<decimal>("IrgSpecialSmoothingDeduction")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("irg_special_smoothing_deduction");
+
+                    b.Property<decimal>("IrgSpecialSmoothingMultiplier")
+                        .HasPrecision(18, 12)
+                        .HasColumnType("numeric(18,12)")
+                        .HasColumnName("irg_special_smoothing_multiplier");
+
+                    b.Property<decimal>("IrgSpecialSmoothingUpperBound")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("irg_special_smoothing_upper_bound");
+
+                    b.Property<decimal>("IrgTaxAbatementMaximum")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("irg_tax_abatement_maximum");
+
+                    b.Property<decimal>("IrgTaxAbatementMinimum")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("irg_tax_abatement_minimum");
+
+                    b.Property<decimal>("IrgTaxAbatementRate")
+                        .HasPrecision(6, 5)
+                        .HasColumnType("numeric(6,5)")
+                        .HasColumnName("irg_tax_abatement_rate");
 
                     b.Property<string>("Label")
                         .IsRequired()

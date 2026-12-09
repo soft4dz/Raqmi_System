@@ -19,4 +19,5 @@ public sealed record CreatePayrollParameterSetRequest(
     decimal IncomeTaxAbatement,
     decimal IncomeTaxAbatementPerChild,
     decimal MinimumWage,
-    IReadOnlyList<IncomeTaxBracketRequest> Brackets);
+    IReadOnlyList<IncomeTaxBracketRequest> Brackets,
+    IncomeTaxRulesRequest IncomeTaxRules);

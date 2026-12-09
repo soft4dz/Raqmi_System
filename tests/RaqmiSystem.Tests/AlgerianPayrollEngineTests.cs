@@ -26,8 +26,10 @@ public sealed class AlgerianPayrollEngineTests
     public void Nominal_month_applies_cnas_then_the_abated_progressive_scale()
     {
         // 60 000 gross, exactly the monthly reference hours, nothing else.
-        // CNAS employee 9% = 5 400. IRG base = 60 000 - 5 400 - 40 000 = 14 600, entirely inside
-        // the first bracket: 14 600 x 23% = 3 358. Net = 60 000 - 5 400 - 3 358 = 51 242.
+        // CNAS employee 9% = 5 400. IRG base = 60 000 - 5 400 = 54 600.
+        // Scale: 20 000 x 23% = 4 600, plus 14 600 x 27% = 3 942, so 8 542 before abatement;
+        // abatement 40% = 3 416.80, capped at 1 500, so IRG = 7 042.
+        // Net = 60 000 - 5 400 - 7 042 = 47 558.
         var result = AlgerianPayrollEngine.Compute(
             contractualGrossSalary: 60_000m,
             hoursWorked: 173.33m,
@@ -39,9 +41,12 @@ public sealed class AlgerianPayrollEngineTests
         Assert.Equal(60_000m, result.TaxableGross);
         Assert.Equal(0m, result.OvertimeHours);
         Assert.Equal(5_400m, result.EmployeeSocialContribution);
-        Assert.Equal(14_600m, result.IncomeTaxBase);
-        Assert.Equal(3_358m, result.IncomeTax);
-        Assert.Equal(51_242m, result.NetPay);
+        Assert.Equal(54_600m, result.IncomeTaxBase);
+        Assert.Equal(8_542m, result.IncomeTaxBeforeAbatement);
+        Assert.Equal(1_500m, result.IncomeTaxAbatement);
+        Assert.False(result.IncomeTaxSmoothed);
+        Assert.Equal(7_042m, result.IncomeTax);
+        Assert.Equal(47_558m, result.NetPay);
         Assert.False(result.BelowMinimumWage);
 
         AssertPayslipIdentitiesHold(result);
@@ -135,16 +140,43 @@ public sealed class AlgerianPayrollEngineTests
     }
 
     [Fact]
-    public void Each_dependent_child_raises_the_abatement_and_lowers_the_income_tax()
+    public void Dependent_children_do_not_change_the_irg_under_the_statutory_rules()
     {
+        // Article 104 of the CIDTA has no per-child abatement on salaries: the legacy 1 000 DZD
+        // per child is 0 in the shipped set (P1-4).
         var childless = AlgerianPayrollEngine.Compute(60_000m, 173.33m, 0m, 0m, 0, Parameters);
         var withTwo = AlgerianPayrollEngine.Compute(60_000m, 173.33m, 0m, 0m, 2, Parameters);
 
-        // Abatement goes from 40 000 to 42 000, so the base drops by 2 000 - taxed at 23% inside
-        // the first bracket, that is 460 DZD less income tax and 460 more in the pocket.
-        Assert.Equal(childless.IncomeTaxBase - 2_000m, withTwo.IncomeTaxBase);
-        Assert.Equal(childless.IncomeTax - 460m, withTwo.IncomeTax);
-        Assert.Equal(childless.NetPay + 460m, withTwo.NetPay);
+        Assert.Equal(childless.IncomeTax, withTwo.IncomeTax);
+        Assert.Equal(childless.NetPay, withTwo.NetPay);
+    }
+
+    [Fact]
+    public void A_legacy_parameter_set_still_recomputes_to_the_centime()
+    {
+        // A set saved before migration 20261211000300_PayrollIrg reads back with every IRG rule
+        // at 0 (IncomeTaxRules.None): the base abatement of the legacy engine, its scale, and
+        // the figures it printed - 60 000 gross, base 60 000 - 5 400 - 40 000 - 2 x 1 000 = 12 600
+        // at 23% = 2 898.
+        var legacy = Parameters with
+        {
+            IncomeTaxAbatement = 40_000m,
+            IncomeTaxAbatementPerChild = 1_000m,
+            IncomeTaxRules = IncomeTaxRules.None,
+            IncomeTaxBrackets = new[]
+            {
+                new IncomeTaxBracket(30_000m, 0.23m),
+                new IncomeTaxBracket(120_000m, 0.27m),
+                new IncomeTaxBracket(null, 0.33m)
+            }
+        };
+
+        var result = AlgerianPayrollEngine.Compute(60_000m, 173.33m, 0m, 0m, 2, legacy);
+
+        Assert.Equal(12_600m, result.IncomeTaxBase);
+        Assert.Equal(0m, result.IncomeTaxAbatement);
+        Assert.Equal(2_898m, result.IncomeTax);
+        Assert.Equal(51_702m, result.NetPay);
     }
 
     [Fact]
@@ -167,12 +199,16 @@ public sealed class AlgerianPayrollEngineTests
 
     [Theory]
     [InlineData(0, 0)]
-    [InlineData(10_000, 2_300)]
-    // The bracket boundaries, where the published cumulative amounts are stated: 23% of the first
-    // 30 000 is 6 900, and 6 900 + 27% of the next 90 000 is 31 200.
-    [InlineData(30_000, 6_900)]
-    [InlineData(120_000, 31_200)]
-    [InlineData(200_000, 57_600)]
+    [InlineData(20_000, 0)]
+    [InlineData(30_000, 2_300)]
+    // The bracket boundaries of the monthly scale (the annual scale of article 104 divided by
+    // twelve), where the cumulative amounts are stated: 23% of 20 000 is 4 600, + 27% of 40 000
+    // is 15 400, + 30% of 80 000 is 39 400, + 33% of 160 000 is 92 200, then 35% above.
+    [InlineData(40_000, 4_600)]
+    [InlineData(80_000, 15_400)]
+    [InlineData(160_000, 39_400)]
+    [InlineData(320_000, 92_200)]
+    [InlineData(400_000, 120_200)]
     public void The_progressive_scale_reproduces_the_published_cumulative_amounts(
         decimal taxableBase,
         decimal expectedTax)
@@ -194,8 +230,8 @@ public sealed class AlgerianPayrollEngineTests
         Assert.Equal(18_000m, result.TaxableGross);
         Assert.Equal(1_620m, result.EmployeeSocialContribution);
 
-        // 18 000 - 1 620 = 16 380, well under the 40 000 abatement, so no income tax is due.
-        Assert.Equal(0m, result.IncomeTaxBase);
+        // 18 000 - 1 620 = 16 380, under the 30 000 exemption threshold, so no income tax is due.
+        Assert.Equal(16_380m, result.IncomeTaxBase);
         Assert.Equal(0m, result.IncomeTax);
         Assert.Equal(16_380m, result.NetPay);
     }
