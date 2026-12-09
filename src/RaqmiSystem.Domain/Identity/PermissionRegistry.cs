@@ -201,6 +201,15 @@ public static class PermissionRegistry
             "Creer un ordre de paiement, le regler une fois approuve, ou l'annuler.", PermissionCatalog.TreasuryWrite),
         Target(PermissionCatalog.FinancePaymentOrderApprove, DomainFinance, "Approuver les ordres de paiement",
             "Approuver un ordre de paiement avant son reglement.", PermissionCatalog.TreasuryApprove),
+        // Sessions de caisse (P1-13) : sans cle historique, le controle de caisse n'existait pas.
+        Target(PermissionCatalog.CashSessionRead, DomainFinance, "Consulter les sessions de caisse",
+            "Voir les caisses, ses propres sessions et leur état de caisse ; avec la validation, celles de tout le périmètre."),
+        Target(PermissionCatalog.CashSessionOperate, DomainFinance, "Tenir une caisse",
+            "Ouvrir sa session avec un fond de caisse, y encaisser, et la clôturer en comptant chaque mode de paiement."),
+        Target(PermissionCatalog.CashSessionValidate, DomainFinance, "Valider les clôtures de caisse",
+            "Valider la clôture et l'écart de la session d'un autre caissier, ou clôturer une caisse abandonnée."),
+        Target(PermissionCatalog.CashRegisterManage, DomainFinance, "Paramétrer les caisses",
+            "Créer, renommer, activer ou désactiver une caisse et fixer son seuil d'écart."),
         Target(PermissionCatalog.FinanceAccountingRead, DomainFinance, "Lire la comptabilite",
             "Consulter le plan comptable, les journaux, les ecritures, les exercices, les tiers, le grand livre et les balances.", PermissionCatalog.AccountingRead),
         // accounting.write couvre le parametrage (plan et journaux), la saisie des ecritures en

@@ -84,6 +84,8 @@ public sealed class CashReceiptConfiguration : IEntityTypeConfiguration<CashRece
         builder.Property(receipt => receipt.CancelledBy).HasColumnName("cancelled_by").HasMaxLength(160);
         builder.Property(receipt => receipt.CancelReason).HasColumnName("cancel_reason").HasMaxLength(500);
 
+        builder.Property(receipt => receipt.CashSessionId).HasColumnName("cash_session_id");
+
         builder.Ignore(receipt => receipt.CanEdit);
 
         builder.HasIndex(receipt => new { receipt.ReceiptDate, receipt.HotelUnitCode })
@@ -99,6 +101,17 @@ public sealed class CashReceiptConfiguration : IEntityTypeConfiguration<CashRece
             .WithMany()
             .HasPrincipalKey(unit => unit.Code)
             .HasForeignKey(receipt => receipt.HotelUnitCode)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // P1-13 : la session de caisse sous laquelle l'encaissement a ete fait.
+        builder.HasIndex(receipt => receipt.CashSessionId)
+            .HasDatabaseName("ix_cash_receipts_cash_session_id");
+
+        builder.HasOne<CashSession>()
+            .WithMany()
+            .HasForeignKey(receipt => receipt.CashSessionId)
+            .IsRequired(false)
+            .HasConstraintName("fk_cash_receipts_cash_session")
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne<BankAccount>()

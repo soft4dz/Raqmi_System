@@ -1941,6 +1941,13 @@
                     <TabItem x:Name="AgendaTabItem" Header="Mon agenda">
                         <views:AgendaView x:Name="AgendaView" />
                     </TabItem>
+                    <!-- Onglet 60 - sessions de caisse (P1-13, domaine 03). Ouverture avec fond
+                         declare, cloture avec comptage par mode, validation par un responsable,
+                         etat de caisse imprimable. Relu a chaque ouverture : l'etat d'une caisse
+                         change avec chaque encaissement. -->
+                    <TabItem x:Name="CashSessionTabItem" Header="Sessions de caisse">
+                        <views:CashSessionView x:Name="CashSessionView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->

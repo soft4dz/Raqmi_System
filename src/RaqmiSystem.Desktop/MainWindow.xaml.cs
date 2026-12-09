@@ -515,6 +515,7 @@ public partial class MainWindow : Window
         AccountDelegationsView.Initialize(context);
         MessagingView.Initialize(context, ApplyMessagingUnread);
         AgendaView.Initialize(context, RequestAgendaReminderRefresh);
+        CashSessionView.Initialize(context);
         OpportunityView.Initialize(context);
         AccountingFeedView.Initialize(context);
         HotelComplianceView.Initialize(context);
@@ -654,6 +655,7 @@ public partial class MainWindow : Window
         MessagingView.ResetState();
         StopMessagingUnreadPolling();
         AgendaView.ResetState();
+        CashSessionView.ResetState();
         StopAgendaReminderPolling();
         OpportunityView.ResetState();
         AccountingFeedView.ResetState();

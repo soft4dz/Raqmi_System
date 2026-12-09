@@ -1,6 +1,6 @@
 # =============================================================================================
 #  Pilotage et systeme : circuits de validation, rapports, registre des postes et sauvegarde.
-#  Modules 22.2, 25, 28, 29.
+#  Modules 22.2, 25, 28, 29 ; sessions de caisse (5.1) en dernier.
 # =============================================================================================
 
 $tokenControle = Get-Token 'Controle'
@@ -261,3 +261,56 @@ $backup = Invoke-Api -Method POST -Path '/maintenance/backups/trigger' -Quiet
 
 if ($null -ne $backup) { Write-Detail 'Sauvegarde a la demande declenchee et enregistree' }
 else { Write-Detail 'Sauvegarde non declenchee (BACKUP_DIR / RAQMI_PG_BIN non configures sur l''API)' }
+
+# ------------------------------------------------------- Sessions de caisse (module 5.1)
+
+Write-Step 'Sessions de caisse (module 5.1)'
+
+# En dernier, a dessein : une unite qui a une caisse active refuse les especes hors session, et
+# les parties precedentes encaissent librement. La caisse de la reception d'Alger Centre recoit
+# une session complete : ouverte par le caissier, un encaissement en especes, comptee avec un
+# petit ecart sous le seuil, puis validee par le responsable d'unite. Aucune session ne reste
+# ouverte : la cloture journaliere n'en est pas bloquee.
+$tokenChefAlger = Get-Token 'ChefAlger'
+$tokenCaissier = Get-Token 'Caisse'
+
+$register = Invoke-Api -Method POST -Path '/treasury/cash-registers' -Token $tokenChefAlger -Body @{
+    hotelUnitCode     = 'ALG-CEN'
+    code              = 'RECEPTION'
+    label             = 'Caisse reception Alger Centre'
+    varianceThreshold = 500
+} -Quiet
+
+if ($null -ne $register) {
+    $cashSession = Invoke-Api -Method POST -Path '/treasury/cash-sessions' -Token $tokenCaissier -Body @{
+        cashRegisterId = $register.id
+        openingFloat   = 20000
+    } -Quiet
+
+    if ($null -ne $cashSession) {
+        $cashReceipt = Invoke-Api -Method POST -Path '/treasury/receipts' -Token $tokenCaissier -Body @{
+            receiptDate   = (Get-Date-Text $script:Today)
+            hotelUnitCode = 'ALG-CEN'
+            method        = 'Cash'
+            amount        = 36500
+            notes         = 'Reglement comptant chambre 214'
+        } -Quiet
+
+        if ($null -ne $cashReceipt) {
+            $null = Invoke-Api -Method POST -Path ('/treasury/receipts/' + $cashReceipt.id + '/confirm') -Token $tokenCaissier -Quiet
+        }
+
+        $closedSession = Invoke-Api -Method POST -Path ('/treasury/cash-sessions/' + $cashSession.session.id + '/close') -Token $tokenCaissier -Body @{
+            counts = @(@{ method = 'Cash'; counted = 56300 })
+        } -Quiet
+
+        if ($null -ne $closedSession) {
+            $null = Invoke-Api -Method POST -Path ('/treasury/cash-sessions/' + $cashSession.session.id + '/validate') -Token $tokenChefAlger -Body @{
+                notes = 'Ecart de 200 DA sous le seuil, accepte.'
+            } -Quiet
+        }
+    }
+
+    Write-Detail 'Une caisse (reception Alger Centre) et une session ouverte, comptee et validee'
+}
+else { Write-Detail 'Caisse de demonstration non creee' }

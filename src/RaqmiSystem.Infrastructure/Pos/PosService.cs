@@ -744,7 +744,9 @@ public sealed class PosService(
                 request.BankAccountCode,
                 $"Ticket {order.TicketNumber} - {outlet.Name}."),
             actor,
-            ct);
+            ct,
+            // Le tiroir du POS est tenu par sa propre session (PosCashSession), comptee a son Z.
+            CashSessionPolicy.PosDrawer);
 
         if (!created.Succeeded || created.Value is null)
         {

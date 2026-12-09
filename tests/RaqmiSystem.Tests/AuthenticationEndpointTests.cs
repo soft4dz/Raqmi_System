@@ -96,7 +96,10 @@ public sealed class AuthenticationEndpointTests : IClassFixture<RaqmiApiFactory>
             PermissionCatalog.CrmWrite,
             // Wave C: a cashier consults the validation circuits their documents go through,
             // but never configures one (approvals.write) and never decides (approvals.decide).
-            PermissionCatalog.ApprovalsRead
+            PermissionCatalog.ApprovalsRead,
+            // P1-13 : le caissier ouvre et clot SA session de caisse ; il ne la valide pas.
+            PermissionCatalog.CashSessionRead,
+            PermissionCatalog.CashSessionOperate
             // Wave E1 (stocks, achats, cuisine) grants the front desk NOTHING: the store, the
             // ordering and the kitchen are not front-office acts.
         };
@@ -257,7 +260,9 @@ public sealed class AuthenticationEndpointTests : IClassFixture<RaqmiApiFactory>
             // source-module keys above), but setting the alert thresholds, mapping the chart of
             // accounts onto the GOP groups and closing a snapshot are governance acts - the same
             // family as budget.approve, so the key sits with direction.
-            PermissionCatalog.KpiAdmin
+            PermissionCatalog.KpiAdmin,
+            // P1-13 : la direction lit les sessions de caisse, sans les tenir ni les valider.
+            PermissionCatalog.CashSessionRead
         };
 
         Assert.Equal(WithTargetKeys(expectedPermissions), body.Permissions.Order());

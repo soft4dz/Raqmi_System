@@ -12,6 +12,7 @@ renvoie au code ; une fiche qui ne correspond plus au code est un défaut.
 | [recettes-journalieres.md](recettes-journalieres.md) | Recettes journalières | 4 |
 | [cloture-journaliere.md](cloture-journaliere.md) | Clôture journalière & Night Audit | 4.5 |
 | [tresorerie.md](tresorerie.md) | Encaissements & trésorerie | 5 |
+| [sessions-de-caisse.md](sessions-de-caisse.md) | Sessions de caisse | 5.1 |
 | [comptabilite-scf.md](comptabilite-scf.md) | Comptabilité SCF | 5.2 |
 | [fiscalite.md](fiscalite.md) | Fiscalité DGI & SIFEC | 5.4 |
 | [budget.md](budget.md) | Budget & prévisions | 6 |
