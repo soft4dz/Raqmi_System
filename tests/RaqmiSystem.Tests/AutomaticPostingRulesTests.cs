@@ -13,11 +13,11 @@ public sealed class AutomaticPostingRulesTests
     private static readonly SalesPostingScheme Scheme = new(
         null, "VE", "411000", "706000", "706000", "706000", "445709", "445719");
 
-    private static AutomaticPostingSettings Settings(string? unallocated = "471000") => new(
+    private static AutomaticPostingSettings Settings(string? unallocated = "471000", string? stampDuty = "447000") => new(
         null,
         new AutomaticPostingSettingsValues(
             true, new DateOnly(2026, 1, 1), false, "CA", "BQ", "530000", "512000", "511000", "512000", unallocated,
-            "AC", "401000", "607000", "445600"));
+            "AC", "401000", "607000", "445600", stampDuty));
 
     [Fact]
     public void Une_facture_equilibre_et_ventile_par_taux()
@@ -71,6 +71,38 @@ public sealed class AutomaticPostingRulesTests
         Assert.Equal("BQ", draft.JournalCode);
         Assert.Contains(draft.Lines, line => line.AccountCode == "511000" && line.Debit == 5_000m);
         Assert.Contains(draft.Lines, line => line.AccountCode == "411000" && line.Credit == 5_000m);
+    }
+
+    [Fact]
+    public void Un_reglement_en_especes_separe_le_droit_de_timbre_du_client()
+    {
+        var draft = AutomaticPostingRules.Receipt(Settings(), PaymentMethod.Cash, 12_019m, "Encaissement", "411000", "?", stampDuty: 119m);
+
+        Assert.True(draft.CanBeWritten, string.Join(" ", draft.Blocking));
+        Assert.Equal("CA", draft.JournalCode);
+        Assert.Contains(draft.Lines, line => line.AccountCode == "530000" && line.Debit == 12_019m);
+        Assert.Contains(draft.Lines, line => line.AccountCode == "411000" && line.Credit == 11_900m);
+        Assert.Contains(draft.Lines, line => line.AccountCode == "447000" && line.Credit == 119m);
+    }
+
+    [Fact]
+    public void Un_droit_de_timbre_sans_compte_d_etat_suspend_l_encaissement()
+    {
+        var draft = AutomaticPostingRules.Receipt(Settings(stampDuty: null), PaymentMethod.Cash, 12_019m, "Encaissement", "411000", "?", stampDuty: 119m);
+
+        Assert.False(draft.CanBeWritten);
+        Assert.Contains(draft.Blocking, message => message.Contains("droit de timbre", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Un_avoir_rend_le_droit_de_timbre_deja_percu()
+    {
+        var draft = AutomaticPostingRules.Sales(Scheme, "Avoir A2", 1_190m, [new VatBreakdown(19m, 1_000m, 190m)], isCreditNote: true,
+            stampDutyRefund: 12m, stampDutyAccountCode: "447000");
+
+        Assert.True(draft.CanBeWritten, string.Join(" ", draft.Blocking));
+        Assert.Contains(draft.Lines, line => line.AccountCode == "411000" && line.Credit == 1_202m);
+        Assert.Contains(draft.Lines, line => line.AccountCode == "447000" && line.Debit == 12m);
     }
 
     [Fact]

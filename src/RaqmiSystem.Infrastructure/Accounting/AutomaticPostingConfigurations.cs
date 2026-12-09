@@ -26,6 +26,7 @@ public sealed class AutomaticPostingSettingsConfiguration : IEntityTypeConfigura
         builder.Property(row => row.SupplierAccountCode).HasMaxLength(AutomaticPostingSettings.AccountCodeMaxLength);
         builder.Property(row => row.PurchaseExpenseAccountCode).HasMaxLength(AutomaticPostingSettings.AccountCodeMaxLength);
         builder.Property(row => row.PurchaseVatAccountCode).HasMaxLength(AutomaticPostingSettings.AccountCodeMaxLength);
+        builder.Property(row => row.StampDutyAccountCode).HasMaxLength(AutomaticPostingSettings.AccountCodeMaxLength);
         builder.Property(row => row.CreatedBy).HasMaxLength(160).IsRequired();
         builder.Property(row => row.UpdatedBy).HasMaxLength(160);
         builder.Property(row => row.CreatedAt).HasConversion(UtcInstant.Converter);

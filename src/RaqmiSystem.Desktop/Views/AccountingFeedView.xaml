@@ -648,6 +648,11 @@
                                     <TextBlock Text="TVA déductible" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="AutoPurchaseVatAccountBox" Width="110" MaxLength="20" />
                                 </StackPanel>
+                                <StackPanel Margin="0,0,14,8">
+                                    <TextBlock Text="Droit de timbre (État)" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="AutoStampDutyAccountBox" Width="110" MaxLength="20"
+                                             ToolTip="Compte crédité du droit de timbre perçu sur les règlements en espèces (ex. 447000, à faire valider)" />
+                                </StackPanel>
                             </WrapPanel>
 
                             <Button Content="Enregistrer les réglages" Style="{StaticResource PrimaryButton}"
@@ -671,6 +676,7 @@
                                 <DataGridTextColumn Header="Fournisseurs" Binding="{Binding SupplierAccountCode}" Width="100" />
                                 <DataGridTextColumn Header="Charge" Binding="{Binding PurchaseExpenseAccountCode}" Width="90" />
                                 <DataGridTextColumn Header="TVA déd." Binding="{Binding PurchaseVatAccountCode}" Width="*" />
+                                <DataGridTextColumn Header="Timbre" Binding="{Binding StampDutyAccountCode}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>

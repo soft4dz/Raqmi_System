@@ -358,7 +358,8 @@ public partial class AccountingFeedView : UserControl
                 NullIfBlank(AutoPurchaseJournalBox.Text),
                 NullIfBlank(AutoSupplierAccountBox.Text),
                 NullIfBlank(AutoExpenseAccountBox.Text),
-                NullIfBlank(AutoPurchaseVatAccountBox.Text)));
+                NullIfBlank(AutoPurchaseVatAccountBox.Text),
+                NullIfBlank(AutoStampDutyAccountBox.Text)));
 
         context.SetStatus("Réglages des écritures automatiques enregistrés.");
         await LoadAutomaticAsync();
@@ -386,6 +387,7 @@ public partial class AccountingFeedView : UserControl
         AutoSupplierAccountBox.Text = settings.SupplierAccountCode ?? string.Empty;
         AutoExpenseAccountBox.Text = settings.PurchaseExpenseAccountCode ?? string.Empty;
         AutoPurchaseVatAccountBox.Text = settings.PurchaseVatAccountCode ?? string.Empty;
+        AutoStampDutyAccountBox.Text = settings.StampDutyAccountCode ?? string.Empty;
     }
 
     /// <summary>Rechargement interne, deja sous <see cref="Run"/>.</summary>

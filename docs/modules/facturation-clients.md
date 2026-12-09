@@ -217,8 +217,11 @@ le récapitulatif par taux ; les lignes `Vente` et `Avoir` du registre TVA vente
 5. Droit déterminé au règlement d'une facture déjà imprimée : la facture archivée ne le montre pas
    (seule la quittance/encaissement le porte) — faut-il une pièce de quittance distincte ?
 6. Refus de régler autrement qu'en espèces une facture émise « payable en espèces ».
-7. Comptabilisation (compte de l'État, déclaration G50 du droit collecté) : non faite ici, relève de
-   P1-6 (écritures automatiques).
+7. Comptabilisation : **faite par les [écritures automatiques](ecritures-automatiques.md#droit-de-timbre-p1-3)**
+   (P1-6) — à l'encaissement en espèces, caisse au débit du montant encaissé, client au crédit du
+   reste dû imputé, droit au crédit du compte d'État des réglages automatiques (447000 proposé) ;
+   un avoir émis après un règlement en espèces rend le droit (compte d'État au débit). Reste à faire
+   valider : le compte d'État retenu ; la déclaration G50 du droit collecté n'est pas produite.
 8. Textes des mentions du PDF (`InvoiceDocumentDefaults`).
 
 9. Évolution à surveiller : un projet de loi de finances 2027 plafonnerait à nouveau le droit d'une

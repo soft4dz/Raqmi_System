@@ -90,7 +90,8 @@ public sealed class AutomaticPostingService(
             request.PurchaseJournalCode,
             request.SupplierAccountCode,
             request.PurchaseExpenseAccountCode,
-            request.PurchaseVatAccountCode);
+            request.PurchaseVatAccountCode,
+            request.StampDutyAccountCode);
 
         var settings = await db.Set<AutomaticPostingSettings>()
             .SingleOrDefaultAsync(current => current.HotelUnitCode == unit, ct);
@@ -651,7 +652,21 @@ public sealed class AutomaticPostingService(
             ? notesQuery.Where(note => note.HotelUnitCode == unit)
             : allowed is null ? notesQuery : notesQuery.Where(note => allowed.Contains(note.HotelUnitCode));
 
-        foreach (var note in await notesQuery.OrderBy(note => note.CreditNoteDate).ThenBy(note => note.Number).Take(BatchSize).ToListAsync(ct))
+        var notes = await notesQuery.OrderBy(note => note.CreditNoteDate).ThenBy(note => note.Number).Take(BatchSize).ToListAsync(ct);
+
+        // Un avoir qui contre-passe un droit de timbre ne le REND au client que si ce droit avait
+        // deja ete encaisse (reglement en especes confirme avant l'avoir). Avant le reglement, le
+        // droit n'a jamais touche le compte d'Etat : l'avoir diminue seulement ce qui sera percu.
+        var stampedInvoiceIds = notes.Where(note => note.StampDutyAmount > 0m).Select(note => note.OriginalInvoiceId).Distinct().ToArray();
+        var cashSettlements = (await db.Set<Invoice>().AsNoTracking()
+            .Where(invoice => stampedInvoiceIds.Contains(invoice.Id) && invoice.CashReceiptId != null)
+            .Join(db.Set<CashReceipt>().AsNoTracking().Where(receipt => receipt.Status == ReceiptStatus.Confirmed && receipt.Method == PaymentMethod.Cash),
+                invoice => invoice.CashReceiptId, receipt => (Guid?)receipt.Id,
+                (invoice, receipt) => new { InvoiceId = invoice.Id, receipt.ConfirmedAt, receipt.CreatedAt })
+            .ToListAsync(ct))
+            .ToDictionary(row => row.InvoiceId, row => row.ConfirmedAt ?? row.CreatedAt);
+
+        foreach (var note in notes)
         {
             var settings = context.EnabledFor(note.HotelUnitCode);
 
@@ -666,7 +681,12 @@ public sealed class AutomaticPostingService(
                 label,
                 note.TotalInclVat,
                 Breakdown(note.Lines.Select(line => (line.VatRate, line.LineTotalExclVat, line.VatAmount))),
-                isCreditNote: true);
+                isCreditNote: true,
+                stampDutyRefund: note.StampDutyAmount > 0m
+                    && cashSettlements.TryGetValue(note.OriginalInvoiceId, out var settledAt) && settledAt <= note.IssuedAt
+                    ? note.StampDutyAmount
+                    : 0m,
+                stampDutyAccountCode: settings.StampDutyAccountCode);
 
             candidates.Add(Build(AutomaticPostingSource.CreditNote, note.Id, note.Number, note.HotelUnitCode,
                 note.CreditNoteDate, note.TotalInclVat, label, $"AUTO:AV:{note.Number}", draft, settings, context));
@@ -687,8 +707,18 @@ public sealed class AutomaticPostingService(
         // contrepartie est le compte client, et elle donne le numero a citer pour le lettrage.
         var settledInvoices = await db.Set<Invoice>().AsNoTracking()
             .Where(invoice => invoice.CashReceiptId != null && receiptIds.Contains(invoice.CashReceiptId.Value))
-            .Select(invoice => new { ReceiptId = invoice.CashReceiptId!.Value, invoice.Number, invoice.CustomerNameSnapshot, invoice.CustomerCode })
+            .Select(invoice => new { ReceiptId = invoice.CashReceiptId!.Value, InvoiceId = invoice.Id, invoice.TotalInclVat, invoice.Number, invoice.CustomerNameSnapshot, invoice.CustomerCode })
             .ToListAsync(ct);
+
+        // Droit de timbre (P1-3) : un reglement en especes encaisse le reste du PLUS le droit. Le
+        // reste du impute a la facture = TTC moins les avoirs emis AVANT l'encaissement ; le
+        // surplus encaisse est le droit, dû a l'Etat et non au client.
+        var settledInvoiceIds = settledInvoices.Select(invoice => invoice.InvoiceId).ToArray();
+        var notesOfSettled = (await db.Set<CreditNote>().AsNoTracking()
+            .Where(note => settledInvoiceIds.Contains(note.OriginalInvoiceId))
+            .Select(note => new { note.OriginalInvoiceId, note.TotalInclVat, note.IssuedAt })
+            .ToListAsync(ct))
+            .ToLookup(note => note.OriginalInvoiceId);
 
         foreach (var receipt in receipts)
         {
@@ -724,7 +754,17 @@ public sealed class AutomaticPostingService(
                 label += $" (réf. {receipt.Reference})";
             }
 
-            var draft = AutomaticPostingRules.Receipt(settings, receipt.Method, receipt.Amount, label, counterpart, missing);
+            var stampDuty = 0m;
+
+            if (settled is not null && receipt.Method == PaymentMethod.Cash)
+            {
+                var settledAt = receipt.ConfirmedAt ?? receipt.CreatedAt;
+                var imputed = settled.TotalInclVat - notesOfSettled[settled.InvoiceId]
+                    .Where(note => note.IssuedAt <= settledAt).Sum(note => note.TotalInclVat);
+                stampDuty = Math.Max(0m, receipt.Amount - imputed);
+            }
+
+            var draft = AutomaticPostingRules.Receipt(settings, receipt.Method, receipt.Amount, label, counterpart, missing, stampDuty);
 
             candidates.Add(Build(AutomaticPostingSource.CashReceipt, receipt.Id, number, receipt.HotelUnitCode,
                 receipt.ReceiptDate, receipt.Amount, label, $"AUTO:{number}", draft, settings, context));
@@ -826,7 +866,7 @@ public sealed class AutomaticPostingService(
         row.Id, row.HotelUnitCode, row.IsEnabled, row.StartsOn, row.PostImmediately,
         row.CashJournalCode, row.BankJournalCode, row.CashAccountCode, row.CardAccountCode, row.ChequeAccountCode,
         row.TransferAccountCode, row.UnallocatedReceiptAccountCode, row.PurchaseJournalCode, row.SupplierAccountCode,
-        row.PurchaseExpenseAccountCode, row.PurchaseVatAccountCode);
+        row.PurchaseExpenseAccountCode, row.PurchaseVatAccountCode, row.StampDutyAccountCode);
 
     private static AutomaticPostingResponse Map(AutomaticPosting row, string? number, string? status) => new(
         row.Id, row.SourceType, row.SourceId, row.SourceNumber, row.HotelUnitCode, row.SourceDate, row.Amount,

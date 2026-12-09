@@ -49,7 +49,9 @@ public static class AutomaticPostingRules
         string documentLabel,
         decimal totalInclVat,
         IReadOnlyCollection<VatBreakdown> breakdown,
-        bool isCreditNote)
+        bool isCreditNote,
+        decimal stampDutyRefund = 0m,
+        string? stampDutyAccountCode = null)
     {
         var blocking = new List<string>();
 
@@ -68,7 +70,24 @@ public static class AutomaticPostingRules
 
         // Le tiers porte le TTC ; produits et TVA sont credites taux par taux. Pour un avoir tout
         // s'inverse : c'est la facture « a l'envers », au prorata de ce qui est credite.
-        lines.Add(Side(scheme.CustomerAccountCode, documentLabel, totalInclVat, debit: !isCreditNote));
+        // Un avoir qui contre-passe un droit de timbre DEJA ENCAISSE rend ce droit au client : le
+        // tiers est credite du TTC plus le droit, et le compte d'Etat qui l'avait recu est debite.
+        lines.Add(Side(scheme.CustomerAccountCode, documentLabel, totalInclVat + stampDutyRefund, debit: !isCreditNote));
+
+        if (stampDutyRefund > 0m)
+        {
+            if (!isCreditNote)
+            {
+                blocking.Add("un droit de timbre ne se rend que par un avoir");
+            }
+
+            if (string.IsNullOrWhiteSpace(stampDutyAccountCode))
+            {
+                blocking.Add("compte du droit de timbre non renseigné dans les réglages automatiques");
+            }
+
+            lines.Add(Side(stampDutyAccountCode ?? "?", $"{documentLabel} - droit de timbre", stampDutyRefund, debit: isCreditNote));
+        }
 
         foreach (var row in breakdown.Where(row => row.ExclVat != 0m).OrderBy(row => row.VatRate))
         {
@@ -101,7 +120,8 @@ public static class AutomaticPostingRules
         decimal amount,
         string documentLabel,
         string? counterpartAccountCode,
-        string missingCounterpartReason)
+        string missingCounterpartReason,
+        decimal stampDuty = 0m)
     {
         var blocking = new List<string>();
         var journal = settings.JournalFor(method);
@@ -124,11 +144,28 @@ public static class AutomaticPostingRules
             blocking.Add(missingCounterpartReason);
         }
 
+        if (stampDuty < 0m || stampDuty > amount)
+        {
+            blocking.Add("droit de timbre incohérent avec le montant encaissé");
+        }
+
+        if (stampDuty > 0m && string.IsNullOrWhiteSpace(settings.StampDutyAccountCode))
+        {
+            blocking.Add("compte du droit de timbre non renseigné dans les réglages automatiques");
+        }
+
+        // La caisse recoit ce qui est REELLEMENT encaisse ; le client n'est credite que de ce qui
+        // est impute a sa facture ; le droit de timbre percu en especes est dû a l'Etat.
         var lines = new List<PostingRuleLine>
         {
             new(treasury ?? "?", documentLabel, amount, 0m),
-            new(counterpartAccountCode ?? "?", documentLabel, 0m, amount)
+            new(counterpartAccountCode ?? "?", documentLabel, 0m, amount - Math.Max(stampDuty, 0m))
         };
+
+        if (stampDuty > 0m)
+        {
+            lines.Add(new PostingRuleLine(settings.StampDutyAccountCode ?? "?", documentLabel + " - droit de timbre", 0m, stampDuty));
+        }
 
         return Finish(journal, lines, blocking);
     }
