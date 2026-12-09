@@ -10,7 +10,10 @@ public sealed class PoliceRecordConfiguration : IEntityTypeConfiguration<PoliceR
 {
     public void Configure(EntityTypeBuilder<PoliceRecord> builder)
     {
-        builder.ToTable("police_records", "compliance");
+        // Le domaine refuse un depart avant l'arrivee ; la base le refuse aussi pour la donnee
+        // ecrite sans lui (reprise, correction a la main).
+        builder.ToTable("police_records", "compliance", table => table.HasCheckConstraint(
+            "ck_police_records_departure", "\"DepartedOn\" IS NULL OR \"DepartedOn\" >= \"ArrivedOn\""));
 
         builder.HasKey(record => record.Id);
         builder.Property(record => record.Id).ValueGeneratedNever();
@@ -24,6 +27,10 @@ public sealed class PoliceRecordConfiguration : IEntityTypeConfiguration<PoliceR
         builder.Property(record => record.BirthPlace).HasMaxLength(PoliceRecord.TextMaxLength);
         builder.Property(record => record.Residence).HasMaxLength(PoliceRecord.TextMaxLength);
         builder.Property(record => record.ComingFrom).HasMaxLength(PoliceRecord.TextMaxLength);
+        builder.Property(record => record.GoingTo).HasMaxLength(PoliceRecord.TextMaxLength);
+        builder.Property(record => record.Profession).HasMaxLength(PoliceRecord.ProfessionMaxLength);
+        builder.Property(record => record.DocumentIssuedPlace).HasMaxLength(PoliceRecord.TextMaxLength);
+        builder.Property(record => record.TaxExemptionReason).HasMaxLength(PoliceRecord.TextMaxLength);
         builder.Property(record => record.CancellationReason).HasMaxLength(PoliceRecord.NoteMaxLength);
         builder.Property(record => record.AmendedBy).HasMaxLength(160);
         builder.Property(record => record.CreatedBy).HasMaxLength(160).IsRequired();
@@ -62,7 +69,16 @@ public sealed class TouristTaxTariffConfiguration : IEntityTypeConfiguration<Tou
 {
     public void Configure(EntityTypeBuilder<TouristTaxTariff> builder)
     {
-        builder.ToTable("tourist_tax_tariffs", "compliance");
+        builder.ToTable("tourist_tax_tariffs", "compliance", table =>
+        {
+            table.HasCheckConstraint("ck_tourist_tax_tariffs_amount", "\"AmountPerPersonPerNight\" > 0");
+            table.HasCheckConstraint(
+                "ck_tourist_tax_tariffs_child_reduction",
+                "\"ChildReductionPercent\" >= 0 AND \"ChildReductionPercent\" <= 100");
+            table.HasCheckConstraint(
+                "ck_tourist_tax_tariffs_classification",
+                "\"Classification\" IS NULL OR (\"Classification\" >= 0 AND \"Classification\" <= 5)");
+        });
 
         builder.HasKey(tariff => tariff.Id);
         builder.Property(tariff => tariff.Id).ValueGeneratedNever();
@@ -70,6 +86,7 @@ public sealed class TouristTaxTariffConfiguration : IEntityTypeConfiguration<Tou
         builder.Property(tariff => tariff.HotelUnitCode).HasMaxLength(32);
         builder.Property(tariff => tariff.Label).HasMaxLength(TouristTaxTariff.LabelMaxLength).IsRequired();
         builder.Property(tariff => tariff.AmountPerPersonPerNight).HasPrecision(18, 2);
+        builder.Property(tariff => tariff.LegalReference).HasMaxLength(TouristTaxTariff.LegalReferenceMaxLength);
         builder.Property(tariff => tariff.CreatedBy).HasMaxLength(160).IsRequired();
         builder.Property(tariff => tariff.UpdatedBy).HasMaxLength(160);
         builder.Property(tariff => tariff.CreatedAt).HasConversion(UtcInstant.Converter);
@@ -87,7 +104,15 @@ public sealed class TouristTaxAssessmentConfiguration : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<TouristTaxAssessment> builder)
     {
-        builder.ToTable("tourist_tax_assessments", "compliance");
+        builder.ToTable("tourist_tax_assessments", "compliance", table =>
+        {
+            table.HasCheckConstraint("ck_tourist_tax_assessments_exempt_persons", "\"ExemptPersons\" >= 0");
+            table.HasCheckConstraint(
+                "ck_tourist_tax_assessments_persons_nights", "\"TaxablePersons\" > 0 AND \"Nights\" > 0");
+            table.HasCheckConstraint(
+                "ck_tourist_tax_assessments_reduction",
+                "\"ReductionPercent\" >= 0 AND \"ReductionPercent\" <= 100");
+        });
 
         builder.HasKey(assessment => assessment.Id);
         builder.Property(assessment => assessment.Id).ValueGeneratedNever();

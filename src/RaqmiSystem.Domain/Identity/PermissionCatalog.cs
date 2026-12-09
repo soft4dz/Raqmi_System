@@ -65,6 +65,11 @@ public static class PermissionCatalog
     // montant que paient tous les clients.
     public const string PoliceRegisterRead = "legal.police_register.read";
     public const string PoliceRegisterManage = "legal.police_register.manage";
+
+    // Imprimer une fiche ou exporter le registre fait SORTIR des pieces d'identite du systeme, sur
+    // papier ou dans un fichier. Ce n'est pas le geste de consultation : il a sa propre cle, et
+    // chaque sortie est tracee au journal - sans jamais y recopier une donnee d'identite.
+    public const string PoliceRegisterExport = "legal.police_register.export";
     public const string TouristTaxAssess = "legal.tourist_tax.assess";
     public const string TouristTaxConfigure = "legal.tourist_tax.configure";
 

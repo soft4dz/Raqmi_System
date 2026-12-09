@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Compliance;
 using RaqmiSystem.Domain.Identity;
 
@@ -45,6 +46,26 @@ internal static class HotelComplianceEndpoints
             (await service.CancelRecordAsync(id, request, http.ToOperationContext(), ct)).ToHttpResult())
             .RequireAuthorization(PermissionCatalog.PoliceRegisterManage);
 
+        // LES SORTIES DU REGISTRE ont leur propre cle : imprimer une fiche ou exporter une journee
+        // met des pieces d'identite sur papier ou dans un fichier. Chaque sortie est tracee.
+        group.MapGet("/records/{id:guid}/form", async (
+                Guid id, IHotelComplianceService service, HttpContext http, CancellationToken ct) =>
+            File(await service.RenderPoliceFormAsync(id, http.ToOperationContext(), ct)))
+            .RequireAuthorization(PermissionCatalog.PoliceRegisterExport);
+
+        group.MapGet("/register/{hotelUnitCode}/{day}/export", async (
+                string hotelUnitCode, DateOnly day, string? format,
+                IHotelComplianceService service, HttpContext http, CancellationToken ct) =>
+        {
+            var parsed = string.IsNullOrWhiteSpace(format) || format.Equals("pdf", StringComparison.OrdinalIgnoreCase)
+                ? ComplianceExportFormat.Pdf
+                : format.Equals("csv", StringComparison.OrdinalIgnoreCase)
+                    ? ComplianceExportFormat.Csv
+                    : (ComplianceExportFormat)0;
+
+            return File(await service.ExportDailyRegisterAsync(hotelUnitCode, day, parsed, http.ToOperationContext(), ct));
+        }).RequireAuthorization(PermissionCatalog.PoliceRegisterExport);
+
         // ---------------------------------------------------------- Taxe de sejour
 
         group.MapGet("/tourist-tax/tariffs", async (
@@ -56,6 +77,26 @@ internal static class HotelComplianceEndpoints
                 CreateTouristTaxTariffRequest request, IHotelComplianceService service, HttpContext http, CancellationToken ct) =>
             (await service.CreateTariffAsync(request, http.ToOperationContext(), ct)).ToHttpResult())
             .RequireAuthorization(PermissionCatalog.TouristTaxConfigure);
+
+        group.MapGet("/tourist-tax/legal-scale", (IHotelComplianceService service) =>
+            Results.Ok(service.GetLegalScale()))
+            .RequireAuthorization(PermissionCatalog.PoliceRegisterRead);
+
+        group.MapPost("/tourist-tax/tariffs/legal", async (
+                CreateLegalTouristTaxTariffRequest request, IHotelComplianceService service, HttpContext http, CancellationToken ct) =>
+            (await service.CreateLegalTariffAsync(request, http.ToOperationContext(), ct)).ToHttpResult())
+            .RequireAuthorization(PermissionCatalog.TouristTaxConfigure);
+
+        group.MapGet("/tourist-tax/declaration", async (
+                DateOnly from, DateOnly to, string? hotelUnitCode, IHotelComplianceService service, CancellationToken ct) =>
+            (await service.GetTouristTaxDeclarationAsync(from, to, hotelUnitCode, ct)).ToHttpResult())
+            .RequireAuthorization(PermissionCatalog.PoliceRegisterRead);
+
+        group.MapGet("/tourist-tax/declaration/export", async (
+                DateOnly from, DateOnly to, string? hotelUnitCode,
+                IHotelComplianceService service, HttpContext http, CancellationToken ct) =>
+            File(await service.ExportTouristTaxDeclarationAsync(from, to, hotelUnitCode, http.ToOperationContext(), ct)))
+            .RequireAuthorization(PermissionCatalog.PoliceRegisterRead);
 
         group.MapPost("/tourist-tax/reservations/{reservationId:guid}", async (
                 Guid reservationId, IHotelComplianceService service, HttpContext http, CancellationToken ct) =>
@@ -76,4 +117,9 @@ internal static class HotelComplianceEndpoints
 
         return api;
     }
+
+    private static IResult File(ApplicationResult<ComplianceFile> result) =>
+        result is { Succeeded: true, Value: { } file }
+            ? Results.File(file.Content, file.ContentType, file.FileName)
+            : result.ToHttpResult();
 }

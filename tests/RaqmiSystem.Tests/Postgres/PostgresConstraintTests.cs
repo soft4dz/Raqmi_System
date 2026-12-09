@@ -287,6 +287,40 @@ public sealed class PostgresConstraintTests(PostgresDatabaseFixture fixture)
     }
 
     [PostgresFact]
+    public async Task Un_bareme_de_taxe_de_sejour_ecrit_hors_du_domaine_respecte_ses_bornes()
+    {
+        var now = DateTime.UtcNow;
+
+        // Le domaine refuse ces baremes ; la base les refuse aussi quand on ecrit sans lui.
+        // Les tables de conformite gardent leurs colonnes en PascalCase, d'ou les guillemets.
+        var illegal = new (decimal Amount, int ChildReduction, int? Classification, string Constraint)[]
+        {
+            (0m, 0, null, "ck_tourist_tax_tariffs_amount"),
+            (300m, -1, 3, "ck_tourist_tax_tariffs_child_reduction"),
+            (300m, 101, 3, "ck_tourist_tax_tariffs_child_reduction"),
+            (300m, 10, 6, "ck_tourist_tax_tariffs_classification")
+        };
+
+        foreach (var (amount, childReduction, classification, constraint) in illegal)
+        {
+            await using var dbContext = fixture.CreateDbContext();
+
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => dbContext.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO compliance.tourist_tax_tariffs
+                    ("Id", "HotelUnitCode", "Label", "AmountPerPersonPerNight", "TaxesChildren", "EffectiveFrom",
+                     "IsActive", "Classification", "ChildReductionPercent", "CreatedAt", "CreatedBy")
+                VALUES
+                    ({Guid.NewGuid()}, {"PG" + Suffix()}, {"Hors domaine"}, {amount}, {true}, {new DateOnly(2030, 1, 1)},
+                     {true}, {classification}, {childReduction}, {now}, {"tests"})
+                """));
+
+            Assert.Equal(PostgresErrorCodes.CheckViolation, exception.SqlState);
+            Assert.Equal(constraint, exception.ConstraintName);
+        }
+    }
+
+    [PostgresFact]
     public async Task Deux_factures_emises_ne_peuvent_pas_porter_le_meme_numero()
     {
         var suffix = Suffix();

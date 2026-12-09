@@ -274,11 +274,6 @@ public sealed partial class LodgingService
 
             if (posted > 0)
             {
-                foreach (var folio in folios)
-                {
-                    folio.MarkUpdated(context.UserName, now);
-                }
-
                 AddJournalEntry(
                     reservation,
                     ReservationEventKind.FolioCharged,
@@ -288,6 +283,19 @@ public sealed partial class LodgingService
                     businessDay.Date);
             }
 
+            // LA TAXE DE SEJOUR, D'OFFICE, apres les nuitees : la note est complete avant que le
+            // client paie. Idempotent - une taxe deja liquidee n'est pas reposee.
+            var taxed = await ApplyTouristTaxAsync(
+                reservation, folios, guestFolio, businessDay.Date, context, now, cancellationToken);
+
+            if (posted > 0 || taxed is not null)
+            {
+                foreach (var folio in folios)
+                {
+                    folio.MarkUpdated(context.UserName, now);
+                }
+            }
+
             await SaveAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
@@ -295,6 +303,12 @@ public sealed partial class LodgingService
         }
         catch (Exception exception) when (exception.IsSerializationFailure())
         {
+            return ApplicationResult<IReadOnlyCollection<FolioResponse>>.Conflict(
+                ConcurrentReservationMutationRefused);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            // Une liquidation manuelle de la taxe a gagne la course : rien n'est pose deux fois.
             return ApplicationResult<IReadOnlyCollection<FolioResponse>>.Conflict(
                 ConcurrentReservationMutationRefused);
         }
