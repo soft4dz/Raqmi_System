@@ -35,11 +35,22 @@ public sealed record InvoiceDocumentModel(
     string DocumentTitle = InvoiceDocumentModel.InvoiceTitle,
     string? CorrectedInvoiceNumber = null,
     DateOnly? CorrectedInvoiceDate = null,
-    string? CorrectionReason = null)
+    string? CorrectionReason = null,
+    decimal StampDutyAmount = 0m,
+    decimal? NetTotal = null,
+    string? StampDutyLabel = null)
 {
     public const string InvoiceTitle = "FACTURE";
 
     public const string CreditNoteTitle = "FACTURE D'AVOIR";
 
     public bool IsCreditNote => CorrectedInvoiceNumber is not null;
+
+    /// <summary>
+    /// Vrai quand la piece imprime un droit de timbre : ligne distincte apres le TTC, puis
+    /// <see cref="NetTotal"/> (« Net a payer » sur la facture, « Total de l'avoir » sur l'avoir).
+    /// Le droit de timbre n'est pas de la TVA : il n'entre ni dans le recapitulatif par taux ni
+    /// dans le Total TVA.
+    /// </summary>
+    public bool HasStampDuty => StampDutyAmount > 0m && NetTotal is not null;
 }

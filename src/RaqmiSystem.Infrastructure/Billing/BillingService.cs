@@ -10,6 +10,7 @@ using RaqmiSystem.Application.Treasury;
 using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Fiscalite;
 using RaqmiSystem.Domain.Organization;
+using RaqmiSystem.Infrastructure.Fiscalite;
 using RaqmiSystem.Infrastructure.Persistence;
 using System.Data;
 using System.Text.Json;
@@ -537,6 +538,10 @@ public sealed class BillingService(
             return ApplicationResult<InvoiceResponse>.Validation(prefixFailure);
         }
 
+        // Bareme du droit de timbre (P1-3) : lu avant toute mutation, applique si la facture est
+        // declaree payable en especes.
+        var stampDutySchedule = await StampDutyScheduleReader.LoadOrDefaultAsync(dbContext, cancellationToken);
+
         var now = DateTimeOffset.UtcNow;
 
         // The legal numbering follows the ISSUE date, not the (backdatable) invoice date:
@@ -567,6 +572,10 @@ public sealed class BillingService(
                 settings.CompanyAi,
                 settings.CompanyNis,
                 settings.CompanyAddress);
+
+            // Droit de timbre : une facture declaree payable en especes le porte des son emission,
+            // fige avec elle (ligne distincte, hors TVA, hors registre TVA).
+            invoice.DeclareSettlementMethod(request?.SettlementMethod, stampDutySchedule);
 
             invoice.Issue(
                 year,
@@ -725,6 +734,20 @@ public sealed class BillingService(
 
             var now = DateTimeOffset.UtcNow;
 
+            // Droit de timbre (P1-3) : un reglement en especes le porte (fige a l'emission, ou
+            // calcule maintenant sur le reste du) ; un autre mode est refuse sur une facture emise
+            // payable en especes avec un droit, qu'il ferait mentir. Constate AVANT tout ecrit.
+            var stampDutySchedule = await StampDutyScheduleReader.LoadOrDefaultAsync(dbContext, cancellationToken);
+
+            try
+            {
+                invoice.RecordSettlement(request.Method.Value, stampDutySchedule);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return ApplicationResult<InvoicePaymentResponse>.Validation(ex.Message);
+            }
+
             if (!await TryClaimInvoiceStatusAsync(invoice.Id, InvoiceStatus.Issued, now, cancellationToken))
             {
                 return ApplicationResult<InvoicePaymentResponse>.Conflict(
@@ -736,17 +759,22 @@ public sealed class BillingService(
             // ici comme au guichet, et un refus est rendu tel quel. Reference = la piece du
             // paiement quand il y en a une, sinon le numero de la facture ; la facture reglee est
             // toujours nommee dans les notes : c'est le lien lisible de la caisse vers la facture.
+            var stampDutyNotice = invoice.StampDutyDue > 0m
+                ? $" Dont droit de timbre : {invoice.StampDutyDue.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}."
+                : string.Empty;
+
             var notes = string.IsNullOrWhiteSpace(request.Notes)
-                ? $"Reglement de la facture {invoice.Number}."
-                : $"Reglement de la facture {invoice.Number}. {request.Notes.Trim()}";
+                ? $"Reglement de la facture {invoice.Number}.{stampDutyNotice}"
+                : $"Reglement de la facture {invoice.Number}.{stampDutyNotice} {request.Notes.Trim()}";
 
             var created = await treasuryService.CreateReceiptAsync(
                 new CreateCashReceiptRequest(
                     request.ReceiptDate ?? BusinessClock.DateOf(now),
                     invoice.HotelUnitCode,
                     request.Method.Value,
-                    // Le reste du, pas le TTC : un avoir partiel deja emis a diminue la creance.
-                    invoice.AmountDue,
+                    // Le reste du, pas le TTC : un avoir partiel deja emis a diminue la creance. Plus
+                    // le droit de timbre encore du : le client le verse avec le reglement en especes.
+                    invoice.AmountDueWithStampDuty,
                     string.IsNullOrWhiteSpace(request.Reference) ? invoice.Number : request.Reference,
                     request.BankAccountCode,
                     notes),
@@ -791,7 +819,9 @@ public sealed class BillingService(
                     Status = invoice.Status.ToString(),
                     invoice.CashReceiptId,
                     Method = request.Method.Value.ToString(),
-                    invoice.TotalInclVat
+                    invoice.TotalInclVat,
+                    invoice.StampDutyAmount,
+                    invoice.StampDutyAppliedAtPayment
                 },
                 cancellationToken);
 
@@ -927,6 +957,9 @@ public sealed class BillingService(
             var year = BusinessClock.DateOf(now).Year;
             var creditNoteDate = BusinessClock.DateOf(now);
 
+            // Bareme du droit de timbre, pour contre-passer la part du droit que l'avoir annule.
+            var stampDutySchedule = await StampDutyScheduleReader.LoadOrDefaultAsync(dbContext, cancellationToken);
+
             CreditNote creditNote;
 
             try
@@ -943,7 +976,8 @@ public sealed class BillingService(
                     await DocumentNumbering.NextCreditNoteSequenceAsync(dbContext, invoice.HotelUnitCode, year, cancellationToken),
                     context.UserName,
                     now,
-                    numberPrefix);
+                    numberPrefix,
+                    stampDutySchedule);
             }
             catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException or InvalidOperationException)
             {
@@ -1001,6 +1035,7 @@ public sealed class BillingService(
                     creditNote.TotalExclVat,
                     creditNote.TotalVat,
                     creditNote.TotalInclVat,
+                    creditNote.StampDutyAmount,
                     InvoiceStatus = invoice.Status.ToString()
                 },
                 cancellationToken);
@@ -1477,7 +1512,11 @@ public sealed class BillingService(
             invoice.UpdatedBy,
             invoice.CashReceiptId,
             invoice.CreditedTotalInclVat,
-            invoice.AmountDue);
+            invoice.AmountDue,
+            invoice.SettlementMethod,
+            invoice.StampDutyBase,
+            invoice.StampDutyAmount,
+            invoice.CreditedStampDuty);
     }
 
     private static CreditNoteResponse Map(CreditNote note)
@@ -1526,7 +1565,8 @@ public sealed class BillingService(
             note.IssuerRcSnapshot,
             note.IssuerAiSnapshot,
             note.IssuerNisSnapshot,
-            note.IssuerAddressSnapshot);
+            note.IssuerAddressSnapshot,
+            note.StampDutyAmount);
     }
 
     private static string NormalizeCodeOrEmpty(string code)

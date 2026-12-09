@@ -49,6 +49,10 @@ public sealed class CreditNoteConfiguration : IEntityTypeConfiguration<CreditNot
         builder.Property(note => note.TotalVat).HasColumnName("total_vat").HasPrecision(18, 2);
         builder.Property(note => note.TotalInclVat).HasColumnName("total_incl_vat").HasPrecision(18, 2);
 
+        // Droit de timbre contre-passe (P1-3), hors TVA.
+        builder.Property(note => note.StampDutyAmount).HasColumnName("stamp_duty_amount").HasPrecision(18, 2);
+        builder.Ignore(note => note.TotalToRefund);
+
         builder.Property(note => note.IssuedAt).HasColumnName("issued_at");
         builder.Property(note => note.IssuedBy).HasColumnName("issued_by").HasMaxLength(160).IsRequired();
 

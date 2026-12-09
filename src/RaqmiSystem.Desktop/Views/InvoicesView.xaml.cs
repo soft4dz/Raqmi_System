@@ -444,6 +444,17 @@ public partial class InvoicesView : UserControl
             lines.Add($"Avoirs émis : {FormatAmount(invoice.CreditedTotalInclVat)} TTC — reste dû : {FormatAmount(invoice.AmountDue)}.");
         }
 
+        // Droit de timbre (règlement en espèces) : ligne distincte, hors TVA.
+        if (invoice.StampDutyAmount > 0m)
+        {
+            lines.Add($"Droit de timbre (espèces) : {FormatAmount(invoice.StampDutyAmount)} — net à payer : {FormatAmount(invoice.TotalToPay)}.");
+
+            if (invoice.CreditedStampDuty > 0m)
+            {
+                lines.Add($"Droit de timbre contre-passé par avoir : {FormatAmount(invoice.CreditedStampDuty)}.");
+            }
+        }
+
         return string.Join(Environment.NewLine, lines);
     }
 

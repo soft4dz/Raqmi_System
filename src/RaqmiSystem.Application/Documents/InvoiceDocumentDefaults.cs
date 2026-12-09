@@ -16,6 +16,20 @@ public static class InvoiceDocumentDefaults
         "Mode de règlement : selon les conditions convenues avec le client "
         + "(virement, chèque ou espèces ; droit de timbre en sus pour tout règlement en espèces).";
 
+    /// <summary>
+    /// Conditions de reglement d'une facture payable (ou payee) en especes : elle porte alors son droit
+    /// de timbre en ligne distincte. A relire avec l'expert-comptable.
+    /// </summary>
+    public const string CashPaymentTermsMention =
+        "Mode de règlement : espèces. Droit de timbre de quittance (Code du timbre, art. 100-I) "
+        + "inclus dans le net à payer ; il n'est pas soumis à la TVA.";
+
+    /// <summary>Libelle de la ligne du droit de timbre sur la facture.</summary>
+    public const string StampDutyInvoiceLabel = "Droit de timbre (règlement en espèces)";
+
+    /// <summary>Libelle de la ligne du droit de timbre contre-passe sur la facture d'avoir.</summary>
+    public const string StampDutyCreditNoteLabel = "Droit de timbre contre-passé";
+
     public const string FooterMention =
         "Mentions légales à compléter avec l'expert-comptable (conditions de règlement, pénalités "
         + "de retard, clauses particulières).";
@@ -26,5 +40,6 @@ public static class InvoiceDocumentDefaults
     /// </summary>
     public const string CreditNoteMention =
         "Le présent avoir vient en déduction de la facture citée en référence : montants HT et TVA "
-        + "à déduire. Il s'impute sur les sommes restant dues par le client ou donne lieu à remboursement.";
+        + "à déduire, ainsi que le droit de timbre contre-passé le cas échéant. Il s'impute sur les "
+        + "sommes restant dues par le client ou donne lieu à remboursement.";
 }

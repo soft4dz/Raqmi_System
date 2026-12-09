@@ -38,7 +38,9 @@ public sealed class SalesPaymentTests
         Assert.NotNull(receipt);
         Assert.Equal(ReceiptStatus.Confirmed, receipt!.Status);
         Assert.Equal(PaymentMethod.Cash, receipt.Method);
-        Assert.Equal(issued.TotalInclVat, receipt.Amount);
+        // Reglement en especes : le TTC plus le droit de timbre (Code du timbre, art. 100-I).
+        Assert.True(paid.Value.Invoice.StampDutyAmount > 0m);
+        Assert.Equal(issued.TotalInclVat + paid.Value.Invoice.StampDutyAmount, receipt.Amount);
         Assert.Equal(SalesHarness.UnitCode, receipt.HotelUnitCode);
 
         // Le lien va dans les deux sens : la facture porte l'encaissement, l'encaissement

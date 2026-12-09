@@ -153,6 +153,7 @@ public static class DependencyInjection
         services.AddScoped<IWithholdingTaxService, WithholdingTaxService>();
         services.AddScoped<IFiscalReturnService, FiscalReturnService>();
         services.AddScoped<ISifecService, SifecService>();
+        services.AddScoped<IStampDutyService, StampDutyService>();
         services.AddScoped<IBudgetService, BudgetService>();
         services.AddScoped<IReceivablesService, ReceivablesService>();
         services.AddScoped<ITariffService, TariffService>();

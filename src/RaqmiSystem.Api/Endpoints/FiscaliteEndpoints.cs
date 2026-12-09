@@ -22,7 +22,29 @@ internal static class FiscaliteEndpoints
         MapWithholdingTaxEndpoints(api);
         MapFiscalReturnEndpoints(api);
         MapSifecEndpoints(api);
+        MapStampDutyEndpoints(api);
         return api;
+    }
+
+    /// <summary>
+    /// Bareme du droit de timbre (Code du timbre, art. 100-I). Lecture et simulation :
+    /// finance.fiscal.read. Modification : settings.write, comme les autres parametres
+    /// d'exploitation (une loi de finances change le bareme, pas l'exploitation courante).
+    /// </summary>
+    private static void MapStampDutyEndpoints(RouteGroupBuilder api)
+    {
+        var stamp = api.MapGroup("/fiscalite/droit-de-timbre").WithTags("Fiscalite - droit de timbre");
+
+        stamp.MapGet("", async (IStampDutyService s, CancellationToken ct) =>
+            Results.Ok(await s.GetScheduleAsync(ct))).RequireAuthorization(PermissionCatalog.FinanceFiscalRead);
+
+        stamp.MapPut("", async (SaveStampDutyScheduleRequest request, IStampDutyService s, HttpContext h, CancellationToken ct) =>
+            (await s.SaveScheduleAsync(request, h.ToOperationContext(), ct)).ToHttpResult())
+            .RequireAuthorization(PermissionCatalog.SettingsWrite);
+
+        stamp.MapGet("/simulation", async (decimal montant, IStampDutyService s, CancellationToken ct) =>
+            (await s.SimulateAsync(montant, ct)).ToHttpResult())
+            .RequireAuthorization(PermissionCatalog.FinanceFiscalRead);
     }
 
     private static void MapRegisterEndpoints(RouteGroupBuilder api)

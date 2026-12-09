@@ -1,5 +1,7 @@
 using RaqmiSystem.Domain.Common;
+using RaqmiSystem.Domain.Fiscalite;
 using RaqmiSystem.Domain.Organization;
+using RaqmiSystem.Domain.Treasury;
 
 namespace RaqmiSystem.Domain.Billing;
 
@@ -123,6 +125,42 @@ public sealed class Invoice : AuditableEntity
     /// <summary>Reste du : le TTC de la facture diminue des avoirs emis contre elle.</summary>
     public decimal AmountDue => TotalInclVat - CreditedTotalInclVat;
 
+    /// <summary>
+    /// Mode de reglement retenu pour la facture : declare a l'emission (facture « payable en
+    /// especes ») ou constate au reglement. Null tant que rien n'est connu. Seul
+    /// <see cref="PaymentMethod.Cash"/> porte le droit de timbre (Code du timbre, art. 100-I ;
+    /// cheque et virement : art. 258 ; paiement electronique : art. 258 quinquies).
+    /// </summary>
+    public PaymentMethod? SettlementMethod { get; private set; }
+
+    /// <summary>
+    /// Somme (TTC net des avoirs deja emis) sur laquelle le droit de timbre a ete calcule ; zero
+    /// quand aucun droit n'a ete determine. Ce n'est PAS une base de TVA : le droit de timbre
+    /// n'entre ni dans le HT, ni dans la TVA, ni au registre TVA.
+    /// </summary>
+    public decimal StampDutyBase { get; private set; }
+
+    /// <summary>Droit de timbre determine sur la facture (ligne distincte, hors TVA).</summary>
+    public decimal StampDutyAmount { get; private set; }
+
+    /// <summary>Part du droit de timbre contre-passee par les avoirs emis contre la facture.</summary>
+    public decimal CreditedStampDuty { get; private set; }
+
+    /// <summary>
+    /// Vrai quand le droit a ete determine AU REGLEMENT (facture non declaree en especes a
+    /// l'emission) : l'annulation de l'encaissement le fait alors disparaitre avec lui.
+    /// </summary>
+    public bool StampDutyAppliedAtPayment { get; private set; }
+
+    /// <summary>Droit de timbre encore du : le droit determine moins sa part contre-passee.</summary>
+    public decimal StampDutyDue => StampDutyAmount - CreditedStampDuty;
+
+    /// <summary>« Net a payer » imprime sur la facture : TTC + droit de timbre.</summary>
+    public decimal TotalToPay => TotalInclVat + StampDutyAmount;
+
+    /// <summary>Ce que le client doit encore verser : reste du TTC + droit de timbre encore du.</summary>
+    public decimal AmountDueWithStampDuty => AmountDue + StampDutyDue;
+
     public IReadOnlyCollection<InvoiceLine> Lines => _lines.AsReadOnly();
 
     public bool CanEdit => Status == InvoiceStatus.Draft;
@@ -148,6 +186,12 @@ public sealed class Invoice : AuditableEntity
         }
 
         RecalculateTotals();
+
+        // Un droit de timbre declare sur l'ancien total ne vaut plus : il sera recalcule a la
+        // declaration du mode de reglement, juste avant l'emission.
+        SettlementMethod = null;
+        StampDutyBase = 0m;
+        StampDutyAmount = 0m;
     }
 
     /// <summary>
@@ -199,6 +243,97 @@ public sealed class Invoice : AuditableEntity
         IssuerAiSnapshot = ai;
         IssuerNisSnapshot = nis;
         IssuerAddressSnapshot = address;
+    }
+
+    /// <summary>
+    /// Declare, avant l'emission, le mode de reglement prevu. Une facture declaree payable en
+    /// especes porte des son emission son droit de timbre, calcule sur le TTC selon
+    /// <paramref name="schedule"/> et imprime comme ligne distincte (« Net a payer » = TTC +
+    /// timbre). Tout autre mode, ou null, n'en porte aucun. Brouillon seulement : le droit est
+    /// fige avec la facture.
+    /// </summary>
+    public void DeclareSettlementMethod(PaymentMethod? method, StampDutySchedule schedule)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+
+        if (Status != InvoiceStatus.Draft)
+        {
+            throw new InvalidOperationException("Le mode de reglement prevu se declare sur un brouillon, avant l'emission.");
+        }
+
+        if (method is not null && !Enum.IsDefined(method.Value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(method), method, "Mode de reglement inconnu.");
+        }
+
+        SettlementMethod = method;
+        StampDutyAppliedAtPayment = false;
+        CreditedStampDuty = 0m;
+
+        if (method == PaymentMethod.Cash)
+        {
+            StampDutyBase = TotalInclVat;
+            StampDutyAmount = schedule.ComputeForCashPayment(TotalInclVat);
+        }
+        else
+        {
+            StampDutyBase = 0m;
+            StampDutyAmount = 0m;
+        }
+    }
+
+    /// <summary>
+    /// Constate le mode du reglement reel d'une facture emise, juste avant son passage a Payee :
+    /// <list type="bullet">
+    ///   <item>especes, facture deja declaree en especes : le droit fige a l'emission vaut ;</item>
+    ///   <item>especes, facture non declaree : le droit est calcule maintenant sur le reste du ;</item>
+    ///   <item>autre mode, facture emise avec un droit de timbre : REFUS. Le droit est imprime sur
+    ///   une piece legale figee ; on la corrige par un avoir, on ne la fait pas mentir ;</item>
+    ///   <item>autre mode sinon : aucun droit.</item>
+    /// </list>
+    /// </summary>
+    public void RecordSettlement(PaymentMethod method, StampDutySchedule schedule)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+
+        if (Status != InvoiceStatus.Issued)
+        {
+            throw new InvalidOperationException("Only issued invoices can be marked as paid.");
+        }
+
+        if (method == PaymentMethod.Cash)
+        {
+            if (SettlementMethod == PaymentMethod.Cash)
+            {
+                return;
+            }
+
+            SettlementMethod = PaymentMethod.Cash;
+            StampDutyBase = AmountDue;
+            StampDutyAmount = schedule.ComputeForCashPayment(AmountDue);
+            CreditedStampDuty = 0m;
+            StampDutyAppliedAtPayment = true;
+            return;
+        }
+
+        if (SettlementMethod == PaymentMethod.Cash && StampDutyDue > 0m)
+        {
+            throw new InvalidOperationException(
+                "Cette facture a ete emise payable en especes et porte un droit de timbre : reglez-la en especes, " +
+                "ou corrigez-la par une facture d'avoir puis emettez-en une nouvelle avec le bon mode de reglement.");
+        }
+
+        if (CreditedStampDuty > 0m)
+        {
+            // Droit deja entierement contre-passe par des avoirs : ces avoirs l'impriment, on garde
+            // l'historique tel quel (plus rien n'est du au titre du timbre).
+            return;
+        }
+
+        SettlementMethod = method;
+        StampDutyBase = 0m;
+        StampDutyAmount = 0m;
+        StampDutyAppliedAtPayment = false;
     }
 
     /// <param name="numberPrefix">
@@ -308,6 +443,18 @@ public sealed class Invoice : AuditableEntity
         PaidAt = null;
         PaidBy = null;
         CashReceiptId = null;
+
+        // Un droit de timbre determine AU REGLEMENT n'existe que par la quittance en especes : la
+        // quittance annulee, il tombe avec elle (sauf part deja contre-passee par un avoir, que cet
+        // avoir imprime : l'historique est alors garde). Un droit declare a l'emission reste, il est
+        // imprime sur la facture.
+        if (StampDutyAppliedAtPayment && CreditedStampDuty == 0m)
+        {
+            SettlementMethod = null;
+            StampDutyBase = 0m;
+            StampDutyAmount = 0m;
+            StampDutyAppliedAtPayment = false;
+        }
     }
 
     /// <summary>
@@ -354,7 +501,7 @@ public sealed class Invoice : AuditableEntity
     /// <see cref="InvoiceStatus.Credited"/>. Une facture Payee reste Payee (le remboursement du
     /// client est un fait de tresorerie distinct) ; une facture annulee reste annulee.
     /// </summary>
-    internal void RegisterCreditNote(decimal creditNoteTotalInclVat, bool fullyCredited)
+    internal void RegisterCreditNote(decimal creditNoteTotalInclVat, decimal creditNoteStampDuty, bool fullyCredited)
     {
         if (!CanReceiveCreditNote)
         {
@@ -366,7 +513,13 @@ public sealed class Invoice : AuditableEntity
             throw new InvalidOperationException("Le cumul des avoirs ne peut pas depasser le total de la facture.");
         }
 
+        if (creditNoteStampDuty < 0m || creditNoteStampDuty > StampDutyDue)
+        {
+            throw new InvalidOperationException("Le droit de timbre contre-passe ne peut pas depasser le droit encore du.");
+        }
+
         CreditedTotalInclVat += creditNoteTotalInclVat;
+        CreditedStampDuty += creditNoteStampDuty;
 
         if (fullyCredited && Status == InvoiceStatus.Issued)
         {

@@ -1731,6 +1731,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("reason");
 
+                    b.Property<decimal>("StampDutyAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("stamp_duty_amount");
+
                     b.Property<decimal>("TotalExclVat")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -2001,6 +2006,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(160)")
                         .HasColumnName("created_by");
 
+                    b.Property<decimal>("CreditedStampDuty")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("credited_stamp_duty");
+
                     b.Property<decimal>("CreditedTotalInclVat")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -2117,6 +2127,25 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)")
                         .HasColumnName("paid_by");
+
+                    b.Property<string>("SettlementMethod")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("settlement_method");
+
+                    b.Property<decimal>("StampDutyAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("stamp_duty_amount");
+
+                    b.Property<bool>("StampDutyAppliedAtPayment")
+                        .HasColumnType("boolean")
+                        .HasColumnName("stamp_duty_applied_at_payment");
+
+                    b.Property<decimal>("StampDutyBase")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("stamp_duty_base");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -4173,6 +4202,105 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_sifec_transmission_mode", "mode IN ('Sandbox','Production')");
 
                             t.HasCheckConstraint("ck_sifec_transmission_status", "status IN ('Prepare','Soumis','Accepte','Rejete','Erreur')");
+                        });
+                });
+
+            modelBuilder.Entity("RaqmiSystem.Domain.Fiscalite.StampDutySchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("AboveRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("above_rate");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("created_by");
+
+                    b.Property<decimal>("ExemptionThreshold")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("exemption_threshold");
+
+                    b.Property<decimal>("FirstBracketCeiling")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("first_bracket_ceiling");
+
+                    b.Property<decimal>("FirstBracketRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("first_bracket_rate");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<string>("LegalReference")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("legal_reference");
+
+                    b.Property<decimal?>("MaximumDuty")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("maximum_duty");
+
+                    b.Property<decimal>("MinimumDuty")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("minimum_duty");
+
+                    b.Property<decimal>("SecondBracketCeiling")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("second_bracket_ceiling");
+
+                    b.Property<decimal>("SecondBracketRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("second_bracket_rate");
+
+                    b.Property<string>("SingletonKey")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("singleton_key");
+
+                    b.Property<decimal>("TrancheSize")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("tranche_size");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SingletonKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_stamp_duty_schedule_singleton_key");
+
+                    b.ToTable("stamp_duty_schedule", "fiscalite", t =>
+                        {
+                            t.HasCheckConstraint("ck_stamp_duty_schedule_singleton", "singleton_key = 'GLOBAL'");
                         });
                 });
 

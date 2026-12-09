@@ -8,8 +8,9 @@ et fige l'identité du client et de l'émetteur, règlement, annulation motivée
 **facture d'avoir** (totale ou partielle) pour corriger une facture émise — en pratique algérienne,
 une facture émise ne se supprime ni ne s'annule. L'émission alimente le registre TVA ventes du
 module Fiscalité (ligne `Vente`), l'avoir y écrit une ligne `Avoir` retranchée de la TVA collectée ;
-pour les articles suivis en stock, l'émission sort la marchandise. Le module ne calcule **pas le
-droit de timbre**.
+pour les articles suivis en stock, l'émission sort la marchandise. Le **droit de timbre** sur les
+règlements en espèces est calculé, imprimé en ligne distincte et contre-passé par l'avoir (voir
+« Droit de timbre »).
 
 Écrans : onglet `CustomersTabItem` (« Clients »), vue `Views/CustomersView.xaml` ; onglet
 `InvoicesTabItem` (« Facturation »), vue `Views/InvoicesView.xaml`. Même domaine `Billing`, même
@@ -66,7 +67,11 @@ accès à ces deux écrans.
   unité, date de facture (libre, antidatable), totaux HT, TVA et TTC stockés, numéro (nul en
   brouillon), instantanés du client et de l'émetteur, traces de règlement et d'annulation, lien
   vers l'encaissement de trésorerie, **cumul TTC des avoirs** (`credited_total_incl_vat`) ; le
-  reste dû (`AmountDue`) est le TTC moins ce cumul.
+  reste dû (`AmountDue`) est le TTC moins ce cumul. Droit de timbre (P1-3) : mode de règlement retenu
+  (`settlement_method`), base et montant du droit (`stamp_duty_base`, `stamp_duty_amount`), part
+  contre-passée par les avoirs (`credited_stamp_duty`), droit déterminé au règlement
+  (`stamp_duty_applied_at_payment`) ; « net à payer » (`TotalToPay`) = TTC + droit.
+  L'avoir porte le droit qu'il contre-passe (`finance.credit_notes.stamp_duty_amount`).
 - **`CreditNote`** (`finance.credit_notes`) et **`CreditNoteLine`** (`finance.credit_note_lines`) :
   facture d'avoir, émise dès sa création (pas de brouillon), numéro `AV-{préfixe}-{année}-{séquence:D6}`
   (série propre à l'établissement, année d'émission), facture corrigée (identifiant, numéro, date), motif,
@@ -99,7 +104,7 @@ le dit dans la réponse. Avec un mode, il crée et confirme un encaissement du m
 même transaction. Annuler ensuite cet encaissement en trésorerie **rouvre la facture** : `Issued`,
 détachée, de nouveau réglable (trace `finance.invoice.reopened`) — ou `Credited` si un avoir l'a
 entièrement corrigée entre-temps. Avec un mode de paiement, l'encaissement porte le **reste dû**
-(TTC moins les avoirs déjà émis). L'**annulation** ne vaut que pour un brouillon : elle change le
+(TTC moins les avoirs déjà émis), plus le droit de timbre encore dû quand le règlement est en espèces. L'**annulation** ne vaut que pour un brouillon : elle change le
 statut et trace motif et auteur.
 
 Ce que fait la **facture d'avoir**, dans **une seule transaction `Serializable`** : contrôle que la
@@ -153,6 +158,77 @@ démarrer la série d'un établissement à un numéro arbitraire, avec les numé
 établissements comme trous apparents ; un préfixe modifiable après usage permettrait à un autre
 établissement de reprendre un préfixe abandonné et de réémettre ses numéros.
 
+## Droit de timbre (P1-3)
+
+**Règle appliquée.** Code du timbre consolidé 2026 (ONCA), **art. 100-I**, modifié en dernier lieu
+par l'**art. 46 de la loi de finances pour 2025** : les titres qui constatent un paiement portent un
+droit fixé **par tranche de 100 DA ou fraction de tranche** :
+
+| Somme réglée | Droit par tranche de 100 DA |
+|---|---|
+| jusqu'à 300 DA | aucun droit |
+| de 300,01 à 30 000 DA | 1 DA |
+| de 30 000,01 à 100 000 DA | 1,5 DA |
+| au-delà de 100 000 DA | 2 DA |
+
+Le droit ne peut être inférieur à **5 DA** ; il n'a plus de plafond. Exonérés : règlement par chèque ou virement (art. 258, sous condition de mentions), dépôt
+d'espèces en banque (art. 258 quater), **moyen de paiement électronique** (art. 258 quinquies, créé
+par l'art. 47 LF 2025). Seul `PaymentMethod.Cash` porte donc le droit ; la carte est traitée comme
+un paiement électronique. Exemples : 1 190 DA → 12 DA ; 43 600 DA → 436 × 1,5 = 654 DA ;
+301 DA → 5 DA (minimum) ; 300 DA → 0.
+
+**Paramétrable.** Le barème (seuil d'exonération, taille de tranche, deux plafonds de palier, trois
+droits par tranche, minimum, plafond facultatif, référence légale — servie par l'API, pas imprimée : le PDF cite
+l'art. 100-I en dur —, activation) vit dans
+`fiscalite.stamp_duty_schedule` (ligne unique, `StampDutySchedule`). Tant qu'aucun administrateur ne
+l'a enregistré, le barème LF 2025 ci-dessus s'applique. Routes : `GET /api/v1/fiscalite/droit-de-timbre`
+et `GET …/simulation?montant=` (`finance.fiscal.read`), `PUT /api/v1/fiscalite/droit-de-timbre`
+(`settings.write`, audit `fiscalite.stamp_duty_schedule.saved`). Pas d'écran : API seulement.
+
+**Où le droit naît.**
+
+- **À l'émission**, si la requête déclare `SettlementMethod = Cash` : droit calculé sur le TTC, figé
+  avec la facture, imprimé sur le PDF en ligne « Droit de timbre (règlement en espèces) » puis
+  « Net à payer » ; conditions de règlement « espèces ».
+- **Au règlement en espèces** d'une facture non déclarée en espèces : droit calculé sur le reste dû
+  et noté sur la facture (`stamp_duty_applied_at_payment`). L'encaissement porte reste dû + droit.
+  Si l'encaissement est annulé, ce droit tombe avec lui.
+- **Autre mode** sur une facture émise payable en espèces avec un droit : **refusé** (la pièce
+  imprimée annonce un droit) — la corriger par un avoir et en émettre une nouvelle.
+
+**Avoir (contre-passation).** Après l'avoir, le droit restant sur la facture est celui du barème
+appliqué à la somme nette encore due ; l'avoir contre-passe la différence (`StampDutyAmount`),
+l'imprime en ligne « Droit de timbre contre-passé » et « Total de l'avoir » = TTC + droit. Un avoir
+qui solde la facture contre-passe tout le droit. La facture elle-même ne change pas.
+
+**Ni TVA, ni registre TVA.** Le droit n'entre ni dans le HT, ni dans la TVA, ni dans le TTC, ni dans
+le récapitulatif par taux ; les lignes `Vente` et `Avoir` du registre TVA ventes n'en portent rien
+(`StampDutyBillingTests`).
+
+**Points à faire valider par un expert-comptable.**
+
+1. Lecture « taux du palier appliqué à toutes les tranches » (non marginale) de l'art. 100-I, et
+   base = montant TTC réglé.
+2. Arrondi : le droit est gardé au centime (1,5 DA × tranches) ; faut-il l'arrondir au dinar ?
+3. Carte bancaire assimilée à un « moyen de paiement électronique » (art. 258 quinquies), donc
+   exonérée ; chèque et virement exonérés sans contrôle des mentions exigées par l'art. 258.
+4. Contre-passation par l'avoir (barème sur la somme nette) et remboursement du droit au client ;
+   ou au contraire droit définitivement acquis au Trésor.
+5. Droit déterminé au règlement d'une facture déjà imprimée : la facture archivée ne le montre pas
+   (seule la quittance/encaissement le porte) — faut-il une pièce de quittance distincte ?
+6. Refus de régler autrement qu'en espèces une facture émise « payable en espèces ».
+7. Comptabilisation (compte de l'État, déclaration G50 du droit collecté) : non faite ici, relève de
+   P1-6 (écritures automatiques).
+8. Textes des mentions du PDF (`InvoiceDocumentDefaults`).
+
+9. Évolution à surveiller : un projet de loi de finances 2027 plafonnerait à nouveau le droit d'une
+   facture réglée en espèces (source secondaire, non vérifiée) — le plafond est paramétrable.
+
+Source consultée le 2026-12-08 : Code du timbre consolidé 2026 publié par l'ONCA
+(<https://onca.dz/uploads/org/reglementation_b8a0dd58b3fe184a.pdf>), art. 100, 258 à 258 quinquies et
+leurs notes de modification. Le texte du Journal officiel de la LF 2025 n'a pas été relu.
+
+
 ## Règles
 
 | Règle | Où |
@@ -178,6 +254,7 @@ démarrer la série d'un établissement à un numéro arbitraire, avec les numé
 | Numéro d'avoir `AV-{préfixe}-{année}-{séquence:D6}`, série propre à l'établissement de la facture, année d'émission ; index `ux_credit_notes_number` et `ux_credit_notes_unit_year_sequence` (anciens avoirs : `ux_credit_notes_legacy_year_sequence`) ; collision = `409` rejouable, rien d'écrit | `CreditNote.FormatNumber`, `DocumentNumbering.NextCreditNoteSequenceAsync` |
 | Avoirs concurrents sur la même facture : `Serializable` + `UPDATE` conditionnel sur le statut ; course perdue = `409` | `BillingService.IssueCreditNoteAsync` |
 | Cumul des avoirs ≤ TTC de la facture ; `Credited` quand toutes les quantités sont créditées | `Invoice.RegisterCreditNote` |
+| Droit de timbre : espèces seulement, barème paramétrable (art. 100-I CT) ; déclaré à l'émission ou déterminé au règlement ; autre mode refusé sur une facture émise payable en espèces ; contre-passé par l'avoir ; jamais au registre TVA | `StampDutySchedule`, `Invoice.DeclareSettlementMethod`, `RecordSettlement`, `CreditNote.IssueAgainst` |
 | Audit : `finance.customer.*`, `finance.invoice.created`, `.lines_updated`, `.issued`, `.paid`, `.cancelled`, `finance.credit_note.issued` ; `.reopened` par la trésorerie ; `documents.credit_note.rendered` au premier rendu du PDF d'avoir | `BillingService.WriteAuditAsync`, `TreasuryService.CancelReceiptAsync`, `DocumentService` |
 
 ## Limites connues
@@ -213,7 +290,10 @@ démarrer la série d'un établissement à un numéro arbitraire, avec les numé
    « Numérotation par établissement »). Restent : le préfixe ne se règle que par l'API (l'écran
    des unités ne l'affiche pas encore) ; l'émission avec sortie de stock ne réessaie pas sur
    collision (`409` rejouable) ; les pièces déjà émises restent dans l'ancienne série unique.
-5. **Droit de timbre non calculé** : seulement mentionné dans le texte du PDF (P1-3).
+5. **Corrigé le 2026-12-08 (P1-3)** : le droit de timbre est calculé (voir « Droit de timbre »).
+   Restent : pas d'écran pour le barème ni pour déclarer « payable en espèces » (l'écran
+   Facturation émet sans mode de règlement, l'API seule le déclare) ; pas d'écriture comptable ni
+   de déclaration du droit collecté ; les points à valider par l'expert-comptable.
 6. **Dates en UTC** (P1-12) : une facture émise le 1er janvier entre 0 h et 1 h (heure d'Alger)
    prend un numéro de l'année précédente et une date de 31 décembre au registre TVA.
 7. **L'écran règle sans mode de paiement** : « Marquer payée » passe la facture à `Paid` sans
@@ -254,9 +334,9 @@ démarrer la série d'un établissement à un numéro arbitraire, avec les numé
 | Domain | `src/RaqmiSystem.Domain/Billing/` |
 | Application | `src/RaqmiSystem.Application/Billing/`, `src/RaqmiSystem.Infrastructure/Billing/` |
 | API | `src/RaqmiSystem.Api/Endpoints/BillingEndpoints.cs` |
-| PostgreSQL | `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs`, `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs`, `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829214749_GlobalSettings.cs` (instantané de l'émetteur), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs` (code article, TVA figée, lien d'encaissement), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261208100000_CreditNotes.cs` (avoirs, cumul crédité, statut `Credited` ; écrite à la main, `dotnet ef` étant bloqué sur le poste — validée par `PostgresMigrationTests` en CI), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261211000100_InvoiceNumberingPerUnit.cs` (série par établissement : préfixes, index filtrés ; écrite à la main) |
+| PostgreSQL | `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829150212_P1WaveOne.cs`, `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829152320_P1WaveOneHardening.cs`, `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260829214749_GlobalSettings.cs` (instantané de l'émetteur), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20260905201326_SalesChain.cs` (code article, TVA figée, lien d'encaissement), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261208100000_CreditNotes.cs` (avoirs, cumul crédité, statut `Credited` ; écrite à la main, `dotnet ef` étant bloqué sur le poste — validée par `PostgresMigrationTests` en CI), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261211000100_InvoiceNumberingPerUnit.cs` (série par établissement : préfixes, index filtrés ; écrite à la main), `src/RaqmiSystem.Infrastructure/Persistence/Migrations/20261211000200_StampDuty.cs` (droit de timbre ; écrite à la main) |
 | Desktop | `src/RaqmiSystem.Desktop/Views/InvoicesView.xaml` |
-| Tests | `tests/RaqmiSystem.Tests/BillingTests.cs`, `tests/RaqmiSystem.Tests/BillingEndpointTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs`, `tests/RaqmiSystem.Tests/CreditNoteTests.cs`, `tests/RaqmiSystem.Tests/CreditNoteServiceTests.cs`, `tests/RaqmiSystem.Tests/InvoiceNumberingPerUnitTests.cs`, `tests/RaqmiSystem.Tests/Postgres/PostgresInvoiceNumberingConcurrencyTests.cs` |
+| Tests | `tests/RaqmiSystem.Tests/BillingTests.cs`, `tests/RaqmiSystem.Tests/BillingEndpointTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceIssuerIdentityTests.cs`, `tests/RaqmiSystem.Tests/InvoiceIssuanceVatRegisterTests.cs`, `tests/RaqmiSystem.Tests/CreditNoteTests.cs`, `tests/RaqmiSystem.Tests/CreditNoteServiceTests.cs`, `tests/RaqmiSystem.Tests/InvoiceNumberingPerUnitTests.cs`, `tests/RaqmiSystem.Tests/Postgres/PostgresInvoiceNumberingConcurrencyTests.cs`, `tests/RaqmiSystem.Tests/StampDutyTests.cs`, `tests/RaqmiSystem.Tests/StampDutyBillingTests.cs` |
 
 Les tests de domaine couvrent le NIF, les totaux aux trois taux, la précision, la TVA figée, les
 instantanés, le numéro et les transitions. Les tests HTTP tournent sur SQLite en mémoire : cycle
