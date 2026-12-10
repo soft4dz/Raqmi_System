@@ -10517,11 +10517,11 @@ namespace RaqmiSystem.Infrastructure.Persistence.Migrations
                         .HasColumnName("notes");
 
                     b.Property<DateTime>("OccupiedFrom")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("occupied_from");
 
                     b.Property<DateTime>("OccupiedTo")
-                        .HasColumnType("timestamp with time zone")
+                        .HasColumnType("timestamp without time zone")
                         .HasColumnName("occupied_to");
 
                     b.Property<string>("Reference")

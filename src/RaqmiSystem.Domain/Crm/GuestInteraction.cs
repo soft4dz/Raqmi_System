@@ -42,7 +42,10 @@ public sealed class GuestInteraction : AuditableEntity
 
         CustomerCode = Customer.NormalizeCode(customerCode);
         HotelUnitCode = string.IsNullOrWhiteSpace(hotelUnitCode) ? null : HotelUnit.NormalizeCode(hotelUnitCode);
-        OccurredAt = occurredAt;
+        // Instant absolu, range en UTC : PostgreSQL (timestamptz via Npgsql) refuse tout decalage
+        // autre que 0, et le poste envoie l'heure d'Alger (+01:00). Meme regle que les releves
+        // de temperature (KitchenService).
+        OccurredAt = occurredAt.ToUniversalTime();
         Channel = channel;
         Direction = direction;
         Subject = CrmText.Require(subject, nameof(subject), 200);

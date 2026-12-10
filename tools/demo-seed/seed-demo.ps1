@@ -140,7 +140,8 @@ function Invoke-Api {
     catch {
         $script:Failures++
 
-        if (-not $Quiet) {
+        # RAQMI_SEED_SHOW_QUIET=1 affiche aussi les refus des appels -Quiet (diagnostic du jeu).
+        if (-not $Quiet -or $env:RAQMI_SEED_SHOW_QUIET -eq '1') {
             $detail = ''
             try {
                 $response = $_.Exception.Response
