@@ -77,6 +77,7 @@ internal static class PilotageEndpoints
 
         MapDirectionalDashboardEndpoints(pilotage);
         MapGroupOverviewEndpoints(pilotage);
+        MapGroupCockpitEndpoints(pilotage);
 
         return api;
     }
@@ -364,7 +365,114 @@ internal static class PilotageEndpoints
             CanReadAccounting: user.HasPermission(PermissionCatalog.FinanceAccountingRead),
             CanReadHumanResources: user.HasPermission(PermissionCatalog.HrEmployeeRead),
             CanReadInventory: user.HasPermission(PermissionCatalog.InventoryStockRead),
-            CanReadCrm: user.HasPermission(PermissionCatalog.CrmGuestRead));
+            CanReadCrm: user.HasPermission(PermissionCatalog.CrmGuestRead),
+            CanReadBudget: user.HasPermission(PermissionCatalog.FinanceBudgetRead),
+            CanReadApprovals: user.HasPermission(PermissionCatalog.ApprovalsRead));
+    }
+
+    /// <summary>
+    /// Cockpit du PDG (haut de l'ecran 24.2) et sa note du comite. Memes regles que les routes v2 :
+    /// dashboard.read, PERIMETRE D'UNITES (filtre hors perimetre refuse en 403 par le filtre de
+    /// route, « introuvable » cote service), chiffres retenus selon les droits des modules sources.
+    ///
+    /// - GET /pilotage/group-dashboard/v2/cockpit?period=month|quarter|year&amp;date=&amp;hotelUnitCode=
+    /// - GET /pilotage/group-dashboard/v2/cockpit/note?period=&amp;date=&amp;hotelUnitCode= (PDF d'une page)
+    ///
+    /// period vaut month par defaut ; date (yyyy-MM-dd) est une date quelconque de la periode, la
+    /// veille par defaut. Une valeur illisible est un 400 explicite.
+    /// </summary>
+    private static void MapGroupCockpitEndpoints(RouteGroupBuilder pilotage)
+    {
+        pilotage.MapGet("/group-dashboard/v2/cockpit", async (
+            string? period,
+            string? date,
+            string? hotelUnitCode,
+            ClaimsPrincipal user,
+            IGroupCockpitService service,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryParseCockpitQuery(period, date, out var kind, out var reference, out var error))
+            {
+                return Results.BadRequest(new ErrorResponse(error));
+            }
+
+            var result = await service.GetCockpitAsync(kind, reference, hotelUnitCode, user.GetUnitScope(), cancellationToken);
+
+            return !result.Succeeded || result.Value is null
+                ? result.ToHttpResult()
+                : Results.Ok(BuildFigureAccess(user).Apply(result.Value));
+        }).RequireAuthorization(PermissionCatalog.DashboardRead);
+
+        pilotage.MapGet("/group-dashboard/v2/cockpit/note", async (
+            string? period,
+            string? date,
+            string? hotelUnitCode,
+            ClaimsPrincipal user,
+            IGroupCockpitService service,
+            IGroupCockpitNoteExporter exporter,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryParseCockpitQuery(period, date, out var kind, out var reference, out var error))
+            {
+                return Results.BadRequest(new ErrorResponse(error));
+            }
+
+            var result = await service.GetCockpitAsync(kind, reference, hotelUnitCode, user.GetUnitScope(), cancellationToken);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                return result.ToHttpResult();
+            }
+
+            // La note est rendue a partir du modele DEJA filtre par droits et par perimetre.
+            var file = exporter.Render(BuildFigureAccess(user).Apply(result.Value), DateTimeOffset.UtcNow);
+            return Results.File(file.Content, file.ContentType, file.FileName);
+        }).RequireAuthorization(PermissionCatalog.DashboardRead);
+    }
+
+    private static bool TryParseCockpitQuery(
+        string? period,
+        string? date,
+        out CockpitPeriodKind kind,
+        out DateOnly? reference,
+        out string error)
+    {
+        error = string.Empty;
+        reference = null;
+
+        switch ((period ?? "month").Trim().ToLowerInvariant())
+        {
+            case "month":
+            case "mois":
+                kind = CockpitPeriodKind.Month;
+                break;
+            case "quarter":
+            case "trimestre":
+                kind = CockpitPeriodKind.Quarter;
+                break;
+            case "year":
+            case "annee":
+                kind = CockpitPeriodKind.Year;
+                break;
+            default:
+                kind = CockpitPeriodKind.Month;
+                error = "The period must be 'month', 'quarter' or 'year'.";
+                return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(date))
+        {
+            return true;
+        }
+
+        if (!DateOnly.TryParse(date.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+        {
+            error = "The date must be a valid calendar date (yyyy-MM-dd).";
+            return false;
+        }
+
+        reference = parsed;
+        return true;
     }
 
     private static bool TryParseCockpitDate(string? date, out DateOnly cockpitDate, out string error)

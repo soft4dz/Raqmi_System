@@ -215,6 +215,13 @@ public static class DependencyInjection
         services.AddScoped<IGroupOverviewService, GroupOverviewService>();
         services.AddSingleton<IGroupOverviewExporter, GroupOverviewExporter>();
 
+        // Cockpit du PDG (haut de l'ecran 24.2) et sa note du comite d'une page. Les deux seuils
+        // reglables (jours de tresorerie, montant des ordres de paiement a soumettre au PDG) sont
+        // lus dans la section Pilotage:Cockpit, avec les valeurs par defaut documentees.
+        services.AddSingleton(ReadCockpitOptions(configuration));
+        services.AddScoped<IGroupCockpitService, GroupCockpitService>();
+        services.AddSingleton<IGroupCockpitNoteExporter, GroupCockpitNoteExporter>();
+
         // Vague E1 : la chaine stocks -> achats -> cuisine.
         // InventoryService porte TROIS contrats : son propre IInventoryService et les deux
         // contrats publies vers les autres modules (IStockOperationService, consomme par les
@@ -239,5 +246,27 @@ public static class DependencyInjection
         services.AddScoped<IMiceService, MiceService>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Les reglages du cockpit du PDG (section <c>Pilotage:Cockpit</c>) : CashCoverageTargetDays
+    /// (seuil des jours de tresorerie, 60 par defaut) et PaymentOrderApprovalThreshold (montant au-dela
+    /// duquel un ordre de paiement en brouillon remonte au PDG, 1 000 000 par defaut). Une valeur
+    /// absente, illisible ou non positive garde la valeur par defaut.
+    /// </summary>
+    private static GroupCockpitOptions ReadCockpitOptions(IConfiguration configuration)
+    {
+        static decimal Read(IConfiguration configuration, string key, decimal fallback) =>
+            decimal.TryParse(
+                configuration["Pilotage:Cockpit:" + key],
+                System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out var value) && value > 0m
+                ? value
+                : fallback;
+
+        return new GroupCockpitOptions(
+            Read(configuration, nameof(GroupCockpitOptions.CashCoverageTargetDays), GroupCockpitOptions.DefaultCashCoverageTargetDays),
+            Read(configuration, nameof(GroupCockpitOptions.PaymentOrderApprovalThreshold), GroupCockpitOptions.DefaultPaymentOrderApprovalThreshold));
     }
 }

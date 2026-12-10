@@ -20,7 +20,9 @@ public sealed record PilotageFigureAccess(
     bool CanReadAccounting = true,
     bool CanReadHumanResources = true,
     bool CanReadInventory = true,
-    bool CanReadCrm = true)
+    bool CanReadCrm = true,
+    bool CanReadBudget = true,
+    bool CanReadApprovals = true)
 {
     private const string WithheldReason =
         "Non communiqué : ce chiffre exige le droit de lecture du module source ({0}).";
@@ -109,6 +111,81 @@ public sealed record PilotageFigureAccess(
             BudgetTarget = null,
             BudgetAchievementPercent = null,
             SharePercent = null,
+            Withheld = true
+        };
+    }
+
+    /// <summary>
+    /// Retire du cockpit du PDG ce que le profil ne lit pas :
+    /// - GOPPAR sans lecture de la comptabilite, jours de tresorerie sans lecture de la tresorerie
+    ///   ET de la comptabilite (le solde vient des comptes financiers) : valeur, cible, N-1 et
+    ///   ecarts a null, la carte reste affichee « — » avec la raison ;
+    /// - le DSO (ligne de la tresorerie, colonne Cash de la carte, fait marquant des creances) sans
+    ///   lecture des creances ;
+    /// - les decisions des ordres de paiement sans tresorerie, des budgets sans budget, des
+    ///   demandes de validation sans le module des validations.
+    /// </summary>
+    public GroupCockpitResponse Apply(GroupCockpitResponse cockpit)
+    {
+        ArgumentNullException.ThrowIfNull(cockpit);
+
+        var headlines = cockpit.Headlines
+            .Select(headline => headline.Code switch
+            {
+                CockpitHeadlineCodes.GopPar when !CanReadAccounting => Withhold(headline, "comptabilité"),
+                CockpitHeadlineCodes.CashDays when !CanReadTreasury => Withhold(headline, "trésorerie"),
+                CockpitHeadlineCodes.CashDays when !CanReadAccounting => Withhold(headline, "comptabilité"),
+                CockpitHeadlineCodes.CashDays when !CanReadReceivables => headline with { DsoDays = null },
+                _ => headline
+            })
+            .ToArray();
+
+        var heatmap = CanReadReceivables
+            ? cockpit.Heatmap
+            : cockpit.Heatmap
+                .Select(row => row with
+                {
+                    Cash = new CockpitHeatCell(
+                        "—",
+                        null,
+                        CockpitTone.Neutral,
+                        string.Format(System.Globalization.CultureInfo.InvariantCulture, WithheldReason, "créances"))
+                })
+                .ToArray();
+
+        return cockpit with
+        {
+            Headlines = headlines,
+            Heatmap = heatmap,
+            Highlights = cockpit.Highlights.Where(highlight => CanRead(highlight.Source)).ToArray(),
+            Decisions = cockpit.Decisions
+                .Where(decision => decision.Kind switch
+                {
+                    CockpitDecisionKinds.PaymentOrders => CanReadTreasury,
+                    CockpitDecisionKinds.BudgetPlans => CanReadBudget,
+                    CockpitDecisionKinds.Approvals => CanReadApprovals,
+                    _ => true
+                })
+                .ToArray()
+        };
+    }
+
+    private static CockpitHeadline Withhold(CockpitHeadline headline, string module)
+    {
+        return headline with
+        {
+            Value = null,
+            Target = null,
+            PreviousYearValue = null,
+            TargetGapPercent = null,
+            PreviousYearChangePercent = null,
+            ScaleMax = 0m,
+            Tone = CockpitTone.Neutral,
+            Notes = [string.Format(System.Globalization.CultureInfo.InvariantCulture, WithheldReason, module)],
+            MarginPercent = null,
+            OccupancyRatePercent = null,
+            Adr = null,
+            DsoDays = null,
             Withheld = true
         };
     }
