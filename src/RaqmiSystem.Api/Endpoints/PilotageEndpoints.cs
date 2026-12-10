@@ -75,7 +75,151 @@ internal static class PilotageEndpoints
             return Results.Ok(BuildFigureAccess(user).Apply(result));
         }).RequireAuthorization(PermissionCatalog.DashboardRead);
 
+        MapDirectionalDashboardEndpoints(pilotage);
+
         return api;
+    }
+
+    /// <summary>
+    /// Tableau de bord directionnel (module 24). Trois routes de lecture sous dashboard.read, et
+    /// toutes RESTREINTES AU PERIMETRE D'UNITES de l'appelant : le filtre de route refuse en 403
+    /// un hotelUnitCode hors perimetre (requete ou route), et le service ne lit de toute facon que
+    /// les unites du perimetre - un compte restreint qui n'en precise aucune voit les siennes,
+    /// jamais celles des autres.
+    ///
+    /// - GET /pilotage/directional-dashboard?date=&amp;period=day|mtd|ytd&amp;hotelUnitCode=
+    /// - GET /pilotage/directional-dashboard/units/{hotelUnitCode}?date=
+    /// - GET /pilotage/directional-dashboard/export?format=xlsx|pdf&amp;date=&amp;period=&amp;hotelUnitCode=
+    ///
+    /// Date par defaut : la veille du jour metier d'Alger, la journee que les unites saisissent.
+    /// </summary>
+    private static void MapDirectionalDashboardEndpoints(RouteGroupBuilder pilotage)
+    {
+        pilotage.MapGet("/directional-dashboard", async (
+            string? date,
+            string? period,
+            string? hotelUnitCode,
+            ClaimsPrincipal user,
+            IDirectionalDashboardService service,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryParseDirectionalQuery(date, period, out var businessDate, out var parsedPeriod, out var error))
+            {
+                return Results.BadRequest(new ErrorResponse(error));
+            }
+
+            var result = await service.GetDashboardAsync(
+                businessDate,
+                parsedPeriod,
+                hotelUnitCode,
+                user.GetUnitScope(),
+                cancellationToken);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                return result.ToHttpResult();
+            }
+
+            return Results.Ok(BuildFigureAccess(user).Apply(result.Value));
+        }).RequireAuthorization(PermissionCatalog.DashboardRead);
+
+        pilotage.MapGet("/directional-dashboard/units/{hotelUnitCode}", async (
+            string hotelUnitCode,
+            string? date,
+            ClaimsPrincipal user,
+            IDirectionalDashboardService service,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryParseDirectionalQuery(date, null, out var businessDate, out _, out var error))
+            {
+                return Results.BadRequest(new ErrorResponse(error));
+            }
+
+            var result = await service.GetUnitDetailAsync(
+                businessDate,
+                hotelUnitCode,
+                user.GetUnitScope(),
+                cancellationToken);
+
+            return result.ToHttpResult();
+        }).RequireAuthorization(PermissionCatalog.DashboardRead);
+
+        pilotage.MapGet("/directional-dashboard/export", async (
+            string? format,
+            string? date,
+            string? period,
+            string? hotelUnitCode,
+            ClaimsPrincipal user,
+            IDirectionalDashboardService service,
+            IDirectionalDashboardExporter exporter,
+            CancellationToken cancellationToken) =>
+        {
+            DirectionalExportFormat exportFormat;
+
+            switch ((format ?? string.Empty).Trim().ToLowerInvariant())
+            {
+                case "xlsx":
+                case "excel":
+                    exportFormat = DirectionalExportFormat.Xlsx;
+                    break;
+                case "pdf":
+                    exportFormat = DirectionalExportFormat.Pdf;
+                    break;
+                default:
+                    return Results.BadRequest(new ErrorResponse("The export format must be 'xlsx' or 'pdf'."));
+            }
+
+            if (!TryParseDirectionalQuery(date, period, out var businessDate, out var parsedPeriod, out var error))
+            {
+                return Results.BadRequest(new ErrorResponse(error));
+            }
+
+            var result = await service.GetDashboardAsync(
+                businessDate,
+                parsedPeriod,
+                hotelUnitCode,
+                user.GetUnitScope(),
+                cancellationToken);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                return result.ToHttpResult();
+            }
+
+            // Le fichier est rendu a partir du modele DEJA filtre par droits : un export ne montre
+            // jamais ce que l'ecran retient.
+            var file = exporter.Export(BuildFigureAccess(user).Apply(result.Value), exportFormat, DateTimeOffset.UtcNow);
+            return Results.File(file.Content, file.ContentType, file.FileName);
+        }).RequireAuthorization(PermissionCatalog.DashboardRead);
+    }
+
+    private static bool TryParseDirectionalQuery(
+        string? date,
+        string? period,
+        out DateOnly businessDate,
+        out DirectionalPeriod parsedPeriod,
+        out string error)
+    {
+        error = string.Empty;
+        parsedPeriod = DirectionalPeriod.Day;
+
+        if (string.IsNullOrWhiteSpace(date))
+        {
+            businessDate = BusinessClock.Today().AddDays(-1);
+        }
+        else if (!DateOnly.TryParse(date.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out businessDate))
+        {
+            error = "The date must be a valid calendar date (yyyy-MM-dd).";
+            return false;
+        }
+
+        if (!DirectionalWindows.TryParsePeriod(period, out parsedPeriod))
+        {
+            error = "The period must be 'day', 'mtd' or 'ytd'.";
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>

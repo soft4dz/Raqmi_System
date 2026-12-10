@@ -309,7 +309,8 @@ public sealed class DailyRevenueService(
 
     public async Task<UnitDashboardResponse> GetUnitDashboardAsync(
         DateOnly businessDate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IUnitScope? scope = null)
     {
         var activeUnits = await dbContext.HotelUnits
             .AsNoTracking()
@@ -347,6 +348,14 @@ public sealed class DailyRevenueService(
                 .ToArrayAsync(cancellationToken);
 
             units = activeUnits.Concat(inactiveUnitsWithEntries).ToArray();
+        }
+
+        // Perimetre d'unites (lot D du tableau directionnel) : un compte restreint ne voit ni les
+        // unites ni les recettes des autres, et les totaux ne comptent que les siennes.
+        if (scope is { IsGlobal: false })
+        {
+            units = units.Where(unit => scope.Allows(unit.Code)).ToArray();
+            revenuesForDate = revenuesForDate.Where(revenue => scope.Allows(revenue.HotelUnitCode)).ToArray();
         }
 
         return new UnitDashboardCalculator().Build(businessDate, units, revenuesForDate);

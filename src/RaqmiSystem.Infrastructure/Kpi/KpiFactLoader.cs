@@ -64,6 +64,29 @@ public sealed class KpiFactLoader(RaqmiDbContext dbContext)
     }
 
     /// <summary>
+    /// Les seuls faits d'EXPLOITATION (unites, chambres, indisponibilites, sejours, recettes
+    /// validees, factures, encaissements, objectifs budgetaires) : ce dont l'hebergement, le
+    /// chiffre d'affaires, les encaissements, le DSO et le budget ont besoin. Le tableau
+    /// directionnel les charge sur plusieurs fenetres : rapatrier a chaque fois les stocks, la
+    /// paie et la comptabilite serait du gachis. Memes requetes, memes traductions que
+    /// <see cref="LoadAsync"/> - il n'y a qu'une facon de lire un sejour pour le moteur.
+    /// </summary>
+    public async Task<KpiFactSet> LoadOperatingAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        return KpiFactSet.Empty with
+        {
+            Units = await LoadUnitsAsync(from, to, cancellationToken),
+            Rooms = await LoadRoomsAsync(cancellationToken),
+            RoomOutages = await LoadRoomOutagesAsync(from, to, cancellationToken),
+            Stays = await LoadStaysAsync(from, to, cancellationToken),
+            Revenues = await LoadRevenuesAsync(from, to, cancellationToken),
+            Invoices = await LoadInvoicesAsync(to, cancellationToken),
+            Receipts = await LoadReceiptsAsync(from, to, cancellationToken),
+            BudgetTargets = await LoadBudgetTargetsAsync(from, to, cancellationToken)
+        };
+    }
+
+    /// <summary>
     /// Unites actives, elargies aux unites desactivees qui portent des recettes validees dans la
     /// periode : un chiffre d'affaires realise avant la fermeture d'une unite ne doit jamais
     /// disparaitre silencieusement d'un total groupe - meme elargissement, meme raison que le

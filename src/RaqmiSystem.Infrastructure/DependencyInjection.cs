@@ -205,6 +205,11 @@ public static class DependencyInjection
         services.AddScoped<IGroupDashboardService, GroupDashboardService>();
         services.AddScoped<IDecCockpitService, DecCockpitService>();
 
+        // Tableau de bord directionnel (module 24) : lecture restreinte au perimetre d'unites,
+        // calcul par le moteur KPI, export Excel / PDF du meme modele.
+        services.AddScoped<IDirectionalDashboardService, DirectionalDashboardService>();
+        services.AddSingleton<IDirectionalDashboardExporter, DirectionalDashboardExporter>();
+
         // Vague E1 : la chaine stocks -> achats -> cuisine.
         // InventoryService porte TROIS contrats : son propre IInventoryService et les deux
         // contrats publies vers les autres modules (IStockOperationService, consomme par les

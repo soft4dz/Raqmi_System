@@ -65,6 +65,48 @@ public sealed record PilotageFigureAccess(bool CanReadTreasury, bool CanReadRece
         };
     }
 
+    /// <summary>
+    /// Retire du tableau directionnel la tuile Encaissements sans lecture de la tresorerie et la
+    /// tuile DSO sans lecture des creances : valeurs, comparaisons et notes a null, la tuile reste
+    /// affichee « — » avec la mention du droit manquant.
+    /// </summary>
+    public DirectionalDashboardResponse Apply(DirectionalDashboardResponse dashboard)
+    {
+        ArgumentNullException.ThrowIfNull(dashboard);
+
+        if (CanReadTreasury && CanReadReceivables)
+        {
+            return dashboard;
+        }
+
+        return dashboard with
+        {
+            Tiles = dashboard.Tiles
+                .Select(tile => tile.Code switch
+                {
+                    DirectionalTileCodes.CashIn when !CanReadTreasury => Withhold(tile),
+                    DirectionalTileCodes.Dso when !CanReadReceivables => Withhold(tile),
+                    _ => tile
+                })
+                .ToArray()
+        };
+    }
+
+    private static DirectionalTile Withhold(DirectionalTile tile)
+    {
+        return tile with
+        {
+            Value = null,
+            Quality = Domain.Kpi.KpiQuality.NotApplicable,
+            Notes = [],
+            ComparisonValue = null,
+            ComparisonVariancePercent = null,
+            PreviousYearValue = null,
+            PreviousYearVariancePercent = null,
+            Withheld = true
+        };
+    }
+
     private GroupKpiSet Apply(GroupKpiSet kpis)
     {
         return kpis with

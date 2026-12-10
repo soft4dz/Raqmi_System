@@ -358,7 +358,7 @@ public sealed class GroupDashboardCalculator
     /// closing at status Closed. The bounds are exact: the running day is never counted, and a
     /// period entirely in the future has zero unclosed days.
     /// </summary>
-    private static int CountUnclosedDays(
+    internal static int CountUnclosedDays(
         DateOnly from,
         DateOnly to,
         DateOnly today,

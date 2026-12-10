@@ -229,11 +229,18 @@ public static class HomeProjection
 
             case "revenue-yesterday":
             {
+                // Le montant affiche est le REALISE (recettes Validees) : GrandTotal additionne
+                // aussi brouillons et rejetees, ce n'est pas du chiffre d'affaires. Le provisoire
+                // (Soumises) est dit a part dans la legende, avec son statut.
                 var dashboard = r.UnitDashboardYesterday!;
+                var provisional = dashboard.SubmittedTotal > 0m
+                    ? $" · {FormatAmount(dashboard.SubmittedTotal, currency, culture)} provisoire (soumis)"
+                    : string.Empty;
+
                 return new Reading(
-                    FormatAmount(dashboard.GrandTotal, currency, culture),
-                    $"{dashboard.UnitsWithEntry}/{dashboard.TotalUnits} unités saisies · {dashboard.UnitsMissing} manquantes · {dashboard.UnitsPendingValidation} à valider",
-                    dashboard.GrandTotal == 0 && dashboard.UnitsWithEntry == 0);
+                    FormatAmount(dashboard.ValidatedTotal, currency, culture),
+                    $"validé · {dashboard.UnitsWithEntry}/{dashboard.TotalUnits} unités saisies · {dashboard.UnitsMissing} manquantes · {dashboard.UnitsPendingValidation} à valider{provisional}",
+                    dashboard.ValidatedTotal == 0 && dashboard.SubmittedTotal == 0 && dashboard.UnitsWithEntry == 0);
             }
 
             case "revenue-draft":

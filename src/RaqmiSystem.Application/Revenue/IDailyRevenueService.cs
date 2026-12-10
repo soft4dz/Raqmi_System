@@ -51,7 +51,12 @@ public interface IDailyRevenueService
         DailyRevenueStatus? status,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Saisie des recettes des unites a une date. Avec un <paramref name="scope"/> restreint,
+    /// seules les unites du perimetre sont rendues et comptees dans les totaux.
+    /// </summary>
     Task<UnitDashboardResponse> GetUnitDashboardAsync(
         DateOnly businessDate,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        IUnitScope? scope = null);
 }
