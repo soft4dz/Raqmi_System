@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Pilotage;
+using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Budgeting;
 using RaqmiSystem.Domain.Closing;
@@ -36,6 +37,7 @@ public sealed class GroupDashboardService(RaqmiDbContext dbContext) : IGroupDash
     public async Task<ApplicationResult<GroupDashboardResponse>> GetGroupDashboardAsync(
         DateOnly from,
         DateOnly to,
+        IUnitScope scope,
         CancellationToken cancellationToken)
     {
         if (to < from)
@@ -139,13 +141,32 @@ public sealed class GroupDashboardService(RaqmiDbContext dbContext) : IGroupDash
             to,
             today,
             nowUtc,
-            unitInfos,
-            currentFacts,
-            previousFacts,
-            budgetTargets,
-            closedDays);
+            unitInfos.Where(unit => scope.Allows(unit.Code)).ToArray(),
+            ScopeFacts(currentFacts, scope),
+            ScopeFacts(previousFacts, scope),
+            budgetTargets.Where(target => scope.Allows(target.HotelUnitCode)).ToArray(),
+            closedDays.Where(closing => scope.Allows(closing.HotelUnitCode)).ToArray());
 
         return ApplicationResult<GroupDashboardResponse>.Success(response);
+    }
+
+    /// <summary>
+    /// Restreint les faits d'une periode au perimetre de l'appelant : le calculateur additionne les
+    /// faits qu'il recoit pour les totaux du groupe, une recette d'une unite hors perimetre ne doit
+    /// donc jamais lui parvenir.
+    /// </summary>
+    private static GroupPeriodFacts ScopeFacts(GroupPeriodFacts facts, IUnitScope scope)
+    {
+        if (scope.IsGlobal)
+        {
+            return facts;
+        }
+
+        return new GroupPeriodFacts(
+            facts.Revenues.Where(revenue => scope.Allows(revenue.HotelUnitCode)).ToArray(),
+            facts.Receipts.Where(receipt => scope.Allows(receipt.HotelUnitCode)).ToArray(),
+            facts.Invoices.Where(invoice => scope.Allows(invoice.HotelUnitCode)).ToArray(),
+            facts.Stays.Where(stay => scope.Allows(stay.HotelUnitCode)).ToArray());
     }
 
     private async Task<GroupPeriodFacts> LoadPeriodFactsAsync(

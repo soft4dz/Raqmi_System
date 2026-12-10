@@ -210,6 +210,11 @@ public static class DependencyInjection
         services.AddScoped<IDirectionalDashboardService, DirectionalDashboardService>();
         services.AddSingleton<IDirectionalDashboardExporter, DirectionalDashboardExporter>();
 
+        // Tableau de bord du PDG (module 24.2) : sections du moteur KPI, unites, series, alertes,
+        // perimetre d'unites applique, export Excel / PDF du meme modele.
+        services.AddScoped<IGroupOverviewService, GroupOverviewService>();
+        services.AddSingleton<IGroupOverviewExporter, GroupOverviewExporter>();
+
         // Vague E1 : la chaine stocks -> achats -> cuisine.
         // InventoryService porte TROIS contrats : son propre IInventoryService et les deux
         // contrats publies vers les autres modules (IStockOperationService, consomme par les

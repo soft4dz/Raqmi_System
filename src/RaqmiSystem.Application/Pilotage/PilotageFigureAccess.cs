@@ -14,10 +14,104 @@ namespace RaqmiSystem.Application.Pilotage;
 /// fausse) ; une liste retenue est vide et son compteur null. Le retrait est fait APRES le
 /// calcul, en code pur : les calculateurs restent inchanges et testables sans profil.
 /// </summary>
-public sealed record PilotageFigureAccess(bool CanReadTreasury, bool CanReadReceivables)
+public sealed record PilotageFigureAccess(
+    bool CanReadTreasury,
+    bool CanReadReceivables,
+    bool CanReadAccounting = true,
+    bool CanReadHumanResources = true,
+    bool CanReadInventory = true,
+    bool CanReadCrm = true)
 {
+    private const string WithheldReason =
+        "Non communiqué : ce chiffre exige le droit de lecture du module source ({0}).";
+
     /// <summary>Acces complet - pour les appels internes et les tests.</summary>
     public static PilotageFigureAccess Full { get; } = new(true, true);
+
+    /// <summary>Le profil lit-il le module source de cet indicateur ?</summary>
+    public bool CanRead(GroupFigureSource source)
+    {
+        return source switch
+        {
+            GroupFigureSource.Treasury => CanReadTreasury,
+            GroupFigureSource.Receivables => CanReadReceivables,
+            GroupFigureSource.Accounting => CanReadAccounting,
+            GroupFigureSource.HumanResources => CanReadHumanResources,
+            GroupFigureSource.Inventory => CanReadInventory,
+            GroupFigureSource.Crm => CanReadCrm,
+            _ => true
+        };
+    }
+
+    /// <summary>
+    /// Retire du tableau du PDG ce que le profil ne lit pas : chaque indicateur d'un module source
+    /// non lisible est retenu (valeur, N-1, budget et notes a null, la raison dite) ; une section
+    /// dont tout est retenu est marquee retenue et l'ecran la masque ; la colonne encaissements
+    /// des unites tombe sans tresorerie ; les alertes de creances (factures de plus de 60 jours,
+    /// DSO) et de tresorerie (sorties engagees) disparaissent sans le droit correspondant.
+    /// </summary>
+    public GroupOverviewResponse Apply(GroupOverviewResponse dashboard)
+    {
+        ArgumentNullException.ThrowIfNull(dashboard);
+
+        var sections = dashboard.Sections
+            .Select(section =>
+            {
+                var indicators = section.Indicators
+                    .Select(indicator => CanRead(indicator.Source) ? indicator : Withhold(indicator))
+                    .ToArray();
+
+                return section with
+                {
+                    Indicators = indicators,
+                    Withheld = indicators.Length > 0 && indicators.All(indicator => indicator.Withheld)
+                };
+            })
+            .ToArray();
+
+        return dashboard with
+        {
+            Sections = sections,
+            Units = CanReadTreasury
+                ? dashboard.Units
+                : dashboard.Units.Select(row => row with { ConfirmedReceipts = null }).ToArray(),
+            Alerts = dashboard.Alerts
+                .Where(alert => alert.Type switch
+                {
+                    GroupOverviewAlertType.OverdueInvoices or GroupOverviewAlertType.DsoAboveThreshold => CanReadReceivables,
+                    GroupOverviewAlertType.CommittedOutflowAboveInflow => CanReadTreasury,
+                    _ => true
+                })
+                .ToArray()
+        };
+    }
+
+    private static GroupIndicator Withhold(GroupIndicator indicator)
+    {
+        var module = indicator.Source switch
+        {
+            GroupFigureSource.Treasury => "trésorerie",
+            GroupFigureSource.Receivables => "créances",
+            GroupFigureSource.Accounting => "comptabilité",
+            GroupFigureSource.HumanResources => "ressources humaines",
+            GroupFigureSource.Inventory => "stocks",
+            GroupFigureSource.Crm => "CRM",
+            _ => "exploitation"
+        };
+
+        return indicator with
+        {
+            Value = null,
+            Quality = Domain.Kpi.KpiQuality.NotApplicable,
+            Notes = [string.Format(System.Globalization.CultureInfo.InvariantCulture, WithheldReason, module)],
+            PreviousYearValue = null,
+            PreviousYearVariancePercent = null,
+            BudgetTarget = null,
+            BudgetAchievementPercent = null,
+            SharePercent = null,
+            Withheld = true
+        };
+    }
 
     /// <summary>Retire du dashboard PDG les chiffres des modules que l'appelant ne lit pas.</summary>
     public GroupDashboardResponse Apply(GroupDashboardResponse dashboard)

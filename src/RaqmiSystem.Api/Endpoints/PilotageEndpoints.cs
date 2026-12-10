@@ -46,7 +46,7 @@ internal static class PilotageEndpoints
             IGroupDashboardService service,
             CancellationToken cancellationToken) =>
         {
-            var result = await service.GetGroupDashboardAsync(from, to, cancellationToken);
+            var result = await service.GetGroupDashboardAsync(from, to, user.GetUnitScope(), cancellationToken);
 
             if (!result.Succeeded || result.Value is null)
             {
@@ -76,8 +76,137 @@ internal static class PilotageEndpoints
         }).RequireAuthorization(PermissionCatalog.DashboardRead);
 
         MapDirectionalDashboardEndpoints(pilotage);
+        MapGroupOverviewEndpoints(pilotage);
 
         return api;
+    }
+
+    /// <summary>
+    /// Tableau de bord du PDG, version complete (module 24.2). Trois routes de lecture sous
+    /// dashboard.read, RESTREINTES AU PERIMETRE D'UNITES de l'appelant (le filtre de route refuse
+    /// en 403 un hotelUnitCode hors perimetre ; le service ne lit que les unites autorisees) et
+    /// filtrees par droits de lecture des modules sources (tresorerie, creances, comptabilite, RH,
+    /// stocks, CRM : voir <see cref="PilotageFigureAccess"/>).
+    ///
+    /// - GET /pilotage/group-dashboard/v2?from=&amp;to=&amp;hotelUnitCode=
+    /// - GET /pilotage/group-dashboard/v2/units/{hotelUnitCode}?from=&amp;to=
+    /// - GET /pilotage/group-dashboard/v2/export?format=xlsx|pdf&amp;from=&amp;to=&amp;hotelUnitCode=
+    ///
+    /// Les deux bornes sont obligatoires et lisibles (yyyy-MM-dd), sinon 400 ; l'ordre et la taille
+    /// de la fenetre (366 jours) sont controles par le service (400 aussi).
+    /// </summary>
+    private static void MapGroupOverviewEndpoints(RouteGroupBuilder pilotage)
+    {
+        pilotage.MapGet("/group-dashboard/v2", async (
+            string? from,
+            string? to,
+            string? hotelUnitCode,
+            ClaimsPrincipal user,
+            IGroupOverviewService service,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryParsePeriod(from, to, out var periodFrom, out var periodTo, out var error))
+            {
+                return Results.BadRequest(new ErrorResponse(error));
+            }
+
+            var result = await service.GetOverviewAsync(periodFrom, periodTo, hotelUnitCode, user.GetUnitScope(), cancellationToken);
+
+            return !result.Succeeded || result.Value is null
+                ? result.ToHttpResult()
+                : Results.Ok(BuildFigureAccess(user).Apply(result.Value));
+        }).RequireAuthorization(PermissionCatalog.DashboardRead);
+
+        pilotage.MapGet("/group-dashboard/v2/units/{hotelUnitCode}", async (
+            string hotelUnitCode,
+            string? from,
+            string? to,
+            ClaimsPrincipal user,
+            IGroupOverviewService service,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryParsePeriod(from, to, out var periodFrom, out var periodTo, out var error))
+            {
+                return Results.BadRequest(new ErrorResponse(error));
+            }
+
+            var result = await service.GetOverviewAsync(periodFrom, periodTo, hotelUnitCode, user.GetUnitScope(), cancellationToken);
+
+            return !result.Succeeded || result.Value is null
+                ? result.ToHttpResult()
+                : Results.Ok(BuildFigureAccess(user).Apply(result.Value));
+        }).RequireAuthorization(PermissionCatalog.DashboardRead);
+
+        pilotage.MapGet("/group-dashboard/v2/export", async (
+            string? format,
+            string? from,
+            string? to,
+            string? hotelUnitCode,
+            ClaimsPrincipal user,
+            IGroupOverviewService service,
+            IGroupOverviewExporter exporter,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryParseExportFormat(format, out var exportFormat))
+            {
+                return Results.BadRequest(new ErrorResponse("The export format must be 'xlsx' or 'pdf'."));
+            }
+
+            if (!TryParsePeriod(from, to, out var periodFrom, out var periodTo, out var error))
+            {
+                return Results.BadRequest(new ErrorResponse(error));
+            }
+
+            var result = await service.GetOverviewAsync(periodFrom, periodTo, hotelUnitCode, user.GetUnitScope(), cancellationToken);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                return result.ToHttpResult();
+            }
+
+            // Le fichier est rendu a partir du modele DEJA filtre par droits et par perimetre.
+            var file = exporter.Export(BuildFigureAccess(user).Apply(result.Value), exportFormat, DateTimeOffset.UtcNow);
+            return Results.File(file.Content, file.ContentType, file.FileName);
+        }).RequireAuthorization(PermissionCatalog.DashboardRead);
+    }
+
+    private static bool TryParsePeriod(string? from, string? to, out DateOnly periodFrom, out DateOnly periodTo, out string error)
+    {
+        error = string.Empty;
+        periodTo = default;
+
+        if (string.IsNullOrWhiteSpace(from) || string.IsNullOrWhiteSpace(to))
+        {
+            periodFrom = default;
+            error = "Both 'from' and 'to' are required (yyyy-MM-dd).";
+            return false;
+        }
+
+        if (!DateOnly.TryParse(from.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out periodFrom)
+            || !DateOnly.TryParse(to.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out periodTo))
+        {
+            error = "'from' and 'to' must be valid calendar dates (yyyy-MM-dd).";
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool TryParseExportFormat(string? format, out DirectionalExportFormat exportFormat)
+    {
+        switch ((format ?? string.Empty).Trim().ToLowerInvariant())
+        {
+            case "xlsx":
+            case "excel":
+                exportFormat = DirectionalExportFormat.Xlsx;
+                return true;
+            case "pdf":
+                exportFormat = DirectionalExportFormat.Pdf;
+                return true;
+            default:
+                exportFormat = DirectionalExportFormat.Xlsx;
+                return false;
+        }
     }
 
     /// <summary>
@@ -231,7 +360,11 @@ internal static class PilotageEndpoints
     {
         return new PilotageFigureAccess(
             CanReadTreasury: user.HasPermission(PermissionCatalog.FinanceTreasuryRead),
-            CanReadReceivables: user.HasPermission(PermissionCatalog.FinanceReceivableRead));
+            CanReadReceivables: user.HasPermission(PermissionCatalog.FinanceReceivableRead),
+            CanReadAccounting: user.HasPermission(PermissionCatalog.FinanceAccountingRead),
+            CanReadHumanResources: user.HasPermission(PermissionCatalog.HrEmployeeRead),
+            CanReadInventory: user.HasPermission(PermissionCatalog.InventoryStockRead),
+            CanReadCrm: user.HasPermission(PermissionCatalog.CrmGuestRead));
     }
 
     private static bool TryParseCockpitDate(string? date, out DateOnly cockpitDate, out string error)

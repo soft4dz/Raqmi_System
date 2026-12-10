@@ -195,7 +195,7 @@ public sealed class DirectionalDashboardCalculator
     /// (« donnee manquante ») sans aucune recette validee, « partiel » quand des journees d'unites
     /// actives n'en ont pas encore.
     /// </summary>
-    private static KpiMeasure ValidatedRevenue(
+    internal static KpiMeasure ValidatedRevenue(
         KpiFactSet facts,
         IReadOnlySet<string> scopeCodes,
         IReadOnlySet<string> activeCodes,
