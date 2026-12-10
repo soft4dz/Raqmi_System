@@ -39,4 +39,101 @@ public sealed partial class RaqmiApiClient
 
         return await ReadResponseAsync<GroupDashboardResponse>(response, cancellationToken);
     }
+
+    private const string PilotageGroupOverviewPath = "/api/v1/pilotage/group-dashboard/v2";
+
+    /// <summary>
+    /// Le tableau du PDG complet (sections, classement des unites, graphes, alertes) sur
+    /// [from, to], pour tout le perimetre du compte ou une seule unite. Lecture pure.
+    /// </summary>
+    public async Task<GroupOverviewResponse> GetGroupOverviewAsync(
+        string apiBaseUrl,
+        DateOnly from,
+        DateOnly to,
+        string? hotelUnitCode,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        var response = await SendAsync(
+            apiBaseUrl,
+            HttpMethod.Get,
+            PilotageGroupOverviewPath + "?" + GroupOverviewQuery(from, to, hotelUnitCode),
+            null,
+            includeAuthorization: true,
+            cancellationToken);
+
+        return await ReadResponseAsync<GroupOverviewResponse>(response, cancellationToken);
+    }
+
+    /// <summary>Le meme tableau, restreint a une unite (fenetre de detail).</summary>
+    public async Task<GroupOverviewResponse> GetGroupOverviewUnitAsync(
+        string apiBaseUrl,
+        DateOnly from,
+        DateOnly to,
+        string hotelUnitCode,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        var response = await SendAsync(
+            apiBaseUrl,
+            HttpMethod.Get,
+            $"{PilotageGroupOverviewPath}/units/{Uri.EscapeDataString(hotelUnitCode)}?{GroupOverviewQuery(from, to, null)}",
+            null,
+            includeAuthorization: true,
+            cancellationToken);
+
+        return await ReadResponseAsync<GroupOverviewResponse>(response, cancellationToken);
+    }
+
+    /// <summary>
+    /// L'export Excel (xlsx) ou PDF du tableau du PDG, rendu par le serveur avec les memes
+    /// droits et le meme perimetre que l'ecran.
+    /// </summary>
+    public async Task<DownloadedDocument> DownloadGroupOverviewExportAsync(
+        string apiBaseUrl,
+        DateOnly from,
+        DateOnly to,
+        string? hotelUnitCode,
+        DirectionalExportFormat format,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        var extension = format == DirectionalExportFormat.Pdf ? "pdf" : "xlsx";
+
+        using var response = await SendAsync(
+            apiBaseUrl,
+            HttpMethod.Get,
+            $"{PilotageGroupOverviewPath}/export?format={extension}&{GroupOverviewQuery(from, to, hotelUnitCode)}",
+            null,
+            includeAuthorization: true,
+            cancellationToken);
+
+        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        var disposition = response.Content.Headers.ContentDisposition;
+        var fileName = disposition?.FileNameStar ?? disposition?.FileName?.Trim('"');
+
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            fileName = $"tableau-pdg-{from:yyyy-MM-dd}-{to:yyyy-MM-dd}.{extension}";
+        }
+
+        return new DownloadedDocument(
+            fileName,
+            response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream",
+            content,
+            null);
+    }
+
+    private static string GroupOverviewQuery(DateOnly from, DateOnly to, string? hotelUnitCode)
+    {
+        var query = "from=" + from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            + "&to=" + to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        return string.IsNullOrWhiteSpace(hotelUnitCode)
+            ? query
+            : query + "&hotelUnitCode=" + Uri.EscapeDataString(hotelUnitCode);
+    }
 }

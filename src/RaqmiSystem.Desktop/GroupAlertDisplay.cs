@@ -11,6 +11,22 @@ namespace RaqmiSystem.Desktop;
 /// </summary>
 public static class GroupAlertDisplay
 {
+    /// <summary>Libelle francais d'une alerte du tableau du PDG complet (route v2).</summary>
+    public static string ToFrench(GroupOverviewAlertType type)
+    {
+        return type switch
+        {
+            GroupOverviewAlertType.UnclosedDays => "Jours non clôturés",
+            GroupOverviewAlertType.PendingValidation => "Recettes en attente de validation",
+            GroupOverviewAlertType.OverdueInvoices => "Factures impayées de plus de 60 jours",
+            GroupOverviewAlertType.BudgetBehind => "Budget en retard",
+            GroupOverviewAlertType.RevenueDecline => "CA en baisse vs N-1",
+            GroupOverviewAlertType.DsoAboveThreshold => "DSO au-dessus du seuil",
+            GroupOverviewAlertType.CommittedOutflowAboveInflow => "Sorties engagées > encaissements attendus",
+            _ => type.ToString()
+        };
+    }
+
     public static string ToFrench(GroupAlertType type)
     {
         return type switch

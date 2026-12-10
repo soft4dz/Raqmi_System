@@ -1,603 +1,428 @@
 <UserControl x:Class="RaqmiSystem.Desktop.Views.GroupDashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RaqmiSystem.Desktop"
+             xmlns:views="clr-namespace:RaqmiSystem.Desktop.Views"
+             xmlns:controls="clr-namespace:RaqmiSystem.Desktop.Controls"
              FontFamily="{StaticResource AppFontFamily}">
 
-    <!-- Dashboard PDG (module 24.2) : vision groupe en lecture pure. Toutes les unites
-         d'un coup, sur une periode, avec comparaison N-1. Aucune action d'ecriture sur
-         cet ecran ; tous les chiffres viennent du serveur (GET /pilotage/group-dashboard),
-         rien n'est recalcule localement. -->
+    <!-- Tableau de bord du PDG (module 24.2) : lecture pure, sur le perimetre d'unites du
+         compte. Periode rapide ou libre, filtre d'unite, alertes de direction, six sections
+         repliables (activite, hebergement, tresorerie, rentabilite, RH, clients), graphes de
+         l'annee, classement des unites (double-clic : detail) et export Excel / PDF rendu par
+         le serveur. Tous les chiffres viennent de GET /pilotage/group-dashboard/v2 ; la vue ne
+         recalcule rien. -->
 
-    <UserControl.Resources>
-        <!-- Fleches de tendance des tuiles KPI : chevrons au trait dans une boite 14x14,
-             meme langage vectoriel que les icones de la sidebar. Le Stroke est pose par le
-             code-behind avec les teintes semantiques du theme (jamais de couleur en dur). -->
-        <PathGeometry x:Key="TrendUpGeometry" Figures="M2,9.5 L7,4.5 L12,9.5" />
-        <PathGeometry x:Key="TrendDownGeometry" Figures="M2,4.5 L7,9.5 L12,4.5" />
-    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,6,0">
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="16" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="12" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="16" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+            <!-- ======================== Barre de commande ======================== -->
+            <Border Style="{StaticResource CardBorder}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="14" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="10" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
-        <!-- ==================== En-tete et selecteur de periode ==================== -->
-        <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="Tableau de bord PDG"
+                                   Style="{StaticResource PageTitleText}" />
+                        <TextBlock x:Name="ScopeSummaryText"
+                                   Text="Vision groupe : activité, hébergement, trésorerie, rentabilité, RH et clients, comparés à N-1 et au budget."
+                                   Style="{StaticResource SubtitleText}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <WrapPanel Grid.Row="2" VerticalAlignment="Bottom">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,16,4">
+                            <TextBlock Text="Période rapide"
+                                       Style="{StaticResource CaptionText}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0" />
+                            <Button Content="Mois en cours"
+                                    Style="{StaticResource HomeChipButton}"
+                                    Margin="0,0,8,0"
+                                    Tag="CurrentMonth"
+                                    ToolTip="Du 1er au dernier jour du mois en cours (lu jusqu'à hier)"
+                                    Click="PeriodPresetButton_Click" />
+                            <Button Content="Mois précédent"
+                                    Style="{StaticResource HomeChipButton}"
+                                    Margin="0,0,8,0"
+                                    Tag="PreviousMonth"
+                                    ToolTip="Le mois civil précédent, complet"
+                                    Click="PeriodPresetButton_Click" />
+                            <Button Content="Année en cours"
+                                    Style="{StaticResource HomeChipButton}"
+                                    Margin="0,0,8,0"
+                                    Tag="CurrentYear"
+                                    ToolTip="Du 1er janvier au 31 décembre de l'année en cours (lu jusqu'à hier)"
+                                    Click="PeriodPresetButton_Click" />
+                        </StackPanel>
+
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="Du" Style="{StaticResource LabelText}" />
+                            <DatePicker x:Name="FromDatePicker"
+                                        Width="140"
+                                        ToolTip="Début de la période analysée"
+                                        AutomationProperties.Name="Du" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="Au" Style="{StaticResource LabelText}" />
+                            <DatePicker x:Name="ToDatePicker"
+                                        Width="140"
+                                        ToolTip="Fin de la période analysée (366 jours au plus)"
+                                        AutomationProperties.Name="Au" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="Unité" Style="{StaticResource LabelText}" />
+                            <ComboBox x:Name="UnitFilterComboBox"
+                                      Width="220"
+                                      DisplayMemberPath="Label"
+                                      ToolTip="Toutes les unités de votre périmètre, ou une seule"
+                                      AutomationProperties.Name="Unité"
+                                      SelectionChanged="UnitFilterComboBox_SelectionChanged" />
+                        </StackPanel>
+                        <Button x:Name="RefreshButton"
+                                Content="Actualiser"
+                                Style="{StaticResource SecondaryButton}"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Bottom"
+                                ToolTip="Recharger le tableau sur la période et l'unité choisies"
+                                Click="RefreshButton_Click" />
+                        <Button x:Name="ExportButton"
+                                Content="Exporter ▾"
+                                Style="{StaticResource PrimaryButton}"
+                                VerticalAlignment="Bottom"
+                                ToolTip="Exporter le tableau (sections, alertes, unités, mois) en Excel ou en PDF"
+                                Click="ExportButton_Click">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Excel (.xlsx)" Tag="Xlsx" Click="ExportMenuItem_Click" />
+                                    <MenuItem Header="PDF" Tag="Pdf" Click="ExportMenuItem_Click" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </WrapPanel>
+
+                    <StackPanel Grid.Row="4">
+                        <TextBlock x:Name="PeriodSummaryText"
+                                   Style="{StaticResource CaptionText}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="BudgetNoteText"
+                                   Style="{StaticResource CaptionText}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,2,0,0"
+                                   Visibility="Collapsed" />
+                        <TextBlock x:Name="HiddenSectionsText"
+                                   Style="{StaticResource CaptionText}"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,2,0,0"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ======================== Alertes de direction ======================== -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock x:Name="AlertsTitleText"
+                               Text="Alertes de direction"
+                               Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Text="Constats issus des règles du serveur : journées non clôturées, recettes soumises depuis plus de 48 h, factures de plus de 60 jours, budget en retard de plus de 10 points sur le temps écoulé, CA en baisse de plus de 15 % sur N-1, DSO au-dessus du seuil, sorties engagées à 30 jours supérieures aux encaissements attendus."
+                               Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap"
+                               Margin="0,3,0,8" />
+                    <ItemsControl x:Name="AlertsItemsControl" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource SurfaceSubtleBrush}"
+                                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="12,8"
+                                        Margin="0,0,8,8">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Style="{StaticResource StatusPill}"
+                                                    local:ThemeKey.Background="{Binding SeverityBackgroundKey}"
+                                                    Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding SeverityLabel}"
+                                                           local:ThemeKey.Foreground="{Binding SeverityForegroundKey}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding TypeLabel}"
+                                                       Style="{StaticResource BodyText}"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding UnitText}"
+                                                       Style="{StaticResource CaptionText}"
+                                                       VerticalAlignment="Center"
+                                                       Margin="8,0,0,0" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Message}"
+                                                   Style="{StaticResource CaptionText}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="NoAlertText"
+                               Text="Aucune alerte sur cette période."
+                               Style="{StaticResource CaptionText}"
+                               Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
+            <!-- ======================== Sections ======================== -->
+            <views:GroupSectionsPanel x:Name="SectionsPanel" Margin="0,12,0,0" />
+
+            <!-- ======================== Graphes ======================== -->
             <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="16" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="12" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Periodes usuelles en un clic : elles posent les deux dates puis rechargent.
-                     Les dates restent modifiables a la main. -->
-                <StackPanel Grid.Row="4" Orientation="Horizontal">
-                    <TextBlock Text="Période rapide"
-                               Style="{StaticResource CaptionText}"
-                               VerticalAlignment="Center"
-                               Margin="0,0,10,0" />
-                    <Button Content="Mois en cours"
-                            Style="{StaticResource HomeChipButton}"
-                            Margin="0,0,8,0"
-                            Tag="CurrentMonth"
-                            ToolTip="Du 1er au dernier jour du mois en cours"
-                            Click="PeriodPresetButton_Click" />
-                    <Button Content="Mois précédent"
-                            Style="{StaticResource HomeChipButton}"
-                            Margin="0,0,8,0"
-                            Tag="PreviousMonth"
-                            ToolTip="Le mois civil précédent, complet"
-                            Click="PeriodPresetButton_Click" />
-                    <Button Content="Année en cours"
-                            Style="{StaticResource HomeChipButton}"
-                            Margin="0,0,8,0"
-                            Tag="CurrentYear"
-                            ToolTip="Du 1er janvier au 31 décembre de l'année en cours"
-                            Click="PeriodPresetButton_Click" />
-                </StackPanel>
-
-                <StackPanel>
-                    <TextBlock Text="Tableau de bord PDG"
-                               Style="{StaticResource PageTitleText}" />
-                    <TextBlock Text="Vision groupe : toutes les unités d'un coup, sur la période choisie, comparées à la période équivalente un an plus tôt."
-                               Style="{StaticResource SubtitleText}"
-                               Margin="0,4,0,0" />
-                </StackPanel>
-
-                <Grid Grid.Row="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="170" />
-                        <ColumnDefinition Width="18" />
-                        <ColumnDefinition Width="170" />
-                        <ColumnDefinition Width="18" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
+                <Border Style="{StaticResource CardBorder}">
                     <StackPanel>
-                        <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                        <DatePicker x:Name="FromDatePicker"
-                                    ToolTip="Début de la période analysée (le mois courant par défaut)" AutomationProperties.Name="Du"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                        <DatePicker x:Name="ToDatePicker"
-                                    ToolTip="Fin de la période analysée" AutomationProperties.Name="Au"/>
-                    </StackPanel>
-
-                    <TextBlock x:Name="PeriodSummaryTextBlock"
-                               Grid.Column="4"
-                               Style="{StaticResource CaptionText}"
-                               VerticalAlignment="Bottom"
-                               Margin="0,0,12,6"
-                               TextWrapping="Wrap" />
-
-                    <Button x:Name="RefreshButton"
-                            Grid.Column="5"
-                            Content="Actualiser"
-                            Style="{StaticResource SecondaryButton}"
-                            ToolTip="Recharger le tableau de bord groupe sur la période sélectionnée"
-                            VerticalAlignment="Bottom"
-                            Click="RefreshButton_Click" />
-                </Grid>
-            </Grid>
-        </Border>
-
-        <!-- ======================== Tuiles KPI groupe ======================== -->
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <Border Style="{StaticResource SubtleCardBorder}">
-                <StackPanel>
-                    <TextBlock Text="Chiffre d'affaires validé"
-                               Style="{StaticResource MetricLabelText}"
-                               ToolTip="Somme des recettes journalières au statut « Validée » sur la période — les brouillons, recettes soumises ou rejetées ne comptent pas." />
-                    <TextBlock x:Name="RevenueValueText"
-                               Text="—"
-                               Style="{StaticResource MetricValueText}"
-                               Margin="0,4,0,0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <Path x:Name="RevenueTrendPath"
-                              Data="{StaticResource TrendUpGeometry}"
-                              StrokeThickness="1.5"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Width="10"
-                              Height="8"
-                              Stretch="Uniform"
-                              VerticalAlignment="Center"
-                              Margin="0,0,5,0"
-                              Visibility="Collapsed" />
-                        <TextBlock x:Name="RevenueTrendText"
-                                   Text=""
-                                   Style="{StaticResource CaptionText}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <Border Grid.Column="2" Style="{StaticResource SubtleCardBorder}">
-                <StackPanel>
-                    <TextBlock Text="Encaissements confirmés"
-                               Style="{StaticResource MetricLabelText}"
-                               ToolTip="Somme des encaissements au statut « Confirmé » sur la période — les brouillons et encaissements annulés ne comptent pas." />
-                    <TextBlock x:Name="ReceiptsValueText"
-                               Text="—"
-                               Style="{StaticResource MetricValueText}"
-                               Margin="0,4,0,0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <Path x:Name="ReceiptsTrendPath"
-                              Data="{StaticResource TrendUpGeometry}"
-                              StrokeThickness="1.5"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Width="10"
-                              Height="8"
-                              Stretch="Uniform"
-                              VerticalAlignment="Center"
-                              Margin="0,0,5,0"
-                              Visibility="Collapsed" />
-                        <TextBlock x:Name="ReceiptsTrendText"
-                                   Text=""
-                                   Style="{StaticResource CaptionText}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <Border Grid.Column="4" Style="{StaticResource SubtleCardBorder}">
-                <StackPanel>
-                    <TextBlock Text="Encours clients"
-                               Style="{StaticResource MetricLabelText}"
-                               ToolTip="Factures émises et non payées à la fin de la période, pour leur total TTC — l'ancienneté part de la date de facture (aucune échéance n'existe dans le système)." />
-                    <TextBlock x:Name="ReceivablesValueText"
-                               Text="—"
-                               Style="{StaticResource MetricValueText}"
-                               Margin="0,4,0,0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <Path x:Name="ReceivablesTrendPath"
-                              Data="{StaticResource TrendUpGeometry}"
-                              StrokeThickness="1.5"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Width="10"
-                              Height="8"
-                              Stretch="Uniform"
-                              VerticalAlignment="Center"
-                              Margin="0,0,5,0"
-                              Visibility="Collapsed" />
-                        <TextBlock x:Name="ReceivablesTrendText"
-                                   Text=""
-                                   Style="{StaticResource CaptionText}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <Border Grid.Column="6" Style="{StaticResource SubtleCardBorder}">
-                <StackPanel>
-                    <TextBlock Text="Taux d'occupation groupe"
-                               Style="{StaticResource MetricLabelText}"
-                               ToolTip="Nuits occupées / nuits disponibles sur les chambres actives — tout séjour non annulé et non no-show occupe ses nuits (réservé, arrivé ou parti compris)." />
-                    <TextBlock x:Name="OccupancyValueText"
-                               Text="—"
-                               Style="{StaticResource MetricValueText}"
-                               Margin="0,4,0,0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <Path x:Name="OccupancyTrendPath"
-                              Data="{StaticResource TrendUpGeometry}"
-                              StrokeThickness="1.5"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Width="10"
-                              Height="8"
-                              Stretch="Uniform"
-                              VerticalAlignment="Center"
-                              Margin="0,0,5,0"
-                              Visibility="Collapsed" />
-                        <TextBlock x:Name="OccupancyTrendText"
-                                   Text=""
-                                   Style="{StaticResource CaptionText}" />
-                    </StackPanel>
-                    <TextBlock x:Name="OccupancyNightsText"
-                               Text=""
-                               Style="{StaticResource CaptionText}"
-                               Margin="0,2,0,0" />
-                </StackPanel>
-            </Border>
-
-            <Border Grid.Column="8" Style="{StaticResource SubtleCardBorder}">
-                <StackPanel>
-                    <TextBlock Text="Unités actives"
-                               Style="{StaticResource MetricLabelText}"
-                               ToolTip="Nombre d'unités hôtelières actuellement actives dans le groupe." />
-                    <TextBlock x:Name="UnitsValueText"
-                               Text="—"
-                               Style="{StaticResource MetricValueText}"
-                               Margin="0,4,0,0" />
-                    <TextBlock x:Name="UnitsTrendText"
-                               Text=""
-                               Style="{StaticResource CaptionText}"
-                               Margin="0,4,0,0"
-                               ToolTip="Aucune comparaison N-1 possible : le système ne conserve pas l'historique d'activation des unités." />
-                </StackPanel>
-            </Border>
-        </Grid>
-
-        <!-- ================= Ce que ces chiffres comptent ================= -->
-        <Border x:Name="BasisCardBorder"
-                Grid.Row="4"
-                Style="{StaticResource SubtleCardBorder}">
-            <StackPanel>
-                <TextBlock Text="Ce que ces chiffres comptent"
-                           Style="{StaticResource MetricLabelText}" />
-                <!-- Lecture francaise des regles que le serveur joint au payload
-                     (GroupDashboardBasis) ; le texte exact du serveur est repris dans
-                     l'info-bulle de cette carte par le code-behind. Miroir des regles
-                     des modules, jamais leur remplacement. -->
-                <TextBlock Style="{StaticResource CaptionText}"
-                           Margin="0,6,0,0"
-                           TextWrapping="Wrap"
-                           Text="CA : recettes validées uniquement · Encaissements : confirmés uniquement · Encours : factures émises impayées à la fin de période (ancienneté depuis la date de facture) · Occupation : séjours non annulés / non no-show sur les chambres actives · Budget : objectif des mois couverts par la période (plans approuvés uniquement) · N-1 : période équivalente un an plus tôt ; « — » quand la référence est nulle." />
-            </StackPanel>
-        </Border>
-
-        <!-- ============ Tableau des unites + panneau des alertes ============ -->
-        <Grid Grid.Row="6">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="360" />
-            </Grid.ColumnDefinitions>
-
-            <!-- Unites classees par CA decroissant (classement renvoye par le serveur). -->
-            <Border Style="{StaticResource CardBorder}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="12" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <StackPanel>
-                        <TextBlock Text="Unités classées par chiffre d'affaires"
+                        <TextBlock x:Name="MonthlyChartTitle"
+                                   Text="CA validé par mois"
                                    Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="CA validé, part du groupe, encaissements, occupation, jours non clôturés et réalisation du budget de chaque unité sur la période."
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,8">
+                            <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource AccentActionBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="CA validé" Style="{StaticResource CaptionText}" Margin="5,0,14,0" />
+                            <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{DynamicResource BorderStrongBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="N-1" Style="{StaticResource CaptionText}" Margin="5,0,14,0" />
+                            <Rectangle Width="14" Height="2" Fill="{DynamicResource StatusSubmittedForegroundBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Objectif budgété" Style="{StaticResource CaptionText}" Margin="5,0,0,0" />
+                        </StackPanel>
+                        <controls:ColumnChart x:Name="MonthlyChart" Height="210" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="CA par catégorie"
+                                   Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Text="Répartition du CA validé de la période."
                                    Style="{StaticResource CaptionText}"
-                                   Margin="0,3,0,0"
-                                   TextWrapping="Wrap" />
-                        <!-- Dit quand la periode n'est pas finie : l'objectif budgete est celui
-                             des mois entiers, le realise s'arrete a aujourd'hui. -->
-                        <TextBlock x:Name="BudgetPeriodNoteText"
+                                   Margin="0,3,0,10" />
+                        <Grid x:Name="CategoryStackGrid" Height="22" />
+                        <ItemsControl x:Name="CategoryLegendItemsControl" Focusable="False" Margin="0,12,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="10" Height="10" CornerRadius="2"
+                                                local:ThemeKey.Background="{Binding BrushKey}"
+                                                VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource BodyText}" Margin="8,0,0,0" />
+                                        <TextBlock Grid.Column="2" Text="{Binding AmountText}" Style="{StaticResource BodyText}" />
+                                        <TextBlock Grid.Column="3" Text="{Binding ShareText}" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="NoCategoryText"
+                                   Text="Aucune recette validée sur la période."
                                    Style="{StaticResource CaptionText}"
-                                   Margin="0,3,0,0"
-                                   TextWrapping="Wrap"
                                    Visibility="Collapsed" />
                     </StackPanel>
+                </Border>
 
-                    <Grid Grid.Row="2">
-                        <DataGrid x:Name="UnitsDataGrid">
-                            <DataGrid.Columns>
-                                <!-- Code et designation dans une seule colonne : deux colonnes
-                                     etroites tronquaient l'un et l'autre (« ORN-CO… »). -->
-                                <DataGridTemplateColumn Header="Unité"
-                                                        Width="*"
-                                                        MinWidth="190"
-                                                        SortMemberPath="HotelUnitCode">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock VerticalAlignment="Center"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       ToolTip="{Binding HotelUnitName}">
-                                                <Run Text="{Binding HotelUnitCode, Mode=OneWay}"
-                                                     FontWeight="SemiBold"
-                                                     Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                <Run Text="·" Foreground="{DynamicResource TextMutedBrush}" />
-                                                <Run Text="{Binding HotelUnitName, Mode=OneWay}"
-                                                     Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            </TextBlock>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="CA validé"
-                                                    Binding="{Binding ValidatedRevenue, StringFormat={}{0:N2}}"
-                                                    Width="120"
-                                                    ElementStyle="{StaticResource AmountCellText}"
-                                                    HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
-                                <DataGridTemplateColumn Header="Part du groupe"
-                                                        Width="135"
-                                                        SortMemberPath="GroupSharePercent">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <!-- Barre de proportion : largeur proportionnelle a la
-                                                 part renvoyee par le serveur (70 px = 100 %), teinte
-                                                 accent du theme sur piste translucide. -->
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Grid Width="70" Height="8" VerticalAlignment="Center">
-                                                    <Border Background="{DynamicResource AccentSelectionBrush}"
-                                                            CornerRadius="4" />
-                                                    <Border Background="{DynamicResource AccentActionBrush}"
-                                                            CornerRadius="4"
-                                                            HorizontalAlignment="Left"
-                                                            Width="{Binding GroupShareBarWidth}" />
-                                                </Grid>
-                                                <TextBlock Text="{Binding GroupShareText}"
-                                                           Style="{StaticResource BodyText}"
-                                                           VerticalAlignment="Center"
-                                                           Margin="8,0,0,0" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Encaissements"
-                                                    Binding="{Binding ConfirmedReceipts, StringFormat={}{0:N2}, TargetNullValue=—}"
-                                                    Width="115"
-                                                    ElementStyle="{StaticResource AmountCellText}"
-                                                    HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
-                                <DataGridTemplateColumn Header="Occupation"
-                                                        Width="92"
-                                                        SortMemberPath="OccupancySortValue"
-                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding OccupancyText}"
-                                                       Style="{StaticResource AmountCellText}"
-                                                       ToolTip="{Binding OccupancyTooltip}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="Non clôturés"
-                                                        Width="105"
-                                                        SortMemberPath="UnclosedDayCount"
-                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock x:Name="UnclosedText"
-                                                       Text="{Binding UnclosedDayText}"
-                                                       Style="{StaticResource AmountCellText}"
-                                                       ToolTip="Jours passés de la période sans clôture journalière" />
-                                            <DataTemplate.Triggers>
-                                                <DataTrigger Binding="{Binding HasUnclosedDays}" Value="True">
-                                                    <Setter TargetName="UnclosedText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
-                                                    <Setter TargetName="UnclosedText" Property="FontWeight" Value="SemiBold" />
-                                                </DataTrigger>
-                                            </DataTemplate.Triggers>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <!-- Realisation du budget : part de l'objectif deja atteinte par le
-                                     CA valide (100 % + l'ecart en % renvoye par le serveur). Une
-                                     barre se lit mieux qu'un ecart negatif de mois partiel ; l'ecart
-                                     en montant reste en info-bulle. -->
-                                <DataGridTemplateColumn Header="Budget réalisé"
-                                                        Width="150"
-                                                        MinWidth="150"
-                                                        SortMemberPath="BudgetAchievementSortValue">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal"
-                                                        VerticalAlignment="Center"
-                                                        ToolTip="{Binding BudgetTooltip}">
-                                                <Grid x:Name="BudgetBar"
-                                                      Width="70"
-                                                      Height="8"
-                                                      VerticalAlignment="Center">
-                                                    <Border Background="{DynamicResource AccentSelectionBrush}"
-                                                            CornerRadius="4" />
-                                                    <Border Background="{DynamicResource AccentActionBrush}"
-                                                            CornerRadius="4"
-                                                            HorizontalAlignment="Left"
-                                                            Width="{Binding BudgetBarWidth}" />
-                                                </Grid>
-                                                <TextBlock Text="{Binding BudgetAchievementText}"
-                                                           Style="{StaticResource BodyText}"
-                                                           VerticalAlignment="Center"
-                                                           Margin="8,0,0,0" />
-                                            </StackPanel>
-                                            <DataTemplate.Triggers>
-                                                <DataTrigger Binding="{Binding HasBudget}" Value="False">
-                                                    <Setter TargetName="BudgetBar" Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </DataTemplate.Triggers>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-
-                        <StackPanel HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    IsHitTestVisible="False">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Items.Count, ElementName=UnitsDataGrid}" Value="0">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <Path Data="M3,13.5 V8 M8,13.5 V4 M13,13.5 V10 M1.5,13.5 H14.5"
-                                  Stroke="{DynamicResource BorderStrongBrush}"
-                                  StrokeThickness="2"
-                                  StrokeStartLineCap="Round"
-                                  StrokeEndLineCap="Round"
-                                  Width="44"
-                                  Height="42"
-                                  Stretch="Uniform"
-                                  HorizontalAlignment="Center"
-                                  Margin="0,0,0,10" />
-                            <TextBlock Text="Aucune donnée sur cette période"
-                                       Style="{StaticResource EmptyStateTitleText}" />
-                            <TextBlock Text="Choisissez une période puis cliquez sur « Actualiser » pour charger la vision groupe."
-                                       Style="{StaticResource EmptyStateHintText}" />
-                        </StackPanel>
-                    </Grid>
-                </Grid>
-            </Border>
-
-            <!-- Alertes de direction : constats factuels issus des regles des modules. -->
-            <Border Grid.Column="2" Style="{StaticResource CardBorder}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="12" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
+                <Border Grid.Row="2" Style="{StaticResource CardBorder}">
                     <StackPanel>
-                        <TextBlock Text="Alertes de direction"
+                        <TextBlock x:Name="OccupancyChartTitle"
+                                   Text="Taux d'occupation par mois"
                                    Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="Constats factuels issus des règles des modules — aucun seuil local. La règle exacte est rappelée dans l'info-bulle de chaque alerte."
-                                   Style="{StaticResource CaptionText}"
-                                   Margin="0,3,0,0"
-                                   TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,8">
+                            <Rectangle Width="14" Height="3" Fill="{DynamicResource StatusValidatedForegroundBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Année" Style="{StaticResource CaptionText}" Margin="5,0,14,0" />
+                            <Rectangle Width="14" Height="2" Fill="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="N-1" Style="{StaticResource CaptionText}" Margin="5,0,0,0" />
+                        </StackPanel>
+                        <controls:TrendChart x:Name="OccupancyChart" Height="170" ShowAxis="True" ValueFormat="N0" />
                     </StackPanel>
+                </Border>
 
-                    <Grid Grid.Row="2">
-                        <!-- Une carte par alerte, texte en entier : la grille a quatre colonnes
-                             tronquait le libelle et le code d'unite dans un panneau etroit. -->
-                        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl x:Name="AlertsItemsControl"
-                                          Focusable="False">
-                                <ItemsControl.ItemTemplate>
+                <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="Unités en tête et en retrait"
+                                   Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Text="CA validé de la période ; la teinte suit l'écart à N-1."
+                                   Style="{StaticResource CaptionText}"
+                                   Margin="0,3,0,10" />
+                        <ItemsControl x:Name="TopUnitsItemsControl" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,8" ToolTip="{Binding Tooltip}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Label}" Style="{StaticResource BodyText}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding AmountText}" Style="{StaticResource BodyText}" FontWeight="SemiBold" />
+                                        </Grid>
+                                        <Grid Height="6" Margin="0,3,0,0">
+                                            <Border Background="{DynamicResource AccentSelectionBrush}" CornerRadius="3" />
+                                            <Border CornerRadius="3"
+                                                    HorizontalAlignment="Left"
+                                                    Width="{Binding BarWidth}"
+                                                    local:ThemeKey.Background="{Binding BrushKey}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ======================== Classement des unites ======================== -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="Classement des unités"
+                               Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Text="Triées par CA validé ; cliquez un en-tête pour trier autrement, double-cliquez une ligne pour le détail de l'unité. Le GOP n'est pas calculé par unité : les écritures comptables ne portent pas d'unité."
+                               Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap"
+                               Margin="0,3,0,10" />
+                    <DataGrid x:Name="UnitsDataGrid"
+                              MaxHeight="460"
+                              MouseDoubleClick="UnitsDataGrid_MouseDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Unité" Width="*" MinWidth="200" SortMemberPath="HotelUnitCode">
+                                <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border Background="{DynamicResource SurfaceSubtleBrush}"
-                                                BorderBrush="{DynamicResource PanelBorderBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="8"
-                                                Padding="12,10"
-                                                Margin="0,0,0,8"
-                                                ToolTip="{Binding RuleTooltip}">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel>
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <Border x:Name="SeverityBadge"
-                                                                Style="{StaticResource StatusPill}"
-                                                                Background="{DynamicResource StatusSubmittedBackgroundBrush}"
-                                                                Margin="0,0,8,0">
-                                                            <TextBlock x:Name="SeverityBadgeText"
-                                                                       Text="{Binding SeverityLabel}"
-                                                                       Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
-                                                        </Border>
-                                                        <TextBlock Text="{Binding TypeLabel}"
-                                                                   Style="{StaticResource BodyText}"
-                                                                   FontWeight="SemiBold"
-                                                                   VerticalAlignment="Center"
-                                                                   TextWrapping="Wrap" />
-                                                    </StackPanel>
-                                                    <TextBlock Style="{StaticResource CaptionText}"
-                                                               Margin="0,6,0,0"
-                                                               TextWrapping="Wrap">
-                                                        <Run Text="{Binding HotelUnitCode, Mode=OneWay}"
-                                                             FontWeight="SemiBold" />
-                                                        <Run Text="·" />
-                                                        <Run Text="{Binding HotelUnitName, Mode=OneWay}" />
-                                                    </TextBlock>
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="1"
-                                                            Margin="12,0,0,0"
-                                                            VerticalAlignment="Center"
-                                                            HorizontalAlignment="Right">
-                                                    <TextBlock Text="{Binding Count}"
-                                                               Style="{StaticResource MetricValueText}"
-                                                               HorizontalAlignment="Right" />
-                                                    <TextBlock Text="{Binding CountLabel}"
-                                                               Style="{StaticResource CaptionText}"
-                                                               HorizontalAlignment="Right" />
-                                                </StackPanel>
+                                        <TextBlock VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding NotesTooltip}">
+                                            <Run Text="{Binding HotelUnitCode, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Run Text="·" Foreground="{DynamicResource TextMutedBrush}" />
+                                            <Run Text="{Binding HotelUnitName, Mode=OneWay}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="CA validé" Width="120" SortMemberPath="RevenueSort" HeaderStyle="{StaticResource RightAlignedColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding RevenueText}" Style="{StaticResource AmountCellText}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Part" Width="72" SortMemberPath="ShareSort" HeaderStyle="{StaticResource RightAlignedColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding ShareText}" Style="{StaticResource AmountCellText}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="vs N-1" Width="86" SortMemberPath="PreviousYearSort" HeaderStyle="{StaticResource RightAlignedColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding PreviousYearText}"
+                                                   Style="{StaticResource AmountCellText}"
+                                                   FontWeight="SemiBold"
+                                                   local:ThemeKey.Foreground="{Binding PreviousYearBrushKey}"
+                                                   ToolTip="{Binding PreviousYearTooltip}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Occupation" Width="92" SortMemberPath="OccupancySort" HeaderStyle="{StaticResource RightAlignedColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding OccupancyText}" Style="{StaticResource AmountCellText}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="ADR" Width="100" SortMemberPath="AdrSort" HeaderStyle="{StaticResource RightAlignedColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding AdrText}" Style="{StaticResource AmountCellText}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="RevPAR" Width="100" SortMemberPath="RevParSort" HeaderStyle="{StaticResource RightAlignedColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding RevParText}" Style="{StaticResource AmountCellText}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Budget réalisé" Width="150" MinWidth="150" SortMemberPath="BudgetSort">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding BudgetTooltip}">
+                                            <Grid x:Name="BudgetBar" Width="64" Height="8" VerticalAlignment="Center">
+                                                <Border Background="{DynamicResource AccentSelectionBrush}" CornerRadius="4" />
+                                                <Border Background="{DynamicResource AccentActionBrush}"
+                                                        CornerRadius="4"
+                                                        HorizontalAlignment="Left"
+                                                        Width="{Binding BudgetBarWidth}" />
                                             </Grid>
-                                        </Border>
+                                            <TextBlock Text="{Binding BudgetText}"
+                                                       Style="{StaticResource BodyText}"
+                                                       VerticalAlignment="Center"
+                                                       Margin="8,0,0,0" />
+                                        </StackPanel>
                                         <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding Severity}" Value="Info">
-                                                <Setter TargetName="SeverityBadge" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
-                                                <Setter TargetName="SeverityBadgeText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
+                                            <DataTrigger Binding="{Binding HasBudget}" Value="False">
+                                                <Setter TargetName="BudgetBar" Property="Visibility" Value="Collapsed" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-
-                        <StackPanel HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    IsHitTestVisible="False">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Items.Count, ElementName=AlertsItemsControl}" Value="0">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <Path Data="M8,2.5 A4,4 0 0 1 12,6.5 V9.5 L13.5,12 H2.5 L4,9.5 V6.5 A4,4 0 0 1 8,2.5 Z M6.5,13.5 A1.5,1.5 0 0 0 9.5,13.5"
-                                  Stroke="{DynamicResource BorderStrongBrush}"
-                                  StrokeThickness="1.5"
-                                  StrokeStartLineCap="Round"
-                                  StrokeEndLineCap="Round"
-                                  StrokeLineJoin="Round"
-                                  Width="40"
-                                  Height="42"
-                                  Stretch="Uniform"
-                                  HorizontalAlignment="Center"
-                                  Margin="0,0,0,10" />
-                            <TextBlock Text="Aucune alerte sur cette période"
-                                       Style="{StaticResource EmptyStateTitleText}" />
-                            <TextBlock Text="Les journées sont clôturées, les recettes validées et aucune facture émise ne dépasse 60 jours."
-                                       Style="{StaticResource EmptyStateHintText}" />
-                        </StackPanel>
-                    </Grid>
-                </Grid>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Encaissements" Width="115" SortMemberPath="ReceiptsSort" HeaderStyle="{StaticResource RightAlignedColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding ReceiptsText}" Style="{StaticResource AmountCellText}" ToolTip="{Binding ReceiptsTooltip}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Non clôturés" Width="100" SortMemberPath="UnclosedDayCount" HeaderStyle="{StaticResource RightAlignedColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding UnclosedDayCount}"
+                                                   Style="{StaticResource AmountCellText}"
+                                                   local:ThemeKey.Foreground="{Binding UnclosedBrushKey}"
+                                                   ToolTip="Jours passés de la période sans clôture journalière" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="NoUnitText"
+                               Text="Aucune unité dans votre périmètre sur cette période."
+                               Style="{StaticResource CaptionText}"
+                               Margin="0,8,0,0"
+                               Visibility="Collapsed" />
+                </StackPanel>
             </Border>
-        </Grid>
-    </Grid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>
