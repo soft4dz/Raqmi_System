@@ -229,7 +229,7 @@ public sealed class LodgingKpiCalculatorTests
 
         Assert.Equal(500m, adr.Value);
         Assert.Equal(KpiQuality.Partial, adr.Quality);
-        Assert.Contains(adr.MissingData, reason => reason.StartsWith("1 journee(s)", StringComparison.Ordinal));
+        Assert.Contains(adr.MissingData, reason => reason.StartsWith("1 journée(s)", StringComparison.Ordinal));
     }
 
     [Fact]

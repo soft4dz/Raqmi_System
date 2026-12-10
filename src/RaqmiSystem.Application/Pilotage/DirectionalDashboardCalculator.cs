@@ -313,7 +313,9 @@ public sealed class DirectionalDashboardCalculator
         {
             var window = new DirectionalWindow(day, day);
             var occupancy = lodging
-                .Compute(KpiPeriod.Create(day, day), unitCode, unitFacts)
+                // Faits recoupes au jour : le calculateur ne filtre pas les recettes par date, il
+                // prend celles qu'on lui donne pour la periode demandee.
+                .Compute(KpiPeriod.Create(day, day), unitCode, Slice(unitFacts, codes, window))
                 .First(measure => measure.Code == KpiCodes.OccupancyRate);
 
             points.Add(new DirectionalSeriesPoint(day, SumValidated(unitFacts, unitCode, window), occupancy.Value));
