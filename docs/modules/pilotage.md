@@ -3,29 +3,35 @@
 ## Objectif
 
 Trois écrans de **lecture** pour la direction, sous la même permission `dashboard.read`. Le
-**tableau de bord (unité)** montre, pour une date, où en est la saisie des recettes de chaque
-unité. Le **dashboard PDG** consolide le groupe sur une période et la compare à la même période
-N-1. Le **cockpit DEC** liste ce qui attend une action ce jour-là. Aucun des trois n'écrit, ne
-possède de table ni n'exporte : ils relisent les modules recettes, clôture, trésorerie,
+**tableau de bord directionnel** montre, pour une date et une période (jour, mois à date, année
+à date), les indicateurs du moteur KPI, les alertes du jour et une ligne par unité du périmètre
+du compte. Le **dashboard PDG** consolide le groupe sur une période et la compare à la même période
+N-1. Le **cockpit DEC** liste ce qui attend une action ce jour-là. Aucun des trois n'écrit ni ne
+possède de table (seul le tableau directionnel exporte, en xlsx et PDF) : ils relisent les modules recettes, clôture, trésorerie,
 facturation, hébergement et budget.
 
 Écrans :
 
-- onglet `DashboardTabItem` (« Tableau de bord (unité) », ordre 24), inline dans
-  `src/RaqmiSystem.Desktop/MainWindow.xaml` (code dans `MainWindow.xaml.cs`) ;
+- onglet `DashboardTabItem` (« Tableau de bord directionnel », ordre 24), vue
+  `src/RaqmiSystem.Desktop/Views/DirectionalDashboardView.xaml`, détail d'unité
+  `Views/DirectionalUnitDetailWindow.xaml`, courbes `Controls/TrendChart.cs` ;
 - onglet `GroupDashboardTabItem` (« Tableau de bord PDG », ordre 24.2), vue
   `src/RaqmiSystem.Desktop/Views/GroupDashboardView.xaml` ;
 - onglet `DecCockpitTabItem` (« Cockpit DEC », ordre 24.4), vue
   `src/RaqmiSystem.Desktop/Views/DecCockpitView.xaml`.
 
 La bibliothèque d'indicateurs (`/api/v1/kpis`) est un écran distinct, décrit dans
-`docs/modules/bibliotheque-kpi.md`. Les trois écrans ci-dessous ne passent pas par le moteur KPI.
+`docs/modules/bibliotheque-kpi.md`. Le tableau directionnel en réutilise les calculateurs
+(`LodgingKpiCalculator`, `FinanceKpiCalculator`) ; le PDG et le cockpit DEC n'y passent pas.
 
 ## Ce qui est livré
 
 | Fonction | Route (`/api/v1/...`) | Permission |
 |---|---|---|
-| Tableau (unité) : saisie des recettes d'une date | `GET revenue/daily/dashboard?date=` | `dashboard.read` |
+| Tableau directionnel : tuiles, alertes, unités, séries | `GET pilotage/directional-dashboard?date=&period=day\|mtd\|ytd&hotelUnitCode=` | `dashboard.read` |
+| Tableau directionnel : détail d'une unité à une date | `GET pilotage/directional-dashboard/units/{hotelUnitCode}?date=` | `dashboard.read` |
+| Tableau directionnel : export Excel ou PDF | `GET pilotage/directional-dashboard/export?format=xlsx\|pdf&date=&period=&hotelUnitCode=` | `dashboard.read` |
+| Saisie des recettes d'une date (ancienne route, conservée pour Mon Espace) | `GET revenue/daily/dashboard?date=` | `dashboard.read` |
 | Dashboard PDG : groupe sur une période, comparé à N-1 | `GET pilotage/group-dashboard?from=&to=` | `dashboard.read` |
 | Cockpit DEC : files de travail et santé des unités | `GET pilotage/dec-cockpit?date=` | `dashboard.read` |
 
@@ -37,11 +43,20 @@ onglets sont fermés (`ApplyModuleAccess`, `MainWindow.Navigation.cs`).
 
 Ce que fait le poste :
 
-- **Tableau (unité)** : chargé à la connexion si le profil a `dashboard.read`, puis sur
-  « Actualiser ». Date par défaut : **la veille** (heure locale), la journée que les unités
-  saisissent ; les boutons ‹ et › changent de jour et rechargent aussitôt. Le bandeau montre
-  le **réalisé (validé)** et le **provisoire (soumis)** ; le volume saisi tous statuts n'est plus
-  qu'en info-bulle. L'état de saisie de chaque unité est une pastille colorée.
+- **Tableau directionnel** : chargé à la première ouverture de l'onglet, puis sur
+  « Actualiser » ou à chaque changement de période, de date ou d'unité. Barre de commande :
+  « N unités sur votre périmètre », puces **Jour / Mois à date / Année à date**, ‹ date ›
+  (défaut : **la veille** du jour d'Alger), filtre « Toutes les unités » ou une unité, bouton
+  **Exporter** (Excel ou PDF, enregistrés par une boîte « Enregistrer sous »). Six tuiles, trois
+  par ligne : CA validé, Occupation, ADR, RevPAR, Encaissements, DSO ; chacune porte l'écart à
+  la comparaison (J-7, M-1 ou période précédente), vert ou rouge selon le sens de lecture, et
+  l'écart N-1 en gris ; une valeur absente s'écrit « — », jamais 0. Un bandeau ambre liste les
+  alertes du jour, seulement s'il y en a. Grille des unités : Unité (code · nom), Saisie
+  (pastille), CA validé, Occ., ADR, RevPAR, écart, Budget du mois (barre + %), courbe 30 jours.
+  À droite, la courbe du CA validé sur 30 jours avec J-7 et N-1 superposés (info-bulle par
+  jour). Double-clic sur une unité : recette par catégorie, occupation / ADR / RevPAR du jour,
+  courbes 30 jours de CA validé et d'occupation, bouton **« Ouvrir dans Recettes »** (onglet
+  Recettes sur cette unité et cette date, si le profil peut l'ouvrir).
 - **Dashboard PDG** : chargé à la première ouverture de l'onglet, puis sur « Actualiser ».
   Période par défaut : le mois civil en cours ; trois périodes rapides (mois en cours, mois
   précédent, année en cours) posent les dates et rechargent. Tuiles avec flèche N-1, tableau
@@ -57,15 +72,20 @@ Ce que fait le poste :
   paiement déjà passée est en rouge. Les boutons « Ouvrir » mènent aux onglets Recettes,
   Clôture ou Trésorerie, si le profil peut les ouvrir (`CanOpenModule`).
 
-Mon Espace réutilise deux de ces routes : `revenue/daily/dashboard` sur la veille et
+Mon Espace réutilise deux routes : `revenue/daily/dashboard` sur la veille (carte « Recettes
+d'hier » : validé, plus le provisoire soumis) et
 `pilotage/dec-cockpit` sur le jour (`Views/WorkQueuesView.xaml.cs`).
 
 ## Données et cycle de vie
 
 Aucune table, aucune migration, aucune entité propre. Sources lues :
 
-- **Tableau (unité)** : toutes les recettes de la date (table `exploitation.daily_revenues`) ;
-  les unités actives, plus les unités désactivées qui ont une recette à cette date.
+- **Tableau directionnel** : recettes de tous statuts de la fenêtre lue (période, comparaison,
+  30 jours, mois du budget), recettes Rejetées jusqu'à la date, clôtures de la période, et les
+  faits du moteur KPI (`KpiFactLoader.LoadOperatingAsync` : unités, chambres, indisponibilités,
+  séjours, recettes Validées, factures Émises, encaissements Confirmés, objectifs budgétaires)
+  sur la fenêtre récente et sur N-1. Unités : actives, plus les désactivées qui ont une recette
+  sur la fenêtre, **restreintes au périmètre du compte**.
 - **Dashboard PDG**, sur la période et sur N-1 : recettes Validées et Soumises, encaissements
   Confirmés, factures Émises datées au plus tard la fin de période, réservations qui chevauchent
   la période (hors Demande, Annulée et No-show), chambres actives, clôtures de la période, plans
@@ -81,20 +101,40 @@ modules sources (recette : Brouillon, Soumise, Validée, Rejetée ; clôture : C
 
 ## Règles
 
-### Tableau de bord (unité)
+### Tableau de bord directionnel
 
-Calcul : `src/RaqmiSystem.Application/Revenue/UnitDashboardCalculator.cs` (`Build`).
+Calcul pur : `src/RaqmiSystem.Application/Pilotage/DirectionalDashboardCalculator.cs`
+(fenêtres : `DirectionalPeriod.cs`) ; lecture : `Infrastructure/Pilotage/DirectionalDashboardService.cs` ;
+export : `Infrastructure/Pilotage/DirectionalDashboardExporter.cs`. Aucune définition nouvelle :
+occupation, ADR, RevPAR, encaissements, DSO et budget sont ceux du moteur KPI
+(`docs/modules/bibliotheque-kpi.md`).
 
 | Règle | Où |
 |---|---|
-| Une ligne par unité, triée par ordre d'affichage puis nom ; sans recette : « Non saisi » | `UnitDashboardCalculator.Build` |
-| « Avec saisie » = unités ayant une recette à la date, **quel que soit son statut** | idem |
-| « En attente de validation » = recettes au statut Soumise | idem |
-| « Réalisé » (`ValidatedTotal`) = recettes Validées de la date ; « Provisoire » (`SubmittedTotal`) = recettes Soumises | idem |
-| `GrandTotal` = volume saisi, **tous statuts** (Brouillon et Rejetée compris) : en info-bulle seulement | idem |
-| Une unité désactivée reste listée si elle a une recette à la date | `DailyRevenueService.GetUnitDashboardAsync` |
-| Sans `date`, l'API prend la date UTC du jour ; date illisible : 400 | `RevenueEndpoints.TryParseBusinessDate` |
-| Aucune unité active : grille vide, « Aucune donnée pour cette date » | `MainWindow.xaml` |
+| Période **Jour** = la date ; **Mois à date** = du 1er du mois à la date ; **Année à date** = du 1er janvier à la date | `DirectionalWindows.Current` |
+| Comparaison : Jour → **J-7** (même jour de semaine) ; Mois à date → **M-1** à date (1er du mois précédent → même quantième) ; Année à date → période précédente de même longueur | `DirectionalWindows.Comparison` |
+| N-1 = même fenêtre un an plus tôt (29 février → 28), règle du moteur | `KpiMath.PreviousYearPeriod` |
+| Variation = (N − réf.) / réf. × 100, 2 décimales ; `null` (« — ») si une valeur manque ou si la référence vaut 0 ; occupation : variation **relative**, comme le PDG | `KpiMath.Variation` |
+| CA validé = somme des recettes **Validées** de la période ; aucune : « — » (donnée manquante) ; journées d'unités actives sans recette validée : valeur **partielle** (« * » et note) | `Calculate`, tuile `REVENUE` |
+| Occupation, ADR, RevPAR = `LodgingKpiCalculator` sur les unités affichées (ADR sans recette hébergement validée : « — ») | tuiles `OCCUPANCY`, `ADR`, `REVPAR` |
+| Encaissements = `CASH_IN` du moteur (Confirmés) ; DSO = méthode **par épuisement** (`KpiDsoMethod.CountBack`) | tuiles `CASH_IN`, `DSO` |
+| Encaissements masqués sans `treasury.read`, DSO sans `receivables.read` (« — », non communiqué) | `PilotageFigureAccess.Apply` |
+| Couleur de l'écart : vert si l'indicateur s'améliore selon son sens de lecture, rouge sinon ; N-1 toujours en gris | `DirectionalDashboardView.VarianceBrushKey` |
+| Ligne d'unité : saisie à la date (Brouillon, Soumise, Validée, Rejetée, Non saisie), CA validé de la période, indicateurs hébergement, écart du CA à la comparaison | `BuildUnitRow` |
+| Budget du mois = règles du PDG : plans **Approuvés ou Clôturés**, objectif du **mois entier** ; réalisé = CA validé du 1er du mois à la date ; % = `REVENUE_BUDGET_ACHIEVEMENT` ; l'écran dit combien de jours sont écoulés quand le mois n'est pas fini | `BuildUnitRow`, `DirectionalBudgetMonth` |
+| Courbes : 30 jours finissant à la date ; un jour sans recette validée est un **trou**, pas un zéro ; J-7 et N-1 superposés sur la courbe principale | `BuildGroupSeries`, `BuildUnitSeries` |
+| Alerte « non saisie » : unité active sans recette (tous statuts) à la date | `BuildAlerts` |
+| Alerte « chute » : recette déclarée (Validée ou Soumise) de la date **inférieure de plus de 30 %** à celle de J-7 (base énoncée dans le message) | `RevenueDropThresholdPercent` |
+| Alerte « rejetée » : recettes Rejetées non resoumises datées au plus tard la date, nombre et plus ancienne | `BuildAlerts` |
+| Alerte « non clôturée » : jours de la période antérieurs à aujourd'hui (Alger) sans clôture Clôturée, unités actives (règle du PDG) | `GroupDashboardCalculator.CountUnclosedDays` |
+| Chaque alerte nomme son unité ; tri par type puis code | `BuildAlerts` |
+| **Périmètre** : seules les unités du périmètre du compte (`IUnitScope`) sont lues ; `hotelUnitCode` hors périmètre : 403 (filtre de périmètre) ; unité inconnue : 404 | `DirectionalDashboardService`, `UnitScopeEndpointFilter` |
+| Sans `date` : la veille du jour d'Alger ; date ou période illisible : 400 ; format d'export autre que `xlsx` / `pdf` : 400 | `PilotageEndpoints.TryParseDirectionalQuery` |
+| Export : mêmes droits, même périmètre et mêmes masquages que l'écran ; xlsx écrit à la main (aucune dépendance), PDF QuestPDF | `DirectionalDashboardExporter` |
+
+L'ancienne route `GET revenue/daily/dashboard` (calcul `Revenue/UnitDashboardCalculator.cs`)
+reste servie pour Mon Espace ; elle applique désormais le périmètre du compte
+(`DailyRevenueService.GetUnitDashboardAsync(…, scope)`).
 
 ### Dashboard PDG
 
@@ -143,19 +183,21 @@ Calcul : `src/RaqmiSystem.Application/Pilotage/DecCockpitCalculator.cs` ; lectur
 
 ## Limites connues
 
-1. **Corrigé le 2026-12-10 pour l'écran** : le tableau (unité) n'affiche plus de « Total
-   consolidé » mêlant brouillons et rejetées ; il montre le réalisé (validé) et le provisoire
-   (soumis), le volume tous statuts restant en info-bulle. **Reste** : la carte « Recettes
-   d'hier » de Mon Espace lit toujours `GrandTotal` (`HomeProjection`, case
-   `revenue-yesterday`).
-2. **Aucun filtre ni périmètre d'unité.** Les trois routes rendent toutes les unités, même à un
-   compte restreint : le filtre de périmètre ne lit que `hotelUnitCode`, absent ici
-   (`docs/security.md`, limite 1). La carte du module 24 annonce « par période et unité » ;
-   l'écran livré porte sur une seule date, sans filtre d'unité.
+1. **Corrigé le 2026-12-10** : plus aucun écran n'affiche de total mêlant brouillons et
+   rejetées. La carte « Recettes d'hier » de Mon Espace (`HomeProjection`, case
+   `revenue-yesterday`) montre le **validé**, le provisoire (soumis) en légende
+   (`HomeProjectionTests`) ; `GrandTotal` n'est plus lu par aucun écran.
+2. **Corrigé le 2026-12-10 pour le tableau directionnel** : périmètre et filtre d'unité. La
+   route `pilotage/directional-dashboard` (et son détail, et son export) ne lit que les unités
+   du périmètre du compte ; un `hotelUnitCode` hors périmètre est refusé (403) ; la route
+   `revenue/daily/dashboard` est filtrée au périmètre elle aussi
+   (`DirectionalDashboardEndpointTests`). **Reste** : le PDG et le cockpit DEC rendent toujours
+   toutes les unités à un compte restreint (`docs/security.md`, limite 1).
 3. **`dashboard.read` ouvre des chiffres d'autres modules.** Le PDG montre encaissements et
    encours ; le cockpit liste les ordres de paiement (bénéficiaire, montant, compte bancaire).
    Or `reader` et `unit.manager` n'ont pas `treasury.read`, et `unit.manager` n'a pas
-   `receivables.read`. La bibliothèque KPI, elle, filtre par permission source.
+   `receivables.read`. La bibliothèque KPI, elle, filtre par permission source. Le tableau
+   directionnel aussi : encaissements sans `treasury.read`, DSO sans `receivables.read` : « — ».
 4. **Corrigé le 2026-12-07** : le PDG ne compte plus les demandes (`Inquiry`) comme occupées. Le
    calculateur reprend `ReservationStatuses.Blocks`, la définition de l'hébergement, et la requête
    écarte aussi les demandes (`GroupDashboardCalculatorTests`, `PilotageGroupEndpointTests`).
@@ -164,36 +206,48 @@ Calcul : `src/RaqmiSystem.Application/Pilotage/DecCockpitCalculator.cs` ; lectur
    comme l'hébergement et le PDG (`DecCockpitCalculatorTests`).
 6. **Corrigé (P1-12, commit `5e08771`)** : « aujourd'hui » est le jour d'Alger
    (`BusinessClock`) pour la date par défaut des deux routes à date et pour la borne des jours
-   non clôturés du PDG. Le poste envoie toujours sa date locale au tableau (unité) et au cockpit.
+   non clôturés du PDG. Le poste envoie toujours sa date locale au cockpit ; le tableau directionnel part de la veille du jour d'Alger.
 7. **Pas d'historique des référentiels.** Les unités et chambres actuelles s'appliquent au
    passé : une unité créée après une date y paraît « Non saisi » ; le N-1 du PDG utilise les
    chambres et les statuts de facture d'aujourd'hui.
 8. **Une date passée ne reconstitue pas le cockpit.** Les files Soumises, Rejetées et Brouillons
    sont celles du moment de l'appel ; seuls le retard de clôture et la santé suivent la date.
-9. **Ni export, ni impression, ni rafraîchissement automatique.** Les boutons « Ouvrir » du
-   cockpit ouvrent l'onglet du module, pas l'élément concerné.
+9. **Export : corrigé le 2026-12-10 pour le tableau directionnel** (xlsx et PDF rendus par le
+   serveur). **Reste** : ni export pour le PDG et le cockpit, ni rafraîchissement automatique ;
+   les boutons « Ouvrir » du cockpit ouvrent l'onglet du module, pas l'élément concerné (le
+   détail d'unité du tableau directionnel, lui, ouvre Recettes sur l'unité et la date).
 10. **Le budget du PDG reste au mois entier.** Un mois entamé compte pour son objectif complet
     (choix assumé du calculateur : découper au jour inventerait une saisonnalité que personne
     n'a budgétée). L'écran l'énonce au-dessus du tableau quand la période n'est pas finie ;
     pour comparer au budget, la période « Mois précédent » est la lecture juste.
+11. **Tableau directionnel : historique et budget.** Comme partout, unités et chambres actuelles
+    s'appliquent au passé (limite 7) ; le budget du mois reste l'objectif du mois entier
+    (limite 10), l'écran le dit tant que le mois n'est pas fini. La comparaison « Année à date »
+    est la période précédente de même longueur (pas J-7), énoncée sur l'écran et dans l'export.
+    L'export reprend les tuiles, les alertes et la grille, pas les courbes.
 
 ## Preuves
 
-### Tableau de bord (unité) : `DashboardTabItem`
+### Tableau de bord directionnel : `DashboardTabItem`
 
 | Preuve | Chemin |
 |---|---|
-| Domain | `src/RaqmiSystem.Domain/Revenue` |
-| Application | `src/RaqmiSystem.Application/Revenue`, `src/RaqmiSystem.Infrastructure/Revenue` |
-| API | `src/RaqmiSystem.Api/Endpoints/RevenueEndpoints.cs` |
-| PostgreSQL | n/a : agrégation en lecture des recettes journalières (`exploitation.daily_revenues`) ; aucune table propre, aucune migration |
-| Desktop | `src/RaqmiSystem.Desktop/MainWindow.xaml` |
-| Tests | `tests/RaqmiSystem.Tests/UnitDashboardTests.cs`, `tests/RaqmiSystem.Tests/RevenueSummaryServiceTests.cs` |
+| Domain | `src/RaqmiSystem.Domain/Revenue`, `src/RaqmiSystem.Domain/Kpi` (moteur réutilisé) |
+| Application | `src/RaqmiSystem.Application/Pilotage/DirectionalDashboardCalculator.cs`, `DirectionalPeriod.cs`, `DirectionalDashboardResponse.cs`, `PilotageFigureAccess.cs` |
+| Infrastructure | `src/RaqmiSystem.Infrastructure/Pilotage/DirectionalDashboardService.cs`, `DirectionalDashboardExporter.cs`, `SimpleXlsxWriter.cs`, `Kpi/KpiFactLoader.cs` (`LoadOperatingAsync`) |
+| API | `src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs` (`MapDirectionalDashboardEndpoints`), `RevenueEndpoints.cs` (route historique, périmètre) |
+| PostgreSQL | n/a : lecture seule, filtres sur des `DateOnly` uniquement ; aucune table, aucune migration |
+| Desktop | `src/RaqmiSystem.Desktop/Views/DirectionalDashboardView.xaml`, `Views/DirectionalUnitDetailWindow.xaml`, `Controls/TrendChart.cs`, `Api/RaqmiApiClient.Pilotage.Directional.cs` |
+| Tests | `tests/RaqmiSystem.Tests/DirectionalDashboardCalculatorTests.cs`, `tests/RaqmiSystem.Tests/DirectionalDashboardEndpointTests.cs`, `tests/RaqmiSystem.Tests/HomeProjectionTests.cs`, `tests/RaqmiSystem.Tests/UnitDashboardTests.cs` |
 
-`UnitDashboardTests` couvre le calculateur : unités manquantes, brouillon, soumise et validée,
-aucune saisie, catégories libres, tri. `RevenueSummaryServiceTests` couvre le résumé par
-catégorie de `GET revenue/daily/summary`, pas ce tableau. Rien ne teste la route,
-l'élargissement aux unités désactivées ni la date par défaut.
+`DirectionalDashboardCalculatorTests` couvre les fenêtres des trois périodes, la lecture du
+paramètre `period`, chaque tuile contre le moteur KPI, N-1, le CA manquant ou partiel, les faits
+hors périmètre ignorés, la ligne d'unité et son budget, les quatre alertes, les séries de
+30 jours, le détail d'unité et le masquage des chiffres trésorerie / créances.
+`DirectionalDashboardEndpointTests` couvre la route sur SQLite : compte global, compte restreint
+(ne voit que son unité ; 403 sur le filtre, le détail et l'export d'une autre unité ; route
+historique filtrée), détail par catégorie, 404, 400 sur date / période / format, 403 sans
+`dashboard.read`, date par défaut, export xlsx (classeur lisible) et PDF.
 
 ### Dashboard PDG : `GroupDashboardTabItem`
 

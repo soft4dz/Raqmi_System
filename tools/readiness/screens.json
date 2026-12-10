@@ -60,17 +60,19 @@
       "notes": "Ecran inline dans MainWindow.xaml. Rattachement au domaine 03 a valider (README du dossier de reorganisation, decision 2)."
     },
     "DashboardTabItem": {
-      "title": "Tableau de bord (unite)",
+      "title": "Tableau de bord directionnel",
       "orders": ["24"],
       "permission": "DashboardRead",
       "declared": "Functional",
       "evidence": {
         "domain": ["src/RaqmiSystem.Domain/Revenue"],
-        "application": ["src/RaqmiSystem.Application/Revenue", "src/RaqmiSystem.Infrastructure/Revenue"],
-        "api": ["src/RaqmiSystem.Api/Endpoints/RevenueEndpoints.cs"],
-        "postgresql": { "status": "n/a", "reason": "Agregation en lecture des recettes journalieres (exploitation.daily_revenues) : aucune table propre, aucune migration." },
-        "desktop": ["src/RaqmiSystem.Desktop/MainWindow.xaml"],
+        "application": ["src/RaqmiSystem.Application/Pilotage/DirectionalDashboardCalculator.cs", "src/RaqmiSystem.Infrastructure/Pilotage/DirectionalDashboardService.cs", "src/RaqmiSystem.Infrastructure/Pilotage/DirectionalDashboardExporter.cs", "src/RaqmiSystem.Application/Revenue", "src/RaqmiSystem.Infrastructure/Revenue"],
+        "api": ["src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs", "src/RaqmiSystem.Api/Endpoints/RevenueEndpoints.cs"],
+        "postgresql": { "status": "n/a", "reason": "Lecture seule des recettes journalieres, des faits KPI et des clotures, filtres sur des DateOnly : aucune table propre, aucune migration." },
+        "desktop": ["src/RaqmiSystem.Desktop/Views/DirectionalDashboardView.xaml", "src/RaqmiSystem.Desktop/Views/DirectionalUnitDetailWindow.xaml", "src/RaqmiSystem.Desktop/Controls/TrendChart.cs"],
         "tests": [
+          "tests/RaqmiSystem.Tests/DirectionalDashboardCalculatorTests.cs",
+          "tests/RaqmiSystem.Tests/DirectionalDashboardEndpointTests.cs",
           "tests/RaqmiSystem.Tests/UnitDashboardTests.cs",
           "tests/RaqmiSystem.Tests/RevenueSummaryServiceTests.cs"
         ],
@@ -78,7 +80,7 @@
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
-      "notes": "Ecran inline dans MainWindow.xaml, route GET /api/v1/revenue/daily/dashboard. Seul le calculateur est teste (UnitDashboardTests) ; RevenueSummaryServiceTests couvre le resume, pas le tableau. Fiche partagee avec GroupDashboardTabItem et DecCockpitTabItem (pilotage.md)."
+      "notes": "Vue autonome DirectionalDashboardView (onglet DashboardTabItem). Routes GET /api/v1/pilotage/directional-dashboard (+ /units/{code}, /export xlsx|pdf), perimetre d'unites applique ; GET /api/v1/revenue/daily/dashboard conserve et desormais filtre au perimetre. Fiche partagee avec GroupDashboardTabItem et DecCockpitTabItem (pilotage.md)."
     },
     "AuditTabItem": {
       "title": "Journal d'audit",
