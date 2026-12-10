@@ -41,7 +41,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.Qualite}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -215,18 +215,18 @@
                                         <Border x:Name="Pill" Style="{StaticResource StatusPill}" Background="Transparent">
                                             <TextBlock x:Name="PillText"
                                                        Text="{Binding Severity, Converter={StaticResource EnumLabel}}"
-                                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                                        FontWeight="Normal" />
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Severity}" Value="Majeure">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                 <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Severity}" Value="Critique">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                 <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
@@ -251,17 +251,17 @@
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Status}" Value="Corrigee">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Status}" Value="Cloturee">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                             </DataTrigger>
                                             <!-- Le retard prime sur l'etat : c'est ce qui appelle une action. -->
                                             <DataTrigger Binding="{Binding IsLate}" Value="True">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                 <Setter TargetName="PillText" Property="Text" Value="En retard" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
@@ -291,7 +291,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.Qualite}"
-                              Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                              Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                               Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                         <TextBlock Text="Aucune anomalie ouverte" Style="{StaticResource EmptyStateTitleText}" />
                         <TextBlock Text="Bonne nouvelle — ou personne ne signale. Les deux se distinguent en regardant la période."

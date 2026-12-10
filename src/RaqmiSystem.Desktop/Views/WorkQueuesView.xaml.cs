@@ -399,14 +399,17 @@ public partial class WorkQueuesView : UserControl
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
 
-        row.Children.Add(new Ellipse
+        // Couleurs posees par reference au theme, jamais copiees : l'accueil suit une
+        // bascule clair / sombre sans etre reconstruit.
+        var dot = new Ellipse
         {
             Width = 8,
             Height = 8,
-            Fill = BandBrushKey(band),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0)
-        });
+        };
+        dot.SetResourceReference(Shape.FillProperty, BandBrushKey(band));
+        row.Children.Add(dot);
 
         var label = new TextBlock
         {
@@ -422,20 +425,22 @@ public partial class WorkQueuesView : UserControl
 
         if (cards.Count > 0)
         {
+            var pillText = new TextBlock
+            {
+                Text = FileCountLabel(cards.Count),
+                FontSize = 11
+            };
+            pillText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+
             var pill = new Border
             {
-                Background = TryFindResource("SurfaceSubtleBrush") as System.Windows.Media.Brush,
                 CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(8, 1, 8, 1),
                 Margin = new Thickness(10, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock
-                {
-                    Text = FileCountLabel(cards.Count),
-                    FontSize = 11,
-                    Foreground = TryFindResource("TextSecondaryBrush") as System.Windows.Media.Brush
-                }
+                Child = pillText
             };
+            pill.SetResourceReference(Border.BackgroundProperty, "SurfaceSubtleBrush");
 
             row.Children.Add(pill);
         }
@@ -456,11 +461,11 @@ public partial class WorkQueuesView : UserControl
         return row;
     }
 
-    private System.Windows.Media.Brush? BandBrushKey(HomeBand band) => band switch
+    private static string BandBrushKey(HomeBand band) => band switch
     {
-        HomeBand.Overdue => TryFindResource("StatusSubmittedForegroundBrush") as System.Windows.Media.Brush,
-        HomeBand.Today => TryFindResource("AccentBrush") as System.Windows.Media.Brush,
-        _ => TryFindResource("TextMutedBrush") as System.Windows.Media.Brush
+        HomeBand.Overdue => "StatusSubmittedForegroundBrush",
+        HomeBand.Today => "AccentBrush",
+        _ => "TextMutedBrush"
     };
 
     // Des files ont ete lues et le serveur n'a rien a signaler : la bande peut enfin le
@@ -497,9 +502,8 @@ public partial class WorkQueuesView : UserControl
             TextWrapping = TextWrapping.Wrap
         });
 
-        return new Border
+        var box = new Border
         {
-            BorderBrush = TryFindResource("PanelBorderBrush") as System.Windows.Media.Brush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(20, 18, 20, 18),
@@ -507,6 +511,8 @@ public partial class WorkQueuesView : UserControl
             IsHitTestVisible = false,
             Child = panel
         };
+        box.SetResourceReference(Border.BorderBrushProperty, "PanelBorderBrush");
+        return box;
     }
 
     // Apres projection seulement on sait DEUX choses : quelles cartes sont masquees (zero hors
@@ -739,8 +745,8 @@ public partial class WorkQueuesView : UserControl
     private void SetBusinessDatePill(string text, bool validated)
     {
         BusinessDatePillText.Text = text;
-        BusinessDatePill.Background = TryFindResource(validated ? "StatusValidatedBackgroundBrush" : "StatusSubmittedBackgroundBrush") as System.Windows.Media.Brush;
-        BusinessDatePillText.Foreground = TryFindResource(validated ? "StatusValidatedForegroundBrush" : "StatusSubmittedForegroundBrush") as System.Windows.Media.Brush;
+        BusinessDatePill.SetResourceReference(Border.BackgroundProperty, validated ? "StatusValidatedBackgroundBrush" : "StatusSubmittedBackgroundBrush");
+        BusinessDatePillText.SetResourceReference(TextBlock.ForegroundProperty, validated ? "StatusValidatedForegroundBrush" : "StatusSubmittedForegroundBrush");
     }
 
     private void RefreshSummary(HomeLayout layout, Dictionary<string, HomeCardModel> cards)

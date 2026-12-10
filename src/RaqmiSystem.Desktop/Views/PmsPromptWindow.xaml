@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Background="{StaticResource AppBackgroundBrush}"
+        Background="{DynamicResource AppBackgroundBrush}"
         FontFamily="{StaticResource AppFontFamily}">
 
     <!-- Petite saisie modale du PMS : un message, un champ, deux boutons. Elle existe parce que

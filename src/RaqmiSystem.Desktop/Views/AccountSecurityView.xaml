@@ -34,7 +34,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -136,13 +136,13 @@
                                             <DataTemplate>
                                                 <Border x:Name="Pill" Style="{StaticResource StatusPill}" Background="Transparent">
                                                     <TextBlock x:Name="PillText" Text="Autre poste"
-                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
                                                                FontWeight="Normal" />
                                                 </Border>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                        <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                        <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                                         <Setter TargetName="PillText" Property="Text" Value="Ce poste" />
                                                     </DataTrigger>
@@ -236,14 +236,14 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border x:Name="Pill" Style="{StaticResource StatusPill}"
-                                                        Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                        Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                     <TextBlock x:Name="PillText" Text="{Binding OutcomeLabel}"
-                                                               Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                               Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                 </Border>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding IsFailure}" Value="True">
-                                                        <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                        <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                         <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>

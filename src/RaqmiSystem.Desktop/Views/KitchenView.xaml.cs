@@ -945,15 +945,9 @@ public partial class KitchenView : UserControl
     {
         ReadingVerdictTextBlock.Text = label;
 
-        if (ThemeBrush(backgroundKey) is Brush background)
-        {
-            ReadingVerdictBorder.Background = background;
-        }
+        ReadingVerdictBorder.SetResourceReference(Border.BackgroundProperty, backgroundKey);
 
-        if (ThemeBrush(foregroundKey) is Brush foreground)
-        {
-            ReadingVerdictTextBlock.Foreground = foreground;
-        }
+        ReadingVerdictTextBlock.SetResourceReference(TextBlock.ForegroundProperty, foregroundKey);
     }
 
     /// <summary>
@@ -1490,17 +1484,6 @@ public partial class KitchenView : UserControl
             : MessageBox.Show(owner, question, caption, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
 
         return result == MessageBoxResult.Yes;
-    }
-
-    /// <summary>
-    /// Aucune couleur en dur : la pastille de conformite reprend les brushes de
-    /// statut du theme, comme les badges poses en XAML dans les grilles.
-    /// TryFindResource (et non FindResource) pour que le concepteur XAML, qui rend
-    /// la vue hors de l'application, ne leve pas sur une cle absente.
-    /// </summary>
-    private Brush? ThemeBrush(string resourceKey)
-    {
-        return TryFindResource(resourceKey) as Brush;
     }
 
     /// <summary>

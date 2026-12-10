@@ -20,7 +20,7 @@
         <!-- Bandeau d'avertissement de configuration : memes teintes semantiques que les
              badges Submitted (attention), aucune couleur en dur. -->
         <Style x:Key="ConfigWarningBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,10" />
         </Style>
@@ -103,10 +103,10 @@
                                        Style="{StaticResource MetricLabelText}" />
                             <Border x:Name="AgeBadgeBorder" Style="{StaticResource StatusPill}"
                                     Margin="0,6,0,0"
-                                    Background="{StaticResource StatusDraftBackgroundBrush}">
+                                    Background="{DynamicResource StatusDraftBackgroundBrush}">
                                 <TextBlock x:Name="AgeBadgeTextBlock"
                                            Text="—"
-                                           Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                           Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                             </Border>
                             <TextBlock x:Name="AgeCaptionTextBlock"
                                        Text=""
@@ -148,12 +148,12 @@
                                    Text="Dossier de sauvegarde non configuré sur le serveur"
                                    FontSize="12.5"
                                    TextWrapping="Wrap"
-                                   Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
+                                   Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
                         <TextBlock x:Name="NotConfiguredDetailTextBlock"
                                    Text="Définissez la variable RAQMI_BACKUP_DIR (et RAQMI_PG_BIN) dans le fichier config\raqmi.env.ps1 du serveur — l'installeur deploy\onpremise\install-server.ps1 le fait automatiquement. Procédure complète : docs/deployment-onpremise.md, section « Backups »."
                                    FontSize="12"
                                    TextWrapping="Wrap"
-                                   Foreground="{StaticResource StatusSubmittedForegroundBrush}"
+                                   Foreground="{DynamicResource StatusSubmittedForegroundBrush}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
@@ -170,7 +170,7 @@
                 <TextBlock Style="{StaticResource BodyText}"
                            TextWrapping="Wrap"
                            Margin="0,6,0,0"
-                           Foreground="{StaticResource TextSecondaryBrush}">
+                           Foreground="{DynamicResource TextSecondaryBrush}">
                     La restauration d'une sauvegarde est une procédure d'administration exécutée
                     directement sur le serveur (pg_restore vers une base de test, vérification,
                     puis bascule), jamais depuis cet écran : aucune action ici ne peut écraser la
@@ -210,19 +210,19 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border x:Name="TierBadge" Style="{StaticResource StatusPill}"
-                                                Background="{StaticResource StatusDraftBackgroundBrush}">
+                                                Background="{DynamicResource StatusDraftBackgroundBrush}">
                                             <TextBlock x:Name="TierBadgeText"
                                                        Text="{Binding TierLabel}"
-                                                       Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                                       Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Tier}" Value="weekly">
-                                                <Setter TargetName="TierBadge" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                <Setter TargetName="TierBadgeText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                <Setter TargetName="TierBadge" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                <Setter TargetName="TierBadgeText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Tier}" Value="monthly">
-                                                <Setter TargetName="TierBadge" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                <Setter TargetName="TierBadgeText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                <Setter TargetName="TierBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                <Setter TargetName="TierBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
@@ -257,7 +257,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.Systeme}"
-                              Stroke="{StaticResource BorderStrongBrush}"
+                              Stroke="{DynamicResource BorderStrongBrush}"
                               StrokeThickness="1.5"
                               StrokeLineJoin="Round"
                               Width="46"

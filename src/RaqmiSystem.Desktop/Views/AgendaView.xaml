@@ -13,7 +13,7 @@
              tenir 4,5:1 avec du blanc dans les deux apparences. Le fond est donne par le code
              (AgendaPalette), le gabarit ne fait que le peindre. -->
         <Style x:Key="AgendaChipButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource PlanningBarForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PlanningBarForegroundBrush}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Padding" Value="6,2" />
             <Setter Property="Margin" Value="0,1,0,1" />
@@ -39,7 +39,7 @@
                                 <Setter TargetName="chip" Property="Opacity" Value="0.88" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="chip" Property="BorderBrush" Value="{StaticResource FocusRingBrush}" />
+                                <Setter TargetName="chip" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -74,7 +74,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />

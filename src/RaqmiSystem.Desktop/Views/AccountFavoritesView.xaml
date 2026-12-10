@@ -38,7 +38,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />

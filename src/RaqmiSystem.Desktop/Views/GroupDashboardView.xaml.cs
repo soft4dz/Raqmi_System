@@ -211,7 +211,7 @@ public partial class GroupDashboardView : UserControl
         {
             trendPath.Visibility = Visibility.Collapsed;
             trendText.Text = "— vs N-1";
-            trendText.Foreground = (Brush)FindResource("TextMutedBrush");
+            trendText.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
             trendText.ToolTip = "Variation indisponible : la valeur de référence N-1 est nulle.";
             return;
         }
@@ -228,17 +228,17 @@ public partial class GroupDashboardView : UserControl
         if (value == 0m)
         {
             trendPath.Visibility = Visibility.Collapsed;
-            trendText.Foreground = (Brush)FindResource("TextSecondaryBrush");
+            trendText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
             return;
         }
 
         var isFavourable = value > 0m == increaseIsGood;
-        var brush = (Brush)FindResource(isFavourable ? "StatusValidatedForegroundBrush" : "StatusRejectedForegroundBrush");
+        var brushKey = isFavourable ? "StatusValidatedForegroundBrush" : "StatusRejectedForegroundBrush";
 
         trendPath.Data = (Geometry)FindResource(value > 0m ? "TrendUpGeometry" : "TrendDownGeometry");
-        trendPath.Stroke = brush;
+        trendPath.SetResourceReference(Shape.StrokeProperty, brushKey);
         trendPath.Visibility = Visibility.Visible;
-        trendText.Foreground = brush;
+        trendText.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
     }
 
     private static void ApplyWithheldAmount(TextBlock valueText, decimal? amount, string sourceModule, CultureInfo culture)
@@ -259,7 +259,7 @@ public partial class GroupDashboardView : UserControl
         trendPath.Visibility = Visibility.Collapsed;
         trendText.Text = string.Empty;
         trendText.ToolTip = null;
-        trendText.Foreground = (Brush)FindResource("TextMutedBrush");
+        trendText.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
     }
 
     private static string FormatRate(decimal? ratePercent)

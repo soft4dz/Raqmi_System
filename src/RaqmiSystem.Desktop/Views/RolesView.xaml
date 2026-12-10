@@ -61,15 +61,15 @@
              temporaire de l'administration des comptes, parce qu'il dit la meme
              chose - « ceci n'est pas modifiable comme le reste ». -->
         <Style x:Key="NoticeBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,10" />
         </Style>
 
         <Style x:Key="NoticeText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </UserControl.Resources>
@@ -372,7 +372,7 @@
                                            VerticalAlignment="Center"
                                            TextWrapping="Wrap"
                                            Style="{StaticResource CaptionText}"
-                                           Foreground="{StaticResource StatusSubmittedForegroundBrush}"
+                                           Foreground="{DynamicResource StatusSubmittedForegroundBrush}"
                                            AutomationProperties.LiveSetting="Polite"
                                            Visibility="Collapsed" />
                             </DockPanel>
@@ -413,8 +413,8 @@
                                                 <Style TargetType="Border" BasedOn="{StaticResource StatusPill}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsSystem}" Value="True">
-                                                            <Setter Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter Property="TextElement.Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -432,12 +432,12 @@
                                                 <Style TargetType="Border" BasedOn="{StaticResource StatusPill}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsActive}" Value="False">
-                                                            <Setter Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter Property="TextElement.Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                            <Setter Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter Property="TextElement.Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -473,7 +473,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.Socle}"
-                              Stroke="{StaticResource BorderStrongBrush}"
+                              Stroke="{DynamicResource BorderStrongBrush}"
                               StrokeThickness="1.5"
                               StrokeLineJoin="Round"
                               Width="46"

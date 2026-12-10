@@ -86,20 +86,20 @@
                                     <Border x:Name="Pill" Style="{StaticResource StatusPill}" Background="Transparent">
                                         <TextBlock x:Name="PillText"
                                                    Text="{Binding Extraction, Converter={StaticResource EnumLabel}}"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    FontWeight="Normal" />
                                     </Border>
                                     <DataTemplate.Triggers>
                                         <DataTrigger Binding="{Binding Extraction}" Value="Extracted">
-                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                         </DataTrigger>
                                         <!-- Le type déclaré et le type réel se contredisent : ça prime
                                              sur tout le reste, c'est la forme que prend une pièce
                                              jointe hostile. -->
                                         <DataTrigger Binding="{Binding ContentTypeMismatch}" Value="True">
-                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                             <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                             <Setter TargetName="PillText" Property="Text" Value="Type incohérent" />
                                         </DataTrigger>

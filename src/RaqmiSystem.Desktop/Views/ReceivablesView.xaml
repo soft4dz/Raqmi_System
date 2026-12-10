@@ -31,7 +31,7 @@
              en-tetes d'onglet (le panneau lateral est l'unique navigation de
              l'application), ce module a donc besoin de son propre gabarit. -->
         <Style x:Key="SectionTabItem" TargetType="TabItem">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
@@ -58,19 +58,19 @@
                             <Rectangle x:Name="tabIndicator"
                                        Grid.Row="1"
                                        Height="2.5"
-                                       Fill="{StaticResource AccentBrush}"
+                                       Fill="{DynamicResource AccentBrush}"
                                        Opacity="0" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="tabIndicator" Property="Opacity" Value="1" />
-                                <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -91,7 +91,7 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,0,0,1">
                                 <TabPanel IsItemsHost="True" HorizontalAlignment="Left" />
                             </Border>
@@ -114,28 +114,28 @@
              avec les chiffres et n'est jamais reformulee par le poste. -->
         <Style x:Key="ServerNoticeText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
             <Setter Property="Margin" Value="0,4,0,0" />
         </Style>
 
         <!-- Bandeau d'avertissement : sert ici a dire que le systeme n'envoie
              rien, la ou l'operateur pourrait croire le contraire. -->
         <Style x:Key="WarningBanner" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,10" />
         </Style>
 
         <Style x:Key="WarningBannerTitleText" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
         <Style x:Key="WarningBannerText" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,4,0,0" />
         </Style>
@@ -153,22 +153,22 @@
              seule une creance reellement agee attire l'oeil. Chaque style est lie
              a la propriete de SA colonne, d'ou deux styles distincts. -->
         <Style x:Key="AgingWarningAmountText" TargetType="TextBlock" BasedOn="{StaticResource AmountCellText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Days61To90IsZero}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                     <Setter Property="FontWeight" Value="Normal" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="AgingCriticalAmountText" TargetType="TextBlock" BasedOn="{StaticResource AmountCellText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Over90IsZero}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                     <Setter Property="FontWeight" Value="Normal" />
                 </DataTrigger>
             </Style.Triggers>
@@ -186,7 +186,7 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="Margin" Value="0,3,0,0" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
 
         <!-- Detail du risque client : libelle au-dessus, valeur en dessous. -->
@@ -383,7 +383,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="M3,1.5 H11 L13.5,4 V14.5 H3 Z M5.4,6.4 H11 M5.4,8.9 H11 M5.4,11.4 H9"
-                                          Stroke="{StaticResource BorderStrongBrush}"
+                                          Stroke="{DynamicResource BorderStrongBrush}"
                                           StrokeThickness="1.5"
                                           StrokeLineJoin="Round"
                                           Width="42"
@@ -454,7 +454,7 @@
                                         <TextBlock x:Name="TotalDays61To90TextBlock"
                                                    Text="—"
                                                    Style="{StaticResource TotalsCellValueText}"
-                                                   Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                   Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="10">
@@ -463,7 +463,7 @@
                                                    Text="—"
                                                    Style="{StaticResource TotalsCellValueText}"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{StaticResource StatusRejectedForegroundBrush}" />
+                                                   Foreground="{DynamicResource StatusRejectedForegroundBrush}" />
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="12">
@@ -472,7 +472,7 @@
                                                    Text="—"
                                                    Style="{StaticResource TotalsCellValueText}"
                                                    FontSize="16"
-                                                   Foreground="{StaticResource PrimaryBrush}" />
+                                                   Foreground="{DynamicResource PrimaryBrush}" />
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -588,7 +588,7 @@
                                     <TextBlock x:Name="FormalNoticeHintTextBlock"
                                                Text="Niveau le plus grave : une confirmation sera demandée."
                                                Style="{StaticResource FieldHintText}"
-                                               Foreground="{StaticResource StatusRejectedForegroundBrush}"
+                                               Foreground="{DynamicResource StatusRejectedForegroundBrush}"
                                                Visibility="Collapsed" />
                                 </StackPanel>
 
@@ -741,19 +741,19 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="LevelBadge" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusDraftBackgroundBrush}">
+                                                            Background="{DynamicResource StatusDraftBackgroundBrush}">
                                                         <TextBlock x:Name="LevelBadgeText"
                                                                    Text="{Binding LevelLabel}"
-                                                                   Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding Level}" Value="Second">
-                                                            <Setter TargetName="LevelBadge" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                            <Setter TargetName="LevelBadgeText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                            <Setter TargetName="LevelBadge" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                            <Setter TargetName="LevelBadgeText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Level}" Value="FormalNotice">
-                                                            <Setter TargetName="LevelBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter TargetName="LevelBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="LevelBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="LevelBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
                                                 </DataTemplate>
@@ -861,10 +861,10 @@
                                     <DockPanel>
                                         <Border x:Name="RiskCustomerStateBadge" Style="{StaticResource StatusPill}"
                                                 DockPanel.Dock="Right"
-                                                Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                             <TextBlock x:Name="RiskCustomerStateBadgeText"
                                                        Text="Actif"
-                                                       Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                       Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                         </Border>
 
                                         <StackPanel>
@@ -892,7 +892,7 @@
                                                            Text="—"
                                                            Style="{StaticResource MetricValueText}"
                                                            TextAlignment="Right"
-                                                           Foreground="{StaticResource PrimaryBrush}"
+                                                           Foreground="{DynamicResource PrimaryBrush}"
                                                            Margin="0,0,0,10" />
 
                                                 <TextBlock Text="Factures émises non payées" Style="{StaticResource RiskLabelText}" />
@@ -906,7 +906,7 @@
                                                            Text="—"
                                                            Style="{StaticResource RiskValueText}"
                                                            TextAlignment="Right"
-                                                           Foreground="{StaticResource StatusRejectedForegroundBrush}" />
+                                                           Foreground="{DynamicResource StatusRejectedForegroundBrush}" />
                                             </StackPanel>
                                         </Border>
 
@@ -972,7 +972,7 @@
                                                 <TextBlock x:Name="RiskDays61To90TextBlock"
                                                            Text="—"
                                                            Style="{StaticResource TotalsCellValueText}"
-                                                           Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                           Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="8">
@@ -981,7 +981,7 @@
                                                            Text="—"
                                                            Style="{StaticResource TotalsCellValueText}"
                                                            FontWeight="SemiBold"
-                                                           Foreground="{StaticResource StatusRejectedForegroundBrush}" />
+                                                           Foreground="{DynamicResource StatusRejectedForegroundBrush}" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>

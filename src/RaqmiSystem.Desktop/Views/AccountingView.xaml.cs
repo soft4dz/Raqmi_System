@@ -189,7 +189,7 @@ public partial class AccountingView : UserControl
         // serveur annonce : sans cette remise a zero, la formulation vue par le
         // profil precedent survivrait a la deconnexion.
         BalanceScopeTextBlock.Text = "Écritures comptabilisées uniquement.";
-        BalanceDifferenceTextBlock.Foreground = (Brush)FindResource("TextPrimaryBrush");
+        BalanceDifferenceTextBlock.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
 
         BalanceTotalDebitTextBlock.Text = "—";
         BalanceTotalCreditTextBlock.Text = "—";
@@ -900,7 +900,7 @@ public partial class AccountingView : UserControl
         if (hasUnreadableAmount)
         {
             NewEntryBalanceTextBlock.Text = "Montant illisible";
-            NewEntryBalanceTextBlock.Foreground = (Brush)FindResource("DangerBrush");
+            NewEntryBalanceTextBlock.SetResourceReference(TextBlock.ForegroundProperty, "DangerBrush");
             return;
         }
 
@@ -910,7 +910,7 @@ public partial class AccountingView : UserControl
             $"Débit {FormatAmount(debit)} · Crédit {FormatAmount(credit)}" +
             (difference == 0m ? " · équilibré" : $" · écart {FormatAmount(Math.Abs(difference))}");
 
-        NewEntryBalanceTextBlock.Foreground = (Brush)FindResource(
+        NewEntryBalanceTextBlock.SetResourceReference(TextBlock.ForegroundProperty,
             difference == 0m ? "TextPrimaryBrush" : "DangerBrush");
     }
 
@@ -1056,7 +1056,7 @@ public partial class AccountingView : UserControl
             BalanceDifferenceTextBlock.Text = FormatAmount(balance.Balance);
 
             // Un ecart non nul sur une balance generale est une anomalie : il se voit.
-            BalanceDifferenceTextBlock.Foreground = (Brush)FindResource(
+            BalanceDifferenceTextBlock.SetResourceReference(TextBlock.ForegroundProperty,
                 balance.Balance == 0m ? "TextPrimaryBrush" : "DangerBrush");
 
             active.SetStatus("Balance générale actualisée.");

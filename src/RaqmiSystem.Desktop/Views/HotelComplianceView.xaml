@@ -36,7 +36,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.Conformite}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -161,16 +161,16 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="Pill" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusRejectedBackgroundBrush}">
+                                                            Background="{DynamicResource StatusRejectedBackgroundBrush}">
                                                         <TextBlock x:Name="PillText"
-                                                                   Foreground="{StaticResource StatusRejectedForegroundBrush}">
+                                                                   Foreground="{DynamicResource StatusRejectedForegroundBrush}">
                                                             <Run Text="{Binding HeldRecords, Mode=OneWay}" /><Run Text=" / " /><Run Text="{Binding ExpectedRecords, Mode=OneWay}" />
                                                         </TextBlock>
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding IsComplete}" Value="True">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
                                                 </DataTemplate>
@@ -183,13 +183,13 @@
                                                     <Border x:Name="Pill" Style="{StaticResource StatusPill}"
                                                             Background="Transparent">
                                                         <TextBlock x:Name="PillText" Text="À liquider"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                                    FontWeight="Normal" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding HasTouristTax}" Value="True">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="Text" Value="Posée" />
                                                             <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                                         </DataTrigger>
@@ -212,7 +212,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="{StaticResource ModuleGroupIcon.Conformite}"
-                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                           Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                     <TextBlock Text="Aucun séjour ce jour-là" Style="{StaticResource EmptyStateTitleText}" />
                                     <TextBlock Text="Le registre ne porte que des séjours réellement arrivés : une réservation non honorée ne loge personne."
@@ -270,20 +270,20 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="Pill" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                            Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="PillText" Text="Au registre"
-                                                                   Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <!-- Rectifiee : elle compte toujours, mais la correction se voit. -->
                                                         <DataTrigger Binding="{Binding AmendmentCount}" Value="1">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="Text" Value="Rectifiée" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding IsCancelled}" Value="True">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="Text" Value="Annulée" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -765,7 +765,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="{StaticResource ModuleGroupIcon.Conformite}"
-                                      Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                      Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                       Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                 <TextBlock Text="Aucun voyageur sur la période" Style="{StaticResource EmptyStateTitleText}" />
                                 <TextBlock Text="La fréquentation se lit dans le registre : sans fiches, il n'y a rien à déclarer."

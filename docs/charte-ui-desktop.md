@@ -27,7 +27,8 @@ connexion, `MainWindow.xaml:29` et `MainWindow.xaml:149`). Icône d'application 
 
 **Toutes** les couleurs de l'interface proviennent des brushes de
 `src/RaqmiSystem.Desktop/Themes/RaqmiTheme.xaml` (lignes 15-134). Aucun écran ne pose de couleur
-en dur : un nouvel écran référence les clés ci-dessous par `{StaticResource …}`, rien d'autre.
+en dur : un nouvel écran référence les clés ci-dessous par `{DynamicResource …}`, rien d'autre
+(pourquoi dynamique et non statique : voir « Les deux apparences » ci-dessous).
 Les variantes hover/pressed sont dérivées de façon cohérente : ~ +8 % de luminosité au survol,
 ~ −10 % à l'appui (commentaire d'en-tête du thème, `RaqmiTheme.xaml:5-10`).
 
@@ -94,22 +95,40 @@ garde son écran sombre quand l'équipe change. Bascule rapide dans l'en-tête, 
 
 **Comment cela tient techniquement** : `ThemeManager` **remplace les entrées** du dictionnaire
 de ressources par des brushes neufs. Muter la propriété `Color` des brushes en place aurait été
-plus élégant — un `{StaticResource}` capture la référence de l'objet, donc muter l'objet aurait
-repeint tout à chaud — mais WPF **scelle** les `Freezable` d'un `ResourceDictionary` rattaché à
+plus simple, mais WPF **scelle** les `Freezable` d'un `ResourceDictionary` rattaché à
 l'`Application`, y compris les copies qu'on tenterait d'y réinjecter. La tentative échoue à
 l'exécution : *« impossible de définir une propriété pour l'objet '#FF073B78', car il est en
 lecture seule »*.
 
-**Conséquence à connaître** : une référence `{StaticResource}` déjà résolue garde l'ancien objet.
-Sans effet au démarrage, où rien n'est encore résolu — c'est pourquoi `App.OnStartup` applique le
-thème **avant** `base.OnStartup`, et pourquoi ce n'est pas négociable. En cours de session, en
-revanche, seuls les écrans pas encore ouverts prennent la nouvelle apparence ; les autres
-attendent le redémarrage, et le bandeau de session le dit au lieu de laisser croire à un bug.
+**La bascule repeint tout, à chaud** (depuis le 10 décembre 2026) : tous les écrans, ouverts ou
+non, prennent la nouvelle apparence sans redémarrage. C'est possible parce que **toute couleur du
+thème est lue par référence dynamique**, jamais copiée :
 
-Repeindre réellement à chaud demanderait de convertir les références de couleur en
-`{DynamicResource}` — environ 3 000 lignes de XAML. C'est mécanique et faisable, mais c'est un
-chantier à part. Les deux clés de densité, elles, **sont** en `{DynamicResource}` : c'est pour
-cela que changer la densité repeint les grilles déjà affichées, contrairement au thème.
+- en XAML, `{DynamicResource …}` — jamais `{StaticResource …}`, qui capture l'objet au chargement
+  et garderait l'ancienne couleur. Les 57 écrans étant créés au démarrage, une seule référence
+  statique suffit à laisser un morceau d'écran clair sur un fond devenu sombre ;
+- en code-behind, `element.SetResourceReference(Propriete, "CleBrush")` — jamais
+  `element.Propriete = (Brush)FindResource("CleBrush")`, qui copie la valeur du moment ;
+- dans un modèle de données (ligne de grille, tuile, légende), la ligne porte le **nom** de la
+  couleur (`HealthBrushKey = "StatusValidatedForegroundBrush"`) et la vue la pose par la propriété
+  attachée `local:ThemeKey.Foreground` / `local:ThemeKey.Background` — jamais
+  `Foreground="{Binding HealthBrush}"`, qui fige la couleur du chargement.
+
+Le test `ThemeDynamicReferenceGuardTests` vérifie ces trois règles sur les sources et refuse toute
+régression. Le reste du thème (styles, géométries, polices) reste en `{StaticResource}` : seules
+les couleurs changent d'une apparence à l'autre.
+
+**Les modèles natifs de WPF ne connaissent pas le thème.** Un contrôle sans modèle redéfini garde
+les couleurs système de Windows, quelle que soit l'apparence. C'était le cas de la zone de saisie
+du `DatePicker` (`DatePickerTextBox`, que le style implicite de `TextBox` ne vise pas, puisqu'un
+style implicite vise le type exact). Son fond restait blanc, et le texte clair du mode sombre y
+devenait illisible. Le thème redéfinit donc le modèle du `DatePicker` et de sa zone de saisie
+(10 décembre 2026). Le **calendrier déroulant**, lui, reste le contrôle natif, clair dans les deux
+apparences : lisible, mais pas encore aux couleurs du thème. Un nouveau contrôle natif se vérifie
+en apparence sombre avant d'entrer dans un écran.
+
+`App.OnStartup` applique toujours le thème **avant** `base.OnStartup` : la première fenêtre
+s'ouvre directement dans la bonne apparence, sans éclair de l'autre.
 
 **Conséquence pour un nouveau token de couleur** : tout `SolidColorBrush` ajouté au thème doit
 recevoir une valeur dans `ThemePalette.Sombre`, sinon il garde sa valeur claire — une carte
@@ -585,9 +604,9 @@ limitant est le nombre de lignes visibles sans défiler, pas la finesse des cara
 rabougrir la police ferait perdre en lisibilité ce qu'on gagnerait en lignes.
 
 Techniquement, deux ressources `Double` (`GridRowHeight`, `GridHeaderHeight`) lues en
-**`{DynamicResource}`** par les styles de `DataGrid` — la seule exception au `{StaticResource}`
-du reste du thème, et elle est nécessaire : un `Double` n'est pas un objet mutable, changer la
-densité remplace l'entrée du dictionnaire, et seul `DynamicResource` voit un remplacement.
+**`{DynamicResource}`** par les styles de `DataGrid`, comme les couleurs du thème : un `Double`
+n'est pas un objet mutable, changer la densité remplace l'entrée du dictionnaire, et seul
+`DynamicResource` voit un remplacement.
 Un écran n'a rien à déclarer : la densité s'applique aux 759 grilles du produit.
 
 ### 3.13 bis Nommer les champs pour que le lecteur d'écran les trouve
@@ -732,7 +751,9 @@ justification écrite bloque la livraison.
    sous-modules cibles (§ 2.4) ; chemin `Domaine › Module › Sous-module › Écran` renseigné pour le
    fil d'Ariane (§ 2.5).
 3. **Aucune couleur en dur** — tout passe par les brushes de `RaqmiTheme.xaml` ; aucun hexa dans
-   le XAML ou le code-behind de la vue.
+   le XAML ou le code-behind de la vue. Couleurs lues en `{DynamicResource}` en XAML,
+   `SetResourceReference` en code, `local:ThemeKey` dans un modèle de données (§ 1.2, « Les deux
+   apparences ») — sinon la bascule clair / sombre laisse l'écran à moitié repeint.
 4. **Typographie** — styles nommés du thème uniquement (`PageTitleText`, `LabelText`…) ;
    `FontFamily="{StaticResource AppFontFamily}"` posé sur le UserControl.
 5. **Structure** — en-tête titre + sous-titre + actions à droite ; cartes `CardBorder` /

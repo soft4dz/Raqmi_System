@@ -14,8 +14,9 @@ namespace RaqmiSystem.Desktop;
 ///     et des écrans (liaisons XAML) : les deux chemins de formatage doivent dire la même chose,
 ///     sinon un écran afficherait deux formats ;
 ///   - l'APPARENCE et la DENSITE ne s'appliquent que si le poste ne les force pas (Paramétrage
-///     global, « Selon mon compte ») ; elles sont mémorisées pour le prochain démarrage, parce que
-///     le thème se pose avant la première fenêtre, donc avant toute connexion (voir ThemeManager) ;
+///     global, « Selon mon compte ») ; elles s'appliquent à chaud et sont aussi
+///     mémorisées pour le prochain démarrage, parce que le thème se pose avant la première
+///     fenêtre, donc avant toute connexion (voir ThemeManager) ;
 ///   - l'UNITE PAR DEFAUT et l'ECRAN D'ACCUEIL sont lus par la fenêtre et l'accueil.
 ///
 /// À la déconnexion, la culture de démarrage revient : le compte suivant ne doit pas hériter du
@@ -35,14 +36,12 @@ internal static class AccountPreferenceSession
     public static void CaptureStartupCulture() => startupCulture ??= CultureInfo.CurrentCulture;
 
     /// <summary>
-    /// Applique les préférences lues après la connexion (ou après leur enregistrement) et rend le
-    /// message à afficher, ou null quand rien n'est à signaler.
+    /// Applique les préférences lues après la connexion (ou après leur enregistrement). L'apparence
+    /// se repeint à chaud sur tous les écrans : il n'y a rien à annoncer à l'utilisateur.
     /// </summary>
-    public static string? Apply(AccountPreferencesResponse preferences, Window window, IEnumerable<FrameworkElement> views)
+    public static void Apply(AccountPreferencesResponse preferences, Window window, IEnumerable<FrameworkElement> views)
     {
         Current = preferences;
-        var redemarrageDejaConseille = ThemeManager.RedemarrageConseille;
-
         ApplyNumberFormat(preferences.NumberFormat, window, views);
 
         var apparence = ToApparence(preferences.Appearance);
@@ -66,10 +65,6 @@ internal static class AccountPreferenceSession
                 ThemeManager.Appliquer(ressources, mode);
             }
         }
-
-        return ThemeManager.RedemarrageConseille && !redemarrageDejaConseille
-            ? "L'apparence de votre compte sera appliquée partout au prochain démarrage de l'application."
-            : null;
     }
 
     /// <summary>Oublie le compte et rend au poste le format de nombres de Windows.</summary>

@@ -304,9 +304,9 @@
                                                  accent du theme sur piste translucide. -->
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Grid Width="70" Height="8" VerticalAlignment="Center">
-                                                    <Border Background="{StaticResource AccentSelectionBrush}"
+                                                    <Border Background="{DynamicResource AccentSelectionBrush}"
                                                             CornerRadius="4" />
-                                                    <Border Background="{StaticResource AccentActionBrush}"
+                                                    <Border Background="{DynamicResource AccentActionBrush}"
                                                             CornerRadius="4"
                                                             HorizontalAlignment="Left"
                                                             Width="{Binding GroupShareBarWidth}" />
@@ -370,7 +370,7 @@
                                 </Style>
                             </StackPanel.Style>
                             <Path Data="M3,13.5 V8 M8,13.5 V4 M13,13.5 V10 M1.5,13.5 H14.5"
-                                  Stroke="{StaticResource BorderStrongBrush}"
+                                  Stroke="{DynamicResource BorderStrongBrush}"
                                   StrokeThickness="2"
                                   StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round"
@@ -415,15 +415,15 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border x:Name="SeverityBadge" Style="{StaticResource StatusPill}"
-                                                    Background="{StaticResource StatusSubmittedBackgroundBrush}">
+                                                    Background="{DynamicResource StatusSubmittedBackgroundBrush}">
                                                 <TextBlock x:Name="SeverityBadgeText"
                                                            Text="{Binding SeverityLabel}"
-                                                           Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                           Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
                                             </Border>
                                             <DataTemplate.Triggers>
                                                 <DataTrigger Binding="{Binding Severity}" Value="Info">
-                                                    <Setter TargetName="SeverityBadge" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                    <Setter TargetName="SeverityBadgeText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                    <Setter TargetName="SeverityBadge" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                    <Setter TargetName="SeverityBadgeText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
@@ -467,7 +467,7 @@
                                 </Style>
                             </StackPanel.Style>
                             <Path Data="M8,2.5 A4,4 0 0 1 12,6.5 V9.5 L13.5,12 H2.5 L4,9.5 V6.5 A4,4 0 0 1 8,2.5 Z M6.5,13.5 A1.5,1.5 0 0 0 9.5,13.5"
-                                  Stroke="{StaticResource BorderStrongBrush}"
+                                  Stroke="{DynamicResource BorderStrongBrush}"
                                   StrokeThickness="1.5"
                                   StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round"

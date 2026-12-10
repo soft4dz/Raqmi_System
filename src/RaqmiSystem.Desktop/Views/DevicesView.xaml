@@ -36,15 +36,15 @@
         </Style>
 
         <Style x:Key="ScopeNoticeBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,10" />
         </Style>
 
         <Style x:Key="ScopeNoticeText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </UserControl.Resources>
@@ -268,12 +268,12 @@
                                                             <Style TargetType="Border" BasedOn="{StaticResource StatusPill}">
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding Success}" Value="True">
-                                                                        <Setter Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                                        <Setter Property="TextElement.Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                        <Setter Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                                     </DataTrigger>
                                                                     <DataTrigger Binding="{Binding Success}" Value="False">
-                                                                        <Setter Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                                        <Setter Property="TextElement.Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                                        <Setter Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -344,16 +344,16 @@
                                                 <Style TargetType="Border" BasedOn="{StaticResource StatusPill}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding StateLabel}" Value="Joignable">
-                                                            <Setter Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter Property="TextElement.Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding StateLabel}" Value="Injoignable">
-                                                            <Setter Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter Property="TextElement.Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding StateLabel}" Value="Retiré">
-                                                            <Setter Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter Property="TextElement.Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -380,7 +380,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.Integrations}"
-                              Stroke="{StaticResource BorderStrongBrush}"
+                              Stroke="{DynamicResource BorderStrongBrush}"
                               StrokeThickness="1.5" StrokeLineJoin="Round"
                               Width="46" Height="42" Stretch="Uniform"
                               HorizontalAlignment="Center" Margin="0,0,0,10" />

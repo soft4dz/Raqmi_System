@@ -37,7 +37,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.Juridique}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -214,19 +214,19 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="Pill" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusSubmittedBackgroundBrush}">
+                                                            Background="{DynamicResource StatusSubmittedBackgroundBrush}">
                                                         <TextBlock x:Name="PillText"
                                                                    Text="{Binding Impact, Converter={StaticResource EnumLabel}}"
-                                                                   Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding Impact}" Value="Applicable">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Impact}" Value="NotApplicable">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
                                                 </DataTemplate>
@@ -258,7 +258,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="{StaticResource ModuleGroupIcon.Juridique}"
-                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                           Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                     <TextBlock Text="Aucun texte suivi" Style="{StaticResource EmptyStateTitleText}" />
                                     <TextBlock Text="Le registre est vide tant que personne n'y a rien mis : rien n'arrive ici tout seul."
@@ -417,8 +417,8 @@
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding Status}" Value="Done">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         </DataTrigger>
                                                         <!-- « En retard » n'est PAS une valeur du domaine : c'est un
                                                              calcul de lecture. Il n'a donc pas de libelle dans la table
@@ -428,8 +428,8 @@
                                                                 <Condition Binding="{Binding Status}" Value="Open" />
                                                                 <Condition Binding="{Binding IsLate}" Value="True" />
                                                             </MultiDataTrigger.Conditions>
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="Text" Value="En retard" />
                                                         </MultiDataTrigger>
                                                     </DataTemplate.Triggers>
@@ -454,7 +454,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="{StaticResource ModuleGroupIcon.Conformite}"
-                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                           Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                     <TextBlock Text="Aucune échéance ouverte" Style="{StaticResource EmptyStateTitleText}" />
                                     <TextBlock Text="Un texte qualifié « applicable » crée en général au moins une échéance."

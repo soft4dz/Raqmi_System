@@ -246,10 +246,11 @@ public partial class MainWindow
         {
             if (index > 0)
             {
-                BreadcrumbTextBlock.Inlines.Add(new Run("  →  ")
-                {
-                    Foreground = TryFindResource("TextMutedBrush") as Brush ?? BreadcrumbTextBlock.Foreground
-                });
+                // Reference au theme, pas valeur copiee : le fil suit une bascule clair /
+                // sombre sans etre reconstruit.
+                var separator = new Run("  →  ");
+                separator.SetResourceReference(TextElement.ForegroundProperty, "TextMutedBrush");
+                BreadcrumbTextBlock.Inlines.Add(separator);
             }
 
             var run = new Run(segments[index]);
@@ -257,7 +258,7 @@ public partial class MainWindow
             if (index == segments.Length - 1)
             {
                 run.FontWeight = FontWeights.SemiBold;
-                run.Foreground = TryFindResource("TextPrimaryBrush") as Brush ?? BreadcrumbTextBlock.Foreground;
+                run.SetResourceReference(TextElement.ForegroundProperty, "TextPrimaryBrush");
             }
 
             BreadcrumbTextBlock.Inlines.Add(run);
@@ -758,9 +759,9 @@ public partial class MainWindow
             {
                 FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 18, 0),
-                Foreground = TryFindResource("HeaderMutedBrush") as Brush ?? CurrentUserTextBlock.Foreground
+                Margin = new Thickness(0, 0, 18, 0)
             };
+            sessionScopeTextBlock.SetResourceReference(TextBlock.ForegroundProperty, "HeaderMutedBrush");
 
             var index = HeaderSessionPanel.Children.IndexOf(CurrentUserTextBlock);
             HeaderSessionPanel.Children.Insert(index + 1, sessionScopeTextBlock);

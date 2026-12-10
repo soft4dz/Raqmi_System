@@ -38,7 +38,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.Juridique}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -248,7 +248,7 @@
                                         <Border x:Name="Pill" Style="{StaticResource StatusPill}" Background="Transparent">
                                             <TextBlock x:Name="PillText"
                                                        Text="{Binding DaysToNotice, StringFormat={}dans {0} j}"
-                                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                                        FontWeight="Normal" />
                                         </Border>
                                         <DataTemplate.Triggers>
@@ -256,8 +256,8 @@
                                                 <Setter TargetName="PillText" Property="Text" Value="" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding IsNoticeDue}" Value="True">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                 <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                                 <Setter TargetName="PillText" Property="Text" Value="À dénoncer" />
                                             </DataTrigger>
@@ -279,12 +279,12 @@
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Status}" Value="EnCours">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Status}" Value="Resilie">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
@@ -310,7 +310,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.Juridique}"
-                              Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                              Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                               Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                         <TextBlock Text="Aucun contrat enregistré" Style="{StaticResource EmptyStateTitleText}" />
                         <TextBlock Text="Commencez par ceux qui se reconduisent tout seuls : blanchisserie, maintenance, télécoms."

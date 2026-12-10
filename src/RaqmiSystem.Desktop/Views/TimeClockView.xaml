@@ -39,7 +39,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.Integrations}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -193,19 +193,19 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="Pill" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                            Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="PillText" Text="Alimentée"
-                                                                   Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding IsSilent}" Value="True">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="Text" Value="Muette" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding IsActive}" Value="False">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="Text" Value="Désactivée" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -227,7 +227,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="{StaticResource ModuleGroupIcon.Integrations}"
-                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                           Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                     <TextBlock Text="Aucune badgeuse déclarée" Style="{StaticResource EmptyStateTitleText}" />
                                     <TextBlock Text="Un import doit nommer sa badgeuse : déclarez-la avant de déposer un fichier."
@@ -292,12 +292,12 @@
                                 <StackPanel>
                                     <TextBlock Text="FORMAT ATTENDU" Style="{StaticResource MetricLabelText}" />
                                     <TextBlock FontFamily="Consolas, Courier New" FontSize="12" Margin="0,8,0,0"
-                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
                                                Text="badge ; date et heure ; sens&#10;B-1001 ; 12/03/2026 08:02 ; E&#10;B-1001 ; 12/03/2026 17:05 ; S" />
                                     <TextBlock Style="{StaticResource CaptionText}" Margin="0,10,0,0" TextWrapping="Wrap" MaxWidth="330"
                                                Text="Séparateur « ; » ou tabulation, en-tête toléré. Le sens accepte E/S, Entrée/Sortie, In/Out." />
                                     <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="330"
-                                               Foreground="{StaticResource DangerBrush}"
+                                               Foreground="{DynamicResource DangerBrush}"
                                                Text="0 et 1 sont refusés : les constructeurs ne s'accordent pas sur leur sens, et une entrée lue comme une sortie inverse une journée entière." />
                                 </StackPanel>
                             </Border>
@@ -398,7 +398,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="{StaticResource ModuleGroupIcon.Integrations}"
-                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                           Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                     <TextBlock Text="Aucun import" Style="{StaticResource EmptyStateTitleText}" />
                                     <TextBlock Text="Exportez la journée depuis le logiciel du constructeur, puis déposez le fichier ci-dessus."
@@ -502,17 +502,17 @@
                                                              « Entrée »/« Sortie » se relit mot a mot. -->
                                                         <Path x:Name="Arrow"
                                                               Data="M2,6 H10 M6.5,2.5 L10,6 L6.5,9.5"
-                                                              Stroke="{StaticResource StatusValidatedForegroundBrush}"
+                                                              Stroke="{DynamicResource StatusValidatedForegroundBrush}"
                                                               StrokeThickness="1.5" StrokeLineJoin="Round"
                                                               Width="12" Height="12" Stretch="Uniform"
                                                               Margin="0,0,7,0" />
                                                         <TextBlock Text="{Binding Direction, Converter={StaticResource EnumLabel}}"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
                                                     </StackPanel>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding Direction}" Value="Out">
                                                             <Setter TargetName="Arrow" Property="Data" Value="M10,6 H2 M5.5,2.5 L2,6 L5.5,9.5" />
-                                                            <Setter TargetName="Arrow" Property="Stroke" Value="{StaticResource TextMutedBrush}" />
+                                                            <Setter TargetName="Arrow" Property="Stroke" Value="{DynamicResource TextMutedBrush}" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
                                                 </DataTemplate>
@@ -525,17 +525,17 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="Pill" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                            Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="PillText" Text="Rattaché"
-                                                                   Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <!-- Non rattache : la pastille porte LE MOTIF, pas un « non ».
                                                              Badge inconnu et collaborateur inactif ne se corrigent pas
                                                              au meme endroit. -->
                                                         <DataTrigger Binding="{Binding IsMatched}" Value="False">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="Text"
                                                                     Value="{Binding Rejection, Converter={StaticResource EnumLabel}}" />
                                                         </DataTrigger>
@@ -558,7 +558,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="{StaticResource ModuleGroupIcon.Integrations}"
-                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                           Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                     <TextBlock Text="Aucun passage ce jour" Style="{StaticResource EmptyStateTitleText}" />
                                     <TextBlock Text="Changez de journée, retirez le filtre de badgeuse, ou importez le fichier du jour."

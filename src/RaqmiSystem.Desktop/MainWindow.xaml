@@ -10,7 +10,7 @@
         MinHeight="680"
         MinWidth="1100"
         FontFamily="{StaticResource AppFontFamily}"
-        Background="{StaticResource AppBackgroundBrush}">
+        Background="{DynamicResource AppBackgroundBrush}">
 
     <!-- ============================ Raccourcis clavier ============================
          Ce produit se tient a la journee sur des ecrans de saisie : une reception, une
@@ -110,7 +110,7 @@
                          Porte par la rangee de la barre, pas par le style du bouton : les
                          resultats du catalogue ont deja leur pastille « Accès refusé ». -->
                     <Path Grid.Column="1"
-                          Stroke="{StaticResource SidebarDisabledForegroundBrush}"
+                          Stroke="{DynamicResource SidebarDisabledForegroundBrush}"
                           Margin="8,0,0,0"
                           VerticalAlignment="Center">
                         <Path.Style>
@@ -154,7 +154,7 @@
         </Grid.RowDefinitions>
 
         <!-- ============================== En-tete ============================== -->
-        <Border Grid.Row="0" Background="{StaticResource StructureBrush}" Padding="24,0">
+        <Border Grid.Row="0" Background="{DynamicResource StructureBrush}" Padding="24,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -169,10 +169,10 @@
                            Margin="0,0,12,0" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Raqmi System"
-                                   Foreground="{StaticResource HeaderForegroundBrush}"
+                                   Foreground="{DynamicResource HeaderForegroundBrush}"
                                    FontSize="21" />
                         <TextBlock Text="Un système. Toute votre entreprise."
-                                   Foreground="{StaticResource HeaderMutedBrush}"
+                                   Foreground="{DynamicResource HeaderMutedBrush}"
                                    FontSize="12" />
                     </StackPanel>
                 </StackPanel>
@@ -186,12 +186,12 @@
                             Visibility="Collapsed">
                     <Ellipse Width="8"
                              Height="8"
-                             Fill="{StaticResource AccentBrush}"
+                             Fill="{DynamicResource AccentBrush}"
                              VerticalAlignment="Center"
                              Margin="0,0,9,0" />
                     <TextBlock x:Name="CurrentUserTextBlock"
                                Text="Non connecté"
-                               Foreground="{StaticResource HeaderForegroundBrush}"
+                               Foreground="{DynamicResource HeaderForegroundBrush}"
                                FontSize="13"
                                VerticalAlignment="Center"
                                Margin="0,0,18,0" />
@@ -273,8 +273,8 @@
                            VerticalAlignment="Top"
                            Margin="-60,-50,0,0" />
 
-                    <Border Background="{StaticResource SurfaceBrush}"
-                            BorderBrush="{StaticResource PanelBorderBrush}"
+                    <Border Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="14"
                             Padding="36,32"
@@ -335,7 +335,7 @@
                                  (PageTitleText), seule la couleur de marque est surchargee. -->
                             <TextBlock Text="Connexion"
                                        Style="{StaticResource PageTitleText}"
-                                       Foreground="{StaticResource StructureBrush}" />
+                                       Foreground="{DynamicResource StructureBrush}" />
                             <TextBlock Text="Accédez à votre espace Raqmi System"
                                        Style="{StaticResource SubtitleText}"
                                        Margin="0,4,0,26" />
@@ -384,12 +384,12 @@
                                     Visibility="Collapsed">
                                 <Border.Style>
                                     <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
-                                        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
                                         <Style.Triggers>
                                             <Trigger Property="Tag" Value="Error">
-                                                <Setter Property="Background" Value="{StaticResource DangerSoftBrush}" />
-                                                <Setter Property="BorderBrush" Value="{StaticResource DangerBorderBrush}" />
+                                                <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
                                             </Trigger>
                                         </Style.Triggers>
                                     </Style>
@@ -405,11 +405,11 @@
                                              Margin="0,5,9,0">
                                         <Ellipse.Style>
                                             <Style TargetType="Ellipse">
-                                                <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}"
                                                                  Value="Error">
-                                                        <Setter Property="Fill" Value="{StaticResource DangerBrush}" />
+                                                        <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -422,11 +422,11 @@
                                                TextWrapping="Wrap">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}"
                                                                  Value="Error">
-                                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -435,12 +435,12 @@
                                 </Grid>
                             </Border>
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,1,0,0"
                                     Margin="0,26,0,16" />
 
                             <TextBlock Text="URL de l'API"
-                                       Foreground="{StaticResource TextMutedBrush}"
+                                       Foreground="{DynamicResource TextMutedBrush}"
                                        FontSize="11"
                                        Margin="0,0,0,4" />
                             <TextBox x:Name="ApiBaseUrlTextBox"
@@ -529,10 +529,10 @@
                                           Margin="0,0,10,0">
                                         <Path.Style>
                                             <Style TargetType="Path">
-                                                <Setter Property="Stroke" Value="{StaticResource SidebarIconBrush}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource SidebarIconBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="Active">
-                                                        <Setter Property="Stroke" Value="{StaticResource SidebarActiveIndicatorBrush}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource SidebarActiveIndicatorBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -574,7 +574,7 @@
                                     AutomationProperties.LiveSetting="Polite"
                                     Click="SidebarAgendaReminderButton_Click" />
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,1,0,0"
                                     Margin="4,8" />
 
@@ -593,7 +593,7 @@
                                       Height="14"
                                       Stretch="Uniform"
                                       Data="M6.5,2.6 A3.9,3.9 0 1 0 6.51,2.6 M9.3,9.3 L13.4,13.4"
-                                      Stroke="{StaticResource TextPlaceholderBrush}"
+                                      Stroke="{DynamicResource TextPlaceholderBrush}"
                                       StrokeThickness="1.5"
                                       StrokeStartLineCap="Round"
                                       StrokeEndLineCap="Round"
@@ -613,13 +613,13 @@
                                  le compteur n'existe qu'en recherche. -->
                             <TextBlock x:Name="SidebarSearchLiveTextBlock"
                                        FontSize="11"
-                                       Foreground="{StaticResource TextMutedBrush}"
+                                       Foreground="{DynamicResource TextMutedBrush}"
                                        TextWrapping="Wrap"
                                        Margin="10,0,6,6"
                                        Visibility="Collapsed"
                                        AutomationProperties.LiveSetting="Polite" />
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,1,0,0"
                                     Margin="4,0,4,8" />
                         </StackPanel>
@@ -651,7 +651,7 @@
                                               Height="14"
                                               Stretch="Uniform"
                                               Data="M8,1.6 L9.9,5.6 L14.3,6.1 L11,9.1 L11.9,13.5 L8,11.3 L4.1,13.5 L5,9.1 L1.7,6.1 L6.1,5.6 Z"
-                                              Stroke="{StaticResource SidebarIconBrush}"
+                                              Stroke="{DynamicResource SidebarIconBrush}"
                                               StrokeThickness="1.3"
                                               StrokeLineJoin="Round"
                                               VerticalAlignment="Center"
@@ -659,7 +659,7 @@
                                         <TextBlock Text="Mes favoris"
                                                    FontSize="12"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{StaticResource SidebarTextBrush}"
+                                                   Foreground="{DynamicResource SidebarTextBrush}"
                                                    VerticalAlignment="Center"
                                                    AutomationProperties.HeadingLevel="Level2" />
                                     </StackPanel>
@@ -667,7 +667,7 @@
                                                   IsTabStop="False"
                                                   KeyboardNavigation.TabNavigation="Once"
                                                   AutomationProperties.Name="Mes favoris" />
-                                    <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                                    <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                             BorderThickness="0,1,0,0"
                                             Margin="4,8,4,4" />
                                 </StackPanel>
@@ -689,7 +689,7 @@
                                     <TextBlock x:Name="SidebarSearchEmptyTextBlock"
                                                Text="Aucun écran ne correspond. L'accueil liste les 50 modules du catalogue."
                                                FontSize="12"
-                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                TextWrapping="Wrap" />
                                     <Button x:Name="OpenCatalogFromSidebarButton"
                                             Style="{StaticResource GhostButton}"
@@ -709,7 +709,7 @@
                         <StackPanel x:Name="SidebarPinnedPanel"
                                     Grid.Row="2"
                                     Margin="0,8,0,0">
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,1,0,0"
                                     Margin="4,0,4,8" />
                             <!-- Le pied compte pour un arret de tabulation, comme la liste. -->
@@ -766,7 +766,7 @@
                                               Stretch="None"
                                               Data="M8,1.6 L9.9,5.6 L14.3,6.1 L11,9.1 L11.9,13.5 L8,11.3 L4.1,13.5 L5,9.1 L1.7,6.1 L6.1,5.6 Z"
                                               Fill="Transparent"
-                                              Stroke="{StaticResource TextMutedBrush}"
+                                              Stroke="{DynamicResource TextMutedBrush}"
                                               StrokeThickness="1.3"
                                               StrokeLineJoin="Round"
                                               HorizontalAlignment="Center"
@@ -774,15 +774,15 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="bg" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-                                            <Setter TargetName="star" Property="Stroke" Value="{StaticResource TextPrimaryBrush}" />
+                                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                                            <Setter TargetName="star" Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsChecked" Value="True">
-                                            <Setter TargetName="star" Property="Fill" Value="{StaticResource AccentActionBrush}" />
-                                            <Setter TargetName="star" Property="Stroke" Value="{StaticResource AccentActionBrush}" />
+                                            <Setter TargetName="star" Property="Fill" Value="{DynamicResource AccentActionBrush}" />
+                                            <Setter TargetName="star" Property="Stroke" Value="{DynamicResource AccentActionBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsKeyboardFocused" Value="True">
-                                            <Setter TargetName="bg" Property="BorderBrush" Value="{StaticResource FocusRingBrush}" />
+                                            <Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsEnabled" Value="False">
                                             <Setter Property="Opacity" Value="0.5" />
@@ -795,7 +795,7 @@
                         <TextBlock x:Name="BreadcrumbTextBlock"
                                    Grid.Column="1"
                                    FontSize="12"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center"
                                    AutomationProperties.LiveSetting="Polite" />
@@ -994,7 +994,7 @@
                                             </Style>
                                         </StackPanel.Style>
                                         <Path Data="M2,9 L4,3 H12 L14,9 V13 H2 Z M2,9 H6 C6,10.6 6.9,11.4 8,11.4 C9.1,11.4 10,10.6 10,9 H14"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="1.5"
                                               StrokeLineJoin="Round"
                                               Width="46"
@@ -1186,7 +1186,7 @@
                                                            Text="0.00"
                                                            Style="{StaticResource MetricValueText}" />
                                             </StackPanel>
-                                            <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1,0,0,0" Margin="0,2,28,2" />
+                                            <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1,0,0,0" Margin="0,2,28,2" />
                                             <StackPanel Margin="0,0,28,0">
                                                 <TextBlock Text="Brouillons" Style="{StaticResource MetricLabelText}" />
                                                 <TextBlock x:Name="SummaryDraftTextBlock"
@@ -1204,14 +1204,14 @@
                                                 <TextBlock x:Name="SummaryValidatedTextBlock"
                                                            Text="0"
                                                            Style="{StaticResource MetricValueText}"
-                                                           Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                           Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                             </StackPanel>
                                             <StackPanel>
                                                 <TextBlock Text="Rejetées" Style="{StaticResource MetricLabelText}" />
                                                 <TextBlock x:Name="SummaryRejectedTextBlock"
                                                            Text="0"
                                                            Style="{StaticResource MetricValueText}"
-                                                           Foreground="{StaticResource StatusRejectedForegroundBrush}" />
+                                                           Foreground="{DynamicResource StatusRejectedForegroundBrush}" />
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -1270,25 +1270,25 @@
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
-                                                                    Background="{StaticResource StatusDraftBackgroundBrush}">
+                                                                    Background="{DynamicResource StatusDraftBackgroundBrush}">
                                                                 <TextBlock x:Name="StatusBadgeText"
                                                                            Text="Brouillon"
-                                                                           Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                                                           Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                                                             </Border>
                                                             <DataTemplate.Triggers>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Submitted">
-                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                                     <Setter TargetName="StatusBadgeText" Property="Text" Value="Soumise" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Validated">
-                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                                     <Setter TargetName="StatusBadgeText" Property="Text" Value="Validée" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Rejected">
-                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                                     <Setter TargetName="StatusBadgeText" Property="Text" Value="Rejetée" />
                                                                 </DataTrigger>
                                                             </DataTemplate.Triggers>
@@ -1315,7 +1315,7 @@
                                                 </Style>
                                             </StackPanel.Style>
                                             <Path Data="M2,9 L4,3 H12 L14,9 V13 H2 Z M2,9 H6 C6,10.6 6.9,11.4 8,11.4 C9.1,11.4 10,10.6 10,9 H14"
-                                                  Stroke="{StaticResource BorderStrongBrush}"
+                                                  Stroke="{DynamicResource BorderStrongBrush}"
                                                   StrokeThickness="1.5"
                                                   StrokeLineJoin="Round"
                                                   Width="46"
@@ -1392,22 +1392,22 @@
                                             <TextBlock x:Name="DashboardMissingTextBlock"
                                                        Text="0"
                                                        Style="{StaticResource MetricValueText}"
-                                                       Foreground="{StaticResource StatusRejectedForegroundBrush}" />
+                                                       Foreground="{DynamicResource StatusRejectedForegroundBrush}" />
                                         </StackPanel>
                                         <StackPanel Margin="0,0,28,0">
                                             <TextBlock Text="En attente de validation" Style="{StaticResource MetricLabelText}" />
                                             <TextBlock x:Name="DashboardPendingValidationTextBlock"
                                                        Text="0"
                                                        Style="{StaticResource MetricValueText}"
-                                                       Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                       Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
                                         </StackPanel>
-                                        <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1,0,0,0" Margin="0,2,28,2" />
+                                        <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1,0,0,0" Margin="0,2,28,2" />
                                         <StackPanel>
                                             <TextBlock Text="Total consolidé" Style="{StaticResource MetricLabelText}" />
                                             <TextBlock x:Name="DashboardGrandTotalTextBlock"
                                                        Text="0.00"
                                                        Style="{StaticResource MetricValueText}"
-                                                       Foreground="{StaticResource PrimaryBrush}" />
+                                                       Foreground="{DynamicResource PrimaryBrush}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -1423,22 +1423,22 @@
                                                         <TextBlock x:Name="EntryStatusTextBlock"
                                                                    Text="{Binding EntryStatusText}"
                                                                    VerticalAlignment="Center"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}">
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}">
                                                         </TextBlock>
                                                         <DataTemplate.Triggers>
                                                             <DataTrigger Binding="{Binding EntryStatusText}" Value="Non saisi">
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                                 <Setter TargetName="EntryStatusTextBlock" Property="FontWeight" Value="SemiBold" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding EntryStatusText}" Value="Validée">
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                                 <Setter TargetName="EntryStatusTextBlock" Property="FontWeight" Value="SemiBold" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding EntryStatusText}" Value="Soumise — en attente de validation">
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding EntryStatusText}" Value="Rejetée">
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                             </DataTrigger>
                                                         </DataTemplate.Triggers>
                                                     </DataTemplate>
@@ -1473,7 +1473,7 @@
                                             </Style>
                                         </StackPanel.Style>
                                         <Path Data="M2,9 L4,3 H12 L14,9 V13 H2 Z M2,9 H6 C6,10.6 6.9,11.4 8,11.4 C9.1,11.4 10,10.6 10,9 H14"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="1.5"
                                               StrokeLineJoin="Round"
                                               Width="46"
@@ -1572,9 +1572,9 @@
                                             <DataGridTemplateColumn Header="Action" Width="170" SortMemberPath="Action">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <Border Style="{StaticResource StatusPill}" Background="{StaticResource SurfaceSubtleBrush}">
+                                                        <Border Style="{StaticResource StatusPill}" Background="{DynamicResource SurfaceSubtleBrush}">
                                                             <TextBlock Text="{Binding Action}"
-                                                                       Foreground="{StaticResource SecondaryBrush}" />
+                                                                       Foreground="{DynamicResource SecondaryBrush}" />
                                                         </Border>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
@@ -1604,7 +1604,7 @@
                                             </Style>
                                         </StackPanel.Style>
                                         <Path Data="M2,9 L4,3 H12 L14,9 V13 H2 Z M2,9 H6 C6,10.6 6.9,11.4 8,11.4 C9.1,11.4 10,10.6 10,9 H14"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="1.5"
                                               StrokeLineJoin="Round"
                                               Width="46"
@@ -1978,7 +1978,7 @@
                          des deux cotes de l'ouverture de session. -->
                     <Border x:Name="SessionStatusBorder"
                             Grid.Row="1"
-                            BorderBrush="{StaticResource PanelBorderBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
                             BorderThickness="0,1,0,0"
                             CornerRadius="0,0,6,6"
                             Padding="8,10,8,8">
@@ -1990,12 +1990,12 @@
                             <Ellipse x:Name="SessionStatusDot"
                                      Width="7"
                                      Height="7"
-                                     Fill="{StaticResource AccentBrush}"
+                                     Fill="{DynamicResource AccentBrush}"
                                      VerticalAlignment="Center"
                                      Margin="0,0,8,0" />
                             <TextBlock x:Name="StatusTextBlock"
                                        Text="Prêt."
-                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                        FontSize="12"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />

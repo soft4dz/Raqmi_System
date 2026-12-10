@@ -35,7 +35,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -100,12 +100,12 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Text="{Binding Title}" FontWeight="{Binding TitleWeight}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Participants}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Preview}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                            <TextBlock Text="{Binding Participants}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Preview}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding When}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" />
-                                            <TextBlock Text="{Binding UnreadLabel}" FontWeight="SemiBold" Foreground="{StaticResource AccentActionBrush}"
+                                            <TextBlock Text="{Binding When}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding UnreadLabel}" FontWeight="SemiBold" Foreground="{DynamicResource AccentActionBrush}"
                                                        HorizontalAlignment="Right" Visibility="{Binding UnreadVisibility}" />
                                         </StackPanel>
                                     </Grid>
@@ -158,10 +158,10 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Margin="2,6" AutomationProperties.Name="{Binding AccessibleName}">
-                                    <TextBlock Text="{Binding Header}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                                    <TextBlock Text="{Binding Header}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
                                     <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontStyle="{Binding TextStyle}" Margin="0,2,0,0" />
                                     <TextBlock Text="{Binding DocumentsLine}" FontSize="11" TextWrapping="Wrap"
-                                               Foreground="{StaticResource AccentActionBrush}" Visibility="{Binding DocumentsVisibility}" Margin="0,2,0,0" />
+                                               Foreground="{DynamicResource AccentActionBrush}" Visibility="{Binding DocumentsVisibility}" Margin="0,2,0,0" />
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

@@ -209,15 +209,10 @@ public partial class MainWindow : Window
 
     private void ApplyAccountPreferences(AccountPreferencesResponse preferences)
     {
-        var notice = AccountPreferenceSession.Apply(preferences, this, ModuleViewElements());
+        AccountPreferenceSession.Apply(preferences, this, ModuleViewElements());
 
         // L'icone de bascule de l'en-tete doit suivre le theme que le compte vient d'imposer.
         RefreshApparenceToggle();
-
-        if (notice is not null)
-        {
-            SetStatus(notice);
-        }
     }
 
     private void AccountPreferencesView_PreferencesSaved(object? sender, AccountPreferencesResponse preferences)
@@ -1667,8 +1662,8 @@ public partial class MainWindow : Window
     private void SetStatus(string message, bool isError = false)
     {
         StatusTextBlock.Text = message;
-        StatusTextBlock.Foreground = (Brush)FindResource(isError ? "DangerBrush" : "TextSecondaryBrush");
-        SessionStatusDot.Fill = (Brush)FindResource(isError ? "DangerBrush" : "AccentBrush");
+        StatusTextBlock.SetResourceReference(TextBlock.ForegroundProperty, isError ? "DangerBrush" : "TextSecondaryBrush");
+        SessionStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, isError ? "DangerBrush" : "AccentBrush");
         FlashSessionStrip(isError);
 
         // Sur la carte de connexion, le message est presente dans un encart stylise

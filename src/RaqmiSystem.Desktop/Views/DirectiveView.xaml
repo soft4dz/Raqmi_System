@@ -37,7 +37,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.Controle}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -141,18 +141,18 @@
                                                             Background="Transparent">
                                                         <TextBlock x:Name="PillText"
                                                                    Text="{Binding Priority, Converter={StaticResource EnumLabel}}"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                                    FontWeight="Normal" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding Priority}" Value="Important">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Priority}" Value="Urgent">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -169,12 +169,12 @@
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding Status}" Value="Issued">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Status}" Value="Cancelled">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
                                                 </DataTemplate>
@@ -193,13 +193,13 @@
                                                         <!-- Le point plein dit « moi, j'ai lu » ; le nombre dit combien
                                                              l'ont lue. Deux informations differentes, deux signes. -->
                                                         <Ellipse x:Name="Dot" Width="7" Height="7" Margin="0,0,7,0"
-                                                                 Fill="{StaticResource BorderStrongBrush}" />
+                                                                 Fill="{DynamicResource BorderStrongBrush}" />
                                                         <TextBlock Text="{Binding AcknowledgementCount}"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
                                                     </StackPanel>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding AcknowledgedByMe}" Value="True">
-                                                            <Setter TargetName="Dot" Property="Fill" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
                                                 </DataTemplate>
@@ -223,7 +223,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="{StaticResource ModuleGroupIcon.Controle}"
-                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                           Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                     <TextBlock Text="Aucune instruction" Style="{StaticResource EmptyStateTitleText}" />
                                     <TextBlock Text="Rédigez un brouillon à droite : il ne partira que lorsque vous le diffuserez."
@@ -422,7 +422,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="{StaticResource ModuleGroupIcon.Controle}"
-                                      Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                      Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                       Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                 <TextBlock Text="Personne n'a encore accusé réception" Style="{StaticResource EmptyStateTitleText}" />
                                 <TextBlock Text="Un brouillon n'attend aucun accusé : seule une instruction diffusée en reçoit."

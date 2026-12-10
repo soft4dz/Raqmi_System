@@ -48,7 +48,7 @@
                         <Path Width="16"
                               Height="16"
                               Stretch="None"
-                              Stroke="{StaticResource TextMutedBrush}"
+                              Stroke="{DynamicResource TextMutedBrush}"
                               StrokeThickness="1.4"
                               StrokeStartLineCap="Round"
                               StrokeEndLineCap="Round"
@@ -70,14 +70,14 @@
                          utilisateur-unite n'existe cote serveur, donc le cockpit DEC est
                          groupe-entier meme pour un directeur d'unite, et la carte le dit.
                          Une ligne a elle pour qu'elle ne rogne jamais le nom de l'ecran. -->
-                    <Border Background="{StaticResource SurfaceHoverBrush}"
+                    <Border Background="{DynamicResource SurfaceHoverBrush}"
                             CornerRadius="9"
                             Padding="8,2"
                             Margin="0,6,0,0"
                             HorizontalAlignment="Left">
                         <TextBlock Text="{Binding ScopeLabel}"
                                    FontSize="10.5"
-                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
                     </Border>
 
                     <!-- Squelette de chargement : trois barres a la place du chiffre et
@@ -90,11 +90,11 @@
                              deja SurfaceSubtle pour fond, et des barres invisibles ne
                              disent rien. -->
                         <Border Height="22" Width="70" HorizontalAlignment="Left"
-                                CornerRadius="4" Background="{StaticResource SurfaceHoverBrush}" />
+                                CornerRadius="4" Background="{DynamicResource SurfaceHoverBrush}" />
                         <Border Height="10" Width="150" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                CornerRadius="4" Background="{StaticResource SurfaceHoverBrush}" />
+                                CornerRadius="4" Background="{DynamicResource SurfaceHoverBrush}" />
                         <Border Height="10" Width="120" HorizontalAlignment="Left" Margin="0,6,0,0"
-                                CornerRadius="4" Background="{StaticResource SurfaceHoverBrush}" />
+                                CornerRadius="4" Background="{DynamicResource SurfaceHoverBrush}" />
                     </StackPanel>
 
                     <!-- Compteur et montant. Le montant n'existe que si le SERVEUR renvoie
@@ -115,7 +115,7 @@
                                    Text="{Binding AmountText}"
                                    FontSize="13"
                                    FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                    VerticalAlignment="Bottom"
                                    TextTrimming="CharacterEllipsis"
                                    Margin="10,0,0,5"
@@ -126,7 +126,7 @@
                     <TextBlock Text="{Binding Label}"
                                FontSize="13.5"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
                                TextWrapping="Wrap"
                                Margin="0,2,0,0" />
 
@@ -164,7 +164,7 @@
                                   Margin="6,0,0,0"
                                   Visibility="Collapsed" />
                             <Border x:Name="watchPill"
-                                    Background="{StaticResource StatusDraftBackgroundBrush}"
+                                    Background="{DynamicResource StatusDraftBackgroundBrush}"
                                     CornerRadius="9"
                                     Padding="8,2"
                                     Margin="6,0,0,0"
@@ -172,10 +172,10 @@
                                 <TextBlock Text="Suivi"
                                            FontSize="10.5"
                                            FontWeight="SemiBold"
-                                           Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                           Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                             </Border>
                             <Border x:Name="unavailablePill"
-                                    Background="{StaticResource StatusRejectedBackgroundBrush}"
+                                    Background="{DynamicResource StatusRejectedBackgroundBrush}"
                                     CornerRadius="9"
                                     Padding="8,2"
                                     Margin="6,0,0,0"
@@ -183,7 +183,7 @@
                                 <TextBlock Text="Indisponible"
                                            FontSize="10.5"
                                            FontWeight="SemiBold"
-                                           Foreground="{StaticResource StatusRejectedForegroundBrush}" />
+                                           Foreground="{DynamicResource StatusRejectedForegroundBrush}" />
                             </Border>
                         </StackPanel>
                     </Grid>
@@ -200,8 +200,8 @@
                      TextSecondary et non TextMuted : sur SurfaceSubtle, TextMuted tombe
                      sous le seuil WCAG AA. -->
                 <DataTrigger Binding="{Binding IsMuted}" Value="True">
-                    <Setter TargetName="card" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
-                    <Setter TargetName="count" Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                    <Setter TargetName="card" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
+                    <Setter TargetName="count" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                 </DataTrigger>
 
                 <DataTrigger Binding="{Binding IsWatch}" Value="True">
@@ -231,7 +231,7 @@
                     <Path Width="16"
                           Height="16"
                           Stretch="None"
-                          Stroke="{StaticResource TextMutedBrush}"
+                          Stroke="{DynamicResource TextMutedBrush}"
                           StrokeThickness="1.4"
                           StrokeStartLineCap="Round"
                           StrokeEndLineCap="Round"
@@ -335,12 +335,12 @@
                                     Padding="8,2"
                                     Margin="8,0,0,0"
                                     VerticalAlignment="Center"
-                                    Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                    Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                 <TextBlock x:Name="BusinessDatePillText"
                                            Text="à jour"
                                            FontSize="10.5"
                                            FontWeight="SemiBold"
-                                           Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                           Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                             </Border>
                         </StackPanel>
 
@@ -454,7 +454,7 @@
                             <Path Width="16"
                                   Height="16"
                                   Stretch="None"
-                                  Stroke="{StaticResource TextMutedBrush}"
+                                  Stroke="{DynamicResource TextMutedBrush}"
                                   StrokeThickness="1.4"
                                   StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round"
@@ -466,7 +466,7 @@
                             <TextBlock Text="Où en est le produit ?"
                                        FontSize="13.5"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
                                        VerticalAlignment="Center"
                                        AutomationProperties.HeadingLevel="Level2" />
                         </StackPanel>

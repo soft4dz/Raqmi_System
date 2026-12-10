@@ -33,12 +33,12 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextAlignment" Value="Right" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
 
         <Style x:Key="LegalNoticeText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </UserControl.Resources>
@@ -306,27 +306,27 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
-                                                    Background="{StaticResource StatusDraftBackgroundBrush}">
+                                                    Background="{DynamicResource StatusDraftBackgroundBrush}">
                                                 <TextBlock x:Name="StatusBadgeText"
                                                            Text="Brouillon"
-                                                           Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                                           Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                                             </Border>
                                             <DataTemplate.Triggers>
                                                 <!-- Emise = en attente d'encaissement : teinte Submitted de la
                                                      famille Status*, seule famille admise pour les pastilles. -->
                                                 <DataTrigger Binding="{Binding Status}" Value="Issued">
-                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                     <Setter TargetName="StatusBadgeText" Property="Text" Value="Émise" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Status}" Value="Paid">
-                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                     <Setter TargetName="StatusBadgeText" Property="Text" Value="Payée" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Status}" Value="Cancelled">
-                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                     <Setter TargetName="StatusBadgeText" Property="Text" Value="Annulée" />
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
@@ -350,7 +350,7 @@
                                 </Style>
                             </StackPanel.Style>
                             <Path Data="M3,1.5 H11 L13.5,4 V14.5 H3 Z M5.4,6.4 H11 M5.4,8.9 H11 M5.4,11.4 H9"
-                                  Stroke="{StaticResource BorderStrongBrush}"
+                                  Stroke="{DynamicResource BorderStrongBrush}"
                                   StrokeThickness="1.5"
                                   StrokeLineJoin="Round"
                                   Width="42"
@@ -417,10 +417,10 @@
                                     Grid.Column="1"
                                     x:Name="DetailStatusBadge"
                                     Margin="0,0,0,5"
-                                    Background="{StaticResource StatusDraftBackgroundBrush}">
+                                    Background="{DynamicResource StatusDraftBackgroundBrush}">
                                 <TextBlock x:Name="DetailStatusBadgeText"
                                            Text="Brouillon"
-                                           Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                           Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                             </Border>
 
                             <TextBlock Grid.Row="2" Text="Date" Style="{StaticResource DetailLabelText}" />
@@ -466,7 +466,7 @@
                                        Visibility="Collapsed" />
                             <TextBlock x:Name="IssuerPendingTextBlock"
                                        Style="{StaticResource LegalNoticeText}"
-                                       Foreground="{StaticResource TextMutedBrush}"
+                                       Foreground="{DynamicResource TextMutedBrush}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
@@ -550,7 +550,7 @@
                                 <TextBlock Text="Total TTC" Style="{StaticResource DetailTotalLabelText}" />
                                 <TextBlock Text="{Binding TotalInclVat, StringFormat={}{0:N2}, FallbackValue=—, Mode=OneWay}"
                                            Style="{StaticResource DetailTotalValueText}"
-                                           Foreground="{StaticResource PrimaryBrush}" />
+                                           Foreground="{DynamicResource PrimaryBrush}" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -560,12 +560,12 @@
                         <TextBlock x:Name="DetailTraceTextBlock"
                                    Text=""
                                    Style="{StaticResource LegalNoticeText}"
-                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Foreground="{DynamicResource TextMutedBrush}"
                                    Margin="0,0,0,8"
                                    Visibility="Collapsed" />
 
-                        <Border Background="{StaticResource SurfaceSubtleBrush}"
-                                BorderBrush="{StaticResource PanelBorderBrush}"
+                        <Border Background="{DynamicResource SurfaceSubtleBrush}"
+                                BorderBrush="{DynamicResource PanelBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="8"
                                 Padding="12,10">
@@ -744,7 +744,7 @@
                                              d'icone) : le trait suit la couleur du texte du bouton,
                                              donc ses etats survol / desactive. -->
                                         <Button Style="{StaticResource GhostButton}"
-                                                Foreground="{StaticResource DangerBrush}"
+                                                Foreground="{DynamicResource DangerBrush}"
                                                 MinHeight="26"
                                                 Padding="8,2"
                                                 ToolTip="Retirer cette ligne"
@@ -780,7 +780,7 @@
                         </StackPanel.Style>
                         <!-- Lignes de document au trait, gabarit des autres etats vides. -->
                         <Path Data="M2,4 H14 M2,8 H14 M2,12 H10"
-                              Stroke="{StaticResource BorderStrongBrush}"
+                              Stroke="{DynamicResource BorderStrongBrush}"
                               StrokeThickness="1.5"
                               StrokeLineJoin="Round"
                               Width="42"
@@ -832,7 +832,7 @@
                             <TextBlock x:Name="EditorTotalInclVatTextBlock"
                                        Text="0,00"
                                        Style="{StaticResource DetailTotalValueText}"
-                                       Foreground="{StaticResource PrimaryBrush}" />
+                                       Foreground="{DynamicResource PrimaryBrush}" />
                         </StackPanel>
                     </Grid>
                 </Border>

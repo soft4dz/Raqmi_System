@@ -412,7 +412,7 @@ public partial class TreasuryView : UserControl
             _ => "StatusDraftForegroundBrush"
         };
 
-        SummaryStatusTextBlock.Foreground = (Brush)FindResource(brushKey);
+        SummaryStatusTextBlock.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
     }
 
     private void ClearReceiptSummary()
@@ -426,7 +426,7 @@ public partial class TreasuryView : UserControl
         SummaryGrandTotalTextBlock.Text = zero;
         SummaryCountedTextBlock.Text = "0";
         SummaryStatusTextBlock.Text = "Confirmés";
-        SummaryStatusTextBlock.Foreground = (Brush)FindResource("StatusValidatedForegroundBrush");
+        SummaryStatusTextBlock.SetResourceReference(TextBlock.ForegroundProperty, "StatusValidatedForegroundBrush");
 
         // Sans chiffres a l'ecran, l'avertissement sur le perimetre du resume
         // n'a plus d'objet.

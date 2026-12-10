@@ -294,15 +294,15 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border x:Name="ActiveBadge" Style="{StaticResource StatusPill}"
-                                                Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                             <TextBlock x:Name="ActiveBadgeText"
                                                        Text="Actif"
-                                                       Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                       Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsActive}" Value="False">
-                                                <Setter TargetName="ActiveBadge" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                <Setter TargetName="ActiveBadgeText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                <Setter TargetName="ActiveBadge" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                <Setter TargetName="ActiveBadgeText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                 <Setter TargetName="ActiveBadgeText" Property="Text" Value="Inactif" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
@@ -327,7 +327,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.RessourcesHumaines}"
-                              Stroke="{StaticResource BorderStrongBrush}"
+                              Stroke="{DynamicResource BorderStrongBrush}"
                               StrokeThickness="1.5"
                               StrokeLineJoin="Round"
                               Width="46"

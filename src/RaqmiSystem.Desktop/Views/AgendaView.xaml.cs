@@ -303,10 +303,11 @@ public partial class AgendaView : UserControl
                 Width = 12,
                 Height = 12,
                 CornerRadius = new CornerRadius(3),
-                Background = PlanningBarPalette.Lookup(family.Key),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 6, 0)
             };
+            // Reference au theme, pas couleur copiee : suit la bascule clair / sombre.
+            swatch.SetResourceReference(Border.BackgroundProperty, family.Key);
 
             var label = new TextBlock
             {
@@ -533,20 +534,27 @@ public partial class AgendaView : UserControl
 
     private Border DayCell(DateOnly day, UIElement content, bool otherMonth)
     {
-        var background = day == today
-            ? (Brush)FindResource("AccentSoftBrush")
-            : otherMonth
-                ? (Brush)FindResource("SurfaceSubtleBrush")
-                : Brushes.Transparent;
-
-        return new Border
+        var cell = new Border
         {
-            BorderBrush = (Brush)FindResource("PanelBorderBrush"),
             BorderThickness = new Thickness(0.5),
-            Background = background,
+            Background = Brushes.Transparent,
             Padding = new Thickness(4),
             Child = content
         };
+
+        // Couleurs par reference au theme : la grille suit la bascule clair / sombre.
+        cell.SetResourceReference(Border.BorderBrushProperty, "PanelBorderBrush");
+
+        if (day == today)
+        {
+            cell.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+        }
+        else if (otherMonth)
+        {
+            cell.SetResourceReference(Border.BackgroundProperty, "SurfaceSubtleBrush");
+        }
+
+        return cell;
     }
 
     private Button Chip(AgendaItem item, DateOnly day, bool compact)
@@ -590,9 +598,9 @@ public partial class AgendaView : UserControl
         {
             Content = content,
             Style = (Style)FindResource("AgendaChipButton"),
-            Background = PlanningBarPalette.Lookup(BrushKey(item.Source)),
             ToolTip = item.Tooltip()
         };
+        button.SetResourceReference(Control.BackgroundProperty, BrushKey(item.Source));
 
         AutomationProperties.SetName(button, item.Tooltip());
         button.Click += (_, _) => OpenItem(item);

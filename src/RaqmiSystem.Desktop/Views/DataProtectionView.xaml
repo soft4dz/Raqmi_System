@@ -40,7 +40,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.Conformite}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -270,13 +270,13 @@
                                                             Background="Transparent">
                                                         <TextBlock x:Name="PillText"
                                                                    Text="{Binding LegalBasis, Converter={StaticResource EnumLabel}}"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                                    FontWeight="Normal" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding RequiresConsent}" Value="True">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource AccentActionBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource AccentActionBrush}" />
                                                             <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -304,14 +304,14 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="Pill" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                            Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="PillText" Text="En cours"
-                                                                   Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding IsActive}" Value="False">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="Text" Value="Clos" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -333,7 +333,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="{StaticResource ModuleGroupIcon.Conformite}"
-                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                           Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                     <TextBlock Text="Registre vide" Style="{StaticResource EmptyStateTitleText}" />
                                     <TextBlock Text="C'est ce registre qu'on présente en contrôle : commencez par les traitements les plus courants — réservation, fiche de police, fidélité."
@@ -499,16 +499,16 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="Pill" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                            Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="PillText" Text="En vigueur"
-                                                                   Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <!-- Retire : gris NEUTRE, jamais rouge. Un retrait est un droit
                                                              exerce, pas une anomalie a corriger. -->
                                                         <DataTrigger Binding="{Binding IsActive}" Value="False">
-                                                            <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                            <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                            <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                             <Setter TargetName="PillText" Property="Text" Value="Retiré" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -530,7 +530,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="{StaticResource ModuleGroupIcon.Conformite}"
-                                          Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                          Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                           Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                                     <TextBlock Text="Aucun consentement enregistré" Style="{StaticResource EmptyStateTitleText}" />
                                     <TextBlock Text="Seuls les traitements fondés sur le consentement en reçoivent — les autres n'en attendent aucun."

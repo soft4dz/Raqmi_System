@@ -23,7 +23,7 @@
              ce module a donc besoin de son propre gabarit d'onglets visibles -
              meme gabarit SectionTabControl que TreasuryView. -->
         <Style x:Key="SectionTabItem" TargetType="TabItem">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
@@ -50,19 +50,19 @@
                             <Rectangle x:Name="tabIndicator"
                                        Grid.Row="1"
                                        Height="2.5"
-                                       Fill="{StaticResource AccentBrush}"
+                                       Fill="{DynamicResource AccentBrush}"
                                        Opacity="0" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="tabIndicator" Property="Opacity" Value="1" />
-                                <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -83,7 +83,7 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,0,0,1">
                                 <TabPanel IsItemsHost="True" HorizontalAlignment="Left" />
                             </Border>
@@ -100,8 +100,8 @@
         <!-- Ligne de liste (arrivee, depart, chambre disponible) : une carte fine
              par element, plus lisible au comptoir qu'une grille dense. -->
         <Style x:Key="ListRowBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,10" />
@@ -118,15 +118,15 @@
         <!-- Section des retards : fond d'avertissement doux (teinte Submitted du
              theme), c'est la liste que le comptoir doit voir en premier. -->
         <Style x:Key="OverdueSectionBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="16,14" />
         </Style>
 
         <Style x:Key="OverdueTitleText" TargetType="TextBlock" BasedOn="{StaticResource SectionTitleText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
         </Style>
 
         <!-- Pastille de legende du planning. -->
@@ -261,7 +261,7 @@
                                             <TextBlock x:Name="KpiInHouseTextBlock"
                                                        Text="—"
                                                        Style="{StaticResource MetricValueText}"
-                                                       Foreground="{StaticResource PrimaryBrush}" />
+                                                       Foreground="{DynamicResource PrimaryBrush}" />
                                         </StackPanel>
                                     </Border>
 
@@ -271,7 +271,7 @@
                                             <TextBlock x:Name="KpiOccupancyTextBlock"
                                                        Text="—"
                                                        Style="{StaticResource MetricValueText}"
-                                                       Foreground="{StaticResource AccentActionBrush}" />
+                                                       Foreground="{DynamicResource AccentActionBrush}" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
@@ -343,7 +343,7 @@
                                                     <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
                                                         <TextBlock Text="{Binding LatenessText}"
                                                                    Style="{StaticResource RowTitleText}"
-                                                                   Foreground="{StaticResource StatusSubmittedForegroundBrush}"
+                                                                   Foreground="{DynamicResource StatusSubmittedForegroundBrush}"
                                                                    HorizontalAlignment="Right" />
                                                         <TextBlock Text="{Binding TotalText}"
                                                                    Style="{StaticResource RowMetaText}"
@@ -405,10 +405,10 @@
                                                         <TextBlock Text="{Binding BalanceText}" HorizontalAlignment="Right">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource RowTitleText}">
-                                                                    <Setter Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsBalanceDue}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -489,7 +489,7 @@
                                                                        HorizontalAlignment="Right" />
                                                             <TextBlock Text="{Binding TotalText}"
                                                                        Style="{StaticResource RowTitleText}"
-                                                                       Foreground="{StaticResource PrimaryBrush}"
+                                                                       Foreground="{DynamicResource PrimaryBrush}"
                                                                        HorizontalAlignment="Right" />
                                                         </StackPanel>
 
@@ -523,7 +523,7 @@
                                         <!-- Pictogramme au trait (valise), meme gabarit que les
                                              etats vides des autres ecrans. -->
                                         <Path Data="M3,5.5 H13 V13.5 H3 Z M6,5.5 V3.5 A1,1 0 0 1 7,2.5 H9 A1,1 0 0 1 10,3.5 V5.5 M6,8 V11 M10,8 V11"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="1.5"
                                               StrokeLineJoin="Round"
                                               Width="44"
@@ -589,10 +589,10 @@
                                                             <TextBlock Text="{Binding BalanceText}" HorizontalAlignment="Right">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource RowTitleText}">
-                                                                        <Setter Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding IsBalanceDue}" Value="True">
-                                                                                <Setter Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                                                <Setter Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>
@@ -636,7 +636,7 @@
                                         </StackPanel.Style>
                                         <!-- Pictogramme au trait (porte avec fleche de sortie). -->
                                         <Path Data="M9,1.5 H14 V14.5 H9 M6.5,5 L3.5,8 L6.5,11 M3.5,8 H10.5"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="1.5"
                                               StrokeLineJoin="Round"
                                               Width="42"
@@ -810,8 +810,8 @@
                                                             <Style.Triggers>
                                                                 <!-- Chambre libre mais sans tarif : grisee, non reservable. -->
                                                                 <DataTrigger Binding="{Binding IsRateMissing}" Value="True">
-                                                                    <Setter Property="Background" Value="{StaticResource DisabledBackgroundBrush}" />
-                                                                    <Setter Property="BorderBrush" Value="{StaticResource DisabledBorderBrush}" />
+                                                                    <Setter Property="Background" Value="{DynamicResource DisabledBackgroundBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource DisabledBorderBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -855,7 +855,7 @@
                                                                        HorizontalAlignment="Right" />
                                                             <TextBlock Text="{Binding TotalText}"
                                                                        Style="{StaticResource RowTitleText}"
-                                                                       Foreground="{StaticResource PrimaryBrush}"
+                                                                       Foreground="{DynamicResource PrimaryBrush}"
                                                                        HorizontalAlignment="Right" />
                                                         </StackPanel>
 
@@ -888,7 +888,7 @@
                                         </StackPanel.Style>
                                         <!-- Pictogramme au trait (lit avec loupe). -->
                                         <Path Data="M1.5,6 V13 M1.5,10.5 H10 M10,13 V9.5 A1.5,1.5 0 0 0 8.5,8 H5.5 V10.5 M11.6,3.4 A2.4,2.4 0 1 0 11.61,3.4 M13.3,5.6 L15,7.3"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="1.5"
                                               StrokeLineJoin="Round"
                                               Width="46"
@@ -934,7 +934,7 @@
 
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Réservation créée" Style="{StaticResource SectionTitleText}"
-                                               Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                               Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                     <TextBlock x:Name="BookingSuccessTextBlock"
                                                Text=""
                                                Style="{StaticResource CaptionText}"
@@ -1027,20 +1027,20 @@
                                         VerticalAlignment="Bottom"
                                         Margin="14,0">
                                 <Border Width="14" Height="14" CornerRadius="4"
-                                        Background="{StaticResource StatusSubmittedBackgroundBrush}"
-                                        BorderBrush="{StaticResource StatusSubmittedForegroundBrush}"
+                                        Background="{DynamicResource StatusSubmittedBackgroundBrush}"
+                                        BorderBrush="{DynamicResource StatusSubmittedForegroundBrush}"
                                         BorderThickness="1"
                                         VerticalAlignment="Center" />
                                 <TextBlock Text="Réservée" Style="{StaticResource LegendChipText}" />
                                 <Border Width="14" Height="14" CornerRadius="4"
-                                        Background="{StaticResource StatusValidatedBackgroundBrush}"
-                                        BorderBrush="{StaticResource StatusValidatedForegroundBrush}"
+                                        Background="{DynamicResource StatusValidatedBackgroundBrush}"
+                                        BorderBrush="{DynamicResource StatusValidatedForegroundBrush}"
                                         BorderThickness="1"
                                         VerticalAlignment="Center" />
                                 <TextBlock Text="En séjour" Style="{StaticResource LegendChipText}" />
                                 <Border Width="14" Height="14" CornerRadius="4"
-                                        Background="{StaticResource StatusDraftBackgroundBrush}"
-                                        BorderBrush="{StaticResource StatusDraftForegroundBrush}"
+                                        Background="{DynamicResource StatusDraftBackgroundBrush}"
+                                        BorderBrush="{DynamicResource StatusDraftForegroundBrush}"
                                         BorderThickness="1"
                                         Opacity="0.6"
                                         VerticalAlignment="Center" />
@@ -1075,7 +1075,7 @@
                                      en code-behind : la grille est construite a la main, sans
                                      ItemsControl dont compter les elements. -->
                                 <Path Data="M2,2.5 H14 V13.5 H2 Z M2,5.5 H14 M5.5,2.5 V13.5 M7,7.5 H12 M3.5,10.5 H9"
-                                      Stroke="{StaticResource BorderStrongBrush}"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
                                       StrokeThickness="1.5"
                                       StrokeLineJoin="Round"
                                       Width="46"
@@ -1116,10 +1116,10 @@
                                 <DockPanel>
                                     <Border x:Name="StayStatusBadgeBorder" Style="{StaticResource StatusPill}"
                                             DockPanel.Dock="Right"
-                                            Background="{StaticResource StatusSubmittedBackgroundBrush}">
+                                            Background="{DynamicResource StatusSubmittedBackgroundBrush}">
                                         <TextBlock x:Name="StayStatusBadgeTextBlock"
                                                    Text="Réservée"
-                                                   Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                   Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
                                     </Border>
 
                                     <StackPanel>
@@ -1288,7 +1288,7 @@
                                     </StackPanel.Style>
                                     <!-- Pictogramme au trait (document a lignes). -->
                                     <Path Data="M3,1.5 H10 L13,4.5 V14.5 H3 Z M5.5,8 H10.5 M5.5,11 H10.5"
-                                          Stroke="{StaticResource BorderStrongBrush}"
+                                          Stroke="{DynamicResource BorderStrongBrush}"
                                           StrokeThickness="1.5"
                                           StrokeLineJoin="Round"
                                           Width="42"
@@ -1448,7 +1448,7 @@
                                             </StackPanel.Style>
                                             <!-- Pictogramme au trait (lit). -->
                                             <Path Data="M1.5,5 V13.5 M1.5,11 H14.5 M14.5,13.5 V9.5 A1.5,1.5 0 0 0 13,8 H6.5 V11 M3,7 A1.2,1.2 0 1 0 5.4,7 A1.2,1.2 0 1 0 3,7"
-                                                  Stroke="{StaticResource BorderStrongBrush}"
+                                                  Stroke="{DynamicResource BorderStrongBrush}"
                                                   StrokeThickness="1.5"
                                                   StrokeLineJoin="Round"
                                                   Width="46"
@@ -1487,7 +1487,7 @@
                                             </StackPanel.Style>
                                             <!-- Pictogramme au trait (porte). -->
                                             <Path Data="M4,14.5 V1.5 H12 V14.5 M2,14.5 H14 M9.6,8 A0.9,0.9 0 1 0 11.4,8 A0.9,0.9 0 1 0 9.6,8"
-                                                  Stroke="{StaticResource BorderStrongBrush}"
+                                                  Stroke="{DynamicResource BorderStrongBrush}"
                                                   StrokeThickness="1.5"
                                                   StrokeLineJoin="Round"
                                                   Width="40"
@@ -1785,7 +1785,7 @@
                                         <!-- Pictogramme au trait (barres de taux). Epaisseur 2 :
                                              la charte la prescrit pour le pictogramme "barres". -->
                                         <Path Data="M2,14 H14 M4.5,14 V9 M8,14 V4.5 M11.5,14 V11"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="2"
                                               StrokeLineJoin="Round"
                                               Width="44"

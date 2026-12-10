@@ -153,9 +153,9 @@ public partial class KpiView : UserControl
                 measure.ShortName,
                 FormatValue(measure.Value, measure.Unit, culture),
                 BuildTrendText(measure, culture),
-                ResolveTrendBrush(measure),
+                ResolveTrendBrushKey(measure),
                 BuildHealthLabel(measure.Health),
-                ResolveHealthBrush(measure.Health),
+                ResolveHealthBrushKey(measure.Health),
                 BuildMeasureTooltip(measure)))
             .ToArray();
     }
@@ -178,7 +178,7 @@ public partial class KpiView : UserControl
                         FormatValue(measure.BudgetValue, measure.Unit, culture),
                         FormatValue(measure.TargetValue, measure.Unit, culture),
                         BuildHealthLabel(measure.Health),
-                        ResolveHealthBrush(measure.Health),
+                        ResolveHealthBrushKey(measure.Health),
                         BuildQualityLabel(measure.Quality),
                         string.Join(Environment.NewLine, measure.MissingData),
                         BuildMeasureTooltip(measure)))
@@ -268,7 +268,7 @@ public partial class KpiView : UserControl
         AlertsDataGrid.ItemsSource = dashboard.Alerts
             .Select(alert => new AlertRow(
                 alert.Severity == KpiAlertSeverity.Critical ? "Critique" : "Vigilance",
-                ResolveHealthBrush(alert.Severity == KpiAlertSeverity.Critical
+                ResolveHealthBrushKey(alert.Severity == KpiAlertSeverity.Critical
                     ? KpiHealth.Critical
                     : KpiHealth.Watch),
                 alert.KpiName,
@@ -617,36 +617,32 @@ public partial class KpiView : UserControl
     /// La couleur d'une tendance depend du SENS DE LECTURE de l'indicateur : un food cost qui
     /// monte est une fleche rouge, une occupation qui monte une fleche verte. La combinaison
     /// est faite ici, sur la polarite renvoyee par le serveur - jamais devinee du nom.
+    ///
+    /// Rend le NOM de la couleur du theme, pas la couleur : l'ecran la pose par
+    /// <see cref="ThemeKey"/>, et elle suit ainsi la bascule clair / sombre.
     /// </summary>
-    private Brush ResolveTrendBrush(KpiMeasureResponse measure)
+    private static string ResolveTrendBrushKey(KpiMeasureResponse measure)
     {
         if (measure.Trend is KpiTrend.Unknown or KpiTrend.Flat
             || measure.Polarity == KpiPolarity.Neutral)
         {
-            return FindBrush("TextMutedBrush", Brushes.Gray);
+            return "TextMutedBrush";
         }
 
         var improving = (measure.Trend == KpiTrend.Up) == (measure.Polarity == KpiPolarity.HigherIsBetter);
 
-        return improving
-            ? FindBrush("StatusValidatedForegroundBrush", Brushes.Green)
-            : FindBrush("StatusRejectedForegroundBrush", Brushes.Firebrick);
+        return improving ? "StatusValidatedForegroundBrush" : "StatusRejectedForegroundBrush";
     }
 
-    private Brush ResolveHealthBrush(KpiHealth health)
+    private static string ResolveHealthBrushKey(KpiHealth health)
     {
         return health switch
         {
-            KpiHealth.Favorable => FindBrush("StatusValidatedForegroundBrush", Brushes.Green),
-            KpiHealth.Watch => FindBrush("StatusSubmittedForegroundBrush", Brushes.DarkOrange),
-            KpiHealth.Critical => FindBrush("StatusRejectedForegroundBrush", Brushes.Firebrick),
-            _ => FindBrush("TextMutedBrush", Brushes.Gray)
+            KpiHealth.Favorable => "StatusValidatedForegroundBrush",
+            KpiHealth.Watch => "StatusSubmittedForegroundBrush",
+            KpiHealth.Critical => "StatusRejectedForegroundBrush",
+            _ => "TextMutedBrush"
         };
-    }
-
-    private Brush FindBrush(string resourceKey, Brush fallback)
-    {
-        return TryFindResource(resourceKey) as Brush ?? fallback;
     }
 
     private static bool TryParseOptionalDecimal(string? text, out decimal? value)
@@ -674,9 +670,9 @@ public partial class KpiView : UserControl
         string Label,
         string ValueText,
         string TrendText,
-        Brush TrendBrush,
+        string TrendBrushKey,
         string HealthText,
-        Brush HealthBrush,
+        string HealthBrushKey,
         string Tooltip);
 
     private sealed record SectionItem(string Label, IReadOnlyList<MeasureRow> Rows);
@@ -689,7 +685,7 @@ public partial class KpiView : UserControl
         string BudgetText,
         string TargetText,
         string HealthText,
-        Brush HealthBrush,
+        string HealthBrushKey,
         string QualityText,
         string QualityTooltip,
         string Tooltip);
@@ -705,7 +701,7 @@ public partial class KpiView : UserControl
 
     private sealed record AlertRow(
         string SeverityLabel,
-        Brush SeverityBrush,
+        string SeverityBrushKey,
         string KpiName,
         string ScopeLabel,
         string ValueText,

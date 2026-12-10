@@ -39,7 +39,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.Maintenance}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -256,19 +256,19 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border x:Name="Pill" Style="{StaticResource StatusPill}"
-                                                    Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                    Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                 <TextBlock x:Name="PillText"
                                                            Text="{Binding Status, Converter={StaticResource EnumLabel}}"
-                                                           Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                           Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                             </Border>
                                             <DataTemplate.Triggers>
                                                 <DataTrigger Binding="{Binding Status}" Value="Cedee">
-                                                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                    <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                    <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                    <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Status}" Value="MiseAuRebut">
-                                                    <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                    <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                    <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                    <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
@@ -289,7 +289,7 @@
                                 </Style>
                             </StackPanel.Style>
                             <Path Data="{StaticResource ModuleGroupIcon.Maintenance}"
-                                  Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                  Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                   Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                             <TextBlock Text="Aucun bien inscrit" Style="{StaticResource EmptyStateTitleText}" />
                             <TextBlock Text="Commencez par ce qui a le plus de valeur : véhicules, matériel de cuisine, mobilier de chambre."

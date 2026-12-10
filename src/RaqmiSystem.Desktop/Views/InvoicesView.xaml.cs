@@ -472,15 +472,9 @@ public partial class InvoicesView : UserControl
             _ => ("StatusDraftBackgroundBrush", "StatusDraftForegroundBrush", "—")
         };
 
-        if (TryFindResource(background) is Brush backgroundBrush)
-        {
-            DetailStatusBadge.Background = backgroundBrush;
-        }
+        DetailStatusBadge.SetResourceReference(Border.BackgroundProperty, background);
 
-        if (TryFindResource(foreground) is Brush foregroundBrush)
-        {
-            DetailStatusBadgeText.Foreground = foregroundBrush;
-        }
+        DetailStatusBadgeText.SetResourceReference(TextBlock.ForegroundProperty, foreground);
 
         DetailStatusBadgeText.Text = label;
     }

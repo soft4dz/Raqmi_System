@@ -57,7 +57,7 @@ public partial class DocumentPreviewWindow : Window
             case false:
                 IntegrityText.Text = "ATTENTION : l'empreinte du fichier reçu diffère de celle annoncée par le serveur. "
                     + "Ne remettez pas ce document ; recommencez le téléchargement.";
-                IntegrityText.Foreground = (System.Windows.Media.Brush)FindResource("DangerBrush");
+                IntegrityText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "DangerBrush");
                 OpenButton.IsEnabled = false;
                 PrintButton.IsEnabled = false;
                 break;

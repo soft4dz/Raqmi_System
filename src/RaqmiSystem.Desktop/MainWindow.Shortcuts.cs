@@ -180,14 +180,9 @@ public partial class MainWindow
         DesktopSettings.SaveApparence(mode);
         SyncThemeToggle();
 
-        // Les ecrans deja ouverts gardent leur apparence : leurs couleurs ont ete resolues
-        // une fois pour toutes (voir ThemeManager). Le dire vaut mieux que laisser croire
-        // que la bascule n'a pas fonctionne.
-        var applique = versLeSombre ? "Apparence sombre activée." : "Apparence claire activée.";
-
-        SetStatus(ThemeManager.RedemarrageConseille
-            ? applique + " Les écrans déjà ouverts la prendront au prochain démarrage."
-            : applique);
+        // Tous les ecrans, ouverts ou non, se repeignent a chaud : leurs couleurs sont des
+        // references au theme, pas des valeurs copiees (voir ThemeManager).
+        SetStatus(versLeSombre ? "Apparence sombre activée." : "Apparence claire activée.");
     }
 
     private bool EstActuellementSombre() => ThemeManager.ModeApplique switch

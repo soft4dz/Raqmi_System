@@ -618,15 +618,9 @@ public partial class ReceivablesView : UserControl
             ? ("StatusValidatedBackgroundBrush", "StatusValidatedForegroundBrush", "Actif")
             : ("StatusDraftBackgroundBrush", "StatusDraftForegroundBrush", "Inactif");
 
-        if (TryFindResource(background) is Brush backgroundBrush)
-        {
-            RiskCustomerStateBadge.Background = backgroundBrush;
-        }
+        RiskCustomerStateBadge.SetResourceReference(Border.BackgroundProperty, background);
 
-        if (TryFindResource(foreground) is Brush foregroundBrush)
-        {
-            RiskCustomerStateBadgeText.Foreground = foregroundBrush;
-        }
+        RiskCustomerStateBadgeText.SetResourceReference(TextBlock.ForegroundProperty, foreground);
 
         RiskCustomerStateBadgeText.Text = label;
     }

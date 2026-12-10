@@ -42,7 +42,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.Documentaire}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -237,24 +237,24 @@
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Document.Extraction}" Value="Extracted">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Document.IsSealed}" Value="True">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                 <Setter TargetName="PillText" Property="Text" Value="Scellée" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Document.Status}" Value="Withdrawn">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                                 <Setter TargetName="PillText" Property="Text" Value="Retirée" />
                                             </DataTrigger>
                                             <!-- Le type réel contredit le nom du fichier : ça prime
                                                  sur tout, c'est la forme que prend une pièce hostile. -->
                                             <DataTrigger Binding="{Binding Document.ContentTypeMismatch}" Value="True">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                 <Setter TargetName="PillText" Property="Text" Value="Type incohérent" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
@@ -305,7 +305,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.Documentaire}"
-                              Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                              Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                               Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                         <TextBlock Text="Aucune pièce" Style="{StaticResource EmptyStateTitleText}" />
                         <TextBlock Text="Une pièce n'est cherchable par son contenu qu'après analyse — le bouton « Analyser le contenu » s'en charge."

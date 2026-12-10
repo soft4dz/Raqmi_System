@@ -7,34 +7,30 @@ using Microsoft.Win32;
 namespace RaqmiSystem.Desktop;
 
 /// <summary>
-/// Applique la palette claire ou sombre au dictionnaire de ressources.
+/// Applique la palette claire ou sombre au dictionnaire de ressources, A CHAUD : tous les
+/// ecrans, ouverts ou non, se repeignent sans redemarrage.
 ///
 /// COMMENT, et pourquoi pas autrement.
 ///
-/// Les 3 064 references de couleur du client sont des <c>{StaticResource …}</c>. Une
-/// premiere approche consistait a changer la propriete <c>Color</c> des brushes deja
-/// resolus : StaticResource capture la reference de l'objet, donc muter l'objet aurait
-/// repeint tout, partout, a chaud. Cette approche ne marche pas ici, et l'echec est net :
-/// <c>InvalidOperationException — impossible de definir une propriete pour l'objet
-/// '#FF073B78', car il est en lecture seule</c>.
-///
-/// La raison : WPF SCELLE les Freezable places dans un <see cref="ResourceDictionary"/>
+/// Une premiere approche consistait a changer la propriete <c>Color</c> des brushes deja
+/// resolus. Elle ne marche pas, et l'echec est net : <c>InvalidOperationException —
+/// impossible de definir une propriete pour l'objet '#FF073B78', car il est en lecture
+/// seule</c>. WPF SCELLE les Freezable places dans un <see cref="ResourceDictionary"/>
 /// rattache a l'<see cref="System.Windows.Application"/>, pour les rendre partageables
-/// entre threads. Le gel ne vient pas du XAML (le theme n'ecrit aucun <c>Freeze</c>) mais
-/// de ce rattachement, et il frappe aussi les copies qu'on tenterait de reinjecter :
-/// cloner puis reposer le clone dans le dictionnaire le regele aussitot.
+/// entre threads ; le gel frappe aussi les copies qu'on tenterait de reinjecter.
 ///
-/// La methode retenue REMPLACE l'entree du dictionnaire par un brush neuf, au lieu de
-/// modifier l'objet en place. Consequence a connaitre : une reference
-/// <c>{StaticResource}</c> DEJA resolue garde l'ancien objet. C'est sans effet au
-/// demarrage, ou rien n'est encore resolu - le theme choisi s'applique donc entierement.
-/// En revanche, un changement en cours de session ne repeint que ce qui n'a pas encore
-/// ete affiche ; les ecrans deja ouverts gardent leur apparence jusqu'au redemarrage, et
-/// l'interface le dit plutot que de laisser croire a un bug.
-///
-/// Repeindre a chaud demanderait de convertir les references de couleur en
-/// <c>{DynamicResource}</c> - environ 3 000 lignes de XAML. C'est faisable et mecanique,
-/// mais c'est un chantier a part, pas un effet de bord de la palette.
+/// La methode retenue REMPLACE l'entree du dictionnaire par un brush neuf. WPF previent
+/// alors toutes les references DYNAMIQUES a cette clef, qui relisent la nouvelle valeur :
+///   - en XAML, les couleurs du theme sont lues en <c>{DynamicResource …}</c>, jamais en
+///     <c>{StaticResource …}</c> (une reference statique capture l'objet une fois pour
+///     toutes et garderait l'ancienne couleur jusqu'au redemarrage - c'etait le cas des
+///     1 026 references du client avant la conversion) ;
+///   - en code, une couleur se pose par <c>SetResourceReference(propriete, clef)</c>,
+///     jamais par <c>propriete = (Brush)FindResource(clef)</c>, qui copierait la valeur ;
+///   - dans un modele de donnees, la ligne porte le NOM de la couleur et l'ecran la pose
+///     par <see cref="ThemeKey"/>.
+/// Un test de garde (ThemeDynamicReferenceGuardTests) refuse toute regression vers une
+/// reference statique ou une valeur copiee.
 ///
 /// Deux ressources restent hors de portee, sans consequence :
 ///   - <c>StructureShadowColor</c> est une <c>Color</c>, une valeur et non un objet. Elle
@@ -64,12 +60,6 @@ internal static class ThemeManager
 
     /// <summary>Densite effectivement appliquee.</summary>
     public static ApparenceDensite DensiteAppliquee { get; private set; } = ApparenceDensite.Confortable;
-
-    /// <summary>
-    /// Vrai si le theme a change depuis le demarrage. Les ecrans deja affiches gardent alors
-    /// l'ancienne apparence : c'est ce que l'interface doit annoncer.
-    /// </summary>
-    public static bool RedemarrageConseille { get; private set; }
 
     /// <summary>
     /// Releve la palette claire. A appeler une fois, au demarrage, avant l'affichage de la
@@ -114,13 +104,6 @@ internal static class ThemeManager
             _ => WindowsPrefereLeSombre(),
         };
 
-        var etaitSombre = ModeApplique switch
-        {
-            ApparenceMode.Sombre => true,
-            ApparenceMode.Clair => false,
-            _ => WindowsPrefereLeSombre(),
-        };
-
         foreach (var (porteur, clef, couleurClaire) in Couleurs)
         {
             var couleur = sombre && ThemePalette.Sombre.TryGetValue(clef, out var hex)
@@ -133,9 +116,6 @@ internal static class ThemeManager
             porteur[clef] = new SolidColorBrush(couleur);
         }
 
-        // Le premier passage est celui du demarrage : il ne conseille aucun redemarrage,
-        // puisque rien n'a encore ete affiche.
-        RedemarrageConseille |= prete && ModeApplique != mode && etaitSombre != sombre && Affichee;
         ModeApplique = mode;
     }
 
@@ -193,11 +173,6 @@ internal static class ThemeManager
             return false;
         }
     }
-
-    // Une fenetre est-elle deja a l'ecran ? Sert a distinguer l'application initiale du
-    // theme (rien d'affiche, donc rien a repeindre) d'un changement en cours de session.
-    private static bool Affichee =>
-        System.Windows.Application.Current?.Windows.Count > 0;
 
     // Une couleur illisible ne doit pas empecher l'application de demarrer : on retombe sur
     // la valeur claire, visible et coherente, plutot que sur du blanc arbitraire.

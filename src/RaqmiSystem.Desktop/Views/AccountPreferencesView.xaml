@@ -35,7 +35,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -148,7 +148,7 @@
                                 <RadioButton x:Name="DensityCompactRadio" Style="{StaticResource FilterChip}" GroupName="Density"
                                              Content="Compact" ToolTip="Lignes de 32 px" Checked="FieldChanged" />
                             </StackPanel>
-                            <TextBlock Text="S'applique sur les postes réglés sur « Selon mon compte » (Paramétrage global, réglage par défaut). Un poste peut forcer son apparence, par exemple une réception de nuit. Une apparence changée en cours de session s'applique entièrement au prochain démarrage."
+                            <TextBlock Text="S'applique sur les postes réglés sur « Selon mon compte » (Paramétrage global, réglage par défaut). Un poste peut forcer son apparence, par exemple une réception de nuit. Une apparence changée en cours de session s'applique aussitôt à tous les écrans."
                                        Style="{StaticResource FieldHintText}" Margin="0,8,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>

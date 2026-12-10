@@ -176,9 +176,8 @@ public partial class SettingsView : UserControl
         // elle doit suivre, sinon elle proposerait de passer a un theme deja affiche.
         (Window.GetWindow(this) as MainWindow)?.RefreshApparenceToggle();
 
-        context?.SetStatus(ThemeManager.RedemarrageConseille
-            ? applique + " Les écrans déjà ouverts la prendront au prochain démarrage."
-            : applique);
+        // Tous les ecrans se repeignent a chaud (voir ThemeManager) : rien a annoncer de plus.
+        context?.SetStatus(applique);
     }
 
     /// <summary>
@@ -758,10 +757,7 @@ public partial class SettingsView : UserControl
             _ => "TextPlaceholderBrush"
         };
 
-        if (TryFindResource(brushKey) is Brush brush)
-        {
-            dot.Background = brush;
-        }
+        dot.SetResourceReference(Border.BackgroundProperty, brushKey);
 
         state.Text = label;
         detail.Text = detailText;

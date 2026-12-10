@@ -40,7 +40,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -137,13 +137,13 @@
                                             <DataTemplate>
                                                 <Border x:Name="Pill" Style="{StaticResource StatusPill}" Background="Transparent">
                                                     <TextBlock x:Name="PillText" Text="À faire"
-                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
                                                                FontWeight="Normal" />
                                                 </Border>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding IsLate}" Value="True">
-                                                        <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                        <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                         <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                                         <Setter TargetName="PillText" Property="Text" Value="En retard" />
                                                     </DataTrigger>
@@ -230,13 +230,13 @@
                                             <DataTemplate>
                                                 <Border x:Name="Pill" Style="{StaticResource StatusPill}" Background="Transparent">
                                                     <TextBlock x:Name="PillText" Text="Ma demande"
-                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
                                                                FontWeight="Normal" />
                                                 </Border>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding AwaitsMyDecision}" Value="True">
-                                                        <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                        <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                         <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
                                                         <Setter TargetName="PillText" Property="Text" Value="Attend ma décision" />
                                                     </DataTrigger>

@@ -39,8 +39,8 @@
              qu'un secret affiche une seule fois ne se confonde pas avec le reste
              du formulaire. -->
         <Style x:Key="SecretBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,12" />
@@ -50,13 +50,13 @@
         <Style x:Key="SecretTitleText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
         <Style x:Key="SecretHintText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
@@ -344,7 +344,7 @@
                                     Click="SaveRolesButton_Click" />
 
                             <Border Height="1"
-                                    Background="{StaticResource PanelBorderBrush}"
+                                    Background="{DynamicResource PanelBorderBrush}"
                                     Margin="0,16,0,0" />
 
                             <!-- ================= Perimetre : unites affectees (lot 2.2) =================
@@ -407,7 +407,7 @@
                                     Click="SaveUnitsButton_Click" />
 
                             <Border Height="1"
-                                    Background="{StaticResource PanelBorderBrush}"
+                                    Background="{DynamicResource PanelBorderBrush}"
                                     Margin="0,16,0,0" />
 
                             <TextBlock Text="Permissions effectives"
@@ -461,24 +461,24 @@
                                     <DataTemplate>
                                         <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
                                                 ToolTip="{Binding StatusTooltip}"
-                                                Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                             <TextBlock x:Name="StatusBadgeText"
                                                        Text="Actif"
-                                                       Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                       Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <!-- Un compte desactive l'emporte sur un verrouillage :
                                                  il ne peut de toute facon plus se connecter. -->
                                             <DataTrigger Binding="{Binding StatusKind}" Value="Inactive">
-                                                <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                 <Setter TargetName="StatusBadgeText" Property="Text" Value="Désactivé" />
                                             </DataTrigger>
                                             <!-- Casse de phrase et teinte Rejected, conformement a la
                                                  table des badges de la charte (Verrouille = refus). -->
                                             <DataTrigger Binding="{Binding StatusKind}" Value="Locked">
-                                                <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                 <Setter TargetName="StatusBadgeText" Property="Text" Value="Verrouillé" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
@@ -512,7 +512,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.Socle}"
-                              Stroke="{StaticResource BorderStrongBrush}"
+                              Stroke="{DynamicResource BorderStrongBrush}"
                               StrokeThickness="1.5"
                               StrokeLineJoin="Round"
                               Width="46"

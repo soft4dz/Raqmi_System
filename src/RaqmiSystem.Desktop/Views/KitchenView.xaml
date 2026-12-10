@@ -28,7 +28,7 @@
              en-tetes (le panneau lateral est l'unique navigation de l'application),
              ce module a donc besoin de son propre gabarit d'onglets visibles. -->
         <Style x:Key="SectionTabItem" TargetType="TabItem">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
@@ -55,19 +55,19 @@
                             <Rectangle x:Name="tabIndicator"
                                        Grid.Row="1"
                                        Height="2.5"
-                                       Fill="{StaticResource AccentBrush}"
+                                       Fill="{DynamicResource AccentBrush}"
                                        Opacity="0" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="tabIndicator" Property="Opacity" Value="1" />
-                                <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -88,7 +88,7 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,0,0,1">
                                 <TabPanel IsItemsHost="True" HorizontalAlignment="Left" />
                             </Border>
@@ -115,15 +115,15 @@
         <!-- Bandeau d'avertissement : signale a l'ecran qu'un chiffre affiche ne
              couvre pas tout ce que son libelle laisse croire. -->
         <Style x:Key="WarningBanner" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,9" />
         </Style>
 
         <Style x:Key="WarningBannerText" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -251,15 +251,15 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="RecipeStatusBadge" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                            Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="RecipeStatusBadgeText"
                                                                    Text="Actif"
-                                                                   Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding IsActive}" Value="False">
-                                                            <Setter TargetName="RecipeStatusBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter TargetName="RecipeStatusBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="RecipeStatusBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="RecipeStatusBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                             <Setter TargetName="RecipeStatusBadgeText" Property="Text" Value="Inactif" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -285,7 +285,7 @@
                                     <!-- Pictogramme au trait (toque) : meme langage que les
                                          autres etats vides, jamais d'emoji ni de bitmap. -->
                                     <Path Data="M4,14 H12 M4,14 V9 A2.6,2.6 0 0 1 5.4,4.2 A2.6,2.6 0 0 1 10.6,4.2 A2.6,2.6 0 0 1 12,9 V14"
-                                          Stroke="{StaticResource BorderStrongBrush}"
+                                          Stroke="{DynamicResource BorderStrongBrush}"
                                           StrokeThickness="1.5"
                                           StrokeLineJoin="Round"
                                           StrokeStartLineCap="Round"
@@ -488,7 +488,7 @@
                                                         <!-- Croix dessinee au trait : le trait suit la couleur du
                                                              texte du bouton, donc ses etats survol / desactive. -->
                                                         <Button Style="{StaticResource GhostButton}"
-                                                                Foreground="{StaticResource DangerBrush}"
+                                                                Foreground="{DynamicResource DangerBrush}"
                                                                 MinHeight="26"
                                                                 Padding="8,2"
                                                                 ToolTip="Retirer cet ingrédient"
@@ -524,7 +524,7 @@
                                         </StackPanel.Style>
                                         <!-- Lignes de document au trait, gabarit des autres etats vides. -->
                                         <Path Data="M2,4 H14 M2,8 H14 M2,12 H10"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="1.5"
                                               StrokeLineJoin="Round"
                                               Width="42"
@@ -574,7 +574,7 @@
                                                            Text="—"
                                                            Style="{StaticResource MetricValueText}"
                                                            FontSize="22"
-                                                           Foreground="{StaticResource AccentActionBrush}" />
+                                                           Foreground="{DynamicResource AccentActionBrush}" />
                                             </StackPanel>
                                             <StackPanel Margin="0,0,30,0">
                                                 <TextBlock Text="Coût matière total" Style="{StaticResource MetricLabelText}" />
@@ -640,15 +640,15 @@
                                                         <DataGridTemplateColumn.CellTemplate>
                                                             <DataTemplate>
                                                                 <Border x:Name="CostBadge" Style="{StaticResource StatusPill}"
-                                                                        Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                                        Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                                     <TextBlock x:Name="CostBadgeText"
                                                                                Text="Coût connu"
-                                                                               Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                               Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                                 </Border>
                                                                 <DataTemplate.Triggers>
                                                                     <DataTrigger Binding="{Binding HasCost}" Value="False">
-                                                                        <Setter TargetName="CostBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                                        <Setter TargetName="CostBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                                        <Setter TargetName="CostBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                                        <Setter TargetName="CostBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                                         <Setter TargetName="CostBadgeText" Property="Text" Value="Sans coût — exclu du total" />
                                                                     </DataTrigger>
                                                                 </DataTemplate.Triggers>
@@ -673,7 +673,7 @@
                                                 </StackPanel.Style>
                                                 <!-- Etiquette de prix au trait. -->
                                                 <Path Data="M2.5,8.5 L8,3 H13 V8 L7.5,13.5 Z M10.6,5.4 A0.6,0.6 0 1 0 11.8,5.4 A0.6,0.6 0 1 0 10.6,5.4"
-                                                      Stroke="{StaticResource BorderStrongBrush}"
+                                                      Stroke="{DynamicResource BorderStrongBrush}"
                                                       StrokeThickness="1.5"
                                                       StrokeLineJoin="Round"
                                                       Width="42"
@@ -796,11 +796,11 @@
                                             CornerRadius="10"
                                             Padding="14,7"
                                             HorizontalAlignment="Left"
-                                            Background="{StaticResource StatusDraftBackgroundBrush}">
+                                            Background="{DynamicResource StatusDraftBackgroundBrush}">
                                         <TextBlock x:Name="ReadingVerdictTextBlock"
                                                    Text="En attente d'une valeur"
                                                    FontSize="12.5"
-                                                   Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                                   Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                                     </Border>
                                 </StackPanel>
 
@@ -991,15 +991,15 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="ComplianceBadge" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                            Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="ComplianceBadgeText"
                                                                    Text="Conforme"
-                                                                   Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding IsCompliant}" Value="False">
-                                                            <Setter TargetName="ComplianceBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter TargetName="ComplianceBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="ComplianceBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="ComplianceBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                             <Setter TargetName="ComplianceBadgeText" Property="Text" Value="Non conforme" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -1029,7 +1029,7 @@
                                     </StackPanel.Style>
                                     <!-- Thermometre au trait. -->
                                     <Path Data="M8,2.5 A1.8,1.8 0 0 1 9.8,4.3 V9.4 A3,3 0 1 1 6.2,9.4 V4.3 A1.8,1.8 0 0 1 8,2.5 Z M8,6.5 V11"
-                                          Stroke="{StaticResource BorderStrongBrush}"
+                                          Stroke="{DynamicResource BorderStrongBrush}"
                                           StrokeThickness="1.5"
                                           StrokeLineJoin="Round"
                                           StrokeStartLineCap="Round"
@@ -1243,15 +1243,15 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="CheckpointStatusBadge" Style="{StaticResource StatusPill}"
-                                                            Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                            Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="CheckpointStatusBadgeText"
                                                                    Text="Actif"
-                                                                   Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding IsActive}" Value="False">
-                                                            <Setter TargetName="CheckpointStatusBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter TargetName="CheckpointStatusBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="CheckpointStatusBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="CheckpointStatusBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                             <Setter TargetName="CheckpointStatusBadgeText" Property="Text" Value="Inactif" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -1280,7 +1280,7 @@
                                     </StackPanel.Style>
                                     <!-- Jauge au trait. -->
                                     <Path Data="M2.5,11.5 A6,6 0 1 1 13.5,11.5 M8,11.5 L11,6.5"
-                                          Stroke="{StaticResource BorderStrongBrush}"
+                                          Stroke="{DynamicResource BorderStrongBrush}"
                                           StrokeThickness="1.5"
                                           StrokeLineJoin="Round"
                                           StrokeStartLineCap="Round"

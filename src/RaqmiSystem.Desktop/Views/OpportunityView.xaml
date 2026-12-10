@@ -38,7 +38,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Path Data="{StaticResource ModuleGroupIcon.Commercial}"
-                      Stroke="{StaticResource AccentActionBrush}"
+                      Stroke="{DynamicResource AccentActionBrush}"
                       StrokeThickness="1.4" StrokeLineJoin="Round"
                       Width="26" Height="26" Stretch="Uniform"
                       VerticalAlignment="Top" Margin="0,2,14,0" />
@@ -207,20 +207,20 @@
                                                  proposition envoyee et une negociation en cours
                                                  appellent une action, « nouveau » non. -->
                                             <DataTrigger Binding="{Binding Stage}" Value="Proposition">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Stage}" Value="Negociation">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource AccentActionBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource AccentActionBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Stage}" Value="Gagne">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Stage}" Value="Perdu">
-                                                <Setter TargetName="Pill" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                <Setter TargetName="PillText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
@@ -240,18 +240,18 @@
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Ellipse x:Name="Dot" Width="7" Height="7" Margin="0,0,7,0"
-                                                     Fill="{StaticResource StatusValidatedForegroundBrush}" />
+                                                     Fill="{DynamicResource StatusValidatedForegroundBrush}" />
                                             <TextBlock x:Name="ActionText" Text="{Binding NextAction}"
-                                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                                        TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsStale}" Value="True">
-                                                <Setter TargetName="Dot" Property="Fill" Value="{StaticResource DangerBrush}" />
+                                                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource DangerBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding NextActionOn}" Value="{x:Null}">
                                                 <Setter TargetName="ActionText" Property="Text" Value="Aucune relance prévue" />
-                                                <Setter TargetName="ActionText" Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                <Setter TargetName="ActionText" Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
@@ -277,7 +277,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.Commercial}"
-                              Stroke="{StaticResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                              Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                               Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
                         <TextBlock Text="Aucune affaire en cours" Style="{StaticResource EmptyStateTitleText}" />
                         <TextBlock Text="Ouvrez la première ci-dessus : le pipeline ne vaut que par ce qu'on y met avant de signer."

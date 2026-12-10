@@ -170,7 +170,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="M2.5,3.5 H13.5 V12.5 H2.5 Z M5,8 L7.2,10.2 L11,5.8"
-                                      Stroke="{StaticResource BorderStrongBrush}"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
                                       StrokeThickness="1.5"
                                       StrokeLineJoin="Round"
                                       StrokeStartLineCap="Round"
@@ -256,7 +256,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="M4,7 V4.5 A4,4 0 0 1 12,4.5 V7 M2.5,7 H13.5 V14 H2.5 Z M8,9.5 V11.5"
-                                      Stroke="{StaticResource BorderStrongBrush}"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
                                       StrokeThickness="1.5"
                                       StrokeLineJoin="Round"
                                       Width="40" Height="38" Stretch="Uniform"
@@ -340,7 +340,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="M8,2.5 L14,13.5 H2 Z M8,7 V10 M8,11.5 V12"
-                                      Stroke="{StaticResource BorderStrongBrush}"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
                                       StrokeThickness="1.5"
                                       StrokeLineJoin="Round"
                                       StrokeStartLineCap="Round"
@@ -425,7 +425,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="M2.5,4.5 H13.5 V11.5 H2.5 Z M8,6.5 A1.5,1.5 0 1 1 8,9.5 A1.5,1.5 0 1 1 8,6.5"
-                                      Stroke="{StaticResource BorderStrongBrush}"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
                                       StrokeThickness="1.5"
                                       StrokeLineJoin="Round"
                                       Width="40" Height="38" Stretch="Uniform"
@@ -466,7 +466,7 @@
                                     <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
-                                                <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
+                                                <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -482,28 +482,28 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border x:Name="RevenueBadge" Style="{StaticResource StatusPill}"
-                                                        Background="{StaticResource StatusDraftBackgroundBrush}">
+                                                        Background="{DynamicResource StatusDraftBackgroundBrush}">
                                                     <TextBlock x:Name="RevenueBadgeText"
                                                                Text="Aucune"
-                                                               Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                                               Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                                                 </Border>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding RevenueStatus}" Value="Validated">
-                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         <Setter TargetName="RevenueBadgeText" Property="Text" Value="Validée" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding RevenueStatus}" Value="Submitted">
-                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                         <Setter TargetName="RevenueBadgeText" Property="Text" Value="Soumise" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding RevenueStatus}" Value="Draft">
                                                         <Setter TargetName="RevenueBadgeText" Property="Text" Value="Brouillon" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding RevenueStatus}" Value="Rejected">
-                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                         <Setter TargetName="RevenueBadgeText" Property="Text" Value="Rejetée" />
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
@@ -514,15 +514,15 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border x:Name="ClosedBadge" Style="{StaticResource StatusPill}"
-                                                        Background="{StaticResource StatusSubmittedBackgroundBrush}">
+                                                        Background="{DynamicResource StatusSubmittedBackgroundBrush}">
                                                     <TextBlock x:Name="ClosedBadgeText"
                                                                Text="Non clôturée"
-                                                               Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                               Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                 </Border>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding YesterdayClosed}" Value="True">
-                                                        <Setter TargetName="ClosedBadge" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                        <Setter TargetName="ClosedBadgeText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                        <Setter TargetName="ClosedBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                        <Setter TargetName="ClosedBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                         <Setter TargetName="ClosedBadgeText" Property="Text" Value="Clôturée" />
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
@@ -550,7 +550,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="M3,13 V8 M8,13 V4 M13,13 V10"
-                                      Stroke="{StaticResource BorderStrongBrush}"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
                                       StrokeThickness="2"
                                       StrokeStartLineCap="Round"
                                       StrokeEndLineCap="Round"

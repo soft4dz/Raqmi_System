@@ -4,7 +4,7 @@
              xmlns:primitives="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework"
              xmlns:views="clr-namespace:RaqmiSystem.Desktop.Views"
              FontFamily="{StaticResource AppFontFamily}"
-             Foreground="{StaticResource TextPrimaryBrush}">
+             Foreground="{DynamicResource TextPrimaryBrush}">
     <UserControl.Resources>
         <views:PosStationLabelConverter x:Key="PosStationLabelConverter" />
         <views:PosLineStatusLabelConverter x:Key="PosLineStatusLabelConverter" />
@@ -107,7 +107,7 @@
                                 <Button Style="{StaticResource SecondaryButton}" x:Name="CancelOrderButton" Content="Annuler le ticket" Click="CancelOrderClick" />
                             </WrapPanel>
 
-                            <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource TextPrimaryBrush}" Margin="0,4" Padding="0,8">
+                            <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource TextPrimaryBrush}" Margin="0,4" Padding="0,8">
                                 <StackPanel>
                                     <TextBlock Text="Encaissement" FontWeight="SemiBold" />
                                     <WrapPanel Margin="0,6">

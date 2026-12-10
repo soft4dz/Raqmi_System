@@ -1,6 +1,3 @@
-using System.Windows;
-using System.Windows.Media;
-
 namespace RaqmiSystem.Desktop;
 
 // Correspondance (nature du bloc, statut, surreservation) -> couleur de barre du planning.
@@ -15,11 +12,15 @@ namespace RaqmiSystem.Desktop;
 // de l'apparence. LES BARRES ET LA LEGENDE LA LISENT TOUTES LES DEUX : une seule source, elles ne
 // peuvent plus diverger.
 //
-// Les clefs sont resolues a CHAQUE appel plutot que memorisees : ThemeManager remplace les
-// entrees du dictionnaire de ressources quand l'apparence change, et une reference gardee
-// pointerait sur le brush de l'ancienne apparence (voir l'en-tete de ThemeManager).
+// La table rend des NOMS de couleurs du theme, jamais des couleurs : l'ecran les pose par
+// reference (SetResourceReference, ou ThemeKey dans un modele XAML). ThemeManager remplace les
+// entrees du dictionnaire quand l'apparence change ; une couleur copiee resterait celle de
+// l'ancienne apparence, une reference suit la bascule sans que le planning soit reconstruit.
 public static class PlanningBarPalette
 {
+    /// <summary>Texte des barres : blanc sur chacune des teintes, en clair comme en sombre.</summary>
+    public const string ForegroundKey = "PlanningBarForegroundBrush";
+
     /// <summary>L'ordre de la legende, qui est celui de la vie d'un dossier puis des indisponibilites.</summary>
     public static readonly IReadOnlyList<(string Key, string Label)> Legend =
     [
@@ -34,32 +35,26 @@ public static class PlanningBarPalette
     ];
 
     /// <summary>
-    /// La barre d'un bloc du planning. <paramref name="kind"/> et <paramref name="status"/> sont
-    /// les valeurs du domaine telles que l'API les envoie ; une valeur inconnue retombe sur le
-    /// gris neutre plutot que de lever - un statut ajoute au domaine ne doit pas vider le plan.
+    /// La couleur (nom de ressource du theme) d'un bloc du planning. <paramref name="kind"/> et
+    /// <paramref name="status"/> sont les valeurs du domaine telles que l'API les envoie ; une
+    /// valeur inconnue retombe sur le gris neutre plutot que de lever - un statut ajoute au
+    /// domaine ne doit pas vider le plan.
     /// </summary>
-    public static Brush Resolve(string? kind, string? status, bool isOverbooking)
+    public static string ResolveKey(string? kind, string? status, bool isOverbooking)
     {
         // La surreservation prime sur le statut : c'est ce qu'un receptionniste doit voir d'abord.
         if (isOverbooking)
         {
-            return Lookup("PlanningBarOverbookingBrush");
+            return "PlanningBarOverbookingBrush";
         }
 
-        var key = kind switch
+        return kind switch
         {
             "OutOfOrder" => "PlanningBarOutOfOrderBrush",
             "OutOfService" => "PlanningBarOutOfServiceBrush",
             _ => StatusKey(status)
         };
-
-        return Lookup(key);
     }
-
-    // Qualifiee jusqu'au bout : « Application » seul se resout sur l'espace de noms
-    // RaqmiSystem.Application du projet metier, pas sur celui de WPF.
-    public static Brush Lookup(string key) =>
-        System.Windows.Application.Current?.TryFindResource(key) as Brush ?? Brushes.SlateGray;
 
     private static string StatusKey(string? status) => status switch
     {

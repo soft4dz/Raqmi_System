@@ -1,4 +1,4 @@
-<UserControl FontFamily="{StaticResource AppFontFamily}" Foreground="{StaticResource TextPrimaryBrush}" x:Class="RaqmiSystem.Desktop.Views.TechnicalMaintenanceView"
+<UserControl FontFamily="{StaticResource AppFontFamily}" Foreground="{DynamicResource TextPrimaryBrush}" x:Class="RaqmiSystem.Desktop.Views.TechnicalMaintenanceView"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <Grid Margin="16">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>

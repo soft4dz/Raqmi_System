@@ -1,6 +1,7 @@
 <UserControl x:Class="RaqmiSystem.Desktop.Views.KpiView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RaqmiSystem.Desktop"
              FontFamily="{StaticResource AppFontFamily}">
 
     <!-- Bibliotheque KPI (modules 24 / 25.4) : le tableau de bord d'indicateurs, le comparatif
@@ -106,11 +107,11 @@
                                        Margin="0,4,0,0" />
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                 <TextBlock Text="{Binding TrendText}"
-                                           Foreground="{Binding TrendBrush}"
+                                           local:ThemeKey.Foreground="{Binding TrendBrushKey}"
                                            Style="{StaticResource CaptionText}"
                                            Margin="0,0,8,0" />
                                 <TextBlock Text="{Binding HealthText}"
-                                           Foreground="{Binding HealthBrush}"
+                                           local:ThemeKey.Foreground="{Binding HealthBrushKey}"
                                            Style="{StaticResource CaptionText}"
                                            FontWeight="SemiBold" />
                             </StackPanel>
@@ -156,7 +157,7 @@
                                                 <DataGridTextColumn Header="État" Binding="{Binding HealthText}" Width="0.9*">
                                                     <DataGridTextColumn.ElementStyle>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{Binding HealthBrush}" />
+                                                            <Setter Property="local:ThemeKey.Foreground" Value="{Binding HealthBrushKey}" />
                                                             <Setter Property="FontWeight" Value="SemiBold" />
                                                         </Style>
                                                     </DataGridTextColumn.ElementStyle>
@@ -241,7 +242,7 @@
                                 <DataGridTextColumn Header="Gravité" Binding="{Binding SeverityLabel}" Width="0.9*">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{Binding SeverityBrush}" />
+                                            <Setter Property="local:ThemeKey.Foreground" Value="{Binding SeverityBrushKey}" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>

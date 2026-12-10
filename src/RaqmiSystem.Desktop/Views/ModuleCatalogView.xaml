@@ -43,7 +43,7 @@
                                    VerticalAlignment="Center"
                                    FontSize="12"
                                    FontWeight="SemiBold"
-                                   Foreground="{StaticResource AccentPressedBrush}" />
+                                   Foreground="{DynamicResource AccentPressedBrush}" />
                     </Grid>
 
                     <ItemsControl x:Name="FunctionalDomainItemsControl" Margin="0,16,0,0">
@@ -97,7 +97,7 @@
                             <StackPanel Margin="0,0,16,0">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Style="{StaticResource HomeStatDot}"
-                                             Fill="{StaticResource ModuleProgressAvailableBrush}" />
+                                             Fill="{DynamicResource ModuleProgressAvailableBrush}" />
                                     <TextBlock Text="Disponible"
                                                Style="{StaticResource HomeStatLabelText}" />
                                 </StackPanel>
@@ -109,7 +109,7 @@
                             <StackPanel Margin="0,0,16,0">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Style="{StaticResource HomeStatDot}"
-                                             Fill="{StaticResource ModuleProgressApiBrush}" />
+                                             Fill="{DynamicResource ModuleProgressApiBrush}" />
                                     <TextBlock Text="API prête"
                                                Style="{StaticResource HomeStatLabelText}" />
                                 </StackPanel>
@@ -121,7 +121,7 @@
                             <StackPanel Margin="0,0,16,0">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Style="{StaticResource HomeStatDot}"
-                                             Fill="{StaticResource ModuleProgressPartialBrush}" />
+                                             Fill="{DynamicResource ModuleProgressPartialBrush}" />
                                     <TextBlock Text="Partiel"
                                                Style="{StaticResource HomeStatLabelText}" />
                                 </StackPanel>
@@ -133,7 +133,7 @@
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Style="{StaticResource HomeStatDot}"
-                                             Fill="{StaticResource ModuleProgressPlannedBrush}" />
+                                             Fill="{DynamicResource ModuleProgressPlannedBrush}" />
                                     <TextBlock Text="Planifié"
                                                Style="{StaticResource HomeStatLabelText}" />
                                 </StackPanel>
@@ -153,16 +153,16 @@
                                 <ColumnDefinition x:Name="ModuleProgressPlannedColumn" Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Style="{StaticResource HomeProgressSegment}"
-                                    Background="{StaticResource ModuleProgressAvailableBrush}" />
+                                    Background="{DynamicResource ModuleProgressAvailableBrush}" />
                             <Border Grid.Column="1"
                                     Style="{StaticResource HomeProgressSegment}"
-                                    Background="{StaticResource ModuleProgressApiBrush}" />
+                                    Background="{DynamicResource ModuleProgressApiBrush}" />
                             <Border Grid.Column="2"
                                     Style="{StaticResource HomeProgressSegment}"
-                                    Background="{StaticResource ModuleProgressPartialBrush}" />
+                                    Background="{DynamicResource ModuleProgressPartialBrush}" />
                             <Border Grid.Column="3"
                                     Style="{StaticResource HomeProgressSegment}"
-                                    Background="{StaticResource ModuleProgressPlannedBrush}"
+                                    Background="{DynamicResource ModuleProgressPlannedBrush}"
                                     Margin="0" />
                         </Grid>
 
@@ -197,7 +197,7 @@
                           Height="16"
                           Stretch="None"
                           Data="M6.5,2.6 A3.9,3.9 0 1 0 6.51,2.6 M9.3,9.3 L13.4,13.4"
-                          Stroke="{StaticResource TextPlaceholderBrush}"
+                          Stroke="{DynamicResource TextPlaceholderBrush}"
                           StrokeThickness="1.5"
                           StrokeStartLineCap="Round"
                           StrokeEndLineCap="Round"
@@ -351,7 +351,7 @@
                                     <Path Width="16"
                                           Height="16"
                                           Stretch="None"
-                                          Stroke="{StaticResource TextMutedBrush}"
+                                          Stroke="{DynamicResource TextMutedBrush}"
                                           StrokeThickness="1.4"
                                           StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round"
@@ -363,7 +363,7 @@
                                                FontWeight="SemiBold"
                                                VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding Path}"
-                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                VerticalAlignment="Center"
                                                Margin="10,0,0,0" />
                                     <!-- Deux echelles, deux marqueurs, jamais melanges :
@@ -381,7 +381,7 @@
                                     </Border>
 
                                     <Border x:Name="screenPill"
-                                            Background="{StaticResource SurfaceSubtleBrush}"
+                                            Background="{DynamicResource SurfaceSubtleBrush}"
                                             CornerRadius="9"
                                             Padding="8,2"
                                             Margin="10,0,0,0"
@@ -390,7 +390,7 @@
                                         <TextBlock Text="Écran"
                                                    FontSize="10.5"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </Border>
 
                                     <StackPanel x:Name="lockedPill"
@@ -403,7 +403,7 @@
                                         <TextBlock Text="Accès refusé"
                                                    FontSize="10.5"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    VerticalAlignment="Center"
                                                    Margin="6,0,0,0" />
                                     </StackPanel>
@@ -485,7 +485,7 @@
                                     <Path Width="16"
                                           Height="16"
                                           Stretch="None"
-                                          Stroke="{StaticResource TextMutedBrush}"
+                                          Stroke="{DynamicResource TextMutedBrush}"
                                           StrokeThickness="1.4"
                                           StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round"
@@ -499,7 +499,7 @@
                                                Text="{Binding Title}"
                                                FontSize="13.5"
                                                FontWeight="SemiBold"
-                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
                                                VerticalAlignment="Center"
                                                AutomationProperties.HeadingLevel="Level2" />
 
@@ -511,7 +511,7 @@
                                     </Border>
 
                                     <Border Grid.Column="3"
-                                            BorderBrush="{StaticResource PanelBorderBrush}"
+                                            BorderBrush="{DynamicResource PanelBorderBrush}"
                                             BorderThickness="0,1,0,0"
                                             Margin="14,0,4,0"
                                             VerticalAlignment="Center" />
