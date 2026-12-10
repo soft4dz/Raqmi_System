@@ -473,12 +473,25 @@
       "permission": "DashboardRead",
       "declared": "Functional",
       "evidence": {
-        "domain": { "status": "n/a", "reason": "Agregation pure en lecture des modules existants ; les regles sont portees par GroupDashboardCalculator (Application.Pilotage), sans entite propre." },
-        "application": ["src/RaqmiSystem.Application/Pilotage", "src/RaqmiSystem.Infrastructure/Pilotage"],
+        "domain": { "status": "n/a", "reason": "Agregation pure en lecture des modules existants ; les regles sont portees par GroupOverviewCalculator et le moteur KPI (Application), sans entite propre." },
+        "application": [
+          "src/RaqmiSystem.Application/Pilotage/GroupOverviewCalculator.cs",
+          "src/RaqmiSystem.Application/Pilotage/GroupOverviewFacts.cs",
+          "src/RaqmiSystem.Application/Pilotage/PilotageFigureAccess.cs",
+          "src/RaqmiSystem.Infrastructure/Pilotage/GroupOverviewService.cs",
+          "src/RaqmiSystem.Infrastructure/Pilotage/GroupOverviewExporter.cs"
+        ],
         "api": ["src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs"],
-        "postgresql": { "status": "n/a", "reason": "Aucune table, aucune migration : lecture multi-contextes via l'API." },
-        "desktop": ["src/RaqmiSystem.Desktop/Views/GroupDashboardView.xaml"],
+        "postgresql": ["tests/RaqmiSystem.Tests/Postgres/PostgresGroupOverviewTests.cs"],
+        "desktop": [
+          "src/RaqmiSystem.Desktop/Views/GroupDashboardView.xaml",
+          "src/RaqmiSystem.Desktop/Views/GroupSectionsPanel.xaml",
+          "src/RaqmiSystem.Desktop/Views/GroupUnitDetailWindow.xaml",
+          "src/RaqmiSystem.Desktop/Controls/ColumnChart.cs"
+        ],
         "tests": [
+          "tests/RaqmiSystem.Tests/GroupOverviewCalculatorTests.cs",
+          "tests/RaqmiSystem.Tests/GroupOverviewEndpointTests.cs",
           "tests/RaqmiSystem.Tests/GroupDashboardCalculatorTests.cs",
           "tests/RaqmiSystem.Tests/PilotageGroupEndpointTests.cs"
         ],
@@ -486,7 +499,7 @@
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
-      "notes": null
+      "notes": "Vue GroupDashboardView (onglet GroupDashboardTabItem). Routes GET /api/v1/pilotage/group-dashboard/v2 (+ /units/{code}, /export xlsx|pdf), perimetre d'unites applique, chiffres retenus sans le droit du module source ; GET /api/v1/pilotage/group-dashboard conserve et desormais filtre au perimetre."
     },
     "DecCockpitTabItem": {
       "title": "Cockpit DEC",

@@ -390,11 +390,15 @@ corps) :
 1. **Une liste appelée sans paramètre d'unité n'est pas filtrée.** `GET /api/v1/revenue/daily` sans
    `hotelUnitCode` rend aujourd'hui toutes les unités, à un compte restreint comme à un compte global. Le
    filtre refuse ce qui est *demandé* hors périmètre ; il ne restreint pas ce qui n'est pas précisé.
-   **Levée le 2026-12-10 pour deux tableaux de bord** : `GET /api/v1/pilotage/directional-dashboard`
-   (et son détail et son export) et `GET /api/v1/revenue/daily/dashboard` lisent le périmètre du jeton
+   **Levée le 2026-12-10 pour les tableaux de bord directionnel et PDG** :
+   `GET /api/v1/pilotage/directional-dashboard` (et son détail et son export),
+   `GET /api/v1/revenue/daily/dashboard`, `GET /api/v1/pilotage/group-dashboard/v2` (et son détail et
+   son export) et la première route `GET /api/v1/pilotage/group-dashboard` lisent le périmètre du jeton
    (`IUnitScope`) dans le service et ne rendent que les unités autorisées, même sans `hotelUnitCode`
-   (`DirectionalDashboardEndpointTests`). **Restent non filtrés** : le dashboard PDG
-   (`/pilotage/group-dashboard`), le cockpit DEC (`/pilotage/dec-cockpit`) et les listes ci-dessus.
+   (`DirectionalDashboardEndpointTests`, `GroupOverviewEndpointTests`) ; les totaux du PDG ne
+   comptent que ces unités, et les indicateurs sans unité (décaissements, sorties engagées, GOP)
+   n'y sont calculés que pour un compte global. **Restent non filtrés** : le cockpit DEC
+   (`/pilotage/dec-cockpit`) et les listes ci-dessus.
 2. **Une route qui n'identifie l'unité qu'après chargement n'est pas couverte.** Tout ce qui est adressé
    par identifiant — `/lodging/reservations/{id}/…` (arrivée, départ, annulation, folio),
    `/billing/invoices/{id}/…`, `/treasury/receipts/{id}`, `/revenue/daily/{id}` (dont soumission et
