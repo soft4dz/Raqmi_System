@@ -311,7 +311,7 @@ public partial class DirectionalDashboardView : UserControl
         ApplyBudgetNote(dashboard.BudgetMonth);
         ApplyMainChart(dashboard.GroupSeries);
 
-        current.SetStatus(string.Format(culture, "Tableau de bord directionnel du {0:dd/MM/yyyy}.", ToDateTime(dashboard.BusinessDate)));
+        current.SetStatus(string.Format(culture, "Tableau de bord directionnel du {0:dd/MM/yyyy} chargé.", ToDateTime(dashboard.BusinessDate)));
     }
 
     private void ApplyUnitOptions(string? selectedCode)
