@@ -19,8 +19,9 @@ namespace RaqmiSystem.Desktop;
 /// rattache a l'<see cref="System.Windows.Application"/>, pour les rendre partageables
 /// entre threads ; le gel frappe aussi les copies qu'on tenterait de reinjecter.
 ///
-/// La methode retenue REMPLACE l'entree du dictionnaire par un brush neuf. WPF previent
-/// alors toutes les references DYNAMIQUES a cette clef, qui relisent la nouvelle valeur :
+/// La methode retenue REMPLACE la palette : un dictionnaire de brushes neufs, fusionne apres
+/// le theme et echange d'un seul geste (voir <see cref="Installer"/>). WPF previent alors
+/// toutes les references DYNAMIQUES a ces clefs, qui relisent la nouvelle valeur :
 ///   - en XAML, les couleurs du theme sont lues en <c>{DynamicResource …}</c>, jamais en
 ///     <c>{StaticResource …}</c> (une reference statique capture l'objet une fois pour
 ///     toutes et garderait l'ancienne couleur jusqu'au redemarrage - c'etait le cas des
@@ -47,11 +48,21 @@ internal static class ThemeManager
     // Palette claire relevee au demarrage, avant toute bascule : revenir au clair consiste
     // a la reposer. La relever plutot que de la reecrire a la main garantit qu'elle ne
     // derive jamais de ce que le theme contient vraiment.
+    private static readonly Dictionary<string, Color> Couleurs = new(StringComparer.Ordinal);
+
+    // Les dictionnaires de SURCHARGE poses en dernier dans les fusions de l'application :
+    // un pour la palette, un pour la densite. Le dernier dictionnaire fusionne l'emporte sur
+    // les precedents, donc sur le theme.
     //
-    // Le dictionnaire porteur est memorise avec la clef : le theme est charge par FUSION
-    // (App.xaml), et ResourceDictionary.Keys n'enumere que les clefs propres du
-    // dictionnaire interroge, jamais celles de ses MergedDictionaries.
-    private static readonly List<(ResourceDictionary Porteur, string Clef, Color Claire)> Couleurs = [];
+    // POURQUOI UN DICTIONNAIRE ENTIER, ET NON DES ENTREES UNE A UNE. Chaque ecriture d'une
+    // entree de ressource d'application fait parcourir a WPF l'arbre COMPLET des fenetres,
+    // pour prevenir les references a cette clef ; les 57 ecrans etant crees au demarrage,
+    // l'arbre est enorme. La premiere version ecrivait les 105 couleurs une a une, et deux
+    // fois (la racine « contient » aussi les clefs de ses fusions) : 210 parcours, une demi-
+    // seconde de gel a chaque bascule, une seconde la premiere fois. Un dictionnaire rempli
+    // HORS de l'application puis echange d'un seul geste ne coute qu'un parcours.
+    private static ResourceDictionary? paletteInstallee;
+    private static ResourceDictionary? densiteInstallee;
 
     private static bool prete;
 
@@ -72,19 +83,15 @@ internal static class ThemeManager
             return;
         }
 
-        foreach (var dictionnaire in Aplatir(ressources))
+        // On n'interroge que les clefs de la palette sombre, jamais tout le dictionnaire :
+        // lire une clef force la realisation de la ressource, et realiser les styles dans
+        // un ordre arbitraire pendant le demarrage n'a aucune raison d'etre sain. La racine
+        // repond pour ses fusions : le theme y est charge par fusion (App.xaml).
+        foreach (var clef in ThemePalette.Sombre.Keys)
         {
-            // On n'interroge que les clefs de la palette sombre, jamais tout le dictionnaire :
-            // lire une clef force la realisation de la ressource, et realiser les styles dans
-            // un ordre arbitraire pendant le demarrage n'a aucune raison d'etre sain.
-            foreach (var clef in ThemePalette.Sombre.Keys)
+            if (ressources.Contains(clef) && ressources[clef] is SolidColorBrush brush)
             {
-                if (!dictionnaire.Contains(clef) || dictionnaire[clef] is not SolidColorBrush brush)
-                {
-                    continue;
-                }
-
-                Couleurs.Add((dictionnaire, clef, brush.Color));
+                Couleurs[clef] = brush.Color;
             }
         }
 
@@ -104,18 +111,21 @@ internal static class ThemeManager
             _ => WindowsPrefereLeSombre(),
         };
 
-        foreach (var (porteur, clef, couleurClaire) in Couleurs)
+        // Brushes neufs plutot que brushes modifies : voir l'en-tete de classe. Le dictionnaire
+        // est rempli avant d'etre rattache : tant qu'il n'appartient a rien, ses ecritures ne
+        // previennent personne.
+        var palette = new ResourceDictionary();
+
+        foreach (var (clef, couleurClaire) in Couleurs)
         {
             var couleur = sombre && ThemePalette.Sombre.TryGetValue(clef, out var hex)
                 ? Lire(hex, couleurClaire)
                 : couleurClaire;
 
-            // Remplacement de l'entree, et non modification du brush : voir l'en-tete de
-            // classe. Le brush neuf sera scelle a son tour par le dictionnaire, ce qui est
-            // sans importance puisqu'on ne le modifiera plus jamais.
-            porteur[clef] = new SolidColorBrush(couleur);
+            palette[clef] = new SolidColorBrush(couleur);
         }
 
+        paletteInstallee = Installer(ressources, paletteInstallee, palette);
         ModeApplique = mode;
     }
 
@@ -129,30 +139,49 @@ internal static class ThemeManager
     {
         var compact = densite == ApparenceDensite.Compact;
 
-        // Posees sur le dictionnaire qui les declare, pas sur la racine : ajouter la clef a
-        // la racine masquerait celle du theme au lieu de la remplacer.
-        foreach (var dictionnaire in Aplatir(ressources))
+        // Un dictionnaire de surcharge echange d'un seul geste, comme la palette : six
+        // ecritures une a une coutaient six parcours de l'arbre.
+        var valeurs = new ResourceDictionary
         {
-            if (!dictionnaire.Contains("GridRowHeight"))
-            {
-                continue;
-            }
-
-            dictionnaire["GridRowHeight"] = compact ? 32d : 40d;
-            dictionnaire["GridHeaderHeight"] = compact ? 34d : 40d;
+            ["GridRowHeight"] = compact ? 32d : 40d,
+            ["GridHeaderHeight"] = compact ? 34d : 40d,
 
             // Cartes de file de travail de l'accueil : meme mecanique, memes raisons.
             // Compact retire de l'air autour du chiffre, jamais une taille de police.
-            dictionnaire["WorkCardPadding"] = compact ? new Thickness(12, 10, 12, 10) : new Thickness(16, 14, 16, 14);
-            dictionnaire["WorkCardMinHeight"] = compact ? 88d : 104d;
+            ["WorkCardPadding"] = compact ? new Thickness(12, 10, 12, 10) : new Thickness(16, 14, 16, 14),
+            ["WorkCardMinHeight"] = compact ? 88d : 104d,
 
             // Rangees de la barre laterale : un domaine sur 36 px, un ecran sur 34 px, les
             // deux a 32 px en compact - jamais moins, c'est le minimum de cible de la charte.
-            dictionnaire["SidebarDomainRowHeight"] = compact ? 32d : 36d;
-            dictionnaire["SidebarScreenRowHeight"] = compact ? 32d : 34d;
+            ["SidebarDomainRowHeight"] = compact ? 32d : 36d,
+            ["SidebarScreenRowHeight"] = compact ? 32d : 34d,
+        };
+
+        densiteInstallee = Installer(ressources, densiteInstallee, valeurs);
+        DensiteAppliquee = densite;
+    }
+
+    // Pose un dictionnaire de surcharge apres le theme, ou remplace le precedent A SA PLACE :
+    // une seule operation sur les fusions, donc une seule notification de WPF et un seul
+    // parcours de l'arbre, quel que soit le nombre de clefs qui changent.
+    private static ResourceDictionary Installer(
+        ResourceDictionary ressources,
+        ResourceDictionary? precedent,
+        ResourceDictionary nouveau)
+    {
+        var fusions = ressources.MergedDictionaries;
+        var index = precedent is null ? -1 : fusions.IndexOf(precedent);
+
+        if (index >= 0)
+        {
+            fusions[index] = nouveau;
+        }
+        else
+        {
+            fusions.Add(nouveau);
         }
 
-        DensiteAppliquee = densite;
+        return nouveau;
     }
 
     /// <summary>
@@ -189,22 +218,6 @@ internal static class ThemeManager
         }
     }
 
-    // Un dictionnaire et tous ses MergedDictionaries, en profondeur. Sans cela le theme -
-    // charge par fusion depuis App.xaml - serait invisible : Keys ne rend que les clefs
-    // propres du dictionnaire interroge.
-    private static IEnumerable<ResourceDictionary> Aplatir(ResourceDictionary racine)
-    {
-        yield return racine;
-
-        foreach (var fusionne in racine.MergedDictionaries)
-        {
-            foreach (var descendant in Aplatir(fusionne))
-            {
-                yield return descendant;
-            }
-        }
-    }
-
     // Un brush oublie dans la palette sombre resterait clair sur fond sombre - une carte
     // blanche au milieu d'un ecran de nuit. L'oubli est trace en developpement, la ou il se
     // corrige.
@@ -215,10 +228,8 @@ internal static class ThemeManager
     [Conditional("DEBUG")]
     private static void VerifierCouverture()
     {
-        var trouvees = Couleurs.Select(entree => entree.Clef).ToHashSet(StringComparer.Ordinal);
-
         var introuvables = ThemePalette.Sombre.Keys
-            .Where(clef => !trouvees.Contains(clef))
+            .Where(clef => !Couleurs.ContainsKey(clef))
             .OrderBy(clef => clef, StringComparer.Ordinal)
             .ToList();
 
@@ -232,15 +243,9 @@ internal static class ThemeManager
         // rendre exactement la couleur du jeton que ThemePalette lui assigne. Un alias qui
         // pointerait ailleurs dans le XAML que dans la table serait une divergence muette
         // entre les deux themes.
-        // Une clef est relevee une fois par dictionnaire qui la voit (la racine voit celles de
-        // ses fusions) : on garde la premiere couleur, ce sont les memes.
-        var claires = Couleurs
-            .GroupBy(entree => entree.Clef, StringComparer.Ordinal)
-            .ToDictionary(groupe => groupe.Key, groupe => groupe.First().Claire, StringComparer.Ordinal);
-
         var divergents = ThemePalette.AliasBarreLaterale
-            .Where(alias => !claires.TryGetValue(alias.Alias, out var couleurAlias)
-                || !claires.TryGetValue(alias.CibleClaire, out var couleurCible)
+            .Where(alias => !Couleurs.TryGetValue(alias.Alias, out var couleurAlias)
+                || !Couleurs.TryGetValue(alias.CibleClaire, out var couleurCible)
                 || couleurAlias != couleurCible)
             .Select(alias => $"{alias.Alias} → {alias.CibleClaire}")
             .ToList();

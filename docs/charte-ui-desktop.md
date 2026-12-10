@@ -130,6 +130,15 @@ en apparence sombre avant d'entrer dans un écran.
 `App.OnStartup` applique toujours le thème **avant** `base.OnStartup` : la première fenêtre
 s'ouvre directement dans la bonne apparence, sans éclair de l'autre.
 
+**La palette change d'un seul geste.** Chaque écriture dans les ressources de l'application fait
+parcourir à WPF l'arbre complet des fenêtres, et cet arbre est énorme : les 57 écrans y sont dès le
+démarrage. Écrire les 105 couleurs une à une (deux fois, en réalité, car la racine « contient »
+aussi les clés du thème fusionné) gelait l'écran une demi-seconde à chaque bascule. `ThemeManager`
+remplit donc un dictionnaire de palette **hors de l'application**, puis l'échange en une seule
+opération contre le précédent, fusionné après le thème. La densité suit la même règle. Mesuré sur
+le poste de développement le 10 décembre 2026 : 460 à 510 ms par bascule avant, 23 à 29 ms après.
+Toute nouvelle valeur d'apparence passe par ces dictionnaires, jamais par une écriture d'entrée.
+
 **Conséquence pour un nouveau token de couleur** : tout `SolidColorBrush` ajouté au thème doit
 recevoir une valeur dans `ThemePalette.Sombre`, sinon il garde sa valeur claire — une carte
 blanche au milieu d'un écran de nuit. `ThemeManager.VerifierCouverture` lève une assertion en
