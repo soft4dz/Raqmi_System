@@ -480,7 +480,7 @@ public partial class MainWindow : Window
         SyncView.Initialize(context);
         MiceView.Initialize(context);
         DirectionalDashboardView.Initialize(context);
-        GroupDashboardView.Initialize(context);
+        GroupDashboardView.Initialize(context, CanOpenCockpitModule);
         KpiView.Initialize(context);
         PmsView.Initialize(context);
         FiscaliteView.Initialize(context);
@@ -529,6 +529,11 @@ public partial class MainWindow : Window
         // autant de navigations pour un seul clic.
         DecCockpitView.NavigateRequested -= DecCockpitView_NavigateRequested;
         DecCockpitView.NavigateRequested += DecCockpitView_NavigateRequested;
+
+        // Le cockpit du PDG demande d'ouvrir le module d'une decision (tresorerie, validations,
+        // budget, cloture, recettes) ; la fenetre seule sait le faire, sous la garde de permission.
+        GroupDashboardView.OpenModuleRequested -= GroupDashboardView_OpenModuleRequested;
+        GroupDashboardView.OpenModuleRequested += GroupDashboardView_OpenModuleRequested;
 
         // Le tableau directionnel demande d'ouvrir Recettes sur une unite et une date (detail
         // d'unite) ; meme regle de desabonnement que le cockpit DEC.

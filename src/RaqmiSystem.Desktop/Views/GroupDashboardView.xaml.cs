@@ -15,17 +15,23 @@ namespace RaqmiSystem.Desktop.Views;
 /// Tableau de bord du PDG (module 24.2) : la vision groupe de la direction, sur le perimetre
 /// d'unites du compte connecte (un compte global voit tout le groupe).
 ///
-/// Ecran de LECTURE PURE : tous les chiffres viennent de GET /pilotage/group-dashboard/v2 ; la
-/// vue ne fait que les ecrire (tirets pour l'absent, teinte de l'ecart selon le sens de lecture
-/// de l'indicateur, barres et courbes mises a l'echelle de ce que le serveur rend). Les chiffres
-/// d'un module que le compte ne lit pas ne sont pas transmis : la section disparait.
+/// En haut, le COCKPIT (GET /pilotage/group-dashboard/v2/cockpit) : quatre chiffres-cles en
+/// barres de cible (realise, trait noir = cible, trait gris = N-1), l'atterrissage de la
+/// periode, la carte des unites, les faits marquants et les decisions en attente. Dessous,
+/// replies par defaut, le tableau complet (GET /pilotage/group-dashboard/v2) sur la meme
+/// periode, et le mix segments / canaux.
 ///
-/// Vue de module autonome : elle ne connait ni MainWindow ni les autres vues, tout passe par le
-/// <see cref="ModuleViewContext"/> recu dans Initialize().
+/// Ecran de LECTURE PURE : la vue ne recalcule aucun chiffre, elle met a l'echelle ce que le
+/// serveur rend et choisit des teintes (noms de ressources du theme). Vue de module autonome :
+/// elle ne connait ni MainWindow ni les autres vues ; elle DEMANDE l'ouverture d'un module par
+/// <see cref="OpenModuleRequested"/> et ne propose que les decisions que le profil peut traiter.
 /// </summary>
 public partial class GroupDashboardView : UserControl
 {
     private const string AllUnitsCode = "";
+
+    // Hauteur utile des barres d'atterrissage (px).
+    private const double LandingBarHeight = 140d;
 
     private static readonly string[] MonthLabels = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 
@@ -38,8 +44,26 @@ public partial class GroupDashboardView : UserControl
         "TextMutedBrush"
     ];
 
+    // Teintes du mix segments / canaux.
+    private static readonly string[] MixBrushKeys =
+    [
+        "AccentActionBrush",
+        "PrimaryBrush",
+        "StatusValidatedForegroundBrush",
+        "StatusSubmittedForegroundBrush",
+        "StatusRejectedForegroundBrush",
+        "TextMutedBrush",
+        "BorderStrongBrush"
+    ];
+
     private ModuleViewContext? context;
+    private Func<string, bool> canOpenModule = _ => false;
+    private GroupCockpitResponse? lastCockpit;
     private GroupOverviewResponse? lastOverview;
+    private CockpitPeriodKind periodKind = CockpitPeriodKind.Month;
+
+    // Date de reference de la periode ; null = la veille (periode en cours).
+    private DateOnly? reference;
     private bool suppressReload;
 
     // Les unites du perimetre, telles que la derniere lecture sans filtre les a rendues : la
@@ -57,17 +81,24 @@ public partial class GroupDashboardView : UserControl
     }
 
     /// <summary>
-    /// Memorise le contexte prete par la fenetre. Aucun appel reseau ici : le premier
-    /// chargement est declenche par LoadAsync().
+    /// Demande d'ouverture d'un module (code <see cref="CockpitTargetModules"/>) depuis une
+    /// decision en attente ; la fenetre s'y abonne et garde la permission du module.
     /// </summary>
-    public void Initialize(ModuleViewContext context)
+    public event Action<string>? OpenModuleRequested;
+
+    /// <summary>
+    /// Memorise le contexte prete par la fenetre et la regle d'acces aux modules cibles des
+    /// decisions. Aucun appel reseau ici : le premier chargement est declenche par LoadAsync().
+    /// </summary>
+    public void Initialize(ModuleViewContext context, Func<string, bool>? canOpenModule = null)
     {
         this.context = context;
+        this.canOpenModule = canOpenModule ?? (_ => false);
     }
 
     /// <summary>
-    /// (Re)charge le tableau sur la periode et l'unite choisies. Sort silencieusement tant
-    /// qu'aucun contexte n'est fourni ou que l'utilisateur n'est pas connecte.
+    /// (Re)charge le cockpit puis le tableau complet sur la periode et l'unite choisies. Sort
+    /// silencieusement tant qu'aucun contexte n'est fourni ou que l'utilisateur n'est pas connecte.
     /// </summary>
     public async Task LoadAsync()
     {
@@ -82,13 +113,36 @@ public partial class GroupDashboardView : UserControl
     }
 
     /// <summary>
-    /// Vide sections, graphes, grilles et periode : appele a la deconnexion pour ne jamais
-    /// laisser les chiffres (ni la liste d'unites) d'un utilisateur a l'ecran du suivant.
+    /// Vide cockpit, sections, graphes, grilles et periode : appele a la deconnexion pour ne
+    /// jamais laisser les chiffres (ni la liste d'unites) d'un utilisateur a l'ecran du suivant.
     /// </summary>
     public void ResetState()
     {
+        lastCockpit = null;
         lastOverview = null;
         knownUnits = [];
+        periodKind = CockpitPeriodKind.Month;
+        reference = null;
+
+        CockpitTitleText.Text = "Groupe";
+        CockpitSubtitleText.Text = string.Empty;
+        HeadlinesItemsControl.ItemsSource = null;
+        HeatmapItemsControl.ItemsSource = null;
+        HighlightsItemsControl.ItemsSource = null;
+        DecisionsItemsControl.ItemsSource = null;
+        SegmentsItemsControl.ItemsSource = null;
+        ChannelsItemsControl.ItemsSource = null;
+        SegmentStackGrid.Children.Clear();
+        SegmentStackGrid.ColumnDefinitions.Clear();
+        ChannelStackGrid.Children.Clear();
+        ChannelStackGrid.ColumnDefinitions.Clear();
+        MixSummaryText.Text = string.Empty;
+        MixNotesText.Text = string.Empty;
+        ApplyLanding(null);
+        NoHeatmapText.Visibility = Visibility.Collapsed;
+        NoHighlightText.Visibility = Visibility.Collapsed;
+        NoDecisionText.Visibility = Visibility.Collapsed;
+
         SectionsPanel.Apply(null);
         AlertsItemsControl.ItemsSource = null;
         UnitsDataGrid.ItemsSource = null;
@@ -108,51 +162,92 @@ public partial class GroupDashboardView : UserControl
         NoAlertText.Visibility = Visibility.Collapsed;
         NoCategoryText.Visibility = Visibility.Collapsed;
         NoUnitText.Visibility = Visibility.Collapsed;
+        AlertsExpander.IsExpanded = false;
+        SectionsExpander.IsExpanded = false;
+        RankingExpander.IsExpanded = false;
+        ChartsExpander.IsExpanded = false;
+        MixExpander.IsExpanded = false;
         InitializeDefaults();
     }
 
-    // Periode par defaut : le mois courant, en heure locale du poste (DateTime.Today, jamais
-    // l'horloge UTC). Le serveur le lit jusqu'a la veille.
     private void InitializeDefaults()
     {
-        var today = DateTime.Today;
-
-        FromDatePicker.SelectedDate = new DateTime(today.Year, today.Month, 1);
-        ToDatePicker.SelectedDate = new DateTime(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
         ApplyUnitOptions(null);
+        PaintPeriodSwitch();
     }
 
     // ------------------------------------------------------------------ Commandes
 
-    private async void RefreshButton_Click(object sender, RoutedEventArgs e) => await LoadAsync();
+    private async void RefreshMenuItem_Click(object sender, RoutedEventArgs e) => await LoadAsync();
 
-    // Periodes usuelles : elles posent les deux dates (heure locale du poste) puis rechargent.
-    private async void PeriodPresetButton_Click(object sender, RoutedEventArgs e)
+    private async void PeriodKindButton_Click(object sender, RoutedEventArgs e)
     {
-        var today = DateTime.Today;
-        var firstOfMonth = new DateTime(today.Year, today.Month, 1);
-
-        (DateTime From, DateTime To)? period = ((sender as FrameworkElement)?.Tag as string) switch
-        {
-            "CurrentMonth" => (firstOfMonth, firstOfMonth.AddMonths(1).AddDays(-1)),
-            "PreviousMonth" => (firstOfMonth.AddMonths(-1), firstOfMonth.AddDays(-1)),
-            "CurrentYear" => (new DateTime(today.Year, 1, 1), new DateTime(today.Year, 12, 31)),
-            _ => null
-        };
-
-        if (period is not { } chosen)
+        if ((sender as FrameworkElement)?.Tag is not string tag || !Enum.TryParse<CockpitPeriodKind>(tag, out var kind))
         {
             return;
         }
 
-        FromDatePicker.SelectedDate = chosen.From;
-        ToDatePicker.SelectedDate = chosen.To;
+        periodKind = kind;
+        PaintPeriodSwitch();
         await LoadAsync();
+    }
+
+    // Periode precedente / suivante : la reference devient le dernier jour de la periode voisine ;
+    // la periode en cours revient a la reference par defaut (la veille).
+    private async void ShiftPeriodButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (lastCockpit is not { } cockpit || (sender as FrameworkElement)?.Tag is not string tag)
+        {
+            return;
+        }
+
+        if (tag == "-1")
+        {
+            reference = cockpit.From.AddDays(-1);
+        }
+        else
+        {
+            if (cockpit.InProgress)
+            {
+                return;
+            }
+
+            var next = GroupCockpitWindows.Period(periodKind, cockpit.To.AddDays(1));
+            var yesterday = DateOnly.FromDateTime(DateTime.Today).AddDays(-1);
+            reference = next.To >= yesterday ? null : next.To;
+        }
+
+        await LoadAsync();
+    }
+
+    // Segment actif : fond d'action, texte contraste ; les autres reprennent le style.
+    private void PaintPeriodSwitch()
+    {
+        foreach (var (button, kind) in new[]
+        {
+            (MonthPeriodButton, CockpitPeriodKind.Month),
+            (QuarterPeriodButton, CockpitPeriodKind.Quarter),
+            (YearPeriodButton, CockpitPeriodKind.Year)
+        })
+        {
+            if (kind == periodKind)
+            {
+                button.SetResourceReference(BackgroundProperty, "AccentActionBrush");
+                button.SetResourceReference(ForegroundProperty, "AccentActionForegroundBrush");
+                button.FontWeight = FontWeights.SemiBold;
+            }
+            else
+            {
+                button.ClearValue(BackgroundProperty);
+                button.ClearValue(ForegroundProperty);
+                button.ClearValue(FontWeightProperty);
+            }
+        }
     }
 
     private async void UnitFilterComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!suppressReload && lastOverview is not null)
+        if (!suppressReload && lastCockpit is not null)
         {
             await LoadAsync();
         }
@@ -168,11 +263,29 @@ public partial class GroupDashboardView : UserControl
         }
     }
 
+    // La note du comite : le cockpit sur une page A4, rendue par le serveur avec les memes droits.
+    private async void CommitteeNoteButton_Click(object sender, RoutedEventArgs e)
+    {
+        var current = context;
+
+        if (current is null || !current.ApiClient.IsAuthenticated)
+        {
+            return;
+        }
+
+        await current.RunAsync(async () =>
+        {
+            var file = await current.ApiClient.DownloadGroupCockpitNoteAsync(current.ApiBaseUrl, periodKind, reference, SelectedUnitCode());
+            await SaveDownloadAsync(current, file, ".pdf", "Document PDF (*.pdf)|*.pdf", "Note du comité enregistrée : ");
+        });
+    }
+
+    // Exports du tableau complet, sur la periode du cockpit.
     private async void ExportMenuItem_Click(object sender, RoutedEventArgs e)
     {
         var current = context;
 
-        if (current is null || !current.ApiClient.IsAuthenticated || !TryReadPeriod(current, out var from, out var to))
+        if (current is null || !current.ApiClient.IsAuthenticated || lastCockpit is not { } cockpit)
         {
             return;
         }
@@ -185,45 +298,80 @@ public partial class GroupDashboardView : UserControl
         {
             var file = await current.ApiClient.DownloadGroupOverviewExportAsync(
                 current.ApiBaseUrl,
-                from,
-                to,
+                cockpit.From,
+                cockpit.To,
                 SelectedUnitCode(),
                 format);
 
-            var dialog = new SaveFileDialog
-            {
-                FileName = file.FileName,
-                DefaultExt = format == DirectionalExportFormat.Pdf ? ".pdf" : ".xlsx",
-                AddExtension = true,
-                Filter = format == DirectionalExportFormat.Pdf
-                    ? "Document PDF (*.pdf)|*.pdf"
-                    : "Classeur Excel (*.xlsx)|*.xlsx",
-                OverwritePrompt = true
-            };
-
-            if (dialog.ShowDialog(Window.GetWindow(this)) != true)
-            {
-                return;
-            }
-
-            try
-            {
-                await File.WriteAllBytesAsync(dialog.FileName, file.Content);
-                current.SetStatus("Export enregistré : " + dialog.FileName);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                current.SetStatus("Export non enregistré : " + ex.Message, isError: true);
-            }
+            await SaveDownloadAsync(
+                current,
+                file,
+                format == DirectionalExportFormat.Pdf ? ".pdf" : ".xlsx",
+                format == DirectionalExportFormat.Pdf ? "Document PDF (*.pdf)|*.pdf" : "Classeur Excel (*.xlsx)|*.xlsx",
+                "Export enregistré : ");
         });
+    }
+
+    private async Task SaveDownloadAsync(ModuleViewContext current, Api.DownloadedDocument file, string extension, string filter, string doneMessage)
+    {
+        var dialog = new SaveFileDialog
+        {
+            FileName = file.FileName,
+            DefaultExt = extension,
+            AddExtension = true,
+            Filter = filter,
+            OverwritePrompt = true
+        };
+
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await File.WriteAllBytesAsync(dialog.FileName, file.Content);
+            current.SetStatus(doneMessage + dialog.FileName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            current.SetStatus("Fichier non enregistré : " + ex.Message, isError: true);
+        }
+    }
+
+    private void DecisionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is string module && canOpenModule(module))
+        {
+            OpenModuleRequested?.Invoke(module);
+        }
+    }
+
+    private async void HeatRow_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is string code && lastCockpit is { } cockpit)
+        {
+            var name = cockpit.Heatmap.FirstOrDefault(row => row.HotelUnitCode == code)?.HotelUnitName ?? code;
+            await OpenUnitDetailAsync(code, name, cockpit.From, cockpit.To);
+        }
     }
 
     private async void UnitsDataGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         // Seul un double-clic sur une LIGNE ouvre le detail (pas sur l'en-tete ni l'ascenseur).
         if (ItemsControl.ContainerFromElement(UnitsDataGrid, e.OriginalSource as DependencyObject) is not DataGridRow { Item: UnitRowDisplay row }
-            || context is not { } current
             || lastOverview is not { } overview)
+        {
+            return;
+        }
+
+        await OpenUnitDetailAsync(row.HotelUnitCode, row.HotelUnitName, overview.From, overview.To);
+    }
+
+    // Le detail d'une unite : la fenetre existante, sur la periode affichee.
+    private async Task OpenUnitDetailAsync(string code, string name, DateOnly from, DateOnly to)
+    {
+        if (context is not { } current)
         {
             return;
         }
@@ -232,7 +380,7 @@ public partial class GroupDashboardView : UserControl
 
         await current.RunAsync(async () =>
         {
-            detail = await current.ApiClient.GetGroupOverviewUnitAsync(current.ApiBaseUrl, overview.From, overview.To, row.HotelUnitCode);
+            detail = await current.ApiClient.GetGroupOverviewUnitAsync(current.ApiBaseUrl, from, to, code);
         });
 
         if (detail is null)
@@ -240,37 +388,13 @@ public partial class GroupDashboardView : UserControl
             return;
         }
 
-        new GroupUnitDetailWindow(detail, row.HotelUnitName)
+        new GroupUnitDetailWindow(detail, name)
         {
             Owner = Window.GetWindow(this)
         }.ShowDialog();
     }
 
     // ------------------------------------------------------------------ Lecture
-
-    private bool TryReadPeriod(ModuleViewContext current, out DateOnly from, out DateOnly to)
-    {
-        from = default;
-        to = default;
-
-        if (FromDatePicker.SelectedDate is not DateTime fromDate || ToDatePicker.SelectedDate is not DateTime toDate)
-        {
-            current.SetStatus("Sélectionnez une période complète (dates « du » et « au »).", isError: true);
-            return false;
-        }
-
-        // Simple confort de saisie : la meme regle (et la limite de 366 jours) fait autorite
-        // cote serveur, qui repond 400.
-        if (toDate < fromDate)
-        {
-            current.SetStatus("La date « du » doit précéder la date « au ».", isError: true);
-            return false;
-        }
-
-        from = DateOnly.FromDateTime(fromDate);
-        to = DateOnly.FromDateTime(toDate);
-        return true;
-    }
 
     private string? SelectedUnitCode()
     {
@@ -279,16 +403,14 @@ public partial class GroupDashboardView : UserControl
 
     private async Task LoadDashboardAsync(ModuleViewContext current)
     {
-        if (!TryReadPeriod(current, out var from, out var to))
-        {
-            return;
-        }
-
         var unitCode = SelectedUnitCode();
-        var overview = await current.ApiClient.GetGroupOverviewAsync(current.ApiBaseUrl, from, to, unitCode);
+        var cockpit = await current.ApiClient.GetGroupCockpitAsync(current.ApiBaseUrl, periodKind, reference, unitCode);
 
+        // Le tableau complet suit la periode du cockpit (le serveur le lit lui aussi a la veille).
+        var overview = await current.ApiClient.GetGroupOverviewAsync(current.ApiBaseUrl, cockpit.From, cockpit.To, unitCode);
+
+        lastCockpit = cockpit;
         lastOverview = overview;
-        var culture = CultureInfo.CurrentCulture;
 
         if (unitCode is null)
         {
@@ -299,12 +421,363 @@ public partial class GroupDashboardView : UserControl
         }
 
         ApplyUnitOptions(unitCode);
+        PaintPeriodSwitch();
+        NextPeriodButton.IsEnabled = !cockpit.InProgress;
 
-        ScopeSummaryText.Text = overview.HotelUnitCode is not null
-            ? string.Format(culture, "Unité {0} : chiffres de cette seule unité, comparés à N-1 et au budget.", overview.HotelUnitCode)
-            : overview.IsGroupWide
-                ? string.Format(culture, "Groupe entier : {0} unité(s), comparées à N-1 et au budget.", overview.UnitCount)
-                : string.Format(culture, "Votre périmètre : {0} unité(s). Les chiffres des autres unités et les flux du groupe ne sont pas inclus.", overview.UnitCount);
+        ApplyCockpit(cockpit);
+        ApplyOverview(overview);
+
+        current.SetStatus(string.Format(
+            CultureInfo.CurrentCulture,
+            "Tableau de bord PDG — {0} chargé (du {1:dd/MM/yyyy} au {2:dd/MM/yyyy}).",
+            CockpitFormat.MonthTitle(cockpit.Period, cockpit.From),
+            ToDateTime(cockpit.From),
+            ToDateTime(cockpit.AnalysisTo)));
+    }
+
+    private void ApplyUnitOptions(string? selectedCode)
+    {
+        suppressReload = true;
+
+        var options = new List<UnitOption> { new(AllUnitsCode, "Toutes les unités") };
+        options.AddRange(knownUnits);
+        UnitFilterComboBox.ItemsSource = options;
+        UnitFilterComboBox.SelectedItem = options.FirstOrDefault(option => option.Code == (selectedCode ?? AllUnitsCode)) ?? options[0];
+
+        suppressReload = false;
+    }
+
+    // ------------------------------------------------------------------ Cockpit
+
+    private void ApplyCockpit(GroupCockpitResponse cockpit)
+    {
+        var who = cockpit.HotelUnitCode ?? (cockpit.IsGroupWide ? "Groupe" : "Votre périmètre");
+        CockpitTitleText.Text = who + " — " + CockpitFormat.MonthTitle(cockpit.Period, cockpit.From);
+        CockpitSubtitleText.Text = string.Format(
+            CockpitFormat.French,
+            "{0} au {1:dd/MM} · {2} unité{3} · comparé au budget et à {4}",
+            cockpit.InProgress ? "Arrêté" : "Clos",
+            ToDateTime(cockpit.AnalysisTo),
+            cockpit.UnitCount,
+            cockpit.UnitCount > 1 ? "s" : string.Empty,
+            cockpit.PreviousYearFrom.Year);
+
+        HeadlinesItemsControl.ItemsSource = cockpit.Headlines.Select(headline => BuildHeadline(headline, cockpit.PreviousYearFrom.Year)).ToArray();
+
+        ApplyLanding(cockpit);
+
+        var heat = cockpit.Heatmap.Select(BuildHeatRow).ToArray();
+        HeatmapItemsControl.ItemsSource = heat;
+        NoHeatmapText.Visibility = heat.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var highlights = cockpit.Highlights.Select(BuildHighlight).ToArray();
+        HighlightsItemsControl.ItemsSource = highlights;
+        NoHighlightText.Visibility = highlights.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        // Une decision que le profil ne peut pas traiter (module ferme) n'est pas proposee.
+        var decisions = cockpit.Decisions
+            .Where(decision => canOpenModule(decision.TargetModule))
+            .Select(BuildDecision)
+            .ToArray();
+        DecisionsItemsControl.ItemsSource = decisions;
+        NoDecisionText.Visibility = decisions.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        ApplyMix(cockpit);
+    }
+
+    private static HeadlineDisplay BuildHeadline(CockpitHeadline headline, int previousYear)
+    {
+        var culture = CockpitFormat.French;
+        var label = headline.Code == CockpitHeadlineCodes.CashDays ? headline.Label + " (en jours)" : headline.Label;
+        var notes = headline.Notes.Count == 0 ? null : string.Join(Environment.NewLine, headline.Notes);
+
+        if (headline.Value is not { } value)
+        {
+            return HeadlineDisplay.Missing(label, headline.Notes.FirstOrDefault() ?? "Donnée manquante.", notes);
+        }
+
+        var valueText = headline.Code switch
+        {
+            CockpitHeadlineCodes.Revenue => CockpitFormat.Amount(value),
+            CockpitHeadlineCodes.CashDays => CockpitFormat.Days(value),
+            _ => CockpitFormat.Number(value)
+        };
+
+        var extra = headline.Code switch
+        {
+            CockpitHeadlineCodes.Revenue => headline.Target is null ? "CA validé à date" : "budget à date " + CockpitFormat.Amount(headline.Target),
+            CockpitHeadlineCodes.GopPar => headline.MarginPercent is null ? "par chambre disponible" : "marge " + CockpitFormat.Percent(headline.MarginPercent),
+            CockpitHeadlineCodes.RevPar => string.Format(culture, "Occ. {0} × ADR {1}", CockpitFormat.Percent(headline.OccupancyRatePercent), CockpitFormat.Number(headline.Adr)),
+            CockpitHeadlineCodes.CashDays => headline.DsoDays is null ? "de charges couvertes" : "de charges couvertes · DSO " + CockpitFormat.Days(headline.DsoDays),
+            _ => string.Empty
+        };
+
+        string gapText;
+        string gapKey;
+
+        if (headline.TargetGapPercent is { } gap)
+        {
+            var against = headline.Code switch
+            {
+                CockpitHeadlineCodes.CashDays => " vs seuil " + CockpitFormat.Days(headline.Target),
+                CockpitHeadlineCodes.GopPar => " vs objectif",
+                _ => " vs budget"
+            };
+            gapText = CockpitFormat.SignedPercent(gap, 1) + against;
+            gapKey = headline.Code == CockpitHeadlineCodes.CashDays ? ToneForeground(headline.Tone) : gap >= 0m ? "StatusValidatedForegroundBrush" : "StatusRejectedForegroundBrush";
+        }
+        else
+        {
+            gapText = headline.Code == CockpitHeadlineCodes.GopPar ? "pas d'objectif" : "pas de budget";
+            gapKey = "TextMutedBrush";
+        }
+
+        var tail = " · " + (headline.PreviousYearChangePercent is null
+            ? "N-1 —"
+            : CockpitFormat.SignedPercent(headline.PreviousYearChangePercent) + " vs " + previousYear.ToString(CultureInfo.InvariantCulture));
+
+        var scale = headline.ScaleMax;
+        var fillKey = headline.Code == CockpitHeadlineCodes.CashDays && headline.Tone == CockpitTone.Watch
+            ? "StatusSubmittedForegroundBrush"
+            : headline.Code == CockpitHeadlineCodes.CashDays && headline.Tone == CockpitTone.Bad
+                ? "StatusRejectedForegroundBrush"
+                : "AccentActionBrush";
+
+        var tooltip = string.Join(
+            Environment.NewLine,
+            new[]
+            {
+                headline.TargetLabel is null ? null : headline.TargetLabel + " : " + FormatHeadlineValue(headline, headline.Target),
+                "N-1 : " + FormatHeadlineValue(headline, headline.PreviousYearValue),
+                notes
+            }.Where(line => !string.IsNullOrEmpty(line)));
+
+        return new HeadlineDisplay(
+            label,
+            valueText,
+            extra,
+            gapText,
+            gapKey,
+            tail,
+            fillKey,
+            Star(Ratio(value, scale)),
+            Star(1d - Ratio(value, scale)),
+            Star(Ratio(headline.Target, scale)),
+            Star(1d - Ratio(headline.Target, scale)),
+            headline.Target is null || scale <= 0m ? Visibility.Collapsed : Visibility.Visible,
+            Star(Ratio(headline.PreviousYearValue, scale)),
+            Star(1d - Ratio(headline.PreviousYearValue, scale)),
+            headline.PreviousYearValue is null || scale <= 0m ? Visibility.Collapsed : Visibility.Visible,
+            tooltip);
+    }
+
+    private static string FormatHeadlineValue(CockpitHeadline headline, decimal? value) => headline.Code switch
+    {
+        CockpitHeadlineCodes.Revenue => CockpitFormat.Amount(value),
+        CockpitHeadlineCodes.CashDays => CockpitFormat.Days(value),
+        _ => CockpitFormat.Number(value)
+    };
+
+    private static double Ratio(decimal? value, decimal scale) =>
+        value is null || scale <= 0m ? 0d : (double)Math.Clamp(value.Value / scale, 0m, 1m);
+
+    private static GridLength Star(double value) => new(Math.Max(0d, value), GridUnitType.Star);
+
+    // Les quatre barres verticales de l'atterrissage, a l'echelle de la plus haute.
+    private void ApplyLanding(GroupCockpitResponse? cockpit)
+    {
+        var landing = cockpit?.Landing;
+        var values = new[] { landing?.Realised, landing?.OnTheBooks, landing?.ToCapture, landing?.Budget };
+        var max = values.Where(value => value is not null).Select(value => value!.Value).DefaultIfEmpty(0m).Max();
+
+        RealisedBar.Height = BarHeight(landing?.Realised, max);
+        OnTheBooksBar.Height = BarHeight(landing?.OnTheBooks, max);
+        ToCaptureBar.Height = BarHeight(landing?.ToCapture, max);
+        BudgetBar.Height = BarHeight(landing?.Budget, max);
+
+        RealisedValueText.Text = CockpitFormat.Amount(landing?.Realised);
+        OnTheBooksValueText.Text = CockpitFormat.Amount(landing?.OnTheBooks);
+        ToCaptureValueText.Text = CockpitFormat.Amount(landing?.ToCapture);
+        BudgetValueText.Text = CockpitFormat.Amount(landing?.Budget);
+
+        LandingTitleText.Text = (cockpit?.Period switch
+        {
+            CockpitPeriodKind.Quarter => "Atterrissage du trimestre",
+            CockpitPeriodKind.Year => "Atterrissage de l'année",
+            _ => "Atterrissage du mois"
+        }) + " — où finira-t-on ?";
+
+        LandingValueRun.Text = CockpitFormat.Amount(landing?.Landing);
+        LandingGapRun.Text = landing?.LandingGapPercent is null
+            ? " (pas de budget)"
+            : " (" + CockpitFormat.SignedPercent(landing.LandingGapPercent, 1) + " vs budget)";
+        ThemeKey.SetForeground(
+            LandingGapRun,
+            landing?.LandingGapPercent is not { } gap ? "TextMutedBrush" : gap >= 0m ? "StatusValidatedForegroundBrush" : "StatusRejectedForegroundBrush");
+
+        PaceRun.Text = landing is null
+            ? string.Empty
+            : cockpit!.InProgress
+                ? " · rythme de réservation " + CockpitFormat.SignedPercent(landing.PacePercent, 1) + " vs " + landing.PreviousYear.ToString(CultureInfo.InvariantCulture)
+                : " · période close";
+        LandingNotesText.Text = landing is null ? string.Empty : string.Join(" ", landing.Notes);
+        LandingNotesText.Visibility = string.IsNullOrEmpty(LandingNotesText.Text) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static double BarHeight(decimal? value, decimal max)
+    {
+        if (value is not { } amount || amount <= 0m || max <= 0m)
+        {
+            return 0d;
+        }
+
+        return Math.Max(3d, LandingBarHeight * (double)(amount / max));
+    }
+
+    private static HeatRowDisplay BuildHeatRow(CockpitHeatRow row) => new(
+        row.HotelUnitCode,
+        row.HotelUnitCode + " · " + row.HotelUnitName + " — cliquez pour le détail de l'unité",
+        BuildHeatCell(row.Revenue),
+        BuildHeatCell(row.RevPar),
+        BuildHeatCell(row.Gop),
+        BuildHeatCell(row.Cash),
+        BuildHeatCell(row.Entry));
+
+    private static HeatCellDisplay BuildHeatCell(CockpitHeatCell cell) => new(
+        cell.Text,
+        cell.Tooltip,
+        cell.Tone switch
+        {
+            CockpitTone.Good => "StatusValidatedBackgroundBrush",
+            CockpitTone.Watch => "StatusSubmittedBackgroundBrush",
+            CockpitTone.Bad => "StatusRejectedBackgroundBrush",
+            _ => "SurfaceSubtleBrush"
+        },
+        cell.Tone == CockpitTone.Neutral ? "TextMutedBrush" : ToneForeground(cell.Tone));
+
+    private static string ToneForeground(CockpitTone tone) => tone switch
+    {
+        CockpitTone.Good => "StatusValidatedForegroundBrush",
+        CockpitTone.Watch => "StatusSubmittedForegroundBrush",
+        CockpitTone.Bad => "StatusRejectedForegroundBrush",
+        _ => "TextSecondaryBrush"
+    };
+
+    private static HighlightDisplay BuildHighlight(CockpitHighlight highlight) => new(
+        highlight.Text,
+        highlight.Severity switch
+        {
+            CockpitSeverity.Critical => "StatusRejectedForegroundBrush",
+            CockpitSeverity.Attention => "StatusSubmittedForegroundBrush",
+            _ => "AccentActionBrush"
+        },
+        highlight.Severity switch
+        {
+            CockpitSeverity.Critical => "Critique",
+            CockpitSeverity.Attention => "À surveiller",
+            _ => "Information"
+        });
+
+    private static DecisionDisplay BuildDecision(CockpitDecision decision) => new(
+        decision.Label,
+        decision.Amount is null ? string.Empty : "Montant : " + CockpitFormat.Amount(decision.Amount),
+        decision.Amount is null ? Visibility.Collapsed : Visibility.Visible,
+        decision.ActionLabel + " →",
+        decision.TargetModule,
+        decision.TargetModule switch
+        {
+            CockpitTargetModules.Treasury => "Ouvrir la trésorerie (ordres de paiement)",
+            CockpitTargetModules.Approvals => "Ouvrir les validations",
+            CockpitTargetModules.Budget => "Ouvrir le budget",
+            CockpitTargetModules.Closing => "Ouvrir la clôture journalière",
+            CockpitTargetModules.Revenue => "Ouvrir les recettes journalières",
+            _ => null
+        });
+
+    // Mix segments / canaux : barre empilee (nuitees) et lignes detaillees.
+    private void ApplyMix(GroupCockpitResponse cockpit)
+    {
+        var mix = cockpit.Mix;
+        var culture = CockpitFormat.French;
+        var previousYear = cockpit.PreviousYearFrom.Year.ToString(CultureInfo.InvariantCulture);
+
+        MixSummaryText.Text = string.Format(
+            culture,
+            "Nuitées réalisées du {0:dd/MM} au {1:dd/MM} : {2:N0} (N-1 : {3:N0}) · part OTA {4}{5}.",
+            ToDateTime(cockpit.From),
+            ToDateTime(cockpit.AnalysisTo),
+            mix.RoomNights,
+            mix.PreviousYearRoomNights,
+            CockpitFormat.Percent(mix.OtaSharePercent),
+            mix.OtaShareChangePoints is null ? string.Empty : " (" + CockpitFormat.SignedPoints(mix.OtaShareChangePoints) + " vs " + previousYear + ")");
+        MixExpander.Tag = mix.OtaSharePercent is null ? null : "part OTA " + CockpitFormat.Percent(mix.OtaSharePercent);
+
+        SegmentsItemsControl.ItemsSource = ApplyMixRows(mix.Segments, SegmentStackGrid, previousYear);
+        ChannelsItemsControl.ItemsSource = ApplyMixRows(mix.Channels, ChannelStackGrid, previousYear);
+        MixNotesText.Text = string.Join(" ", mix.Notes);
+        MixNotesText.Visibility = mix.Notes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static IReadOnlyList<MixRowDisplay> ApplyMixRows(IReadOnlyCollection<CockpitMixRow> rows, Grid stack, string previousYear)
+    {
+        var culture = CockpitFormat.French;
+        var list = rows.OrderByDescending(row => row.RoomNights).ToArray();
+        var withNights = list.Where(row => row.RoomNights > 0).ToArray();
+
+        stack.Children.Clear();
+        stack.ColumnDefinitions.Clear();
+
+        var display = new List<MixRowDisplay>();
+
+        for (var index = 0; index < list.Length; index++)
+        {
+            var row = list[index];
+            var brushKey = MixBrushKeys[index % MixBrushKeys.Length];
+            var position = Array.IndexOf(withNights, row);
+
+            if (position >= 0)
+            {
+                stack.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(row.RoomNights, GridUnitType.Star) });
+
+                var segment = new Border
+                {
+                    Margin = new Thickness(position == 0 ? 0 : 1, 0, 0, 0),
+                    CornerRadius = new CornerRadius(position == 0 ? 4 : 0, position == withNights.Length - 1 ? 4 : 0, position == withNights.Length - 1 ? 4 : 0, position == 0 ? 4 : 0),
+                    ToolTip = string.Format(culture, "{0} : {1:N0} nuitées ({2})", row.Label, row.RoomNights, CockpitFormat.Percent(row.SharePercent, 1))
+                };
+                segment.SetResourceReference(Border.BackgroundProperty, brushKey);
+                Grid.SetColumn(segment, stack.ColumnDefinitions.Count - 1);
+                stack.Children.Add(segment);
+            }
+
+            display.Add(new MixRowDisplay(
+                row.Label,
+                brushKey,
+                row.IsOta ? Visibility.Visible : Visibility.Collapsed,
+                row.RoomNights.ToString("N0", culture),
+                CockpitFormat.Percent(row.SharePercent, 1),
+                row.ShareChangePoints is null ? "—" : CockpitFormat.SignedPoints(row.ShareChangePoints),
+                row.ShareChangePoints is null or 0m ? "TextMutedBrush" : "TextSecondaryBrush",
+                CockpitFormat.Amount(row.RoomRevenue),
+                string.Format(
+                    culture,
+                    "{0} ({1}) : {2:N0} nuitées, {3} du CA hébergement ; part N-1 {4} ({5})",
+                    row.Label,
+                    row.Code,
+                    row.RoomNights,
+                    CockpitFormat.Percent(row.RevenueSharePercent, 1),
+                    CockpitFormat.Percent(row.PreviousYearSharePercent, 1),
+                    previousYear)));
+        }
+
+        return display;
+    }
+
+    // ------------------------------------------------------------------ Tableau complet
+
+    private void ApplyOverview(GroupOverviewResponse overview)
+    {
+        var culture = CultureInfo.CurrentCulture;
 
         PeriodSummaryText.Text = string.Format(
             culture,
@@ -336,13 +809,14 @@ public partial class GroupDashboardView : UserControl
 
         var alerts = overview.Alerts.Select(BuildAlert).ToArray();
         AlertsItemsControl.ItemsSource = alerts;
-        AlertsTitleText.Text = alerts.Length == 0
+        AlertsExpander.Header = alerts.Length == 0
             ? "Alertes de direction"
             : string.Format(culture, "Alertes de direction ({0})", alerts.Length);
         NoAlertText.Visibility = alerts.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var rows = overview.Units.Select(BuildUnitRow).ToArray();
         UnitsDataGrid.ItemsSource = rows;
+        RankingExpander.Tag = string.Format(culture, "{0} unité(s), triées par CA validé", rows.Length);
         NoUnitText.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         ApplyMonthlyCharts(overview, MonthlyChart, OccupancyChart);
@@ -350,20 +824,6 @@ public partial class GroupDashboardView : UserControl
         OccupancyChartTitle.Text = string.Format(culture, "Taux d'occupation par mois — {0}", overview.Charts.Year);
         ApplyCategories(overview.Charts.Categories);
         TopUnitsItemsControl.ItemsSource = BuildTopUnits(overview.Units);
-
-        current.SetStatus(string.Format(culture, "Tableau de bord PDG du {0:dd/MM/yyyy} au {1:dd/MM/yyyy} chargé.", ToDateTime(overview.From), ToDateTime(overview.To)));
-    }
-
-    private void ApplyUnitOptions(string? selectedCode)
-    {
-        suppressReload = true;
-
-        var options = new List<UnitOption> { new(AllUnitsCode, "Toutes les unités") };
-        options.AddRange(knownUnits);
-        UnitFilterComboBox.ItemsSource = options;
-        UnitFilterComboBox.SelectedItem = options.FirstOrDefault(option => option.Code == (selectedCode ?? AllUnitsCode)) ?? options[0];
-
-        suppressReload = false;
     }
 
     // ------------------------------------------------------------------ Graphes
@@ -546,6 +1006,76 @@ public partial class GroupDashboardView : UserControl
     internal static double? ToDouble(decimal? value) => value is null ? null : (double)value.Value;
 
     internal static DateTime ToDateTime(DateOnly date) => date.ToDateTime(TimeOnly.MinValue);
+
+    private sealed record HeadlineDisplay(
+        string Label,
+        string ValueText,
+        string ExtraText,
+        string GapText,
+        string GapKey,
+        string TailText,
+        string FillKey,
+        GridLength FillWidth,
+        GridLength FillRest,
+        GridLength TargetLeft,
+        GridLength TargetRight,
+        Visibility TargetVisibility,
+        GridLength PreviousLeft,
+        GridLength PreviousRight,
+        Visibility PreviousVisibility,
+        string? Tooltip)
+    {
+        // Donnee manquante ou retenue : un tiret, la raison en bas de carte, aucune barre.
+        public static HeadlineDisplay Missing(string label, string reason, string? tooltip) => new(
+            label,
+            "—",
+            string.Empty,
+            string.Empty,
+            "TextMutedBrush",
+            reason,
+            "AccentActionBrush",
+            new GridLength(0d, GridUnitType.Star),
+            new GridLength(1d, GridUnitType.Star),
+            new GridLength(0d, GridUnitType.Star),
+            new GridLength(1d, GridUnitType.Star),
+            Visibility.Collapsed,
+            new GridLength(0d, GridUnitType.Star),
+            new GridLength(1d, GridUnitType.Star),
+            Visibility.Collapsed,
+            tooltip);
+    }
+
+    private sealed record HeatCellDisplay(string Text, string? Tooltip, string BackgroundKey, string ForegroundKey);
+
+    private sealed record HeatRowDisplay(
+        string Code,
+        string RowTooltip,
+        HeatCellDisplay Revenue,
+        HeatCellDisplay RevPar,
+        HeatCellDisplay Gop,
+        HeatCellDisplay Cash,
+        HeatCellDisplay Entry);
+
+    private sealed record HighlightDisplay(string Text, string DotKey, string SeverityLabel);
+
+    private sealed record DecisionDisplay(
+        string Label,
+        string Detail,
+        Visibility DetailVisibility,
+        string ActionText,
+        string Module,
+        string? ActionTooltip);
+
+    private sealed record MixRowDisplay(
+        string Label,
+        string BrushKey,
+        Visibility OtaVisibility,
+        string NightsText,
+        string ShareText,
+        string ChangeText,
+        string ChangeKey,
+        string RevenueText,
+        string Tooltip);
 
     private sealed record UnitOption(string Code, string Label);
 

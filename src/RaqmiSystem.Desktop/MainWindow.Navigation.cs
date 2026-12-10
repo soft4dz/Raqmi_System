@@ -12,6 +12,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using RaqmiSystem.Application.Identity;
 using RaqmiSystem.Application.Navigation;
+using RaqmiSystem.Application.Pilotage;
 using RaqmiSystem.Domain.Identity;
 
 namespace RaqmiSystem.Desktop;
@@ -541,6 +542,40 @@ public partial class MainWindow
         }
 
         NavigateToModule(tabIndex);
+    }
+
+    // Module cible d'une decision du cockpit du PDG (codes CockpitTargetModules) : l'onglet est
+    // retrouve par son nom, jamais par un index en dur.
+    private int CockpitModuleTabIndex(string module)
+    {
+        TabItem? tab = module switch
+        {
+            CockpitTargetModules.Treasury => TreasuryTabItem,
+            CockpitTargetModules.Approvals => ApprovalsTabItem,
+            CockpitTargetModules.Budget => BudgetTabItem,
+            CockpitTargetModules.Closing => ClosingTabItem,
+            CockpitTargetModules.Revenue => RevenueTabItem,
+            _ => null
+        };
+
+        return tab is null ? -1 : MainTabs.Items.IndexOf(tab);
+    }
+
+    // Le cockpit masque une decision que le profil ne pourrait pas traiter.
+    private bool CanOpenCockpitModule(string module)
+    {
+        var index = CockpitModuleTabIndex(module);
+        return index >= 0 && CanOpenModule(index);
+    }
+
+    private void GroupDashboardView_OpenModuleRequested(string module)
+    {
+        var index = CockpitModuleTabIndex(module);
+
+        if (index >= 0 && CanOpenModule(index))
+        {
+            NavigateToModule(index);
+        }
     }
 
     // « Ouvrir dans Recettes » du detail d'unite du tableau directionnel : l'onglet Recettes
