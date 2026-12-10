@@ -37,6 +37,8 @@ La bibliothèque d'indicateurs (`/api/v1/kpis`) est un écran distinct, décrit 
 | Dashboard PDG : sections, unités, graphes, alertes (périmètre du compte) | `GET pilotage/group-dashboard/v2?from=&to=&hotelUnitCode=` | `dashboard.read` |
 | Dashboard PDG : détail d'une unité sur la période | `GET pilotage/group-dashboard/v2/units/{hotelUnitCode}?from=&to=` | `dashboard.read` |
 | Dashboard PDG : export Excel ou PDF | `GET pilotage/group-dashboard/v2/export?format=xlsx\|pdf&from=&to=&hotelUnitCode=` | `dashboard.read` |
+| Dashboard PDG : cockpit (chiffres-clés, atterrissage, carte des unités, faits marquants, décisions, mix) | `GET pilotage/group-dashboard/v2/cockpit?period=month\|quarter\|year&date=&hotelUnitCode=` | `dashboard.read` |
+| Dashboard PDG : note du comité (PDF d'une page A4 paysage) | `GET pilotage/group-dashboard/v2/cockpit/note?period=&date=&hotelUnitCode=` | `dashboard.read` |
 | Dashboard PDG, première version (conservée, désormais filtrée au périmètre) | `GET pilotage/group-dashboard?from=&to=` | `dashboard.read` |
 | Cockpit DEC : files de travail et santé des unités | `GET pilotage/dec-cockpit?date=` | `dashboard.read` |
 
@@ -62,22 +64,31 @@ Ce que fait le poste :
   jour). Double-clic sur une unité : recette par catégorie, occupation / ADR / RevPAR du jour,
   courbes 30 jours de CA validé et d'occupation, bouton **« Ouvrir dans Recettes »** (onglet
   Recettes sur cette unité et cette date, si le profil peut l'ouvrir).
-- **Dashboard PDG** (route `v2` depuis le 2026-12-10) : chargé à la première ouverture de
-  l'onglet, puis sur « Actualiser », sur une période rapide ou au changement d'unité. Barre de
-  commande : périodes rapides (mois en cours, mois précédent, année en cours), dates « Du » /
-  « Au » libres (366 jours au plus), filtre « Toutes les unités » ou une unité du périmètre,
-  **Exporter** (Excel ou PDF, boîte « Enregistrer sous »). Une ligne rappelle la fenêtre lue
-  (une période en cours est lue jusqu'à la veille), la fenêtre N-1 et, si la période n'est pas
-  finie, la part de temps écoulée du budget. Puis : les **alertes de direction** en cartes
-  (sévérité, type, unité ou « Groupe », message) ; **six sections repliables** de tuiles
-  (valeur, écart N-1 vert ou rouge selon le sens de lecture, budget réalisé, part du CA ;
-  « — » et la raison en info-bulle pour une donnée manquante) ; **quatre graphes** (CA validé
-  mensuel de l'année en barres face à N-1, objectif en trait ; CA par catégorie en barre
-  empilée avec légende ; occupation mensuelle face à N-1 ; unités en tête et en retrait) ;
-  le **classement des unités** triable (CA validé, part, vs N-1, occupation, ADR, RevPAR,
-  budget réalisé en barre, encaissements, jours non clôturés). Double-clic sur une unité :
-  fenêtre de détail avec les mêmes sections et graphes restreints à l'unité. Une section que
-  le compte ne peut pas lire n'est pas affichée ; une ligne en dit le nom.
+- **Dashboard PDG** (cockpit en tête depuis le 2026-12-11, maquette validée par le
+  propriétaire) : chargé à la première ouverture de l'onglet, puis sur « Actualiser » (menu
+  « Exports »), à chaque changement de période ou d'unité. **En-tête** : « Groupe — Décembre
+  2026 » (ou l'unité filtrée), « Arrêté au 10/12 · 4 unités · comparé au budget et à 2025 »,
+  interrupteur **Mois / Trimestre / Année** (segment actif en couleur d'action) encadré de
+  ‹ › (période précédente ou suivante ; la période en cours est lue jusqu'à la veille), filtre
+  d'unité, menu « Exports ▾ » (Actualiser, tableau complet en Excel ou en PDF) et bouton
+  principal **« Note du comité »** (PDF serveur d'une page). **L'essentiel** : quatre cartes
+  — CA validé, GOPPAR, RevPAR, Trésorerie disponible (en jours) — avec la valeur, une ligne
+  de détail (budget à date ; marge ; « Occ. × ADR » ; « de charges couvertes · DSO »), une
+  **barre de cible** (piste grise, réalisé en couleur d'action — ambre ou rouge pour une
+  trésorerie sous le seuil —, trait noir = cible, trait gris = N-1, échelle commune
+  max × 1,15) et l'écart à la cible en vert ou rouge suivi de « · +x % vs N-1 ». Une donnée
+  absente s'écrit « — » avec sa raison. **Atterrissage** : quatre barres verticales (Réalisé
+  plein, Déjà réservé à 55 %, À capter en pointillé, Budget neutre bordé), montants dessous,
+  puis « Atterrissage probable X (±y % vs budget) · rythme de réservation ±z % vs N-1 ».
+  **Carte des unités** : une ligne par unité, colonnes CA, RevPAR, GOP, Cash, Saisie en vert,
+  ambre ou rouge, info-bulles ; un clic ouvre la fenêtre de détail de l'unité. **Faits
+  marquants** (cinq au plus, pastille de gravité) et **Décisions en attente de vous** (libellé,
+  montant, bouton qui ouvre Trésorerie, Validations, Budget, Clôture ou Recettes ; une décision
+  dont le profil ne peut pas ouvrir le module n'est pas proposée). **Sous la ligne de
+  flottaison**, repliés par défaut : alertes de direction, indicateurs par domaine (six sections
+  de tuiles), classement des unités (double-clic : détail), graphes de l'année, et **mix
+  segments et canaux** (nuitées, part, variation de part en points vs N-1, CA hébergement,
+  barre empilée, repère OTA). Le tableau complet suit la période du cockpit.
 - **Cockpit DEC** : chargé à la première ouverture, puis sur « Actualiser » ; date par défaut :
   aujourd'hui (heure locale). Cinq tuiles de charge (recettes à valider, journées non
   clôturées, recettes rejetées, ordres de paiement avec leur montant, unités à surveiller),
@@ -206,6 +217,40 @@ droits : `PilotageFigureAccess.Apply(GroupOverviewResponse)` ; export : `GroupOv
 | Droits : exploitation (CA, hébergement, budget) sous `dashboard.read` ; trésorerie (`treasury.read`), créances (`receivables.read`), comptabilité (`accounting.read`), RH (`hr.read`), stocks (`inventory.read`), CRM (`crm.read`) : sans le droit, valeur retirée, section masquée si vide, alertes correspondantes retirées, encaissements par unité retirés — à l'écran **et** dans l'export | `PilotageFigureAccess.Apply` |
 | Filtre ou détail hors périmètre : 403 (filtre de route) ; unité inconnue : 404 ; bornes absentes, illisibles, inversées, ou plus de 366 jours : 400 ; format d'export autre que xlsx / pdf : 400 | `PilotageEndpoints`, `GroupOverviewService` |
 
+#### Cockpit du PDG (haut de l'écran, depuis le 2026-12-11)
+
+Calcul : `src/RaqmiSystem.Application/Pilotage/GroupCockpitCalculator.cs` (constantes publiques
+citées ci-dessous), fenêtres et faits : `GroupCockpitFacts.cs` ; lecture :
+`src/RaqmiSystem.Infrastructure/Pilotage/GroupCockpitService.cs` ; droits :
+`PilotageFigureAccess.Apply(GroupCockpitResponse)` ; note du comité :
+`GroupCockpitNoteExporter.cs` ; mise en forme commune : `CockpitFormat.cs`.
+
+| Règle | Où |
+|---|---|
+| Période = mois, trimestre ou année **civils** contenant la date de référence (défaut : la veille, jour d'Alger) ; lue jusqu'à la veille si elle est en cours ; N-1 = mêmes jours un an plus tôt | `GroupCockpitWindows.Period`, `GroupOverviewWindows` |
+| `period` absent = mois ; `month`/`mois`, `quarter`/`trimestre`, `year`/`annee` ; autre valeur ou date illisible : 400 ; unité inconnue : 404 ; hors périmètre : 403 | `PilotageEndpoints.TryParseCockpitQuery` |
+| **Budget à date** = pour chaque mois touché, objectif du mois (plans **figés**) × jours lus de ce mois / jours du mois | `BudgetToDate` |
+| CA validé : recettes Validées de la fenêtre ; cible = budget à date ; trait gris = CA validé N-1 | `Calculate` |
+| GOPPAR : moteur KPI (GOP / chambres disponibles), groupe seulement (compte global sans filtre) ; « donnée manquante » si des comptes sont rattachés mais aucune écriture comptabilisée dans la fenêtre ; cible = **valeur cible** du seuil GOPPAR actif de la bibliothèque KPI (aucune cible sinon) ; ligne « marge » = marge d'exploitation | `Calculate` |
+| RevPAR : moteur KPI ; cible = budget hébergement à date / chambres disponibles de la fenêtre ; ligne « Occ. × ADR » | `Calculate` |
+| Barres : échelle = max(réalisé, cible, N-1) × 1,15 ; vert si écart à la cible ≥ 0, rouge sinon | `Scale`, `ScaleHeadroom` |
+| **Trésorerie disponible en jours** = solde des comptes de classe 5 (hors 58, virements internes) à la fin de la fenêtre / (charges de classe 6 hors 68 des **90 jours** finissant à cette date / 90), écritures comptabilisées seulement ; groupe seulement ; manquante sans ligne de classe 5 ou sans charge ; cible = seuil configurable (`Pilotage:Cockpit:CashCoverageTargetDays`, **60 j** par défaut) ; vert au-dessus, ambre en dessous, rouge si le solde est négatif ; DSO du groupe en ligne de détail | `CashDays`, `GroupCockpitOptions` |
+| **Réalisé** = CA validé de la fenêtre | `BuildLanding` |
+| **Déjà réservé** (hébergement seul) = nuits restantes de la période (d'aujourd'hui à la fin) des réservations fermes **à leur tarif figé** : confirmées, garanties, arrivées, parties, no-show, ou annulées **après** l'instant de lecture ; options et demandes exclues | `OnTheBooks` |
+| **Rythme** (run-rate) = somme, par unité, du CA validé des **28 derniers jours** lus / nombre de journées validées de l'unité | `RunRate`, `GroupCockpitWindows.RunRate` |
+| **À capter** = max(0, rythme × jours restants − déjà réservé) ; **atterrissage** = réalisé + déjà réservé + à capter ; budget = objectif des mois **entiers** de la période ; période close : atterrissage = réalisé | `BuildLanding` |
+| **Rythme de réservation** = (déjà réservé aujourd'hui − déjà réservé il y a un an pour les mêmes nuits un an plus tôt, avec les réservations alors prises et pas encore annulées) / ce dernier × 100 ; « — » sans réservation N-1 | `BuildLanding` |
+| Carte, CA et RevPAR : écart au budget à date ≥ 0 % vert ; de 0 à −10 % (inclus) ambre ; sous −10 % rouge | `HeatTone`, `HeatGoodFloorPercent`, `HeatWatchFloorPercent` |
+| Carte, Cash = DSO de l'unité : ≤ seuil DSO vert ; ≤ 1,5 × seuil ambre ; au-delà rouge | `DsoWatchFactor` |
+| Carte, Saisie = journées passées de la période non clôturées : 0 « ok » vert ; 1 à 2 ambre ; 3 et plus rouge | `EntryWatchMaxDays` |
+| Carte, GOP : « — » partout (les écritures ne portent pas d'unité), raison en info-bulle | `GopNotAttributable` |
+| Mix : nuits de la fenêtre (et de la fenêtre N-1) des réservations qui bloquent la chambre, par segment et par canal (« Non renseigné » sans code) ; part = nuitées / total ; variation en points vs N-1 ; **OTA** = code commençant par « OTA » ou contenant BOOKING, EXPEDIA, AIRBNB, AGODA, HOTELS, TRIP | `BuildMix`, `IsOta` |
+| Faits marquants, règles (ordre de départage) : 1. pire écart d'unité au budget, avec son ADR vs N-1 (critique sous −10 %, attention sous 0 %, sinon information nommant l'unité en tête) ; 2. part OTA vs N-1 (attention à +5 points ou plus) ; 3. créances de plus de 90 jours de l'unité la plus exposée (critique si son DSO dépasse le seuil) ; 4. rythme de réservation (attention à −10 % ou pire), unité la plus faible ; 5. atterrissage vs budget (critique sous −10 %, attention sous 0 %) | `BuildHighlights` |
+| Classement : gravité décroissante puis ordre des règles ; **cinq au plus** ; les phrases sont déterministes (aucun hasard, aucune date de calcul) | `MaxHighlights` |
+| Décisions : ordres de paiement en brouillon au-dessus du seuil (`PaymentOrderApprovalThreshold`, **1 000 000 DA** par défaut ; groupe seulement) → « Approuver » (Trésorerie) ; demandes de validation en cours (groupe seulement) → « Ouvrir » (Validations) ; budgets en brouillon du périmètre → « Examiner » (Budget) ; recettes soumises depuis plus de 48 h → « Valider » (Recettes) ; journées non clôturées par unité → « Relancer » (Clôture) | `BuildDecisions` |
+| Droits : GOPPAR retenu sans `accounting.read` ; trésorerie en jours sans `treasury.read` **et** `accounting.read` ; DSO et colonne Cash sans `receivables.read` ; faits marquants filtrés par module source ; décisions « ordres de paiement » sans trésorerie, « budgets » sans `budget.read`, « validations » sans `approvals.read` ; même filtre pour la note du comité. Le poste masque en plus une décision dont il ne peut pas ouvrir le module | `PilotageFigureAccess.Apply`, `GroupDashboardView` |
+| Note du comité : A4 paysage, une seule page (contenu réduit pour tenir : 14 unités et 8 décisions au plus), titre, quatre cartes avec barres, atterrissage, carte des unités, faits marquants, décisions ; nom `note-comite-{mois\|trimestre\|annee}-{date}[-unité].pdf` | `GroupCockpitNoteExporter` |
+
 ### Cockpit DEC
 
 Calcul : `src/RaqmiSystem.Application/Pilotage/DecCockpitCalculator.cs` ; lecture :
@@ -284,6 +329,17 @@ Calcul : `src/RaqmiSystem.Application/Pilotage/DecCockpitCalculator.cs` ; lectur
     compte global sans filtre. Le coût matière (restauration) exige des mouvements de stock
     catégorisés ; la satisfaction, des enquêtes saisies.
 
+13. **Cockpit du PDG : ce qui reste approché.** Le *déjà réservé* ne couvre que l'hébergement
+    (tarifs figés des réservations) ; restauration et autres ventes à venir passent par le
+    rythme. Le *rythme de réservation* compare aux réservations prises un an plus tôt : il
+    reste « — » tant que la base n'a pas un an de réservations datées (cas du jeu de
+    démonstration, dont les réservations sont toutes créées le jour du jeu). Le GOPPAR et la
+    trésorerie en jours sont des chiffres du groupe (comptabilité sans unité), d'où le « — » de
+    la colonne GOP et la colonne Cash lue sur le DSO de l'unité. La trésorerie disponible est
+    lue dans la comptabilité (classe 5), pas dans les relevés bancaires : un compte bancaire non
+    comptabilisé n'y entre pas. Le budget est un budget de **produits** : le GOPPAR n'a pour cible
+    que l'objectif saisi dans la bibliothèque KPI. Le mix compte les nuits des réservations qui
+    bloquent la chambre, y compris celles dont l'arrivée n'a pas été enregistrée.
 ## Preuves
 
 ### Tableau de bord directionnel : `DashboardTabItem`
@@ -312,12 +368,12 @@ historique filtrée), détail par catégorie, 404, 400 sur date / période / for
 | Preuve | Chemin |
 |---|---|
 | Domain | n/a : agrégation pure en lecture ; règles portées par `GroupOverviewCalculator` et le moteur KPI (Application), sans entité propre |
-| Application | `src/RaqmiSystem.Application/Pilotage/GroupOverviewCalculator.cs`, `GroupOverviewFacts.cs`, `GroupOverviewResponse.cs`, `IGroupOverviewService.cs`, `PilotageFigureAccess.cs`, `GroupDashboardCalculator.cs` (première route) |
-| Infrastructure | `src/RaqmiSystem.Infrastructure/Pilotage/GroupOverviewService.cs`, `GroupOverviewExporter.cs`, `GroupDashboardService.cs`, `Kpi/KpiFactLoader.cs` (`LoadAsync`) |
-| API | `src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs` (`MapGroupOverviewEndpoints`) |
-| PostgreSQL | `tests/RaqmiSystem.Tests/Postgres/PostgresGroupOverviewTests.cs` : lecture complète (faits du moteur, recettes soumises, clôtures, seuil DSO) traduite par Npgsql, périmètre et première route ; aucune table, aucune migration |
+| Application | `src/RaqmiSystem.Application/Pilotage/GroupOverviewCalculator.cs`, `GroupOverviewFacts.cs`, `GroupOverviewResponse.cs`, `IGroupOverviewService.cs`, `PilotageFigureAccess.cs`, `GroupDashboardCalculator.cs` (première route) ; cockpit : `GroupCockpitCalculator.cs`, `GroupCockpitFacts.cs`, `GroupCockpitResponse.cs`, `IGroupCockpitService.cs`, `CockpitFormat.cs` |
+| Infrastructure | `src/RaqmiSystem.Infrastructure/Pilotage/GroupOverviewService.cs`, `GroupOverviewExporter.cs`, `GroupDashboardService.cs`, `Kpi/KpiFactLoader.cs` (`LoadAsync`) ; cockpit : `GroupCockpitService.cs`, `GroupCockpitNoteExporter.cs` |
+| API | `src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs` (`MapGroupOverviewEndpoints`, `MapGroupCockpitEndpoints`) |
+| PostgreSQL | `tests/RaqmiSystem.Tests/Postgres/PostgresGroupOverviewTests.cs` : lecture complète (faits du moteur, recettes soumises, clôtures, seuil DSO) traduite par Npgsql, périmètre et première route ; aucune table, aucune migration ; `PostgresGroupCockpitTests.cs` : lignes de budget figées, brouillons, réservations des deux périodes (segment, canal, tarifs figés), position de trésorerie (classes 5 et 6), ordres en brouillon, seuils, dans le périmètre |
 | Desktop | `src/RaqmiSystem.Desktop/Views/GroupDashboardView.xaml`, `Views/GroupSectionsPanel.xaml`, `Views/GroupUnitDetailWindow.xaml`, `Controls/ColumnChart.cs`, `Api/RaqmiApiClient.Pilotage.Group.cs` |
-| Tests | `tests/RaqmiSystem.Tests/GroupOverviewCalculatorTests.cs`, `tests/RaqmiSystem.Tests/GroupOverviewEndpointTests.cs`, `tests/RaqmiSystem.Tests/GroupDashboardCalculatorTests.cs`, `tests/RaqmiSystem.Tests/PilotageGroupEndpointTests.cs` |
+| Tests | `tests/RaqmiSystem.Tests/GroupOverviewCalculatorTests.cs`, `tests/RaqmiSystem.Tests/GroupOverviewEndpointTests.cs`, `tests/RaqmiSystem.Tests/GroupDashboardCalculatorTests.cs`, `tests/RaqmiSystem.Tests/PilotageGroupEndpointTests.cs`, `tests/RaqmiSystem.Tests/GroupCockpitCalculatorTests.cs`, `tests/RaqmiSystem.Tests/GroupCockpitEndpointTests.cs` |
 
 `GroupOverviewCalculatorTests` couvre les fenêtres (période passée, en cours, à venir), le
 temps écoulé du budget, chaque section contre le moteur KPI (catégories et parts, hébergement,
@@ -331,6 +387,21 @@ autre unité ; première route filtrée), sections retenues sans `treasury.read`
 `receivables.read` (écran et export), 400 sur les bornes et le format, 404 sur une unité
 inconnue, 403 sans `dashboard.read`, export xlsx (classeur lisible) et PDF. Les tests de la
 première route (`GroupDashboardCalculatorTests`, `PilotageGroupEndpointTests`) restent verts.
+
+`GroupCockpitCalculatorTests` (43 cas) couvre les fenêtres Mois / Trimestre / Année et les jours
+restants, le budget à date proratisé, chaque carte (valeur, cible, N-1, échelle, teinte,
+données manquantes motivées, unité sans budget figé), GOPPAR et trésorerie « groupe seulement »
+pour un compte restreint, la trésorerie en jours (seuil configurable, absences), l'atterrissage
+(déjà réservé ferme avec annulation postérieure, options et demandes exclues, rythme 28 jours,
+« à capter » jamais négatif, période close, budget du trimestre), le rythme de réservation contre
+les livres d'il y a un an, les seuils de la carte (tableau de cas), Cash et Saisie, le mix et la
+règle OTA, chaque fait marquant, leur classement et la limite de cinq, les décisions et le seuil
+des ordres de paiement, le retrait des chiffres sans droit, la mise en forme. `GroupCockpitEndpointTests`
+couvre les deux routes sur SQLite : compte global, compte restreint (ni les unités, ni les totaux,
+ni les décisions d'un autre ; 403 sur le filtre et sur la note d'une autre unité), chiffres
+retenus sans droits, 400 sur la période et la date, mois par défaut, 404, 403 sans
+`dashboard.read`, note PDF d'**une seule page** (PdfPig) contenant les blocs, note restreinte
+sans l'autre unité.
 
 ### Cockpit DEC : `DecCockpitTabItem`
 

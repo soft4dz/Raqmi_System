@@ -136,6 +136,41 @@ foreach ($unit in $script:Units) {
 
 Write-Detail ($script:RevenueCreated.ToString() + ' recettes creees, ' + $script:RevenueValidated + ' validees')
 
+# Recettes N-1 (cockpit du PDG) : les mois civils de l'an dernier qui correspondent aux deux mois
+# affiches par le cockpit (le mois precedent et le mois en cours), validees, environ 8 % sous le
+# profil de l'annee. Sans elles, aucun chiffre-cle n'a de trait gris (N-1) ni de variation.
+$previousYearFrom = [datetime]::new($script:Today.Year, $script:Today.Month, 1).AddMonths(-1).AddYears(-1)
+$previousYearTo = [datetime]::new($script:Today.Year, $script:Today.Month, 1).AddMonths(1).AddDays(-1).AddYears(-1)
+$previousYearValidated = 0
+
+foreach ($unit in $script:Units) {
+    $profile = $revenueProfiles[$unit.Code]
+    $unitToken = Get-UnitToken $unit.Code
+
+    for ($date = $previousYearFrom; $date -le $previousYearTo; $date = $date.AddDays(1)) {
+        $isWeekend = ($date.DayOfWeek -eq [System.DayOfWeek]::Thursday -or $date.DayOfWeek -eq [System.DayOfWeek]::Friday)
+
+        $created = Invoke-Api -Method POST -Path '/revenue/daily' -Token $unitToken -Body @{
+            businessDate  = (Get-Date-Text $date)
+            hotelUnitCode = $unit.Code
+            accommodation = (Get-RevenueAmount ($profile.Accommodation * 0.92) $profile.Spread $isWeekend)
+            food          = (Get-RevenueAmount ($profile.Food * 0.92) $profile.Spread $isWeekend)
+            beverage      = (Get-RevenueAmount ($profile.Beverage * 0.92) $profile.Spread $isWeekend)
+            other         = (Get-RevenueAmount ($profile.Other * 0.92) $profile.Spread $isWeekend)
+        } -Quiet
+
+        if ($null -eq $created) { continue }
+
+        $submitted = Invoke-Api -Method POST -Path ('/revenue/daily/' + $created.id + '/submit') -Token $unitToken -Quiet
+        if ($null -eq $submitted) { continue }
+
+        $validated = Invoke-Api -Method POST -Path ('/revenue/daily/' + $created.id + '/validate') -Token $tokenControle -Quiet
+        if ($null -ne $validated) { $previousYearValidated++ }
+    }
+}
+
+Write-Detail ($previousYearValidated.ToString() + ' recettes N-1 validees (' + $previousYearFrom.ToString('dd/MM/yyyy') + ' au ' + $previousYearTo.ToString('dd/MM/yyyy') + ')')
+
 # ------------------------------------------------------------- Cloture journaliere (4.5)
 
 Write-Step 'Cloture journaliere et Night Audit (module 4.5)'
@@ -227,7 +262,11 @@ $paymentOrderTemplates = @(
     @{ Beneficiary = 'SARL Froid Industriel Oran'; Amount = 612000; Reference = 'FI-2026-0154' },
     @{ Beneficiary = 'Assurance CAAT - Flotte'; Amount = 890000; Reference = 'CAAT-2026-11' },
     @{ Beneficiary = 'EURL Securite Vigile Plus'; Amount = 720000; Reference = 'SV-08-2026' },
-    @{ Beneficiary = 'SARL Espaces Verts Tipaza'; Amount = 132000; Reference = 'EV-2026-0022' }
+    @{ Beneficiary = 'SARL Espaces Verts Tipaza'; Amount = 132000; Reference = 'EV-2026-0022' },
+    # Deux engagements au-dessus du seuil d'approbation du cockpit du PDG (1 M DA) : ils restent
+    # en brouillon et deviennent une decision "Approuver" en haut du tableau de bord PDG.
+    @{ Beneficiary = 'SARL Batiment Renov - Travaux chambres'; Amount = 3450000; Reference = 'BR-2026-0019' },
+    @{ Beneficiary = 'SPA Cuisines Pro - Equipement'; Amount = 1960000; Reference = 'CP-2026-0042' }
 )
 
 $script:PaymentOrders = @()
@@ -380,6 +419,7 @@ $chartAccounts = @(
     @{ Code = '442000'; Label = 'Etat - impots et taxes'; Kind = 'Liability' },
     @{ Code = '445100'; Label = 'TVA collectee'; Kind = 'Liability' },
     @{ Code = '445600'; Label = 'TVA deductible'; Kind = 'Asset' },
+    @{ Code = '455000'; Label = 'Associes - comptes courants (siege)'; Kind = 'Liability' },
     @{ Code = '512000'; Label = 'Banques comptes courants'; Kind = 'Asset' },
     @{ Code = '530000'; Label = 'Caisse'; Kind = 'Asset' },
     @{ Code = '600000'; Label = 'Achats de marchandises'; Kind = 'Expense' },
@@ -516,6 +556,159 @@ for ($round = 0; $round -lt 4; $round++) {
 }
 
 Write-Detail ($entryCount.ToString() + ' ecritures en partie double, ' + $postedCount + ' comptabilisees')
+
+# --------------------------------------------- Exploitation et tresorerie du cockpit du PDG
+
+Write-Step 'Exploitation, tresorerie et bibliotheque KPI (cockpit du PDG)'
+
+# Le cockpit lit le GOPPAR et les jours de tresorerie dans la COMPTABILITE comptabilisee : il
+# faut donc, pour le mois en cours et les trois precedents, des ventes (classe 7), des charges
+# d'exploitation (classe 6) et leurs reglements (classe 5). Une ecriture par nature et par mois,
+# datee du dernier jour couvert (la veille pour le mois en cours). Ordres de grandeur : environ
+# 1,7 M DA de ventes par jour pour le groupe, 55 % de charges, soit une marge brute
+# d'exploitation voisine de 45 %.
+function Add-SeedPostedEntry {
+    param([datetime]$Date, [string]$Journal, [string]$Label, [object[]]$Lines)
+
+    $entry = Invoke-Api -Method POST -Path '/accounting/entries' -Token $tokenControle -Body @{
+        entryDate   = (Get-Date-Text $Date)
+        journalCode = $Journal
+        label       = $Label
+        reference   = ('CKP-' + $Date.ToString('yyyyMM') + '-' + $Journal + '-' + (++$script:CockpitEntryIndex))
+        lines       = $Lines
+    } -Quiet
+
+    if ($null -eq $entry) { return $false }
+
+    $posted = Invoke-Api -Method POST -Path ('/accounting/entries/' + $entry.id + '/post') -Token $tokenControle -Quiet
+    return ($null -ne $posted)
+}
+
+function New-SeedLine {
+    param([string]$Account, [string]$Label, [decimal]$Debit, [decimal]$Credit)
+    return @{ accountCode = $Account; label = $Label; debit = $Debit; credit = $Credit }
+}
+
+$script:CockpitEntryIndex = 0
+$yesterday = $script:Today.AddDays(-1)
+$cashWindowStart = $yesterday.AddDays(-89)
+$cashIn = [decimal]0
+$cashOut = [decimal]0
+$chargesInWindow = [decimal]0
+$operatingEntries = 0
+
+for ($monthOffset = 3; $monthOffset -ge 0; $monthOffset--) {
+    $monthStart = [datetime]::new($script:Today.Year, $script:Today.Month, 1).AddMonths(-$monthOffset)
+    $monthEnd = $monthStart.AddMonths(1).AddDays(-1)
+    if ($monthEnd -gt $yesterday) { $monthEnd = $yesterday }
+    if ($monthEnd -lt $monthStart) { continue }
+
+    $days = ($monthEnd - $monthStart).Days + 1
+    $factor = 0.95 + ($script:Random.NextDouble() * 0.10)
+    $accommodation = [decimal]([math]::Round(1100000 * $days * $factor / 1000) * 1000)
+    $food = [decimal]([math]::Round(455000 * $days * $factor / 1000) * 1000)
+    $beverage = [decimal]([math]::Round(173000 * $days * $factor / 1000) * 1000)
+    $sales = $accommodation + $food + $beverage
+
+    $foodCost = [decimal]([math]::Round(($food + $beverage) * 0.32 / 1000) * 1000)
+    $wages = [decimal]([math]::Round($sales * 0.27 / 1000) * 1000)
+    $social = [decimal]([math]::Round($sales * 0.07 / 1000) * 1000)
+    $maintenance = [decimal]([math]::Round($sales * 0.04 / 1000) * 1000)
+    $rent = [decimal]([math]::Round($sales * 0.03 / 1000) * 1000)
+    $outsourced = [decimal]([math]::Round($sales * 0.025 / 1000) * 1000)
+    $suppliers = $foodCost + $maintenance + $rent + $outsourced
+    $charges = $suppliers + $wages + $social
+    $receipts = [decimal]([math]::Round($sales * 0.9 / 1000) * 1000)
+    $monthLabel = $monthStart.ToString('MM/yyyy')
+
+    $ok = @(
+        (Add-SeedPostedEntry $monthEnd 'VE' ('Ventes du mois ' + $monthLabel) @(
+            (New-SeedLine '411000' 'Clients' $sales 0),
+            (New-SeedLine '706100' 'Hebergement' 0 $accommodation),
+            (New-SeedLine '706200' 'Restauration' 0 $food),
+            (New-SeedLine '706300' 'Boissons' 0 $beverage))),
+        (Add-SeedPostedEntry $monthEnd 'AC' ('Achats et services du mois ' + $monthLabel) @(
+            (New-SeedLine '601000' 'Denrees et boissons consommees' $foodCost 0),
+            (New-SeedLine '615000' 'Entretien et reparations' $maintenance 0),
+            (New-SeedLine '613000' 'Locations' $rent 0),
+            (New-SeedLine '621000' 'Personnel exterieur' $outsourced 0),
+            (New-SeedLine '401000' 'Fournisseurs' 0 $suppliers))),
+        (Add-SeedPostedEntry $monthEnd 'PA' ('Paie du mois ' + $monthLabel) @(
+            (New-SeedLine '631000' 'Salaires' $wages 0),
+            (New-SeedLine '635000' 'Cotisations sociales' $social 0),
+            (New-SeedLine '421000' 'Salaires dus' 0 $wages),
+            (New-SeedLine '431000' 'Securite sociale' 0 $social))),
+        (Add-SeedPostedEntry $monthEnd 'BQ' ('Encaissements clients du mois ' + $monthLabel) @(
+            (New-SeedLine '512000' 'Banque' $receipts 0),
+            (New-SeedLine '411000' 'Clients' 0 $receipts))),
+        (Add-SeedPostedEntry $monthEnd 'BQ' ('Reglements fournisseurs et paie du mois ' + $monthLabel) @(
+            (New-SeedLine '401000' 'Fournisseurs' $suppliers 0),
+            (New-SeedLine '421000' 'Salaires dus' $wages 0),
+            (New-SeedLine '431000' 'Securite sociale' $social 0),
+            (New-SeedLine '512000' 'Banque' 0 $charges)))
+    )
+
+    $operatingEntries += @($ok | Where-Object { $_ }).Count
+    $cashIn += $receipts
+    $cashOut += $charges
+    if ($monthEnd -ge $cashWindowStart) { $chargesInWindow += $charges }
+}
+
+# Position de tresorerie : le siege remonte l'excedent (ou avance le manque) pour que la banque
+# couvre environ 42 jours de charges, sous le seuil de 60 jours - le cockpit montre ainsi une
+# tresorerie a surveiller (ambre), comme sur la maquette validee.
+$targetBalance = [decimal]([math]::Round(($chargesInWindow / 90) * 42 / 1000) * 1000)
+$transfer = ($cashIn - $cashOut) - $targetBalance
+$transferDate = [datetime]::new($script:Today.Year, $script:Today.Month, 1)
+if ($transferDate -gt $yesterday) { $transferDate = $yesterday }
+
+if ($transfer -gt 0) {
+    $null = Add-SeedPostedEntry $transferDate 'OD' 'Remontee de tresorerie au siege' @(
+        (New-SeedLine '455000' 'Compte courant du siege' $transfer 0),
+        (New-SeedLine '512000' 'Banque' 0 $transfer))
+}
+elseif ($transfer -lt 0) {
+    $null = Add-SeedPostedEntry $transferDate 'OD' 'Avance de tresorerie du siege' @(
+        (New-SeedLine '512000' 'Banque' (-$transfer) 0),
+        (New-SeedLine '455000' 'Compte courant du siege' 0 (-$transfer)))
+}
+
+Write-Detail ($operatingEntries.ToString() + ' ecritures d''exploitation comptabilisees sur 4 mois ; banque visee : ' + $targetBalance.ToString('N0') + ' DA')
+
+# Bibliotheque KPI : le rattachement du plan comptable aux groupes USALI (sans lui, le moteur ne
+# sait pas calculer le GOP) et l'objectif GOPPAR du groupe (le trait noir de la carte).
+$mappings = @(
+    @{ Prefix = '70'; Group = 'Revenue'; Label = 'Ventes et prestations' },
+    @{ Prefix = '601'; Group = 'DepartmentalExpense'; Label = 'Matieres consommees (restauration)' },
+    @{ Prefix = '607'; Group = 'DepartmentalExpense'; Label = 'Achats non stockes' },
+    @{ Prefix = '63'; Group = 'DepartmentalExpense'; Label = 'Charges de personnel' },
+    @{ Prefix = '61'; Group = 'UndistributedExpense'; Label = 'Services exterieurs' },
+    @{ Prefix = '62'; Group = 'UndistributedExpense'; Label = 'Autres services exterieurs' },
+    @{ Prefix = '68'; Group = 'DepreciationAndProvision'; Label = 'Dotations aux amortissements' }
+)
+
+$mappingCount = 0
+foreach ($mapping in $mappings) {
+    $saved = Invoke-Api -Method PUT -Path '/kpis/account-mappings' -Body @{
+        accountPrefix = $mapping.Prefix
+        group         = $mapping.Group
+        label         = $mapping.Label
+    } -Quiet
+
+    if ($null -ne $saved) { $mappingCount++ }
+}
+
+$gopParTarget = Invoke-Api -Method PUT -Path '/kpis/thresholds' -Body @{
+    kpiCode            = 'GOPPAR'
+    hotelUnitCode      = $null
+    favorableThreshold = 9000
+    criticalThreshold  = 4000
+    targetValue        = 8000
+    ownerRole          = 'direction'
+    notes              = 'Objectif GOPPAR du groupe (DA par chambre disponible), trait noir du cockpit du PDG'
+} -Quiet
+
+Write-Detail ($mappingCount.ToString() + ' rattachements de comptes KPI' + $(if ($null -ne $gopParTarget) { ', objectif GOPPAR 8 000 DA' } else { '' }))
 
 # ------------------------------------------------------------------ Budget & previsions (6)
 

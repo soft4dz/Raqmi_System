@@ -371,6 +371,11 @@ foreach ($checkpoint in $checkpoints) {
     for ($dayOffset = 13; $dayOffset -ge 0; $dayOffset--) {
         foreach ($hour in @(7, 15)) {
             $measuredAt = $script:Today.AddDays(-$dayOffset).AddHours($hour)
+
+            # Les releves du jour plus tard que l'heure du jeu seraient dates dans le futur : l'API les
+            # refuse, a juste titre (le jeu lance avant 7 h ou 15 h comptait 12 refus).
+            if ($measuredAt -gt (Get-Date)) { continue }
+
             $middle = ($checkpoint.Min + $checkpoint.Max) / 2.0
             $halfRange = ($checkpoint.Max - $checkpoint.Min) / 2.0
 

@@ -479,10 +479,17 @@
           "src/RaqmiSystem.Application/Pilotage/GroupOverviewFacts.cs",
           "src/RaqmiSystem.Application/Pilotage/PilotageFigureAccess.cs",
           "src/RaqmiSystem.Infrastructure/Pilotage/GroupOverviewService.cs",
-          "src/RaqmiSystem.Infrastructure/Pilotage/GroupOverviewExporter.cs"
+          "src/RaqmiSystem.Infrastructure/Pilotage/GroupOverviewExporter.cs",
+          "src/RaqmiSystem.Application/Pilotage/GroupCockpitCalculator.cs",
+          "src/RaqmiSystem.Application/Pilotage/GroupCockpitFacts.cs",
+          "src/RaqmiSystem.Infrastructure/Pilotage/GroupCockpitService.cs",
+          "src/RaqmiSystem.Infrastructure/Pilotage/GroupCockpitNoteExporter.cs"
         ],
         "api": ["src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs"],
-        "postgresql": ["tests/RaqmiSystem.Tests/Postgres/PostgresGroupOverviewTests.cs"],
+        "postgresql": [
+          "tests/RaqmiSystem.Tests/Postgres/PostgresGroupOverviewTests.cs",
+          "tests/RaqmiSystem.Tests/Postgres/PostgresGroupCockpitTests.cs"
+        ],
         "desktop": [
           "src/RaqmiSystem.Desktop/Views/GroupDashboardView.xaml",
           "src/RaqmiSystem.Desktop/Views/GroupSectionsPanel.xaml",
@@ -493,13 +500,15 @@
           "tests/RaqmiSystem.Tests/GroupOverviewCalculatorTests.cs",
           "tests/RaqmiSystem.Tests/GroupOverviewEndpointTests.cs",
           "tests/RaqmiSystem.Tests/GroupDashboardCalculatorTests.cs",
-          "tests/RaqmiSystem.Tests/PilotageGroupEndpointTests.cs"
+          "tests/RaqmiSystem.Tests/PilotageGroupEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/GroupCockpitCalculatorTests.cs",
+          "tests/RaqmiSystem.Tests/GroupCockpitEndpointTests.cs"
         ],
         "documentation": "docs/modules/pilotage.md",
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
-      "notes": "Vue GroupDashboardView (onglet GroupDashboardTabItem). Routes GET /api/v1/pilotage/group-dashboard/v2 (+ /units/{code}, /export xlsx|pdf), perimetre d'unites applique, chiffres retenus sans le droit du module source ; GET /api/v1/pilotage/group-dashboard conserve et desormais filtre au perimetre."
+      "notes": "Vue GroupDashboardView (onglet GroupDashboardTabItem) : cockpit en tete (GET /api/v1/pilotage/group-dashboard/v2/cockpit, note du comite PDF /cockpit/note), tableau complet replie dessous. Routes GET /api/v1/pilotage/group-dashboard/v2 (+ /units/{code}, /export xlsx|pdf), perimetre d'unites applique, chiffres retenus sans le droit du module source ; GET /api/v1/pilotage/group-dashboard conserve et desormais filtre au perimetre."
     },
     "DecCockpitTabItem": {
       "title": "Cockpit DEC",

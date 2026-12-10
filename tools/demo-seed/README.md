@@ -68,3 +68,22 @@ Les refus sont alors les lignes du journal qui contiennent ` -> `.
   l'exercice civil courant (et le precedent en debut d'annee) avec ses periodes mensuelles.
 - **Paie** : le jeu de parametres porte le bareme IRG de l'article 104 du CIDTA et ses regles
   (abattement, exoneration, lissages), exigees par l'API (voir `docs/modules/paie-irg-controle.md`).
+- **Sejours passes du carnet** : pour le mix segments / canaux du cockpit du PDG, chaque chambre
+  recoit des sejours sur les 40 derniers jours et un carnet sur les 45 prochains, autour de son
+  scenario et sans chevauchement. Les sejours passes restent **confirmes** (l'arrivee ne
+  s'enregistre plus apres coup) : ils comptent comme nuits vendues.
+
+## Ce que le jeu prepare pour le cockpit du PDG
+
+Le haut du tableau de bord PDG (cockpit) lit des donnees que les autres ecrans n'exigent pas :
+
+| Bloc du cockpit | Donnees du jeu |
+|---|---|
+| Traits gris (N-1) du CA et du RevPAR | recettes validees des deux mois civils correspondants de l'an dernier (environ 8 % sous l'annee) |
+| GOPPAR | rattachement des comptes de la bibliotheque KPI (70 produits ; 601, 607, 63 departementales ; 61, 62 non reparties ; 68 dotations), objectif GOPPAR du groupe 8 000 DA, et, sur quatre mois, ventes, achats, paie et reglements comptabilises (marge voisine de 45 %) |
+| Tresorerie en jours | une remontee (ou avance) de tresorerie au siege (compte 455000) cale la banque sur environ 42 jours de charges : sous le seuil de 60 jours, la carte est ambre |
+| Mix segments et canaux, deja reserve | segments (LOISIRS, AFFAIRES, GROUPES, INSTITUTIONNEL) et canaux (DIRECT, TELEPHONE, BOOKING, EXPEDIA, AGENCE) sur toutes les reservations ; options dans le carnet a venir |
+| Decisions | deux ordres de paiement en brouillon au-dessus de 1 M DA, demandes de validation en cours, budget BEJ-CAP en brouillon, journees non cloturees |
+
+Le *rythme de reservation* reste « — » : toutes les reservations sont creees le jour du jeu, il
+n'existe donc pas de livres d'il y a un an a comparer.
