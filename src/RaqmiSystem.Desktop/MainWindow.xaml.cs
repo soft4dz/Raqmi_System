@@ -142,7 +142,6 @@ public partial class MainWindow : Window
     private void InitializeDefaults()
     {
         BusinessDatePicker.SelectedDate = DateTime.Today;
-        DashboardDatePicker.SelectedDate = DateTime.Today.AddDays(-1); // la veille : la journee saisie
         RevenueEntryItemsControl.ItemsSource = revenueEntryFields;
         UnitTypeComboBox.ItemsSource = Enum.GetValues<HotelUnitType>();
         UnitSectorComboBox.ItemsSource = Enum.GetValues<BusinessSector>();
@@ -350,11 +349,6 @@ public partial class MainWindow : Window
                 await LoadDailyRevenueAsync();
             }
 
-            if (HasModulePermission(PermissionCatalog.DashboardRead))
-            {
-                await LoadUnitDashboardAsync();
-            }
-
             SetStatus("Données chargées.");
         });
 
@@ -485,6 +479,7 @@ public partial class MainWindow : Window
         BackupView.Initialize(context);
         SyncView.Initialize(context);
         MiceView.Initialize(context);
+        DirectionalDashboardView.Initialize(context);
         GroupDashboardView.Initialize(context);
         KpiView.Initialize(context);
         PmsView.Initialize(context);
@@ -534,6 +529,11 @@ public partial class MainWindow : Window
         // autant de navigations pour un seul clic.
         DecCockpitView.NavigateRequested -= DecCockpitView_NavigateRequested;
         DecCockpitView.NavigateRequested += DecCockpitView_NavigateRequested;
+
+        // Le tableau directionnel demande d'ouvrir Recettes sur une unite et une date (detail
+        // d'unite) ; meme regle de desabonnement que le cockpit DEC.
+        DirectionalDashboardView.OpenRevenueRequested -= DirectionalDashboardView_OpenRevenueRequested;
+        DirectionalDashboardView.OpenRevenueRequested += DirectionalDashboardView_OpenRevenueRequested;
 
         // Mon Espace suit la meme regle : il compose ses files des seules cles du jeton,
         // demande la navigation, et delegue « Ma sécurité » a la boite deja existante.
@@ -590,7 +590,6 @@ public partial class MainWindow : Window
         UnitsDataGrid.ItemsSource = null;
         RevenueUnitComboBox.ItemsSource = null;
         DailyRevenueDataGrid.ItemsSource = null;
-        UnitDashboardDataGrid.ItemsSource = null;
         AuditDataGrid.ItemsSource = null;
 
         SummaryTotalTextBlock.Text = "0";
@@ -598,14 +597,6 @@ public partial class MainWindow : Window
         SummarySubmittedTextBlock.Text = "0";
         SummaryValidatedTextBlock.Text = "0";
         SummaryRejectedTextBlock.Text = "0";
-
-        DashboardTotalUnitsTextBlock.Text = "0";
-        DashboardWithEntryTextBlock.Text = "0";
-        DashboardMissingTextBlock.Text = "0";
-        DashboardPendingValidationTextBlock.Text = "0";
-        DashboardValidatedTotalTextBlock.Text = "0";
-        DashboardSubmittedTotalTextBlock.Text = "0";
-        DashboardTotalsBorder.ToolTip = null;
 
         AuditResultCountTextBlock.Text = string.Empty;
 
@@ -665,6 +656,7 @@ public partial class MainWindow : Window
         // Remis a zero pour que la prochaine session batte immediatement : le registre doit
         // refleter le NOUVEL utilisateur du poste sans attendre cinq minutes.
         lastHeartbeatUtc = DateTimeOffset.MinValue;
+        DirectionalDashboardView.ResetState();
         GroupDashboardView.ResetState();
         DecCockpitView.ResetState();
         HousekeepingView.ResetState();
@@ -716,42 +708,6 @@ public partial class MainWindow : Window
         {
             await LoadDailyRevenueAsync();
             SetStatus("Liste des recettes actualisée.");
-        });
-    }
-
-    private async void RefreshDashboardButton_Click(object sender, RoutedEventArgs e)
-    {
-        await RunApiActionAsync(async () =>
-        {
-            await LoadUnitDashboardAsync();
-            SetStatus("Tableau de bord actualisé.");
-        });
-    }
-
-    private async void DashboardPreviousDayButton_Click(object sender, RoutedEventArgs e)
-    {
-        await ShiftDashboardDateAsync(-1);
-    }
-
-    private async void DashboardNextDayButton_Click(object sender, RoutedEventArgs e)
-    {
-        await ShiftDashboardDateAsync(1);
-    }
-
-    // Jour precedent / suivant du tableau de bord directionnel : la date bouge et l'ecran se
-    // recharge aussitot, sans repasser par « Actualiser ».
-    private async Task ShiftDashboardDateAsync(int days)
-    {
-        var current = DashboardDatePicker.SelectedDate ?? DateTime.Today.AddDays(-1);
-        DashboardDatePicker.SelectedDate = current.Date.AddDays(days);
-
-        await RunApiActionAsync(async () =>
-        {
-            await LoadUnitDashboardAsync();
-            SetStatus(string.Format(
-                CultureInfo.CurrentCulture,
-                "Tableau de bord du {0:dd/MM/yyyy}.",
-                DashboardDatePicker.SelectedDate));
         });
     }
 
@@ -853,76 +809,6 @@ public partial class MainWindow : Window
         SummaryValidatedTextBlock.Text = summary.ValidatedCount.ToString(CultureInfo.CurrentCulture);
         SummaryRejectedTextBlock.Text = summary.RejectedCount.ToString(CultureInfo.CurrentCulture);
     }
-
-    private async Task LoadUnitDashboardAsync()
-    {
-        // Sans date choisie : la veille, la journee que les unites saisissent (meme defaut que
-        // la carte « Recettes d'hier » de Mon Espace). Aujourd'hui est presque toujours vide.
-        var businessDate = DashboardDatePicker.SelectedDate.HasValue
-            ? DateOnly.FromDateTime(DashboardDatePicker.SelectedDate.Value)
-            : DateOnly.FromDateTime(DateTime.Today.AddDays(-1));
-
-        var dashboard = await apiClient.GetUnitDashboardAsync(ApiBaseUrlTextBox.Text, businessDate);
-        var culture = CultureInfo.CurrentCulture;
-
-        UnitDashboardDataGrid.ItemsSource = dashboard.Units
-            .Select(ToDashboardRowView)
-            .ToArray();
-
-        DashboardTotalUnitsTextBlock.Text = dashboard.TotalUnits.ToString(culture);
-        DashboardWithEntryTextBlock.Text = dashboard.UnitsWithEntry.ToString(culture);
-        DashboardMissingTextBlock.Text = dashboard.UnitsMissing.ToString(culture);
-        DashboardPendingValidationTextBlock.Text = dashboard.UnitsPendingValidation.ToString(culture);
-        DashboardValidatedTotalTextBlock.Text = dashboard.ValidatedTotal.ToString("N2", culture);
-        DashboardSubmittedTotalTextBlock.Text = dashboard.SubmittedTotal.ToString("N2", culture);
-
-        // Le volume saisi tous statuts n'est pas du chiffre d'affaires : il reste consultable,
-        // en info-bulle du bandeau, avec ce qu'il contient.
-        DashboardTotalsBorder.ToolTip = string.Format(
-            culture,
-            "Volume saisi, tous statuts confondus (brouillons et rejetées compris) : {0:N2}",
-            dashboard.GrandTotal);
-    }
-
-    // Projects the API row into a display-friendly shape so a missing entry renders as an
-    // explicit "Non saisi" label in the "A saisi" column rather than an ambiguous empty cell.
-    private static UnitDashboardRowView ToDashboardRowView(UnitDashboardRow row)
-    {
-        // Les libelles de statut viennent de DailyRevenueStatusDisplay, source
-        // unique de la traduction (grille des recettes, impression et CSV rendent
-        // le meme mot, accords au feminin compris). Seule la mention "en attente
-        // de validation" est un complement propre au tableau de bord.
-        var entryStatusText = !row.HasEntry
-            ? "Non saisie"
-            : row.Status is not { } status
-                ? "Saisie"
-                : status == DailyRevenueStatus.Submitted
-                    ? $"{DailyRevenueStatusDisplay.ToFrench(status)} — à valider"
-                    : DailyRevenueStatusDisplay.ToFrench(status);
-
-        // Clef stable pour la teinte de la pastille : le libelle peut changer, pas elle.
-        var entryStatusKey = !row.HasEntry
-            ? "Missing"
-            : row.Status?.ToString() ?? "Entered";
-
-        return new UnitDashboardRowView(
-            row.HotelUnitCode,
-            row.HotelUnitName,
-            entryStatusText,
-            entryStatusKey,
-            row.Total,
-            row.SubmittedAt,
-            row.ValidatedAt);
-    }
-
-    private sealed record UnitDashboardRowView(
-        string HotelUnitCode,
-        string HotelUnitName,
-        string EntryStatusText,
-        string EntryStatusKey,
-        decimal? Total,
-        DateTimeOffset? SubmittedAt,
-        DateTimeOffset? ValidatedAt);
 
     private async void RefreshAuditButton_Click(object sender, RoutedEventArgs e)
     {
@@ -1681,7 +1567,6 @@ public partial class MainWindow : Window
         ChangePasswordButton.IsEnabled = !isBusy;
         RefreshUnitsButton.IsEnabled = !isBusy;
         RefreshRevenueButton.IsEnabled = !isBusy;
-        RefreshDashboardButton.IsEnabled = !isBusy;
         RefreshAuditButton.IsEnabled = !isBusy;
         NewUnitButton.IsEnabled = !isBusy;
 

@@ -330,6 +330,9 @@ public partial class MainWindow
                 loadedModuleTabs.Remove(HomeTabIndex);
                 await HomeView.RefreshIfStaleAsync();
                 break;
+            case 3:
+                await DirectionalDashboardView.LoadAsync();
+                break;
             case 5:
                 await ClosingView.LoadAsync();
                 break;
@@ -538,6 +541,39 @@ public partial class MainWindow
         }
 
         NavigateToModule(tabIndex);
+    }
+
+    // « Ouvrir dans Recettes » du detail d'unite du tableau directionnel : l'onglet Recettes
+    // (index 2) s'ouvre sur la date et l'unite demandees, sous la meme garde de permission.
+    // L'unite n'est preselectionnee que si la liste de saisie la propose (unite active).
+    private async void DirectionalDashboardView_OpenRevenueRequested(string hotelUnitCode, DateOnly businessDate)
+    {
+        const int RevenueTabIndex = 2;
+
+        if (!CanOpenModule(RevenueTabIndex))
+        {
+            return;
+        }
+
+        BusinessDatePicker.SelectedDate = businessDate.ToDateTime(TimeOnly.MinValue);
+
+        if (RevenueUnitComboBox.ItemsSource is IEnumerable<RaqmiSystem.Application.Organization.HotelUnitResponse> units
+            && units.FirstOrDefault(unit => string.Equals(unit.Code, hotelUnitCode, StringComparison.OrdinalIgnoreCase)) is { } match)
+        {
+            RevenueUnitComboBox.SelectedItem = match;
+        }
+
+        NavigateToModule(RevenueTabIndex);
+
+        await RunApiActionAsync(async () =>
+        {
+            await LoadDailyRevenueAsync();
+            SetStatus(string.Format(
+                CultureInfo.CurrentCulture,
+                "Recettes du {0:dd/MM/yyyy} — unité {1}.",
+                BusinessDatePicker.SelectedDate,
+                hotelUnitCode));
+        });
     }
 
     // Ouverture demandee depuis l'onglet 0 (carte du catalogue, resultat de recherche,
