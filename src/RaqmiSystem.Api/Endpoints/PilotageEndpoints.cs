@@ -56,8 +56,8 @@ internal static class PilotageEndpoints
             return Results.Ok(BuildFigureAccess(user).Apply(result.Value));
         }).RequireAuthorization(PermissionCatalog.DashboardRead);
 
-        // Cockpit DEC. La date est optionnelle et vaut alors le jour metier UTC - convention
-        // du depot pour toute decision fondee sur UtcNow. Une date illisible est un 400
+        // Cockpit DEC. La date est optionnelle et vaut alors le jour metier a l'heure d'Alger
+        // (BusinessClock, P1-12). Une date illisible est un 400
         // explicite plutot qu'un repli silencieux sur aujourd'hui, qui ferait lire au
         // controleur un cockpit qu'il n'a pas demande.
         pilotage.MapGet("/dec-cockpit", async (

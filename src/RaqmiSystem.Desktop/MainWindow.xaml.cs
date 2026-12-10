@@ -142,7 +142,7 @@ public partial class MainWindow : Window
     private void InitializeDefaults()
     {
         BusinessDatePicker.SelectedDate = DateTime.Today;
-        DashboardDatePicker.SelectedDate = DateTime.Today;
+        DashboardDatePicker.SelectedDate = DateTime.Today.AddDays(-1); // la veille : la journee saisie
         RevenueEntryItemsControl.ItemsSource = revenueEntryFields;
         UnitTypeComboBox.ItemsSource = Enum.GetValues<HotelUnitType>();
         UnitSectorComboBox.ItemsSource = Enum.GetValues<BusinessSector>();
@@ -603,7 +603,9 @@ public partial class MainWindow : Window
         DashboardWithEntryTextBlock.Text = "0";
         DashboardMissingTextBlock.Text = "0";
         DashboardPendingValidationTextBlock.Text = "0";
-        DashboardGrandTotalTextBlock.Text = "0";
+        DashboardValidatedTotalTextBlock.Text = "0";
+        DashboardSubmittedTotalTextBlock.Text = "0";
+        DashboardTotalsBorder.ToolTip = null;
 
         AuditResultCountTextBlock.Text = string.Empty;
 
@@ -726,6 +728,33 @@ public partial class MainWindow : Window
         });
     }
 
+    private async void DashboardPreviousDayButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ShiftDashboardDateAsync(-1);
+    }
+
+    private async void DashboardNextDayButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ShiftDashboardDateAsync(1);
+    }
+
+    // Jour precedent / suivant du tableau de bord directionnel : la date bouge et l'ecran se
+    // recharge aussitot, sans repasser par « Actualiser ».
+    private async Task ShiftDashboardDateAsync(int days)
+    {
+        var current = DashboardDatePicker.SelectedDate ?? DateTime.Today.AddDays(-1);
+        DashboardDatePicker.SelectedDate = current.Date.AddDays(days);
+
+        await RunApiActionAsync(async () =>
+        {
+            await LoadUnitDashboardAsync();
+            SetStatus(string.Format(
+                CultureInfo.CurrentCulture,
+                "Tableau de bord du {0:dd/MM/yyyy}.",
+                DashboardDatePicker.SelectedDate));
+        });
+    }
+
     private async void CreateRevenueButton_Click(object sender, RoutedEventArgs e)
     {
         await CreateRevenueAsync(submitAfterCreate: false);
@@ -827,21 +856,32 @@ public partial class MainWindow : Window
 
     private async Task LoadUnitDashboardAsync()
     {
+        // Sans date choisie : la veille, la journee que les unites saisissent (meme defaut que
+        // la carte « Recettes d'hier » de Mon Espace). Aujourd'hui est presque toujours vide.
         var businessDate = DashboardDatePicker.SelectedDate.HasValue
             ? DateOnly.FromDateTime(DashboardDatePicker.SelectedDate.Value)
-            : DateOnly.FromDateTime(DateTime.Today);
+            : DateOnly.FromDateTime(DateTime.Today.AddDays(-1));
 
         var dashboard = await apiClient.GetUnitDashboardAsync(ApiBaseUrlTextBox.Text, businessDate);
+        var culture = CultureInfo.CurrentCulture;
 
         UnitDashboardDataGrid.ItemsSource = dashboard.Units
             .Select(ToDashboardRowView)
             .ToArray();
 
-        DashboardTotalUnitsTextBlock.Text = dashboard.TotalUnits.ToString(CultureInfo.CurrentCulture);
-        DashboardWithEntryTextBlock.Text = dashboard.UnitsWithEntry.ToString(CultureInfo.CurrentCulture);
-        DashboardMissingTextBlock.Text = dashboard.UnitsMissing.ToString(CultureInfo.CurrentCulture);
-        DashboardPendingValidationTextBlock.Text = dashboard.UnitsPendingValidation.ToString(CultureInfo.CurrentCulture);
-        DashboardGrandTotalTextBlock.Text = dashboard.GrandTotal.ToString("N2", CultureInfo.CurrentCulture);
+        DashboardTotalUnitsTextBlock.Text = dashboard.TotalUnits.ToString(culture);
+        DashboardWithEntryTextBlock.Text = dashboard.UnitsWithEntry.ToString(culture);
+        DashboardMissingTextBlock.Text = dashboard.UnitsMissing.ToString(culture);
+        DashboardPendingValidationTextBlock.Text = dashboard.UnitsPendingValidation.ToString(culture);
+        DashboardValidatedTotalTextBlock.Text = dashboard.ValidatedTotal.ToString("N2", culture);
+        DashboardSubmittedTotalTextBlock.Text = dashboard.SubmittedTotal.ToString("N2", culture);
+
+        // Le volume saisi tous statuts n'est pas du chiffre d'affaires : il reste consultable,
+        // en info-bulle du bandeau, avec ce qu'il contient.
+        DashboardTotalsBorder.ToolTip = string.Format(
+            culture,
+            "Volume saisi, tous statuts confondus (brouillons et rejetées compris) : {0:N2}",
+            dashboard.GrandTotal);
     }
 
     // Projects the API row into a display-friendly shape so a missing entry renders as an
@@ -853,17 +893,23 @@ public partial class MainWindow : Window
         // le meme mot, accords au feminin compris). Seule la mention "en attente
         // de validation" est un complement propre au tableau de bord.
         var entryStatusText = !row.HasEntry
-            ? "Non saisi"
+            ? "Non saisie"
             : row.Status is not { } status
-                ? "Saisi"
+                ? "Saisie"
                 : status == DailyRevenueStatus.Submitted
-                    ? $"{DailyRevenueStatusDisplay.ToFrench(status)} — en attente de validation"
+                    ? $"{DailyRevenueStatusDisplay.ToFrench(status)} — à valider"
                     : DailyRevenueStatusDisplay.ToFrench(status);
+
+        // Clef stable pour la teinte de la pastille : le libelle peut changer, pas elle.
+        var entryStatusKey = !row.HasEntry
+            ? "Missing"
+            : row.Status?.ToString() ?? "Entered";
 
         return new UnitDashboardRowView(
             row.HotelUnitCode,
             row.HotelUnitName,
             entryStatusText,
+            entryStatusKey,
             row.Total,
             row.SubmittedAt,
             row.ValidatedAt);
@@ -873,6 +919,7 @@ public partial class MainWindow : Window
         string HotelUnitCode,
         string HotelUnitName,
         string EntryStatusText,
+        string EntryStatusKey,
         decimal? Total,
         DateTimeOffset? SubmittedAt,
         DateTimeOffset? ValidatedAt);

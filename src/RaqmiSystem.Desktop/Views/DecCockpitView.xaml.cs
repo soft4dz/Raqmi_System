@@ -92,11 +92,31 @@ public partial class DecCockpitView : UserControl
         RejectedCountText.Text = "0";
         PaymentOrdersCountText.Text = "0";
 
-        IndicatorPendingCountText.Text = "—";
-        IndicatorPendingAmountText.Text = "—";
-        IndicatorOldestClosingText.Text = "—";
+        foreach (var (value, caption) in IndicatorTexts())
+        {
+            SetIndicator(value, caption, "—", string.Empty, "TextPrimaryBrush");
+        }
 
         InitializeDefaults();
+    }
+
+    private IEnumerable<(TextBlock Value, TextBlock Caption)> IndicatorTexts()
+    {
+        yield return (IndicatorPendingCountText, IndicatorPendingAmountText);
+        yield return (IndicatorBacklogDaysText, IndicatorOldestClosingText);
+        yield return (IndicatorRejectedText, IndicatorRejectedCaptionText);
+        yield return (IndicatorPaymentOrdersText, IndicatorPaymentOrdersAmountText);
+        yield return (IndicatorAttentionText, IndicatorAttentionCaptionText);
+    }
+
+    // Une tuile d'indicateur : la valeur prend la teinte semantique du theme quand la file
+    // n'est pas vide (par reference de ressource, pour suivre la bascule clair / sombre).
+    private static void SetIndicator(TextBlock value, TextBlock caption, string valueText, string captionText, string brushKey)
+    {
+        value.Text = valueText;
+        value.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
+        caption.Text = captionText;
+        caption.ToolTip = string.IsNullOrEmpty(captionText) ? null : captionText;
     }
 
     // Date par defaut : aujourd'hui, en heure locale du poste (DateTime.Today,
@@ -137,7 +157,9 @@ public partial class DecCockpitView : UserControl
             .Select(unit => BacklogRow.From(unit, culture))
             .ToArray();
         RejectedDataGrid.ItemsSource = cockpit.RejectedRevenues;
-        PaymentOrdersDataGrid.ItemsSource = cockpit.PendingPaymentOrders;
+        PaymentOrdersDataGrid.ItemsSource = cockpit.PendingPaymentOrders
+            .Select(order => PaymentOrderRow.From(order, cockpit.Date))
+            .ToArray();
         HealthDataGrid.ItemsSource = cockpit.UnitHealth
             .Select(row => HealthRow.From(row, culture))
             .ToArray();
@@ -156,16 +178,7 @@ public partial class DecCockpitView : UserControl
             ? "Non communiqué : la file des ordres de paiement exige le droit de lecture sur la trésorerie."
             : null;
 
-        IndicatorPendingCountText.Text = cockpit.PendingValidationCount.ToString(culture);
-        IndicatorPendingAmountText.Text = cockpit.PendingValidationAmount.ToString("N2", culture);
-        IndicatorOldestClosingText.Text = cockpit.OldestClosingDelay is { } delay
-            ? string.Format(
-                culture,
-                "{0} — {1} ({2} j)",
-                delay.HotelUnitCode,
-                delay.BusinessDate.ToString("dd/MM/yyyy", culture),
-                delay.AgeDays)
-            : "Aucun";
+        ApplyIndicators(cockpit, culture);
 
         // La base de calcul est dite avec les chiffres, comme sur le tableau de bord PDG : la
         // colonne « Occupation du jour » affiche « chambres occupées / chambres actives », les
@@ -177,6 +190,75 @@ public partial class DecCockpitView : UserControl
                 + "Une unité sans recette d'hier et sans clôture est surlignée.",
             cockpit.Yesterday.ToString("dd/MM/yyyy", culture),
             cockpit.Date.ToString("dd/MM/yyyy", culture));
+    }
+
+    // Les cinq tuiles de charge. Les valeurs sont les compteurs et montants de l'API ; le seul
+    // decompte local est celui des lignes que le serveur a marquees « a surveiller ».
+    private void ApplyIndicators(DecCockpitResponse cockpit, CultureInfo culture)
+    {
+        var pending = cockpit.PendingValidationCount;
+        SetIndicator(
+            IndicatorPendingCountText,
+            IndicatorPendingAmountText,
+            pending.ToString(culture),
+            pending > 0
+                ? string.Format(culture, "{0:N2} à valider", cockpit.PendingValidationAmount)
+                : "Rien en attente",
+            pending > 0 ? "StatusSubmittedForegroundBrush" : "TextPrimaryBrush");
+
+        var backlogUnits = cockpit.ClosingBacklog.Count;
+        SetIndicator(
+            IndicatorBacklogDaysText,
+            IndicatorOldestClosingText,
+            cockpit.ClosingBacklogDayCount.ToString(culture),
+            cockpit.OldestClosingDelay is { } delay
+                ? string.Format(
+                    culture,
+                    "{0} unité{1} · la plus ancienne le {2:dd/MM} ({3} j)",
+                    backlogUnits,
+                    backlogUnits > 1 ? "s" : string.Empty,
+                    delay.BusinessDate.ToDateTime(TimeOnly.MinValue),
+                    delay.AgeDays)
+                : "Aucun retard de clôture",
+            cockpit.ClosingBacklogDayCount > 0 ? "StatusRejectedForegroundBrush" : "TextPrimaryBrush");
+
+        SetIndicator(
+            IndicatorRejectedText,
+            IndicatorRejectedCaptionText,
+            cockpit.RejectedCount.ToString(culture),
+            cockpit.RejectedCount > 0 ? "à corriger par les unités" : "Aucune correction attendue",
+            cockpit.RejectedCount > 0 ? "StatusRejectedForegroundBrush" : "TextPrimaryBrush");
+
+        // Null = file RETENUE par le serveur (pas de lecture de la tresorerie) : un tiret
+        // explique, jamais un zero qui laisserait croire qu'aucun ordre n'attend.
+        if (cockpit.PendingPaymentOrderCount is { } orders)
+        {
+            SetIndicator(
+                IndicatorPaymentOrdersText,
+                IndicatorPaymentOrdersAmountText,
+                orders.ToString(culture),
+                orders > 0
+                    ? string.Format(culture, "{0:N2} à approuver", cockpit.PendingPaymentOrderAmount ?? 0m)
+                    : "Aucun ordre en attente",
+                orders > 0 ? "StatusSubmittedForegroundBrush" : "TextPrimaryBrush");
+        }
+        else
+        {
+            SetIndicator(
+                IndicatorPaymentOrdersText,
+                IndicatorPaymentOrdersAmountText,
+                "—",
+                "Non communiqué : droit de lecture sur la trésorerie requis",
+                "TextMutedBrush");
+        }
+
+        var attention = cockpit.UnitHealth.Count(row => row.NeedsAttention);
+        SetIndicator(
+            IndicatorAttentionText,
+            IndicatorAttentionCaptionText,
+            string.Format(culture, "{0} / {1}", attention, cockpit.UnitHealth.Count),
+            attention > 0 ? "sans recette ni clôture d'hier" : "Toutes les unités sont à jour",
+            attention > 0 ? "StatusSubmittedForegroundBrush" : "TextPrimaryBrush");
     }
 
     // Boutons "Ouvrir" des files de travail : la vue demande la navigation, la
@@ -198,26 +280,74 @@ public partial class DecCockpitView : UserControl
     }
 
     /// <summary>
-    /// Ligne d'affichage du retard de cloture : formatage pur (les dates
-    /// manquantes jointes en jj/MM), aucun chiffre recalcule.
+    /// Ligne d'affichage du retard de cloture : formatage pur, aucun chiffre recalcule. Les
+    /// jours consecutifs s'ecrivent en plage (« 29/11 → 08/12 »), la liste complete reste en
+    /// info-bulle.
     /// </summary>
     private sealed record BacklogRow(
         string HotelUnitCode,
         string? HotelUnitName,
         int MissingCount,
         string MissingDatesDisplay,
+        string MissingDatesTooltip,
         DateOnly OldestMissingDate,
         int OldestAgeDays)
     {
         public static BacklogRow From(DecClosingBacklogUnit unit, CultureInfo culture)
         {
+            var runs = DateRuns.Collapse(unit.MissingDates)
+                .Select(run => run.First == run.Last
+                    ? run.First.ToString("dd/MM", culture)
+                    : string.Format(
+                        culture,
+                        "{0} → {1} ({2} j)",
+                        run.First.ToString("dd/MM", culture),
+                        run.Last.ToString("dd/MM", culture),
+                        run.Last.DayNumber - run.First.DayNumber + 1));
+
             return new BacklogRow(
                 unit.HotelUnitCode,
                 unit.HotelUnitName,
                 unit.MissingDates.Count,
-                string.Join(", ", unit.MissingDates.Select(day => day.ToString("dd/MM", culture))),
+                string.Join(", ", runs),
+                "Journées non clôturées : "
+                    + string.Join(", ", unit.MissingDates.Order().Select(day => day.ToString("dd/MM/yyyy", culture))),
                 unit.OldestMissingDate,
                 unit.OldestAgeDays);
+        }
+    }
+
+    /// <summary>
+    /// Ligne d'affichage d'un ordre de paiement en attente. Seule mise en forme ajoutee :
+    /// l'echeance deja passee a la date du cockpit, signalee en rouge.
+    /// </summary>
+    private sealed record PaymentOrderRow(
+        Guid Id,
+        DateOnly OrderDate,
+        string Beneficiary,
+        decimal Amount,
+        DateOnly DueDate,
+        string BankAccountCode,
+        int AgeDays,
+        bool IsOverdue,
+        string? DueTooltip)
+    {
+        public static PaymentOrderRow From(DecPendingPaymentOrderItem order, DateOnly cockpitDate)
+        {
+            var daysPast = cockpitDate.DayNumber - order.DueDate.DayNumber;
+
+            return new PaymentOrderRow(
+                order.Id,
+                order.OrderDate,
+                order.Beneficiary,
+                order.Amount,
+                order.DueDate,
+                order.BankAccountCode,
+                order.AgeDays,
+                IsOverdue: daysPast > 0,
+                DueTooltip: daysPast > 0
+                    ? $"Échéance dépassée de {daysPast} jour{(daysPast > 1 ? "s" : string.Empty)} et ordre toujours en brouillon."
+                    : null);
         }
     }
 

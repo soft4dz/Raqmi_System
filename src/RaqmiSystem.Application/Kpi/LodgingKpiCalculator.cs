@@ -41,6 +41,10 @@ public sealed class LodgingKpiCalculator
 
     private const string NoGuestNight = "Aucune nuitee client sur la periode.";
 
+    private const string NoValidatedRevenue =
+        "Aucune recette validee sur la periode alors que des chambres sont occupees : le revenu "
+        + "n'est pas encore connu, la valeur ne peut pas valoir zero.";
+
     public IEnumerable<KpiMeasure> Compute(KpiPeriod period, string? unitCode, KpiFactSet facts)
     {
         ArgumentNullException.ThrowIfNull(period);
@@ -63,6 +67,29 @@ public sealed class LodgingKpiCalculator
         var roomRevenue = validated.Sum(revenue => revenue.Accommodation);
         var totalRevenue = validated.Sum(revenue => revenue.Total);
 
+        // Les ratios de revenu rapportent des RECETTES VALIDEES a des NUITS. Les nuits sont
+        // connues des la reservation, les recettes seulement a la validation : sur un mois en
+        // cours, ou sur une journee pas encore validee, le numerateur s'arrete avant le
+        // denominateur et le ratio est mecaniquement sous-estime. Le moteur le dit au lieu de
+        // publier un prix moyen faux avec la mention "valide".
+        var hasActivity = occupiedNights > 0;
+        var missingRevenueDays = CountUnitDaysWithoutValidatedRevenue(period, activeRooms, validated);
+
+        KpiMeasure RevenueRatio(KpiMeasure measure)
+        {
+            if (validated.Length == 0 && hasActivity)
+            {
+                return KpiMeasure.Missing(measure.Code, unitCode, NoValidatedRevenue);
+            }
+
+            return missingRevenueDays == 0
+                ? measure
+                : measure.WithWarning(
+                    $"{missingRevenueDays} journee(s) d'unite sans recette validee sur la periode "
+                    + "(non saisie, en attente de validation ou a venir) : leur revenu n'est pas "
+                    + "compte, la valeur est sous-estimee.");
+        }
+
         yield return KpiMeasure.Amount(KpiCodes.PhysicalRooms, unitCode, facts.Rooms.Count);
         yield return KpiMeasure.Amount(KpiCodes.RoomsAvailable, unitCode, availableNights);
         yield return KpiMeasure.Amount(KpiCodes.RoomsOutOfOrder, unitCode, unavailableNights);
@@ -74,17 +101,17 @@ public sealed class LodgingKpiCalculator
         yield return KpiMeasure.Ratio(
             KpiCodes.OccupancyRate, unitCode, occupiedNights, availableNights, KpiMath.Percent, NoCapacity);
 
-        yield return KpiMeasure.Ratio(
-            KpiCodes.Adr, unitCode, roomRevenue, soldNights, KpiMath.Divide, NoSoldNight);
+        yield return RevenueRatio(KpiMeasure.Ratio(
+            KpiCodes.Adr, unitCode, roomRevenue, soldNights, KpiMath.Divide, NoSoldNight));
 
-        yield return KpiMeasure.Ratio(
-            KpiCodes.RevPar, unitCode, roomRevenue, availableNights, KpiMath.Divide, NoCapacity);
+        yield return RevenueRatio(KpiMeasure.Ratio(
+            KpiCodes.RevPar, unitCode, roomRevenue, availableNights, KpiMath.Divide, NoCapacity));
 
-        yield return KpiMeasure.Ratio(
-            KpiCodes.TRevPar, unitCode, totalRevenue, availableNights, KpiMath.Divide, NoCapacity);
+        yield return RevenueRatio(KpiMeasure.Ratio(
+            KpiCodes.TRevPar, unitCode, totalRevenue, availableNights, KpiMath.Divide, NoCapacity));
 
-        yield return KpiMeasure.Ratio(
-            KpiCodes.RevenuePerGuest, unitCode, totalRevenue, guestNights, KpiMath.Divide, NoGuestNight);
+        yield return RevenueRatio(KpiMeasure.Ratio(
+            KpiCodes.RevenuePerGuest, unitCode, totalRevenue, guestNights, KpiMath.Divide, NoGuestNight));
 
         foreach (var measure in ComputeStayMeasures(period, unitCode, facts))
         {
@@ -182,6 +209,36 @@ public sealed class LodgingKpiCalculator
     /// parce que deux blocages peuvent se chevaucher sur la meme chambre et que la soustraction
     /// retirerait alors deux fois la meme nuit.
     /// </summary>
+    /// <summary>
+    /// Les journees ou une unite qui a des chambres actives n'a pas de recette VALIDEE : non
+    /// saisie, soumise, rejetee, ou simplement pas encore arrivee. Compte unite par unite, jour
+    /// par jour : deux unites sans recette le meme jour font deux journees manquantes.
+    /// </summary>
+    private static int CountUnitDaysWithoutValidatedRevenue(
+        KpiPeriod period,
+        IReadOnlyCollection<KpiRoomFact> activeRooms,
+        IReadOnlyCollection<KpiRevenueFact> validated)
+    {
+        var units = activeRooms.Select(room => room.HotelUnitCode).Distinct().ToArray();
+        var covered = validated
+            .Select(revenue => (revenue.HotelUnitCode, revenue.BusinessDate))
+            .ToHashSet();
+        var missing = 0;
+
+        foreach (var unit in units)
+        {
+            for (var day = period.From; day <= period.To; day = day.AddDays(1))
+            {
+                if (!covered.Contains((unit, day)))
+                {
+                    missing++;
+                }
+            }
+        }
+
+        return missing;
+    }
+
     private static int CountAvailableNights(
         KpiPeriod period,
         IReadOnlyCollection<KpiRoomFact> activeRooms,

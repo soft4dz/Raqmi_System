@@ -340,4 +340,36 @@ public sealed class DecCockpitCalculatorTests
         // active rooms is exactly what a rate above 100 % says.
         Assert.Equal(200m, row.OccupancyRatePercent);
     }
+
+    /// <summary>
+    /// A stay not yet assigned to a room still takes a room tonight. The lodging module counts
+    /// each unassigned stay for one (LodgingService.GetOccupancyAsync); the cockpit used to merge
+    /// them all into a single phantom room (distinct of a null RoomId) and under-read the unit.
+    /// </summary>
+    [Fact]
+    public void Occupancy_counts_each_stay_without_a_room_for_one_like_the_lodging_module()
+    {
+        var unit = new HotelUnit("EL-MANAR", "Hotel El Manar", HotelUnitType.Hotel, 1);
+
+        var rooms = Enumerable.Range(1, 4)
+            .Select(number => new Room(unit.Code, $"10{number}", "STD"))
+            .ToArray();
+
+        var assigned = TestReservations.Create(unit.Code, rooms[0].Id, "CUST-01", Date, Date.AddDays(1), 2, 100m, "STD-PLAN", "STD");
+        var sharingTheSameRoom = TestReservations.Create(unit.Code, rooms[0].Id, "CUST-02", Date, Date.AddDays(1), 1, 100m, "STD-PLAN", "STD");
+        var unassignedOne = TestReservations.Create(unit.Code, null, "CUST-03", Date, Date.AddDays(2), 1, 100m, "STD-PLAN", "STD");
+        var unassignedTwo = TestReservations.Create(unit.Code, null, "CUST-04", Date.AddDays(-1), Date.AddDays(1), 2, 100m, "STD-PLAN", "STD");
+
+        var result = Build(
+            units: [unit],
+            rooms: rooms,
+            reservations: [assigned, sharingTheSameRoom, unassignedOne, unassignedTwo]);
+
+        var row = Assert.Single(result.UnitHealth);
+
+        // One assigned room (counted once, however many stays share it) + two unassigned stays.
+        Assert.Equal(3, row.OccupiedRooms);
+        Assert.Equal(4, row.ActiveRooms);
+        Assert.Equal(75m, row.OccupancyRatePercent);
+    }
 }

@@ -129,8 +129,8 @@ public sealed class GroupDashboardService(RaqmiDbContext dbContext) : IGroupDash
                     line.AmountTarget))
             .ToArrayAsync(cancellationToken);
 
-        // "Today" is the UTC business day - the codebase's convention for every UtcNow-based
-        // decision (see Reservation.CheckIn) - and bounds the unclosed-days count.
+        // "Today" is the business day in Algiers (BusinessClock, P1-12) and bounds the
+        // unclosed-days count: between midnight and 1 a.m. the UTC date is still yesterday.
         var nowUtc = DateTimeOffset.UtcNow;
         var today = BusinessClock.DateOf(nowUtc);
 

@@ -62,40 +62,226 @@
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
 
-                <!-- ==================== Indicateurs de charge ==================== -->
-                <Border Style="{StaticResource CardBorder}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="18" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="18" />
-                            <ColumnDefinition Width="2*" />
-                        </Grid.ColumnDefinitions>
+                <!-- ==================== Indicateurs de charge ====================
+                     Une tuile par file de travail, plus les unites a surveiller : la charge du
+                     jour se lit d'un regard, avant de descendre dans les listes. Tous les
+                     chiffres sont ceux de l'API ; seul le compte des unites a surveiller est
+                     le nombre de lignes marquees par le serveur. -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
 
+                    <Border Style="{StaticResource SubtleCardBorder}">
                         <StackPanel>
                             <TextBlock Text="Recettes à valider" Style="{StaticResource MetricLabelText}" />
                             <TextBlock x:Name="IndicatorPendingCountText"
                                        Text="—"
                                        Style="{StaticResource MetricValueText}"
                                        Margin="0,4,0,0" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="Montant à valider" Style="{StaticResource MetricLabelText}" />
                             <TextBlock x:Name="IndicatorPendingAmountText"
+                                       Text=""
+                                       Style="{StaticResource CaptionText}"
+                                       Margin="0,4,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource SubtleCardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Journées non clôturées" Style="{StaticResource MetricLabelText}"
+                                       ToolTip="Journées antérieures à hier sans clôture, toutes unités confondues." />
+                            <TextBlock x:Name="IndicatorBacklogDaysText"
                                        Text="—"
                                        Style="{StaticResource MetricValueText}"
                                        Margin="0,4,0,0" />
+                            <TextBlock x:Name="IndicatorOldestClosingText"
+                                       Text=""
+                                       Style="{StaticResource CaptionText}"
+                                       Margin="0,4,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="4" Style="{StaticResource SubtleCardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Recettes rejetées" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="IndicatorRejectedText"
+                                       Text="—"
+                                       Style="{StaticResource MetricValueText}"
+                                       Margin="0,4,0,0" />
+                            <TextBlock x:Name="IndicatorRejectedCaptionText"
+                                       Text=""
+                                       Style="{StaticResource CaptionText}"
+                                       Margin="0,4,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="6" Style="{StaticResource SubtleCardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Ordres de paiement" Style="{StaticResource MetricLabelText}"
+                                       ToolTip="Ordres de paiement en brouillon, en attente d'approbation." />
+                            <TextBlock x:Name="IndicatorPaymentOrdersText"
+                                       Text="—"
+                                       Style="{StaticResource MetricValueText}"
+                                       Margin="0,4,0,0" />
+                            <TextBlock x:Name="IndicatorPaymentOrdersAmountText"
+                                       Text=""
+                                       Style="{StaticResource CaptionText}"
+                                       Margin="0,4,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="8" Style="{StaticResource SubtleCardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Unités à surveiller" Style="{StaticResource MetricLabelText}"
+                                       ToolTip="Unités sans recette d'hier exploitable et sans clôture d'hier (lignes surlignées du tableau de santé)." />
+                            <TextBlock x:Name="IndicatorAttentionText"
+                                       Text="—"
+                                       Style="{StaticResource MetricValueText}"
+                                       Margin="0,4,0,0" />
+                            <TextBlock x:Name="IndicatorAttentionCaptionText"
+                                       Text=""
+                                       Style="{StaticResource CaptionText}"
+                                       Margin="0,4,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ================== Sante du jour par unite ================== -->
+                <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="12" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="Santé du jour par unité"
+                                       Style="{StaticResource SectionTitleText}" />
+                            <TextBlock x:Name="HealthSubtitleTextBlock"
+                                       Text="Recette d'hier, clôture d'hier et occupation du jour. Une unité sans recette d'hier et sans clôture est surlignée."
+                                       Style="{StaticResource CaptionText}"
+                                       Margin="0,3,0,0" />
                         </StackPanel>
 
-                        <StackPanel Grid.Column="4">
-                            <TextBlock Text="Retard de clôture le plus ancien" Style="{StaticResource MetricLabelText}" />
-                            <TextBlock x:Name="IndicatorOldestClosingText"
-                                       Text="—"
-                                       Style="{StaticResource MetricValueText}"
-                                       Margin="0,4,0,0" />
-                        </StackPanel>
+                        <Grid Grid.Row="2">
+                            <DataGrid x:Name="HealthDataGrid" MaxHeight="420">
+                                <DataGrid.RowStyle>
+                                    <!-- Teinte d'attention (teinte semantique "en attente" du
+                                         theme) sur les unites sans recette d'hier exploitable
+                                         et sans cloture d'hier : elles doivent sauter aux yeux. -->
+                                    <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode}" Width="100" />
+                                    <DataGridTextColumn Header="Désignation" Binding="{Binding HotelUnitName}" Width="*"
+                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                    <DataGridTextColumn Header="Recette d'hier" Binding="{Binding RevenueDisplay}" Width="140"
+                                                        ElementStyle="{StaticResource AmountCellText}"
+                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                    <DataGridTemplateColumn Header="Statut recette" Width="120" SortMemberPath="RevenueStatus">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border x:Name="RevenueBadge" Style="{StaticResource StatusPill}"
+                                                        Background="{DynamicResource StatusDraftBackgroundBrush}">
+                                                    <TextBlock x:Name="RevenueBadgeText"
+                                                               Text="Aucune"
+                                                               Foreground="{DynamicResource StatusDraftForegroundBrush}" />
+                                                </Border>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding RevenueStatus}" Value="Validated">
+                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
+                                                        <Setter TargetName="RevenueBadgeText" Property="Text" Value="Validée" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding RevenueStatus}" Value="Submitted">
+                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
+                                                        <Setter TargetName="RevenueBadgeText" Property="Text" Value="Soumise" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding RevenueStatus}" Value="Draft">
+                                                        <Setter TargetName="RevenueBadgeText" Property="Text" Value="Brouillon" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding RevenueStatus}" Value="Rejected">
+                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
+                                                        <Setter TargetName="RevenueBadgeText" Property="Text" Value="Rejetée" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Journée d'hier" Width="130" SortMemberPath="YesterdayClosed">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border x:Name="ClosedBadge" Style="{StaticResource StatusPill}"
+                                                        Background="{DynamicResource StatusSubmittedBackgroundBrush}">
+                                                    <TextBlock x:Name="ClosedBadgeText"
+                                                               Text="Non clôturée"
+                                                               Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
+                                                </Border>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding YesterdayClosed}" Value="True">
+                                                        <Setter TargetName="ClosedBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                        <Setter TargetName="ClosedBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
+                                                        <Setter TargetName="ClosedBadgeText" Property="Text" Value="Clôturée" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Occupation du jour" Binding="{Binding OccupancyDisplay}" Width="160"
+                                                        ElementStyle="{StaticResource AmountCellText}"
+                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <StackPanel HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Margin="0,18"
+                                        IsHitTestVisible="False">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Items.Count, ElementName=HealthDataGrid}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <Path Data="M3,13 V8 M8,13 V4 M13,13 V10"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
+                                      StrokeThickness="2"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Width="40" Height="38" Stretch="Uniform"
+                                      HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                <TextBlock Text="Aucune unité active"
+                                           Style="{StaticResource EmptyStateTitleText}" />
+                                <TextBlock Text="Créez ou activez des unités hôtelières pour suivre leur santé quotidienne ici."
+                                           Style="{StaticResource EmptyStateHintText}" />
+                            </StackPanel>
+                        </Grid>
                     </Grid>
                 </Border>
 
@@ -220,8 +406,19 @@
                                     <DataGridTextColumn Header="Journées" Binding="{Binding MissingCount}" Width="90"
                                                         ElementStyle="{StaticResource AmountCellText}"
                                                         HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
-                                    <DataGridTextColumn Header="Dates manquantes" Binding="{Binding MissingDatesDisplay}" Width="2*"
-                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                    <!-- Les jours consecutifs sont ecrits en plage (« 29/11 → 08/12 ») :
+                                         dix dates alignees ne se lisaient plus. La liste complete
+                                         reste en info-bulle. -->
+                                    <DataGridTemplateColumn Header="Dates manquantes" Width="2*" SortMemberPath="OldestMissingDate">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding MissingDatesDisplay}"
+                                                           Style="{StaticResource MutedCellText}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding MissingDatesTooltip}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="La plus ancienne" Binding="{Binding OldestMissingDate, StringFormat={}{0:dd/MM/yyyy}}" Width="130" />
                                     <DataGridTextColumn Header="Âge (jours)" Binding="{Binding OldestAgeDays}" Width="100"
                                                         ElementStyle="{StaticResource AmountCellText}"
@@ -375,7 +572,7 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Ordres de paiement en attente d'approbation"
                                            Style="{StaticResource SectionTitleText}" />
-                                <TextBlock Text="Brouillons de la trésorerie, les plus anciens d'abord."
+                                <TextBlock Text="Brouillons de la trésorerie, les plus anciens d'abord. Une échéance déjà passée est signalée en rouge."
                                            Style="{StaticResource CaptionText}"
                                            Margin="0,3,0,0" />
                             </StackPanel>
@@ -389,7 +586,25 @@
                                     <DataGridTextColumn Header="Montant" Binding="{Binding Amount, StringFormat={}{0:N2}}" Width="130"
                                                         ElementStyle="{StaticResource AmountCellText}"
                                                         HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
-                                    <DataGridTextColumn Header="Échéance" Binding="{Binding DueDate, StringFormat={}{0:dd/MM/yyyy}}" Width="110" />
+                                    <!-- Echeance depassee a la date du cockpit : en rouge, avec le
+                                         nombre de jours de depassement en info-bulle. -->
+                                    <DataGridTemplateColumn Header="Échéance" Width="120" SortMemberPath="DueDate">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock x:Name="DueDateText"
+                                                           Text="{Binding DueDate, StringFormat={}{0:dd/MM/yyyy}}"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                                           ToolTip="{Binding DueTooltip}" />
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsOverdue}" Value="True">
+                                                        <Setter TargetName="DueDateText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
+                                                        <Setter TargetName="DueDateText" Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="Compte" Binding="{Binding BankAccountCode}" Width="120"
                                                         ElementStyle="{StaticResource MutedCellText}" />
                                     <DataGridTextColumn Header="Âge (jours)" Binding="{Binding AgeDays}" Width="100"
@@ -439,131 +654,6 @@
                     </Grid>
                 </Border>
 
-                <!-- ================== Sante du jour par unite ================== -->
-                <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="12" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <StackPanel>
-                            <TextBlock Text="Santé du jour par unité"
-                                       Style="{StaticResource SectionTitleText}" />
-                            <TextBlock x:Name="HealthSubtitleTextBlock"
-                                       Text="Recette d'hier, clôture d'hier et occupation du jour. Une unité sans recette d'hier et sans clôture est surlignée."
-                                       Style="{StaticResource CaptionText}"
-                                       Margin="0,3,0,0" />
-                        </StackPanel>
-
-                        <Grid Grid.Row="2">
-                            <DataGrid x:Name="HealthDataGrid" MaxHeight="420">
-                                <DataGrid.RowStyle>
-                                    <!-- Teinte d'attention (teinte semantique "en attente" du
-                                         theme) sur les unites sans recette d'hier exploitable
-                                         et sans cloture d'hier : elles doivent sauter aux yeux. -->
-                                    <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </DataGrid.RowStyle>
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode}" Width="100" />
-                                    <DataGridTextColumn Header="Désignation" Binding="{Binding HotelUnitName}" Width="*"
-                                                        ElementStyle="{StaticResource MutedCellText}" />
-                                    <DataGridTextColumn Header="Recette d'hier" Binding="{Binding RevenueDisplay}" Width="140"
-                                                        ElementStyle="{StaticResource AmountCellText}"
-                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
-                                    <DataGridTemplateColumn Header="Statut recette" Width="120" SortMemberPath="RevenueStatus">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Border x:Name="RevenueBadge" Style="{StaticResource StatusPill}"
-                                                        Background="{DynamicResource StatusDraftBackgroundBrush}">
-                                                    <TextBlock x:Name="RevenueBadgeText"
-                                                               Text="Aucune"
-                                                               Foreground="{DynamicResource StatusDraftForegroundBrush}" />
-                                                </Border>
-                                                <DataTemplate.Triggers>
-                                                    <DataTrigger Binding="{Binding RevenueStatus}" Value="Validated">
-                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
-                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
-                                                        <Setter TargetName="RevenueBadgeText" Property="Text" Value="Validée" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding RevenueStatus}" Value="Submitted">
-                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
-                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
-                                                        <Setter TargetName="RevenueBadgeText" Property="Text" Value="Soumise" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding RevenueStatus}" Value="Draft">
-                                                        <Setter TargetName="RevenueBadgeText" Property="Text" Value="Brouillon" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding RevenueStatus}" Value="Rejected">
-                                                        <Setter TargetName="RevenueBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
-                                                        <Setter TargetName="RevenueBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
-                                                        <Setter TargetName="RevenueBadgeText" Property="Text" Value="Rejetée" />
-                                                    </DataTrigger>
-                                                </DataTemplate.Triggers>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Journée d'hier" Width="130" SortMemberPath="YesterdayClosed">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Border x:Name="ClosedBadge" Style="{StaticResource StatusPill}"
-                                                        Background="{DynamicResource StatusSubmittedBackgroundBrush}">
-                                                    <TextBlock x:Name="ClosedBadgeText"
-                                                               Text="Non clôturée"
-                                                               Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
-                                                </Border>
-                                                <DataTemplate.Triggers>
-                                                    <DataTrigger Binding="{Binding YesterdayClosed}" Value="True">
-                                                        <Setter TargetName="ClosedBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
-                                                        <Setter TargetName="ClosedBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
-                                                        <Setter TargetName="ClosedBadgeText" Property="Text" Value="Clôturée" />
-                                                    </DataTrigger>
-                                                </DataTemplate.Triggers>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Occupation du jour" Binding="{Binding OccupancyDisplay}" Width="160"
-                                                        ElementStyle="{StaticResource AmountCellText}"
-                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-
-                            <StackPanel HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        Margin="0,18"
-                                        IsHitTestVisible="False">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Items.Count, ElementName=HealthDataGrid}" Value="0">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <Path Data="M3,13 V8 M8,13 V4 M13,13 V10"
-                                      Stroke="{DynamicResource BorderStrongBrush}"
-                                      StrokeThickness="2"
-                                      StrokeStartLineCap="Round"
-                                      StrokeEndLineCap="Round"
-                                      Width="40" Height="38" Stretch="Uniform"
-                                      HorizontalAlignment="Center" Margin="0,0,0,10" />
-                                <TextBlock Text="Aucune unité active"
-                                           Style="{StaticResource EmptyStateTitleText}" />
-                                <TextBlock Text="Créez ou activez des unités hôtelières pour suivre leur santé quotidienne ici."
-                                           Style="{StaticResource EmptyStateHintText}" />
-                            </StackPanel>
-                        </Grid>
-                    </Grid>
-                </Border>
             </StackPanel>
         </ScrollViewer>
     </Grid>

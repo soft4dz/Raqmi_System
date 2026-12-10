@@ -70,7 +70,9 @@ public partial class GroupDashboardView : UserControl
     public void ResetState()
     {
         UnitsDataGrid.ItemsSource = null;
-        AlertsDataGrid.ItemsSource = null;
+        AlertsItemsControl.ItemsSource = null;
+        BudgetPeriodNoteText.Text = string.Empty;
+        BudgetPeriodNoteText.Visibility = Visibility.Collapsed;
         PeriodSummaryTextBlock.Text = string.Empty;
         BasisCardBorder.ToolTip = null;
         InitializeDefaults();
@@ -109,6 +111,59 @@ public partial class GroupDashboardView : UserControl
         await LoadAsync();
     }
 
+    // Periodes usuelles : elles posent les deux dates (heure locale du poste) puis rechargent.
+    private async void PeriodPresetButton_Click(object sender, RoutedEventArgs e)
+    {
+        var today = DateTime.Today;
+        var firstOfMonth = new DateTime(today.Year, today.Month, 1);
+
+        var preset = (sender as FrameworkElement)?.Tag as string;
+
+        (DateTime From, DateTime To)? period = preset switch
+        {
+            "CurrentMonth" => (firstOfMonth, firstOfMonth.AddMonths(1).AddDays(-1)),
+            "PreviousMonth" => (firstOfMonth.AddMonths(-1), firstOfMonth.AddDays(-1)),
+            "CurrentYear" => (new DateTime(today.Year, 1, 1), new DateTime(today.Year, 12, 31)),
+            _ => null
+        };
+
+        if (period is not { } chosen)
+        {
+            return;
+        }
+
+        FromDatePicker.SelectedDate = chosen.From;
+        ToDatePicker.SelectedDate = chosen.To;
+        await LoadAsync();
+    }
+
+    // Une periode qui n'est pas finie : le CA valide s'arrete a aujourd'hui, l'objectif est celui
+    // des mois entiers (regle du serveur, mois partiel compte en entier). On le dit au-dessus du
+    // tableau plutot que de laisser lire « 16 % du budget » comme un retard.
+    private void ApplyBudgetPeriodNote(DateOnly from, DateOnly to)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        if (today < from || today >= to)
+        {
+            BudgetPeriodNoteText.Text = string.Empty;
+            BudgetPeriodNoteText.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var totalDays = to.DayNumber - from.DayNumber + 1;
+        var elapsedDays = today.DayNumber - from.DayNumber + 1;
+
+        BudgetPeriodNoteText.Text = string.Format(
+            CultureInfo.CurrentCulture,
+            "Période en cours : {0} jour{1} écoulé{1} sur {2} ({3:N0} %). Le CA validé s'arrête à aujourd'hui ; l'objectif budgété est celui des mois entiers.",
+            elapsedDays,
+            elapsedDays > 1 ? "s" : string.Empty,
+            totalDays,
+            elapsedDays * 100m / totalDays);
+        BudgetPeriodNoteText.Visibility = Visibility.Visible;
+    }
+
     private async Task LoadDashboardAsync(ModuleViewContext current)
     {
         if (FromDatePicker.SelectedDate is not DateTime fromDate ||
@@ -134,7 +189,8 @@ public partial class GroupDashboardView : UserControl
         ApplyKpis(dashboard);
 
         UnitsDataGrid.ItemsSource = dashboard.Units.Select(BuildUnitRow).ToArray();
-        AlertsDataGrid.ItemsSource = dashboard.Alerts.Select(BuildAlertRow).ToArray();
+        AlertsItemsControl.ItemsSource = dashboard.Alerts.Select(BuildAlertRow).ToArray();
+        ApplyBudgetPeriodNote(dashboard.From, dashboard.To);
 
         PeriodSummaryTextBlock.Text = string.Format(
             CultureInfo.CurrentCulture,
@@ -210,9 +266,9 @@ public partial class GroupDashboardView : UserControl
         if (percent is null)
         {
             trendPath.Visibility = Visibility.Collapsed;
-            trendText.Text = "— vs N-1";
+            trendText.Text = "N-1 : pas de référence";
             trendText.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
-            trendText.ToolTip = "Variation indisponible : la valeur de référence N-1 est nulle.";
+            trendText.ToolTip = "Variation indisponible : la valeur de la même période un an plus tôt est nulle.";
             return;
         }
 
@@ -273,6 +329,9 @@ public partial class GroupDashboardView : UserControl
     {
         var culture = CultureInfo.CurrentCulture;
         var share = row.GroupSharePercent;
+        decimal? achievement = row.BudgetTarget is not null && row.BudgetVariancePercent is { } variancePercent
+            ? 100m + variancePercent
+            : null;
 
         return new UnitRowDisplay
         {
@@ -302,39 +361,48 @@ public partial class GroupDashboardView : UserControl
                     row.AvailableNights),
 
             UnclosedDayCount = row.UnclosedDayCount,
-            BudgetVarianceSortValue = row.BudgetVarianceAmount ?? decimal.MinValue,
-            BudgetVarianceText = BuildBudgetVarianceText(row, culture),
-            BudgetTooltip = row.BudgetTarget is null
-                ? "Aucun plan budgétaire approuvé ne couvre la période pour cette unité."
-                : string.Format(
-                    culture,
-                    "Objectif budgété sur les mois couverts par la période : {0:N2}",
-                    row.BudgetTarget.Value)
+            UnclosedDayText = row.UnclosedDayCount.ToString(culture),
+            HasUnclosedDays = row.UnclosedDayCount > 0,
+
+            // Realisation = 100 % + l'ecart en % du serveur (ecart = (CA - objectif) / objectif).
+            // Simple changement de lecture : aucun objectif ni CA recalcule ici.
+            HasBudget = achievement is not null,
+            BudgetAchievementSortValue = achievement ?? decimal.MinValue,
+            BudgetAchievementText = achievement is null
+                ? "—"
+                : string.Format(culture, "{0:N1} %", achievement.Value),
+            BudgetBarWidth = achievement is null
+                ? 0d
+                : Math.Max(0d, Math.Min(70d, (double)achievement.Value * 0.7d)),
+            BudgetTooltip = BuildBudgetTooltip(row, culture)
         };
     }
 
-    private static string BuildBudgetVarianceText(GroupUnitRow row, CultureInfo culture)
+    private static string BuildBudgetTooltip(GroupUnitRow row, CultureInfo culture)
     {
         if (row.BudgetTarget is null || row.BudgetVarianceAmount is null)
         {
-            return "—";
+            return "Aucun plan budgétaire approuvé ne couvre la période pour cette unité.";
         }
 
         var amount = row.BudgetVarianceAmount.Value;
-        var amountText = string.Format(
+        var lines = string.Format(
             culture,
-            "{0}{1:N2}",
+            "Objectif des mois couverts par la période : {0:N2}{3}CA validé : {1:N2}{3}Écart : {2}{4:N2}",
+            row.BudgetTarget.Value,
+            row.ValidatedRevenue,
             amount > 0m ? "+" : string.Empty,
+            Environment.NewLine,
             amount);
 
         // Le pourcentage d'ecart peut etre indefini (objectif a zero sur les mois couverts) :
         // il est alors omis, la valeur reste affichee - meme regle que le module Budget.
         return row.BudgetVariancePercent is null
-            ? amountText
+            ? lines + Environment.NewLine + "Pourcentage indisponible : l'objectif des mois couverts est nul."
             : string.Format(
                 culture,
                 "{0} ({1}{2:N1} %)",
-                amountText,
+                lines,
                 row.BudgetVariancePercent.Value > 0m ? "+" : string.Empty,
                 row.BudgetVariancePercent.Value);
     }
@@ -354,7 +422,9 @@ public partial class GroupDashboardView : UserControl
                 + "Règle du serveur : " + alert.Rule,
 
             HotelUnitCode = alert.HotelUnitCode,
-            Count = alert.Count
+            HotelUnitName = alert.HotelUnitName,
+            Count = alert.Count,
+            CountLabel = GroupAlertDisplay.CountLabel(alert.Type, alert.Count)
         };
     }
 
@@ -389,9 +459,17 @@ public partial class GroupDashboardView : UserControl
 
         public int UnclosedDayCount { get; init; }
 
-        public decimal BudgetVarianceSortValue { get; init; }
+        public string UnclosedDayText { get; init; } = string.Empty;
 
-        public string BudgetVarianceText { get; init; } = string.Empty;
+        public bool HasUnclosedDays { get; init; }
+
+        public bool HasBudget { get; init; }
+
+        public decimal BudgetAchievementSortValue { get; init; }
+
+        public string BudgetAchievementText { get; init; } = string.Empty;
+
+        public double BudgetBarWidth { get; init; }
 
         public string BudgetTooltip { get; init; } = string.Empty;
     }
@@ -408,6 +486,10 @@ public partial class GroupDashboardView : UserControl
 
         public string HotelUnitCode { get; init; } = string.Empty;
 
+        public string HotelUnitName { get; init; } = string.Empty;
+
         public int Count { get; init; }
+
+        public string CountLabel { get; init; } = string.Empty;
     }
 }

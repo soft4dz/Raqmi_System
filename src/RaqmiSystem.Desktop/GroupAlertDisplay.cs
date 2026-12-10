@@ -32,6 +32,20 @@ public static class GroupAlertDisplay
         };
     }
 
+    /// <summary>L'unite du nombre d'une alerte, accordee : « 9 jours », « 1 facture ».</summary>
+    public static string CountLabel(GroupAlertType type, int count)
+    {
+        var plural = count > 1;
+
+        return type switch
+        {
+            GroupAlertType.UnclosedDays => plural ? "jours" : "jour",
+            GroupAlertType.PendingValidation => plural ? "recettes" : "recette",
+            GroupAlertType.OverdueInvoices => plural ? "factures" : "facture",
+            _ => string.Empty
+        };
+    }
+
     public static string RuleToFrench(GroupAlertType type)
     {
         return type switch

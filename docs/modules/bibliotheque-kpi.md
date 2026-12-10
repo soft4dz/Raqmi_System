@@ -101,6 +101,13 @@ les bulletins *Valides* comptent, seules les absences *Approuvees* comptent, seu
 *Comptabilisees* entrent dans le resultat. Chaque regle est celle du module proprietaire, reprise
 et jamais redecidee.
 
+**5. Un ratio de revenu dit quand ses recettes sont incompletes.** ADR, RevPAR, TRevPAR et revenu
+par client rapportent des recettes *validees* a des nuitees, connues des la reservation. Sur un
+mois en cours ou une journee pas encore validee, le numerateur s'arrete avant le denominateur :
+la valeur passe en `Partial` et dit combien de journees d'unite n'ont pas de recette validee.
+Sans aucune recette validee alors que des chambres sont occupees, elle est `MissingData` -
+jamais 0 (tests `Revenue_ratios_*` de `LodgingKpiCalculatorTests`).
+
 ### Hebergement
 
 | Code | Indicateur | Formule |

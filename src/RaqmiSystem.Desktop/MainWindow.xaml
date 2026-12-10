@@ -1348,10 +1348,11 @@
 
                                 <DockPanel>
                                     <StackPanel>
-                                        <TextBlock Text="Tableau de bord — recettes par unité"
+                                        <TextBlock Text="Tableau de bord directionnel — recettes par unité"
                                                    Style="{StaticResource PageTitleText}" />
-                                        <TextBlock Text="Répartition par unité hôtelière de l'état des recettes journalières pour une date donnée."
+                                        <TextBlock Text="Où en est la saisie des recettes de chaque unité pour une journée. Par défaut, la veille : la journée que les unités saisissent et que la direction valide."
                                                    Style="{StaticResource SubtitleText}"
+                                                   TextWrapping="Wrap"
                                                    Margin="0,4,0,0" />
                                     </StackPanel>
 
@@ -1359,10 +1360,29 @@
                                                 DockPanel.Dock="Right"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Bottom">
-                                        <StackPanel Width="150" Margin="0,0,14,0">
+                                        <!-- Jour precedent / suivant : rechargent aussitot. -->
+                                        <Button x:Name="DashboardPreviousDayButton"
+                                                Content="‹"
+                                                Style="{StaticResource SecondaryButton}"
+                                                MinWidth="36"
+                                                VerticalAlignment="Bottom"
+                                                Margin="0,0,6,0"
+                                                ToolTip="Journée précédente"
+                                                AutomationProperties.Name="Journée précédente"
+                                                Click="DashboardPreviousDayButton_Click" />
+                                        <StackPanel Width="150" Margin="0,0,6,0">
                                             <TextBlock Text="Date d'exploitation" Style="{StaticResource LabelText}" />
                                             <DatePicker x:Name="DashboardDatePicker" AutomationProperties.Name="Date d'exploitation"/>
                                         </StackPanel>
+                                        <Button x:Name="DashboardNextDayButton"
+                                                Content="›"
+                                                Style="{StaticResource SecondaryButton}"
+                                                MinWidth="36"
+                                                VerticalAlignment="Bottom"
+                                                Margin="0,0,14,0"
+                                                ToolTip="Journée suivante"
+                                                AutomationProperties.Name="Journée suivante"
+                                                Click="DashboardNextDayButton_Click" />
 
                                         <Button x:Name="RefreshDashboardButton"
                                                 Content="Actualiser"
@@ -1373,7 +1393,7 @@
                                     </StackPanel>
                                 </DockPanel>
 
-                                <Border Grid.Row="2" Style="{StaticResource SubtleCardBorder}">
+                                <Border x:Name="DashboardTotalsBorder" Grid.Row="2" Style="{StaticResource SubtleCardBorder}">
                                     <StackPanel Orientation="Horizontal">
                                         <StackPanel Margin="0,0,28,0">
                                             <TextBlock Text="Unités au total" Style="{StaticResource MetricLabelText}" />
@@ -1402,12 +1422,24 @@
                                                        Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
                                         </StackPanel>
                                         <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1,0,0,0" Margin="0,2,28,2" />
-                                        <StackPanel>
-                                            <TextBlock Text="Total consolidé" Style="{StaticResource MetricLabelText}" />
-                                            <TextBlock x:Name="DashboardGrandTotalTextBlock"
-                                                       Text="0.00"
+                                        <!-- Deux montants qui se lisent comme du chiffre d'affaires, chacun
+                                             avec son statut. L'ancien « Total consolide » additionnait aussi
+                                             brouillons et rejetees : il n'est plus qu'en info-bulle. -->
+                                        <StackPanel Margin="0,0,28,0"
+                                                    ToolTip="Recettes au statut « Validée » : le réalisé, la règle du budget et du tableau de bord PDG.">
+                                            <TextBlock Text="Réalisé (validé)" Style="{StaticResource MetricLabelText}" />
+                                            <TextBlock x:Name="DashboardValidatedTotalTextBlock"
+                                                       Text="0"
                                                        Style="{StaticResource MetricValueText}"
-                                                       Foreground="{DynamicResource PrimaryBrush}" />
+                                                       Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
+                                        </StackPanel>
+                                        <StackPanel x:Name="DashboardSubmittedTotalPanel"
+                                                    ToolTip="Recettes soumises, en attente de validation : un chiffre provisoire.">
+                                            <TextBlock Text="Provisoire (soumis)" Style="{StaticResource MetricLabelText}" />
+                                            <TextBlock x:Name="DashboardSubmittedTotalTextBlock"
+                                                       Text="0"
+                                                       Style="{StaticResource MetricValueText}"
+                                                       Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -1419,25 +1451,32 @@
                                             <DataGridTextColumn Header="Nom" Binding="{Binding HotelUnitName}" Width="*" />
                                             <DataGridTemplateColumn Header="État de saisie" Width="225" SortMemberPath="EntryStatusText">
                                                 <DataGridTemplateColumn.CellTemplate>
+                                                    <!-- Pastille de statut, memes teintes que le cockpit DEC.
+                                                         Le declencheur lit la clef d'etat (EntryStatusKey),
+                                                         jamais le libelle affiche. -->
                                                     <DataTemplate>
-                                                        <TextBlock x:Name="EntryStatusTextBlock"
-                                                                   Text="{Binding EntryStatusText}"
-                                                                   VerticalAlignment="Center"
-                                                                   Foreground="{DynamicResource TextSecondaryBrush}">
-                                                        </TextBlock>
+                                                        <Border x:Name="EntryStatusPill"
+                                                                Style="{StaticResource StatusPill}"
+                                                                Background="{DynamicResource StatusDraftBackgroundBrush}">
+                                                            <TextBlock x:Name="EntryStatusTextBlock"
+                                                                       Text="{Binding EntryStatusText}"
+                                                                       Foreground="{DynamicResource StatusDraftForegroundBrush}" />
+                                                        </Border>
                                                         <DataTemplate.Triggers>
-                                                            <DataTrigger Binding="{Binding EntryStatusText}" Value="Non saisi">
+                                                            <DataTrigger Binding="{Binding EntryStatusKey}" Value="Missing">
+                                                                <Setter TargetName="EntryStatusPill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
                                                                 <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="FontWeight" Value="SemiBold" />
                                                             </DataTrigger>
-                                                            <DataTrigger Binding="{Binding EntryStatusText}" Value="Validée">
+                                                            <DataTrigger Binding="{Binding EntryStatusKey}" Value="Validated">
+                                                                <Setter TargetName="EntryStatusPill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
                                                                 <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="FontWeight" Value="SemiBold" />
                                                             </DataTrigger>
-                                                            <DataTrigger Binding="{Binding EntryStatusText}" Value="Soumise — en attente de validation">
+                                                            <DataTrigger Binding="{Binding EntryStatusKey}" Value="Submitted">
+                                                                <Setter TargetName="EntryStatusPill" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
                                                                 <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                             </DataTrigger>
-                                                            <DataTrigger Binding="{Binding EntryStatusText}" Value="Rejetée">
+                                                            <DataTrigger Binding="{Binding EntryStatusKey}" Value="Rejected">
+                                                                <Setter TargetName="EntryStatusPill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
                                                                 <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                             </DataTrigger>
                                                         </DataTemplate.Triggers>
@@ -1483,7 +1522,7 @@
                                               Margin="0,0,0,10" />
                                         <TextBlock Text="Aucune donnée pour cette date"
                                                    Style="{StaticResource EmptyStateTitleText}" />
-                                        <TextBlock Text="Choisissez une date d'exploitation puis cliquez sur Actualiser."
+                                        <TextBlock Text="Choisissez une date d'exploitation (‹ › pour changer de jour) puis cliquez sur Actualiser."
                                                    Style="{StaticResource EmptyStateHintText}" />
                                     </StackPanel>
                                 </Grid>

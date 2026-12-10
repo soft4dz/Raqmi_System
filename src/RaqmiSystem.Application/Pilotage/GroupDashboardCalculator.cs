@@ -354,7 +354,7 @@ public sealed class GroupDashboardCalculator
 
     /// <summary>
     /// Days of [from, to] that are already past (strictly before <paramref name="today"/>, the
-    /// UTC business day - the codebase's convention for every UtcNow-based decision) and have no
+    /// business day in Algiers, see BusinessClock) and have no
     /// closing at status Closed. The bounds are exact: the running day is never counted, and a
     /// period entirely in the future has zero unclosed days.
     /// </summary>
