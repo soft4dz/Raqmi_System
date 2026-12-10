@@ -21,7 +21,7 @@ namespace RaqmiSystem.Application.Kpi;
 /// </summary>
 public sealed class GuestExperienceKpiCalculator
 {
-    private const string NoSurvey = "Aucune enquete de satisfaction sur la periode.";
+    private const string NoSurvey = "Aucune enquête de satisfaction sur la période.";
 
     public IEnumerable<KpiMeasure> Compute(KpiPeriod period, string? unitCode, KpiFactSet facts)
     {

@@ -75,7 +75,7 @@ public sealed class FoodBeverageKpiCalculatorTests
 
         Assert.Equal(30m, rate.Value);
         Assert.Equal(KpiQuality.Partial, rate.Quality);
-        Assert.Contains(rate.MissingData, reason => reason.Contains("sans cout unitaire", StringComparison.Ordinal));
+        Assert.Contains(rate.MissingData, reason => reason.Contains("sans coût unitaire", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -145,6 +145,16 @@ coincident exactement des que l'unite n'a offert aucune nuitee ; l'ecart, quand 
 exactement le poids des gratuites. Le test `RevPar_equals_adr_times_sold_occupancy` epingle cette
 identite.
 
+#### Recette d'hébergement sans séjour enregistré
+
+Quand une unité a une recette d'hébergement validée sur la période mais aucune nuitée occupée
+(ses séjours ne sont pas tenus dans l'hébergement), le taux d'occupation est **donnée manquante**
+et non 0 % : un 0 % à côté d'un RevPAR positif serait contradictoire. Le RevPAR, qui ne dépend
+que de la recette et des chambres disponibles, reste publié
+(`Room_revenue_without_any_recorded_stay_makes_occupancy_unmeasurable_not_zero`). Les messages
+des indicateurs (raisons de donnée manquante, avertissements, bases de calcul) sont désormais
+écrits avec leurs accents.
+
 Une **nuitee gratuite** est deduite du prix (tarif fige nul) : Raqmi System ne porte pas encore de
 motif de gratuite (invitation, house use, contrepartie commerciale).
 

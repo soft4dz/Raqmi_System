@@ -357,6 +357,22 @@ public sealed class LodgingKpiCalculatorTests
     }
 
     [Fact]
+    public void Room_revenue_without_any_recorded_stay_makes_occupancy_unmeasurable_not_zero()
+    {
+        // L'unite declare sa recette d'hebergement mais ne tient pas ses sejours dans Raqmi :
+        // afficher 0 % a cote d'un RevPAR positif serait contradictoire.
+        var measures = Compute(Facts(
+            rooms: Rooms(3),
+            revenues: [Revenue(Jan1, accommodation: 90_000m)]));
+
+        Assert.Null(measures[KpiCodes.OccupancyRate].Value);
+        Assert.Equal(KpiQuality.MissingData, measures[KpiCodes.OccupancyRate].Quality);
+        Assert.Contains(measures[KpiCodes.OccupancyRate].MissingData,
+            reason => reason.Contains("aucun séjour enregistré", StringComparison.Ordinal));
+        Assert.NotNull(measures[KpiCodes.RevPar].Value);
+    }
+
+    [Fact]
     public void A_period_entirely_outside_the_stays_reports_no_occupancy()
     {
         var facts = Facts(

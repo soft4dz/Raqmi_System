@@ -20,30 +20,30 @@ namespace RaqmiSystem.Application.Kpi;
 ///
 /// LE COMPTE DE RESULTAT NE S'INVENTE PAS. Le GOP et l'EBE sont construits a partir du mapping
 /// de comptes configure par l'etablissement (<c>KpiAccountMapping</c>). Tant qu'aucune regle
-/// n'est saisie, ces indicateurs repondent "donnee manquante" et disent quoi configurer. Sans ce
+/// n'est saisie, ces indicateurs repondent "donnée manquante" et disent quoi configurer. Sans ce
 /// classement, un "resultat" affiche ne serait que le resultat comptable complet presente sous
 /// le nom de GOP : un chiffre faux sous un nom juste, ce qui est pire qu'aucun chiffre.
 /// </summary>
 public sealed class FinanceKpiCalculator
 {
-    private const string NoRevenue = "Aucun chiffre d'affaires valide sur la periode.";
+    private const string NoRevenue = "Aucun chiffre d'affaires validé sur la période.";
 
     private const string NoBudget =
-        "Aucun budget fige (approuve ou cloture) ne couvre cette periode pour ce perimetre.";
+        "Aucun budget figé (approuvé ou clôturé) ne couvre cette période pour ce périmètre.";
 
     private const string NoMapping =
-        "Aucun rattachement de comptes n'est configure : le moteur ne peut pas distinguer les "
-        + "produits, les charges departementales, les charges non reparties et les charges fixes. "
-        + "Configurez le mapping du plan comptable dans le parametrage de la bibliotheque KPI.";
+        "Aucun rattachement de comptes n'est configuré : le moteur ne peut pas distinguer les "
+        + "produits, les charges départementales, les charges non réparties et les charges fixes. "
+        + "Configurez le mapping du plan comptable dans le paramétrage de la bibliothèque KPI.";
 
     private const string NoCreditRevenue =
-        "Aucune facture emise sur la periode : le delai de reglement n'a pas d'objet.";
+        "Aucune facture émise sur la période : le délai de règlement n'a pas d'objet.";
 
-    private const string NoReceivable = "Aucune creance en cours a la fin de la periode.";
+    private const string NoReceivable = "Aucune créance en cours à la fin de la période.";
 
-    private const string NoCapacity = "Aucune nuitee disponible sur la periode.";
+    private const string NoCapacity = "Aucune nuitée disponible sur la période.";
 
-    private const string NoOccupancy = "Aucune nuitee occupee sur la periode.";
+    private const string NoOccupancy = "Aucune nuitée occupée sur la période.";
 
     public IEnumerable<KpiMeasure> Compute(
         KpiPeriod period,
@@ -76,7 +76,7 @@ public sealed class FinanceKpiCalculator
 
         // Au-dela d'ici, tout est GROUPE : ni les ordres de paiement ni les ecritures comptables
         // ne portent d'unite hoteliere. L'appelant n'invoque donc cette partie que pour le
-        // groupe ; par unite, le moteur emet des mesures "sans objet" avec la raison.
+        // groupe ; par unité, le moteur emet des mesures "sans objet" avec la raison.
         if (unitCode is not null)
         {
             yield break;
@@ -131,7 +131,7 @@ public sealed class FinanceKpiCalculator
             total,
             target.Value,
             KpiMath.Percent,
-            "L'objectif budgetaire de la periode est nul : le taux de realisation n'a pas d'objet.");
+            "L'objectif budgétaire de la période est nul : le taux de réalisation n'a pas d'objet.");
     }
 
     /// <summary>
@@ -288,7 +288,7 @@ public sealed class FinanceKpiCalculator
 
         return remaining > 0m
             ? measure.WithWarning(
-                "L'encours depasse le total des factures connues : le delai calcule est un minimum.")
+                "L'encours dépasse le total des factures connues : le délai calculé est un minimum.")
             : measure;
     }
 
@@ -391,7 +391,7 @@ public sealed class FinanceKpiCalculator
 
     /// <summary>
     /// Solde de chaque groupe de gestion. Le rattachement d'une ligne suit la regle du PREFIXE
-    /// LE PLUS LONG : declarer "6" en charges non reparties puis "603" en charges
+    /// LE PLUS LONG : declarer "6" en charges non réparties puis "603" en charges
     /// departementales est une facon legitime d'ecrire une exception, et c'est l'exception qui
     /// doit gagner. Une ligne dont le compte n'est couvert par aucun prefixe est simplement
     /// ignoree - elle appartient au bilan ou a un poste hors exploitation.

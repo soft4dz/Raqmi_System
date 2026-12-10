@@ -24,23 +24,23 @@ namespace RaqmiSystem.Application.Kpi;
 /// </summary>
 public sealed class WorkforceKpiCalculator
 {
-    private const string NoPayslip = "Aucun bulletin de paie valide sur la periode.";
+    private const string NoPayslip = "Aucun bulletin de paie validé sur la période.";
 
-    private const string NoRevenue = "Aucun chiffre d'affaires valide sur la periode.";
+    private const string NoRevenue = "Aucun chiffre d'affaires validé sur la période.";
 
-    private const string NoHeadcount = "Aucun collaborateur present sur la periode.";
+    private const string NoHeadcount = "Aucun collaborateur présent sur la période.";
 
     private const string NoContractualDay =
-        "Aucun jour de presence contractuelle sur la periode : le taux d'absenteisme n'a pas d'objet.";
+        "Aucun jour de présence contractuelle sur la période : le taux d'absentéisme n'a pas d'objet.";
 
-    private const string NoWorkedHour = "Aucune heure de pointage validee sur la periode.";
+    private const string NoWorkedHour = "Aucune heure de pointage validée sur la période.";
 
-    private const string NoCapacity = "Aucune nuitee disponible sur la periode.";
+    private const string NoCapacity = "Aucune nuitée disponible sur la période.";
 
-    private const string NoOccupancy = "Aucune nuitee occupee sur la periode.";
+    private const string NoOccupancy = "Aucune nuitée occupée sur la période.";
 
     private const string NoAttendantDay =
-        "Aucune journee de travail d'agent d'etage identifiee sur la periode.";
+        "Aucune journée de travail d'agent d'étage identifiée sur la période.";
 
     public IEnumerable<KpiMeasure> Compute(
         KpiPeriod period,
@@ -127,8 +127,8 @@ public sealed class WorkforceKpiCalculator
         yield return KpiMeasure.Ratio(
             KpiCodes.TurnoverRate, unitCode, departures, averageHeadcount, KpiMath.Percent, NoHeadcount)
             .WithWarning(
-                "La ventilation par motif de depart n'est pas produite : le motif de rupture est "
-                + "un texte libre porte par le contrat, non un motif code.");
+                "La ventilation par motif de départ n'est pas produite : le motif de rupture est "
+                + "un texte libre porté par le contrat, non un motif codé.");
 
         yield return KpiMeasure.Ratio(
             KpiCodes.RevenuePerEmployee, unitCode, revenue, averageHeadcount, KpiMath.Divide, NoHeadcount);
@@ -158,8 +158,8 @@ public sealed class WorkforceKpiCalculator
             KpiCodes.AbsenteeismRate, unitCode, absenceDays, contractualDays, KpiMath.Percent,
             NoContractualDay)
             .WithWarning(
-                "Taux calcule en jours calendaires de presence contractuelle : Raqmi System ne "
-                + "porte ni calendrier de travail ni planning d'equipes.");
+                "Taux calculé en jours calendaires de présence contractuelle : Raqmi System ne "
+                + "porte ni calendrier de travail ni planning d'équipes.");
     }
 
     /// <summary>
@@ -196,8 +196,8 @@ public sealed class WorkforceKpiCalculator
         return unassigned == 0
             ? measure
             : measure.WithWarning(
-                $"{unassigned} tache(s) nettoyee(s) sans agent affecte : elles comptent au "
-                + "numerateur mais pas au denominateur, ce qui surestime la productivite.");
+                $"{unassigned} tâche(s) nettoyée(s) sans agent affecté : elles comptent au "
+                + "numérateur mais pas au dénominateur, ce qui surestime la productivité.");
     }
 
     /// <summary>

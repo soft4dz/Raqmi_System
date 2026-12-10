@@ -102,7 +102,7 @@ public sealed class WorkforceKpiCalculatorTests
 
         // La ventilation par motif est annoncee comme non produite, plutot que fabriquee.
         Assert.Equal(KpiQuality.Partial, turnover.Quality);
-        Assert.Contains(turnover.MissingData, reason => reason.Contains("motif de depart", StringComparison.Ordinal));
+        Assert.Contains(turnover.MissingData, reason => reason.Contains("motif de départ", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -207,7 +207,7 @@ public sealed class WorkforceKpiCalculatorTests
 
         Assert.Equal(2m, measure.Value);
         Assert.Equal(KpiQuality.Partial, measure.Quality);
-        Assert.Contains(measure.MissingData, reason => reason.Contains("sans agent affecte", StringComparison.Ordinal));
+        Assert.Contains(measure.MissingData, reason => reason.Contains("sans agent affecté", StringComparison.Ordinal));
     }
 
     [Fact]
