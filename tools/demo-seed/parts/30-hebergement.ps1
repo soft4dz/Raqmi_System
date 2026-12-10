@@ -93,12 +93,14 @@ $nightlyRates = @{
     'BUN' = 16000; 'CAB' = 6500
 }
 
-$lowSeasonFrom = [datetime]::new($script:Today.Year, 1, 1)
-$lowSeasonTo = [datetime]::new($script:Today.Year, 5, 31)
-$highSeasonFrom = [datetime]::new($script:Today.Year, 6, 1)
-$highSeasonTo = [datetime]::new($script:Today.Year, 9, 30)
-$shoulderFrom = [datetime]::new($script:Today.Year, 10, 1)
-$shoulderTo = [datetime]::new($script:Today.Year, 12, 31)
+# Les saisons couvrent l'annee courante ET la suivante : en fin d'annee, les reservations a
+# venir debordent sur janvier, et une nuit sans periode tarifaire est refusee par l'API.
+$seasons = @()
+foreach ($seasonYear in @($script:Today.Year, ($script:Today.Year + 1))) {
+    $seasons += @{ From = [datetime]::new($seasonYear, 1, 1); To = [datetime]::new($seasonYear, 5, 31); Factor = 1.0 }
+    $seasons += @{ From = [datetime]::new($seasonYear, 6, 1); To = [datetime]::new($seasonYear, 9, 30); Factor = 1.35 }
+    $seasons += @{ From = [datetime]::new($seasonYear, 10, 1); To = [datetime]::new($seasonYear, 12, 31); Factor = 1.1 }
+}
 
 $ratePlanCount = 0
 
@@ -125,12 +127,6 @@ foreach ($unit in $script:Units) {
         foreach ($type in $types) {
             $base = $nightlyRates[$type.Code] * $plan.Factor
 
-            $seasons = @(
-                @{ From = $lowSeasonFrom; To = $lowSeasonTo; Factor = 1.0 },
-                @{ From = $highSeasonFrom; To = $highSeasonTo; Factor = 1.35 },
-                @{ From = $shoulderFrom; To = $shoulderTo; Factor = 1.1 }
-            )
-
             foreach ($season in $seasons) {
                 $null = Invoke-Api -Method POST -Path ('/tariffs/plans/' + $plan.Code + '/periods') -Token $tokenControle -Body @{
                     roomTypeCode  = $type.Code
@@ -143,7 +139,7 @@ foreach ($unit in $script:Units) {
     }
 }
 
-Write-Detail ($ratePlanCount.ToString() + ' plans tarifaires, trois saisons par type de chambre')
+Write-Detail ($ratePlanCount.ToString() + ' plans tarifaires, trois saisons par type de chambre sur deux ans')
 
 $conventionCustomers = @('CL-0001', 'CL-0002', 'CL-0004', 'CL-0007', 'CL-0014', 'CL-0016')
 $conventionCount = 0
@@ -179,16 +175,29 @@ foreach ($unit in $script:Units) {
     $unitRooms = $script:Rooms[$unit.Code]
     $roomIndex = 0
 
+    # Capacite de chaque type : l'API refuse une composition qui depasse ce que le type accueille
+    # (une simple ne loge qu'un adulte), donc le nombre d'occupants est tire DANS cette limite.
+    $capacityByType = @{}
+    foreach ($type in $roomTypeCatalog[$unit.Code]) { $capacityByType[$type.Code] = $type.Capacity }
+
     foreach ($room in $unitRooms) {
         $roomIndex++
         $customer = Get-RandomPick $script:Customers
         $scenario = $roomIndex % 5
+        $guestCount = Get-RandomInt 1 ([math]::Min(3, $capacityByType[$room.TypeCode]))
 
         # Un scenario par chambre, et jamais deux sejours qui se chevauchent sur la meme
         # chambre : l'API refuserait la seconde reservation, et elle aurait raison.
+        #
+        # SEJOURS TERMINES. L'arrivee ne s'enregistre que jusqu'a la date de depart incluse
+        # (Reservation.CheckIn, jour calendaire du serveur) : un sejour entierement passe ne peut
+        # plus etre ouvert apres coup, et c'est voulu - son folio facturerait des nuits que
+        # personne n'a controlees. Les sejours "termines" du jeu sont donc les DEPARTS DU JOUR :
+        # arrivee dans les jours passes, depart aujourd'hui, enregistres a l'arrivee puis soldes
+        # et partis. Les nuitees manquantes sont posees par la preparation du depart.
         if ($scenario -eq 0) {
-            $arrival = $script:Today.AddDays(-(Get-RandomInt 18 26))
-            $departure = $arrival.AddDays((Get-RandomInt 2 4))
+            $arrival = $script:Today.AddDays(-(Get-RandomInt 1 3))
+            $departure = $script:Today
             $action = 'CheckedOut'
         }
         elseif ($scenario -eq 1) {
@@ -202,8 +211,9 @@ foreach ($unit in $script:Units) {
             $action = 'Booked'
         }
         elseif ($scenario -eq 3) {
-            $arrival = $script:Today.AddDays(-(Get-RandomInt 30 40))
-            $departure = $arrival.AddDays((Get-RandomInt 2 6))
+            # Long sejour qui se termine aujourd'hui : une note plus fournie au depart.
+            $arrival = $script:Today.AddDays(-(Get-RandomInt 4 7))
+            $departure = $script:Today
             $action = 'CheckedOut'
         }
         else {
@@ -218,7 +228,7 @@ foreach ($unit in $script:Units) {
             customerCode  = $customer.Code
             arrivalDate   = (Get-Date-Text $arrival)
             departureDate = (Get-Date-Text $departure)
-            guestCount    = (Get-RandomInt 1 3)
+            guestCount    = $guestCount
         } -Quiet
 
         if ($null -eq $reservation) { continue }
@@ -274,6 +284,26 @@ foreach ($unit in $script:Units) {
                 RoomId   = $room.Id
             }
             continue
+        }
+
+        # Le depart exige des folios soldes. On le prepare (nuitees manquantes, taxe de sejour),
+        # puis on porte sur chaque folio la ligne de reglement qui le ramene a zero, comme la
+        # reception le fait apres l'encaissement en tresorerie.
+        $folios = Invoke-Api -Method POST -Path ('/lodging/reservations/' + $reservation.id + '/prepare-check-out') -Token $tokenCaisse -Quiet
+        if ($null -eq $folios) { continue }
+
+        foreach ($folio in @($folios)) {
+            $balance = [decimal]$folio.balance
+            if ($balance -eq 0) { continue }
+
+            $null = Invoke-Api -Method POST -Path ('/lodging/reservations/' + $reservation.id + '/folio/charges') -Token $tokenCaisse -Body @{
+                chargeDate = (Get-Date-Text $script:Today)
+                label      = (Get-RandomPick @('Reglement carte CIB', 'Reglement especes', 'Reglement carte Edahabia'))
+                amount     = (-$balance)
+                kind       = 'Settlement'
+                reference  = ('ENC-' + $script:Today.ToString('yyyyMMdd') + '-' + $folio.number)
+                folioId    = $folio.id
+            } -Quiet
         }
 
         $checkedOut = Invoke-Api -Method POST -Path ('/lodging/reservations/' + $reservation.id + '/check-out') -Token $tokenCaisse -Quiet

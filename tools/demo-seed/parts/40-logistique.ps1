@@ -96,21 +96,26 @@ foreach ($warehouse in $warehouses) {
     foreach ($item in $catalogue) {
         # Deux entrees a des couts differents : c'est ce qui fait bouger le PMP et rend la
         # colonne "cout unitaire moyen" interessante a montrer.
+        # Stock disponible suivi au fil des mouvements : l'API refuse toute sortie qui rendrait
+        # le stock negatif, donc une sortie plus grosse que ce qui reste n'est pas tentee.
+        $available = 0
+
         foreach ($entryOffset in @(52, 21)) {
             $entryDate = $script:Today.AddDays(-$entryOffset - (Get-RandomInt 0 4))
             $drift = 1.0 + ((($script:Random.NextDouble() * 2.0) - 1.0) * 0.12)
+            $entryQuantity = $item.Minimum * (Get-RandomInt 2 4)
 
             $entry = Invoke-Api -Method POST -Path '/inventory/movements' -Token $unitToken -Body @{
                 warehouseCode = $warehouse.Code
                 itemCode      = $item.Code
                 movementDate  = (Get-Date-Text $entryDate)
                 kind          = 'PurchaseEntry'
-                quantity      = ($item.Minimum * (Get-RandomInt 2 4))
+                quantity      = $entryQuantity
                 unitCost      = [math]::Round($item.Cost * $drift, 2)
                 reference     = ('BE-' + $entryDate.ToString('yyyyMM') + '-' + (Get-RandomInt 100 999))
             } -Quiet
 
-            if ($null -ne $entry) { $movementCount++ }
+            if ($null -ne $entry) { $movementCount++; $available += $entryQuantity }
         }
 
         # Sorties de consommation : quelques articles descendent volontairement sous leur
@@ -118,18 +123,22 @@ foreach ($warehouse in $warehouses) {
         $consumptionRounds = Get-RandomInt 2 5
         for ($round = 0; $round -lt $consumptionRounds; $round++) {
             $consumptionDate = $script:Today.AddDays(-(Get-RandomInt 1 18))
+            $consumptionQuantity = $item.Minimum * (Get-RandomInt 1 2) / 2
+            $consumptionReference = ('BS-' + $consumptionDate.ToString('yyyyMM') + '-' + (Get-RandomInt 100 999))
+
+            if ($consumptionQuantity -gt $available) { continue }
 
             $consumption = Invoke-Api -Method POST -Path '/inventory/movements' -Token $unitToken -Body @{
                 warehouseCode = $warehouse.Code
                 itemCode      = $item.Code
                 movementDate  = (Get-Date-Text $consumptionDate)
                 kind          = 'Consumption'
-                quantity      = ($item.Minimum * (Get-RandomInt 1 2) / 2)
-                reference     = ('BS-' + $consumptionDate.ToString('yyyyMM') + '-' + (Get-RandomInt 100 999))
+                quantity      = $consumptionQuantity
+                reference     = $consumptionReference
                 notes         = 'Sortie vers la production'
             } -Quiet
 
-            if ($null -ne $consumption) { $movementCount++ }
+            if ($null -ne $consumption) { $movementCount++; $available -= $consumptionQuantity }
         }
     }
 }

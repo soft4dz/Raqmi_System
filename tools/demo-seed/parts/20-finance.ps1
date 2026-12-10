@@ -424,6 +424,24 @@ foreach ($journal in $journals) {
 
 Write-Detail ($chartAccounts.Count.ToString() + ' comptes SCF, ' + $journals.Count + ' journaux')
 
+# Exercice(s) et periodes mensuelles : la comptabilisation exige une periode OUVERTE couvrant la
+# date de l'ecriture. Les ecritures du jeu remontent jusqu'a deux mois : on ouvre l'exercice
+# civil courant et, en debut d'annee, le precedent. Ouvrir un exercice est un geste
+# d'administration comptable (finance.accounting.admin) : le compte administrateur s'en charge.
+$fiscalYearCount = 0
+for ($fiscalYear = $script:Today.AddDays(-90).Year; $fiscalYear -le $script:Today.Year; $fiscalYear++) {
+    $created = Invoke-Api -Method POST -Path '/accounting/fiscal-years' -Body @{
+        code                 = ('EX-' + $fiscalYear)
+        startsOn             = (Get-Date-Text ([datetime]::new($fiscalYear, 1, 1)))
+        endsOn               = (Get-Date-Text ([datetime]::new($fiscalYear, 12, 31)))
+        createMonthlyPeriods = $true
+    } -Quiet
+
+    if ($null -ne $created) { $fiscalYearCount++ }
+}
+
+Write-Detail ($fiscalYearCount.ToString() + ' exercice(s) comptable(s) ouvert(s), periodes mensuelles comprises')
+
 # Ecritures equilibrees, generees a partir de gabarits : le total debit egale toujours le
 # total credit, sinon l'API refuse la comptabilisation - et c'est tres bien ainsi.
 $entryTemplates = @(

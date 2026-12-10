@@ -162,7 +162,8 @@ $reportRuns = @(
     @{ Code = 'encaissements-par-mode'; Parameters = @{ from = $from; to = $to; unitCode = 'ORN-COR' } },
     @{ Code = 'balance-agee'; Parameters = @{ asOfDate = $asOf } },
     @{ Code = 'tva-facturee'; Parameters = @{ from = (Get-Date-Text $script:Today.AddDays(-60)); to = $to } },
-    @{ Code = 'occupation-par-unite'; Parameters = @{ from = $from; to = $to } },
+    # occupation-par-unite exige une unite : la premiere execution prend l'hotel phare.
+    @{ Code = 'occupation-par-unite'; Parameters = @{ from = $from; to = $to; unitCode = 'ALG-CEN' } },
     @{ Code = 'occupation-par-unite'; Parameters = @{ from = $from; to = $to; unitCode = 'TIP-AZU' } }
 )
 

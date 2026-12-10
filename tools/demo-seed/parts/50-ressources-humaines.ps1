@@ -228,6 +228,11 @@ Write-Step 'Parametres et periode de paie (module 21)'
 
 # Bareme statutaire algerien tel que le domaine le porte comme valeur de reference
 # (PayrollParameterSet.CreateStatutoryDefault) : taux exprimes en fraction, pas en pourcentage.
+# Depuis la correction de l'IRG (P1-4, docs/modules/paie-irg-controle.md), c'est l'article 104
+# du CIDTA (LF 2022) : plus d'abattement de 40 000 DA sur la base, un bareme mensuel a six
+# tranches, et le bloc incomeTaxRules (abattement sur l'impot, exoneration, lissages) que l'API
+# exige desormais. Valeurs identiques a IncomeTaxRules.FinanceAct2022 ; les fractions de lissage
+# sont arrondies comme le domaine les stocke (12 decimales / 6 decimales).
 $null = Invoke-Api -Method POST -Path '/hr/payroll/parameters' -Token $tokenRh -Body @{
     effectiveFrom              = ([datetime]::new($script:Today.Year, 1, 1)).ToString('yyyy-MM')
     label                      = ('Bareme statutaire ' + $script:Today.Year)
@@ -239,17 +244,33 @@ $null = Invoke-Api -Method POST -Path '/hr/payroll/parameters' -Token $tokenRh -
     workAccidentRate           = 0.0125
     unemploymentInsuranceRate  = 0.015
     vocationalTrainingRate     = 0.01
-    incomeTaxAbatement         = 40000
-    incomeTaxAbatementPerChild = 1000
+    incomeTaxAbatement         = 0
+    incomeTaxAbatementPerChild = 0
     minimumWage                = 20000
     brackets                   = @(
-        @{ upperBound = 30000; rate = 0.23 },
-        @{ upperBound = 120000; rate = 0.27 },
-        @{ upperBound = $null; rate = 0.33 }
+        @{ upperBound = 20000; rate = 0 },
+        @{ upperBound = 40000; rate = 0.23 },
+        @{ upperBound = 80000; rate = 0.27 },
+        @{ upperBound = 160000; rate = 0.30 },
+        @{ upperBound = 320000; rate = 0.33 },
+        @{ upperBound = $null; rate = 0.35 }
     )
+    incomeTaxRules             = @{
+        baseRoundingStep           = 10
+        taxAbatementRate           = 0.40
+        taxAbatementMinimum        = 1000
+        taxAbatementMaximum        = 1500
+        exemptionThreshold         = 30000
+        smoothingUpperBound        = 35000
+        smoothingMultiplier        = 2.686274509804   # 137 / 51
+        smoothingDeduction         = 3490.625         # 27 925 / 8
+        specialSmoothingUpperBound = 42500
+        specialSmoothingMultiplier = 1.524590163934   # 93 / 61
+        specialSmoothingDeduction  = 1980.804878      # 81 213 / 41
+    }
 } -Quiet
 
-Write-Detail ('Bareme ' + $script:Today.Year + ' : cotisations, abattements IRG et tranches')
+Write-Detail ('Bareme ' + $script:Today.Year + ' : cotisations, tranches et regles IRG (art. 104 CIDTA)')
 
 # Primes du mois : une paie sans prime ne montre ni la ligne, ni son effet sur le net.
 $bonusPlans = @(
