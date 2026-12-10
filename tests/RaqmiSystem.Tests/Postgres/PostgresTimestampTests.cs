@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Crm;
 using RaqmiSystem.Domain.Mice;
 
@@ -30,6 +31,7 @@ public sealed class PostgresTimestampTests(PostgresDatabaseFixture fixture)
 
         await using (var dbContext = fixture.CreateDbContext())
         {
+            dbContext.Customers.Add(new Customer($"CLI-{suffix}", "Client PostgreSQL", CustomerType.Individual));
             dbContext.GuestInteractions.Add(interaction);
             await dbContext.SaveChangesAsync();
         }
