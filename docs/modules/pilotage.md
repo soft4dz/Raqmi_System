@@ -40,6 +40,8 @@ La bibliothèque d'indicateurs (`/api/v1/kpis`) est un écran distinct, décrit 
 | Dashboard PDG : cockpit (chiffres-clés, atterrissage, carte des unités, faits marquants, décisions, mix) | `GET pilotage/group-dashboard/v2/cockpit?period=month\|quarter\|year&date=&hotelUnitCode=` | `dashboard.read` |
 | Dashboard PDG : note du comité (PDF d'une page A4 paysage) | `GET pilotage/group-dashboard/v2/cockpit/note?period=&date=&hotelUnitCode=` | `dashboard.read` |
 | Dashboard PDG, première version (conservée, désormais filtrée au périmètre) | `GET pilotage/group-dashboard?from=&to=` | `dashboard.read` |
+| Matrice jour × unité (CA validé, encaissements) : Excel ou PDF | `GET pilotage/daily-matrix/export?format=xlsx\|pdf&from=&to=&hotelUnitCode=` | `dashboard.read` |
+| Rapport quotidien J-1 (PDF d'une page A4 paysage) | `GET pilotage/daily-report?date=&hotelUnitCode=` | `dashboard.read` |
 | Cockpit DEC : files de travail et santé des unités | `GET pilotage/dec-cockpit?date=` | `dashboard.read` |
 
 Rôles du jeu de sécurité : `dashboard.read` est semée pour `direction`, `exploitation.control`,
@@ -54,12 +56,17 @@ Ce que fait le poste :
   « Actualiser » ou à chaque changement de période, de date ou d'unité. Barre de commande :
   « N unités sur votre périmètre », puces **Jour / Mois à date / Année à date**, ‹ date ›
   (défaut : **la veille** du jour d'Alger), filtre « Toutes les unités » ou une unité, bouton
-  **Exporter** (Excel ou PDF, enregistrés par une boîte « Enregistrer sous »). Six tuiles, trois
-  par ligne : CA validé, Occupation, ADR, RevPAR, Encaissements, DSO ; chacune porte l'écart à
+  **Rapport J-1** (PDF d'une page de la date choisie) et **Exporter** (tableau en Excel ou PDF, et
+  depuis le 2026-12-11 la **matrice jour × unité du mois** en Excel ou PDF, du 1er du mois à la
+  date choisie ; fichiers enregistrés par une boîte « Enregistrer sous »). Six tuiles, trois
+  par ligne : CA validé, Occupation, ADR, RevPAR, Encaissements, DSO (les tuiles CA validé et
+  Encaissements portent en sous-ligne le **taux d'encaissement**) ; à leur droite, deux **jauges
+  demi-cercle** : réalisation du budget à date de la période affichée et taux d'encaissement ; chacune porte l'écart à
   la comparaison (J-7, M-1 ou période précédente), vert ou rouge selon le sens de lecture, et
   l'écart N-1 en gris ; une valeur absente s'écrit « — », jamais 0. Un bandeau ambre liste les
   alertes du jour, seulement s'il y en a. Grille des unités : Unité (code · nom), Saisie
-  (pastille), CA validé, Occ., ADR, RevPAR, écart, Budget du mois (barre + %), courbe 30 jours.
+  (pastille), CA validé, Occ., ADR, RevPAR, écart, Budget du mois (barre + %), Taux enc.
+  (rouge au-delà de 25 % d'écart), courbe 30 jours.
   À droite, la courbe du CA validé sur 30 jours avec J-7 et N-1 superposés (info-bulle par
   jour). Double-clic sur une unité : recette par catégorie, occupation / ADR / RevPAR du jour,
   courbes 30 jours de CA validé et d'occupation, bouton **« Ouvrir dans Recettes »** (onglet
@@ -70,7 +77,8 @@ Ce que fait le poste :
   2026 » (ou l'unité filtrée), « Arrêté au 10/12 · 4 unités · comparé au budget et à 2025 »,
   interrupteur **Mois / Trimestre / Année** (segment actif en couleur d'action) encadré de
   ‹ › (période précédente ou suivante ; la période en cours est lue jusqu'à la veille), filtre
-  d'unité, menu « Exports ▾ » (Actualiser, tableau complet en Excel ou en PDF) et bouton
+  d'unité, menu « Exports ▾ » (Actualiser, tableau complet en Excel ou en PDF, matrice jour ×
+  unité de la période lue en Excel ou en PDF) et bouton
   principal **« Note du comité »** (PDF serveur d'une page). **L'essentiel** : quatre cartes
   — CA validé, GOPPAR, RevPAR, Trésorerie disponible (en jours) — avec la valeur, une ligne
   de détail (budget à date ; marge ; « Occ. × ADR » ; « de charges couvertes · DSO »), une
@@ -85,8 +93,10 @@ Ce que fait le poste :
   marquants** (cinq au plus, pastille de gravité) et **Décisions en attente de vous** (libellé,
   montant, bouton qui ouvre Trésorerie, Validations, Budget, Clôture ou Recettes ; une décision
   dont le profil ne peut pas ouvrir le module n'est pas proposée). **Sous la ligne de
-  flottaison**, repliés par défaut : alertes de direction, indicateurs par domaine (six sections
-  de tuiles), classement des unités (double-clic : détail), graphes de l'année, et **mix
+  flottaison**, repliés par défaut : alertes de direction, indicateurs par domaine (deux jauges
+  demi-cercle — réalisation du budget à date, taux d'encaissement — puis six sections de tuiles ;
+  le taux d'encaissement est un indicateur de la section Trésorerie et une sous-ligne des tuiles
+  CA validé et Encaissements), classement des unités (avec la colonne « Taux enc. ») (double-clic : détail), graphes de l'année, et **mix
   segments et canaux** (nuitées, part, variation de part en points vs N-1, CA hébergement,
   barre empilée, repère OTA). Le tableau complet suit la période du cockpit.
 - **Cockpit DEC** : chargé à la première ouverture, puis sur « Actualiser » ; date par défaut :
@@ -96,6 +106,16 @@ Ce que fait le poste :
   consécutives s'écrivent en plage (« 29/11 → 08/12 (10 j) ») ; une échéance d'ordre de
   paiement déjà passée est en rouge. Les boutons « Ouvrir » mènent aux onglets Recettes,
   Clôture ou Trésorerie, si le profil peut les ouvrir (`CanOpenModule`).
+
+**Animations (depuis le 2026-12-11, reprises de Hotel Metrics)** : à l'arrivée de nouvelles
+données seulement (jamais au changement de thème ni au redimensionnement), et seulement si
+Windows les autorise (« Afficher les animations », `SystemParameters.ClientAreaAnimation`) : les
+chiffres-clés (tuiles directionnelles, cartes du cockpit, tuiles des sections) montent de 0 à
+leur valeur en 0,7 s, chaque étape au format de l'écran (un « — » ne s'anime jamais) ; les
+barres d'histogramme croissent depuis la base (0,5 s, 25 ms de décalage) ; la courbe principale
+se trace de gauche à droite (0,6 s) ; les barres de cible du cockpit se remplissent (0,6 s), la
+carte des unités apparaît en fondu ; l'arc des jauges se remplit (0,6 s). Courbe commune
+cubique décélérante (`Controls/MotionPolicy.cs`, `Motion.cs`, `CountUp.cs`).
 
 Mon Espace réutilise deux routes : `revenue/daily/dashboard` sur la veille (carte « Recettes
 d'hier » : validé, plus le provisoire soumis) et
@@ -160,6 +180,10 @@ occupation, ADR, RevPAR, encaissements, DSO et budget sont ceux du moteur KPI
 | **Périmètre** : seules les unités du périmètre du compte (`IUnitScope`) sont lues ; `hotelUnitCode` hors périmètre : 403 (filtre de périmètre) ; unité inconnue : 404 | `DirectionalDashboardService`, `UnitScopeEndpointFilter` |
 | Sans `date` : la veille du jour d'Alger ; date ou période illisible : 400 ; format d'export autre que `xlsx` / `pdf` : 400 | `PilotageEndpoints.TryParseDirectionalQuery` |
 | Export : mêmes droits, même périmètre et mêmes masquages que l'écran ; xlsx écrit à la main (aucune dépendance), PDF QuestPDF | `DirectionalDashboardExporter` |
+| **Taux d'encaissement** (depuis le 2026-12-11, repris de Hotel Metrics) = mesure `COLLECTION_RATE` du moteur : encaissements **Confirmés** / CA **Validé** × 100, même fenêtre, même périmètre, mêmes faits que les tuiles ; sans CA validé : « — » (donnée manquante) ; comparé à J-7 / M-1 et N-1 ; colonne « Taux enc. » par unité | `FinanceKpiCalculator`, `CollectionRateRules.ToRatio` |
+| Alerte « écart CA / encaissements » : \|CA validé − encaissements\| / CA validé **> 25 %** (taux < 75 % ou > 125 %), seulement si le taux est mesurable ; par unité, puis pour le périmètre (« Périmètre ») s'il compte plusieurs unités | `CollectionRateRules.IsGapAlert`, `BuildAlerts` (type 5) |
+| Taux, colonne et alerte retenus sans `treasury.read` | `PilotageFigureAccess.Apply` |
+| **Budget à date** (jauge « Réalisation du budget à date », rapport J-1) = CA validé de la fenêtre / objectif de la **même fenêtre** : pour chaque mois touché, objectif du mois × jours couverts / jours du mois (règle du cockpit) ; jamais l'objectif annuel ; sans plan approuvé : « — » | `PilotageBudgetToDate`, `GroupCockpitCalculator.BudgetToDate` |
 
 L'ancienne route `GET revenue/daily/dashboard` (calcul `Revenue/UnitDashboardCalculator.cs`)
 reste servie pour Mon Espace ; elle applique désormais le périmètre du compte
@@ -214,8 +238,29 @@ droits : `PilotageFigureAccess.Apply(GroupOverviewResponse)` ; export : `GroupOv
 | Alerte Attention : CA validé en baisse de plus de 15 % sur N-1 (groupe et unités) | `RevenueDeclineThresholdPercent` |
 | Alerte Attention : DSO au-dessus du seuil critique actif de la bibliothèque (60 jours par défaut) | `DsoThresholdDays` |
 | Alerte Attention (global seulement) : sorties engagées à 30 jours > encaissements attendus = encaissements de la fenêtre / jours × 30 | `BuildAlerts` |
+| Taux d'encaissement (depuis le 2026-12-11) : indicateur `COLLECTION_RATE` de la section Trésorerie (source trésorerie), colonne « Taux enc. » du classement ; alerte Attention « écart CA / encaissements > 25 % » par unité et pour le périmètre (type 8), mêmes règles que le tableau directionnel ; jauges « Réalisation du budget à date » (budget de la période lue, prorata des jours) et « Taux d'encaissement » en tête des indicateurs par domaine | `CollectionRateRules`, `PilotageBudgetToDate` |
 | Droits : exploitation (CA, hébergement, budget) sous `dashboard.read` ; trésorerie (`treasury.read`), créances (`receivables.read`), comptabilité (`accounting.read`), RH (`hr.read`), stocks (`inventory.read`), CRM (`crm.read`) : sans le droit, valeur retirée, section masquée si vide, alertes correspondantes retirées, encaissements par unité retirés — à l'écran **et** dans l'export | `PilotageFigureAccess.Apply` |
 | Filtre ou détail hors périmètre : 403 (filtre de route) ; unité inconnue : 404 ; bornes absentes, illisibles, inversées, ou plus de 366 jours : 400 ; format d'export autre que xlsx / pdf : 400 | `PilotageEndpoints`, `GroupOverviewService` |
+
+### Matrice jour × unité et rapport quotidien J-1 (depuis le 2026-12-11)
+
+Repris de Hotel Metrics (page 2 du rapport PDF et export Excel ; « Rapport quotidien des
+performances consolidées ») avec les règles de Raqmi. Calcul : `Application/Pilotage/DailyMatrix.cs`,
+`DailyReport.cs` ; lecture : `Infrastructure/Pilotage/DailyMatrixService.cs` ; rendu :
+`DailyPilotageExporter.cs`.
+
+| Règle | Où |
+|---|---|
+| Matrice : une ligne par jour de la période ; pour chaque unité du périmètre, CA **Validé** et encaissements **Confirmés** du jour ; colonnes TOTAL et ligne TOTAL | `DailyMatrixBuilder` |
+| Deux lectures séparées (recettes Validées, encaissements Confirmés), projetées puis additionnées en mémoire : aucune jointure ne multiplie les encaissements (défaut relevé dans Hotel Metrics) | `DailyMatrixService` |
+| Case sans recette validée (ou sans encaissement confirmé) : « — » avec légende, jamais 0 ; un total ne vaut « — » que si toutes ses cases sont vides | `DailyMatrixBuilder.Sum` |
+| Période par défaut : du 1er du mois de la veille à la veille (jour d'Alger) ; plus de 366 jours, bornes inversées ou illisibles : 400 | `DailyMatrixWindows` |
+| Unités : actives, plus les désactivées portant une recette validée de la période ; périmètre du compte ; filtre hors périmètre : 403 | `DailyMatrixService`, `UnitScopeEndpointFilter` |
+| Sans `treasury.read` : colonnes d'encaissement omises, mention en tête | `PilotageFigureAccess.Apply(DailyMatrixResponse)` |
+| Rapport J-1 : date par défaut la veille (Alger) ; composé des trois lectures du tableau directionnel (jour, mois à date, année à date), **chacune filtrée par droits avant composition** : aucune définition propre | `DailyReportBuilder`, `PilotageEndpoints` |
+| Chiffres du jour (CA validé, encaissements, taux d'encaissement, occupation, ADR, RevPAR) face à J-7 et N-1 ; écart relatif pour un montant, en points pour un taux | `DailyReportBuilder.FromTile` |
+| Cumuls mois à date et année à date face au **budget à date** de la même fenêtre (jamais l'objectif annuel) et à N-1 ; synthèse par unité (saisie de J-1, CA du jour, cumul du mois, réalisation du mois, encaissements et taux du mois) ; alertes du jour | `DailyReportBuilder.Cumulate` |
+| Une page A4 paysage, toujours : contenu mis à l'échelle, au plus 18 unités et 8 alertes (les suivantes sont comptées) | `DailyPilotageExporter.MaxReportUnitRows`, `MaxReportAlerts` |
 
 #### Cockpit du PDG (haut de l'écran, depuis le 2026-12-11)
 
@@ -347,12 +392,12 @@ Calcul : `src/RaqmiSystem.Application/Pilotage/DecCockpitCalculator.cs` ; lectur
 | Preuve | Chemin |
 |---|---|
 | Domain | `src/RaqmiSystem.Domain/Revenue`, `src/RaqmiSystem.Domain/Kpi` (moteur réutilisé) |
-| Application | `src/RaqmiSystem.Application/Pilotage/DirectionalDashboardCalculator.cs`, `DirectionalPeriod.cs`, `DirectionalDashboardResponse.cs`, `PilotageFigureAccess.cs` |
-| Infrastructure | `src/RaqmiSystem.Infrastructure/Pilotage/DirectionalDashboardService.cs`, `DirectionalDashboardExporter.cs`, `SimpleXlsxWriter.cs`, `Kpi/KpiFactLoader.cs` (`LoadOperatingAsync`) |
-| API | `src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs` (`MapDirectionalDashboardEndpoints`), `RevenueEndpoints.cs` (route historique, périmètre) |
-| PostgreSQL | n/a : lecture seule, filtres sur des `DateOnly` uniquement ; aucune table, aucune migration |
-| Desktop | `src/RaqmiSystem.Desktop/Views/DirectionalDashboardView.xaml`, `Views/DirectionalUnitDetailWindow.xaml`, `Controls/TrendChart.cs`, `Api/RaqmiApiClient.Pilotage.Directional.cs` |
-| Tests | `tests/RaqmiSystem.Tests/DirectionalDashboardCalculatorTests.cs`, `tests/RaqmiSystem.Tests/DirectionalDashboardEndpointTests.cs`, `tests/RaqmiSystem.Tests/HomeProjectionTests.cs`, `tests/RaqmiSystem.Tests/UnitDashboardTests.cs` |
+| Application | `src/RaqmiSystem.Application/Pilotage/DirectionalDashboardCalculator.cs`, `DirectionalPeriod.cs`, `DirectionalDashboardResponse.cs`, `PilotageFigureAccess.cs`, `CollectionRateRules.cs`, `DailyMatrix.cs`, `DailyReport.cs` |
+| Infrastructure | `src/RaqmiSystem.Infrastructure/Pilotage/DirectionalDashboardService.cs`, `DirectionalDashboardExporter.cs`, `SimpleXlsxWriter.cs`, `Kpi/KpiFactLoader.cs` (`LoadOperatingAsync`), `DailyMatrixService.cs`, `DailyPilotageExporter.cs` |
+| API | `src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs` (`MapDirectionalDashboardEndpoints`, `MapDailyPilotageEndpoints`), `RevenueEndpoints.cs` (route historique, périmètre) |
+| PostgreSQL | aucune table, aucune migration ; lectures prouvées sur PostgreSQL : `tests/RaqmiSystem.Tests/Postgres/PostgresDirectionalDashboardTests.cs`, `PostgresDailyMatrixTests.cs` |
+| Desktop | `src/RaqmiSystem.Desktop/Views/DirectionalDashboardView.xaml`, `Views/DirectionalUnitDetailWindow.xaml`, `Controls/TrendChart.cs`, `Api/RaqmiApiClient.Pilotage.Directional.cs`, `Api/RaqmiApiClient.Pilotage.Daily.cs`, `Controls/HalfGauge.cs`, `Controls/CountUp.cs`, `Controls/Motion.cs` |
+| Tests | `tests/RaqmiSystem.Tests/DirectionalDashboardCalculatorTests.cs`, `tests/RaqmiSystem.Tests/DirectionalDashboardEndpointTests.cs`, `tests/RaqmiSystem.Tests/HomeProjectionTests.cs`, `tests/RaqmiSystem.Tests/UnitDashboardTests.cs`, `DailyPilotageBuilderTests.cs`, `DailyPilotageEndpointTests.cs`, `DashboardMotionAndGaugeTests.cs` |
 
 `DirectionalDashboardCalculatorTests` couvre les fenêtres des trois périodes, la lecture du
 paramètre `period`, chaque tuile contre le moteur KPI, N-1, le CA manquant ou partiel, les faits
@@ -362,6 +407,13 @@ hors périmètre ignorés, la ligne d'unité et son budget, les quatre alertes, 
 (ne voit que son unité ; 403 sur le filtre, le détail et l'export d'une autre unité ; route
 historique filtrée), détail par catégorie, 404, 400 sur date / période / format, 403 sans
 `dashboard.read`, date par défaut, export xlsx (classeur lisible) et PDF.
+Depuis le 2026-12-11 : taux d'encaissement (périmètre, unités, J-7, alerte unité et périmètre,
+retenue sans trésorerie, seuil strict de 25 %) et budget à date dans
+`DirectionalDashboardCalculatorTests` ; matrice (cases vides, totaux, fenêtre, retenue,
+exports) et rapport J-1 (composition, une page même avec 40 unités et 30 alertes) dans
+`DailyPilotageBuilderTests` ; routes (droits, périmètre, 400, types de contenu, une page) dans
+`DailyPilotageEndpointTests` ; géométrie et teintes des jauges, compteur, politique
+d'animation dans `DashboardMotionAndGaugeTests` (fichiers purs du client liés au projet de test).
 
 ### Dashboard PDG : `GroupDashboardTabItem`
 

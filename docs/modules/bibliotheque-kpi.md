@@ -179,6 +179,7 @@ peuvent se chevaucher sur la meme chambre.
 | `GROSS_MARGIN_RATE` | Marge brute | (Produits - Charges departementales) / Produits x 100 |
 | `OPERATING_MARGIN_RATE` | Marge operationnelle | GOP / Produits x 100 |
 | `CASH_IN` | Encaissements | Encaissements confirmes |
+| `COLLECTION_RATE` | Taux d'encaissement | Encaissements confirmes / Chiffre d'affaires valide x 100 (depuis le 2026-12-11) |
 | `CASH_OUT` | Decaissements | Ordres de paiement regles |
 | `OPERATING_CASH_FLOW` | Flux de tresorerie | Encaissements - Decaissements |
 | `COMMITTED_OUTFLOW_7D` / `_30D` / `_90D` | Engagements a echeance | Ordres approuves non regles a echeance |
@@ -186,6 +187,17 @@ peuvent se chevaucher sur la meme chambre.
 | `RECEIVABLES_TOTAL` | Creances | Factures emises non reglees |
 | `RECEIVABLES_OVER_90D` | Creances > 90 jours | Tranche d'anciennete du module Creances |
 | `RECEIVABLES_OVERDUE_RATE` | Part des creances > 90 jours | > 90 j / Total x 100 |
+
+#### Le taux d'encaissement (repris de Hotel Metrics)
+
+`COLLECTION_RATE` rapporte les encaissements **confirmes** au chiffre d'affaires **valide** de la
+meme fenetre et du meme perimetre, calcules sur les memes faits que `CASH_IN` et
+`REVENUE_TOTAL` (rapport des sommes). Sans CA valide, la mesure est une donnee manquante, jamais
+zero ni l'infini. Hotel Metrics le calculait sur toute recette declaree et par une jointure qui
+multipliait les encaissements : ni l'un ni l'autre n'est repris. Les tableaux de pilotage en
+tirent une alerte « ecart CA / encaissements > 25 % » (taux sous 75 % ou au-dessus de 125 %),
+par unite et pour le perimetre (`CollectionRateRules`, `docs/modules/pilotage.md`). Lecture :
+`treasury.read` et `revenue.read` ; source declaree : tresorerie.
 
 #### Le compte de resultat ne s'invente pas
 

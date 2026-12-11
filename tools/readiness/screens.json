@@ -66,13 +66,16 @@
       "declared": "Functional",
       "evidence": {
         "domain": ["src/RaqmiSystem.Domain/Revenue"],
-        "application": ["src/RaqmiSystem.Application/Pilotage/DirectionalDashboardCalculator.cs", "src/RaqmiSystem.Infrastructure/Pilotage/DirectionalDashboardService.cs", "src/RaqmiSystem.Infrastructure/Pilotage/DirectionalDashboardExporter.cs", "src/RaqmiSystem.Application/Revenue", "src/RaqmiSystem.Infrastructure/Revenue"],
+        "application": ["src/RaqmiSystem.Application/Pilotage/DirectionalDashboardCalculator.cs", "src/RaqmiSystem.Infrastructure/Pilotage/DirectionalDashboardService.cs", "src/RaqmiSystem.Infrastructure/Pilotage/DirectionalDashboardExporter.cs", "src/RaqmiSystem.Application/Pilotage/CollectionRateRules.cs", "src/RaqmiSystem.Application/Pilotage/DailyMatrix.cs", "src/RaqmiSystem.Application/Pilotage/DailyReport.cs", "src/RaqmiSystem.Infrastructure/Pilotage/DailyMatrixService.cs", "src/RaqmiSystem.Infrastructure/Pilotage/DailyPilotageExporter.cs", "src/RaqmiSystem.Application/Revenue", "src/RaqmiSystem.Infrastructure/Revenue"],
         "api": ["src/RaqmiSystem.Api/Endpoints/PilotageEndpoints.cs", "src/RaqmiSystem.Api/Endpoints/RevenueEndpoints.cs"],
-        "postgresql": { "status": "n/a", "reason": "Lecture seule des recettes journalieres, des faits KPI et des clotures, filtres sur des DateOnly : aucune table propre, aucune migration." },
-        "desktop": ["src/RaqmiSystem.Desktop/Views/DirectionalDashboardView.xaml", "src/RaqmiSystem.Desktop/Views/DirectionalUnitDetailWindow.xaml", "src/RaqmiSystem.Desktop/Controls/TrendChart.cs"],
+        "postgresql": ["tests/RaqmiSystem.Tests/Postgres/PostgresDirectionalDashboardTests.cs", "tests/RaqmiSystem.Tests/Postgres/PostgresDailyMatrixTests.cs"],
+        "desktop": ["src/RaqmiSystem.Desktop/Views/DirectionalDashboardView.xaml", "src/RaqmiSystem.Desktop/Views/DirectionalUnitDetailWindow.xaml", "src/RaqmiSystem.Desktop/Controls/TrendChart.cs", "src/RaqmiSystem.Desktop/Controls/HalfGauge.cs", "src/RaqmiSystem.Desktop/Controls/CountUp.cs", "src/RaqmiSystem.Desktop/Api/RaqmiApiClient.Pilotage.Daily.cs"],
         "tests": [
           "tests/RaqmiSystem.Tests/DirectionalDashboardCalculatorTests.cs",
           "tests/RaqmiSystem.Tests/DirectionalDashboardEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/DailyPilotageBuilderTests.cs",
+          "tests/RaqmiSystem.Tests/DailyPilotageEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/DashboardMotionAndGaugeTests.cs",
           "tests/RaqmiSystem.Tests/UnitDashboardTests.cs",
           "tests/RaqmiSystem.Tests/RevenueSummaryServiceTests.cs"
         ],
@@ -80,7 +83,7 @@
         "smoke": null
       },
       "productionReady": { "postgresqlCi": null, "e2e": null },
-      "notes": "Vue autonome DirectionalDashboardView (onglet DashboardTabItem). Routes GET /api/v1/pilotage/directional-dashboard (+ /units/{code}, /export xlsx|pdf), perimetre d'unites applique ; GET /api/v1/revenue/daily/dashboard conserve et desormais filtre au perimetre. Fiche partagee avec GroupDashboardTabItem et DecCockpitTabItem (pilotage.md)."
+      "notes": "Vue autonome DirectionalDashboardView (onglet DashboardTabItem). Routes GET /api/v1/pilotage/directional-dashboard (+ /units/{code}, /export xlsx|pdf), perimetre d'unites applique ; depuis le 2026-12-11 : taux d'encaissement, jauges, matrice jour x unite (GET /api/v1/pilotage/daily-matrix/export) et rapport J-1 (GET /api/v1/pilotage/daily-report) ;|pdf), perimetre d'unites applique ; GET /api/v1/revenue/daily/dashboard conserve et desormais filtre au perimetre. Fiche partagee avec GroupDashboardTabItem et DecCockpitTabItem (pilotage.md)."
     },
     "AuditTabItem": {
       "title": "Journal d'audit",
@@ -494,7 +497,8 @@
           "src/RaqmiSystem.Desktop/Views/GroupDashboardView.xaml",
           "src/RaqmiSystem.Desktop/Views/GroupSectionsPanel.xaml",
           "src/RaqmiSystem.Desktop/Views/GroupUnitDetailWindow.xaml",
-          "src/RaqmiSystem.Desktop/Controls/ColumnChart.cs"
+          "src/RaqmiSystem.Desktop/Controls/ColumnChart.cs",
+          "src/RaqmiSystem.Desktop/Controls/HalfGauge.cs"
         ],
         "tests": [
           "tests/RaqmiSystem.Tests/GroupOverviewCalculatorTests.cs",
@@ -502,7 +506,8 @@
           "tests/RaqmiSystem.Tests/GroupDashboardCalculatorTests.cs",
           "tests/RaqmiSystem.Tests/PilotageGroupEndpointTests.cs",
           "tests/RaqmiSystem.Tests/GroupCockpitCalculatorTests.cs",
-          "tests/RaqmiSystem.Tests/GroupCockpitEndpointTests.cs"
+          "tests/RaqmiSystem.Tests/GroupCockpitEndpointTests.cs",
+          "tests/RaqmiSystem.Tests/DashboardMotionAndGaugeTests.cs"
         ],
         "documentation": "docs/modules/pilotage.md",
         "smoke": null

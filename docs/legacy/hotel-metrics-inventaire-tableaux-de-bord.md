@@ -747,8 +747,8 @@ Légende : ✅ déjà dans Raqmi · ◐ partiel · ✗ absent. Recommandation : 
 | CA du jour J-1 « saisi en J » — web §3.4 | ✅ | Directionnel, date par défaut = la veille | Rien | — |
 | Objectif annuel / mois / proratisé « à J-1 » (Σ objectif mensuel / jours du mois) — web §2.3, §3.4 | ◐ | « Budget du mois » (directionnel, jours écoulés), « CA vs budget à date » (PDG) | Adapter : afficher aussi l'**objectif annuel** et le **taux de réalisation annuel** à côté du « à date » sur la carte CA et dans le classement | P2 |
 | Taux de réalisation coloré ≥ 70 % vert / < 70 % rouge (web) ; ≥ 100 / ≥ 75 / < 75 (desktop) | ◐ | Heatmap PDG : écart au budget ≥ 0 / 0 à −10 % / < −10 % | Garder la logique Raqmi (écart au budget à date), rendre les bornes **paramétrables** (`kpi_thresholds`) | P3 |
-| **Taux d'encaissement** = encaissements / CA — web §2.2, §3.4, PDF ; desktop hero ≥ 80 % | ✗ | Raqmi affiche Encaissements et DSO, pas le ratio | **Porter** : KPI `CASH_COLLECTION_RATE` dans la bibliothèque, sous-ligne de la tuile Encaissements, colonne du classement | **P1** |
-| Alerte « Écart CA / encaissement > 25 % » et « taux d'encaissement < 60 % » — desktop §9.1 | ✗ | — | Porter avec le KPI ci-dessus (alerte de direction, seuil paramétrable) | P2 |
+| **Taux d'encaissement** = encaissements / CA — web §2.2, §3.4, PDF ; desktop hero ≥ 80 % | ✅ porté le 2026-12-11 | KPI `COLLECTION_RATE` (encaissements confirmés / CA validé) ; sous-ligne des tuiles CA et Encaissements, colonne « Taux enc. » (directionnel et classement PDG), indicateur Trésorerie, jauge | Porté (`docs/modules/pilotage.md`) | ~~P1~~ |
+| Alerte « Écart CA / encaissement > 25 % » et « taux d'encaissement < 60 % » — desktop §9.1 | ◐ porté le 2026-12-11 | « Écart CA validé / encaissements > 25 % » par unité et pour le périmètre, directionnel et PDG (`CollectionRateRules`) | Reste : seuil paramétrable, alerte « < 60 % » non reprise (couverte par l'écart) | P3 |
 | Variation vs N-1 (même période décalée d'un an) | ✅ | Toutes les tuiles / cartes | Rien | — |
 | Variation vs M-1 (pastille du hero desktop) | ✅ | Directionnel « Mois à date » vs M-1 | Rien | — |
 | RevPAR (CA héb. / (capacité × jours)) | ✅ | Tuile RevPAR, carte cockpit | Rien (Raqmi déduit les indisponibilités) | — |
@@ -777,7 +777,7 @@ Légende : ✅ déjà dans Raqmi · ◐ partiel · ✗ absent. Recommandation : 
 |---|---|---|---|---|
 | Barres N / N-1 + **ligne d'objectif** (web admin) | ✅ | ColumnChart « CA validé par mois » + repère budget pointillé | Rien | — |
 | Barres horizontales triées « CA par unité » / « Structure du CA par rubrique » | ◐ | « Unités en tête et en retrait » (barres), barre empilée par catégorie | Rien | — |
-| **Demi-donut / jauge 180°** avec valeur au centre (taux d'encaissement, réalisation) — web §3.6 | ✗ | Barres de cible (cartes « L'essentiel ») | Adapter : contrôle `GaugeArc` WPF (voir §11.3) pour le taux de réalisation et le taux d'encaissement sur le directionnel | P2 |
+| **Demi-donut / jauge 180°** avec valeur au centre (taux d'encaissement, réalisation) — web §3.6 | ✅ porté le 2026-12-11 | Contrôle `Controls/HalfGauge` : « Réalisation du budget à date » et « Taux d'encaissement » sur le directionnel et en tête des indicateurs par domaine du PDG | Porté | ~~P2~~ |
 | Donut de répartition (rubriques, types de navires) | ◐ | Barre empilée 100 % | **Ignorer** (la barre empilée est plus lisible) | — |
 | Étiquettes de delta « +x.x% » au-dessus des barres (desktop N/N-1) | ✗ | Info-bulle seulement | Adapter : option `ShowDeltaLabels` dans `ColumnChart` | P3 |
 | Couleur de barre selon la moyenne (≥ 110 % / ≥ 80 %), moyenne mobile 3 mois | ✗ | — | Ignorer (bruit visuel) ; éventuellement la moyenne mobile en série pointillée | P3 |
@@ -792,19 +792,19 @@ Légende : ✅ déjà dans Raqmi · ◐ partiel · ✗ absent. Recommandation : 
 | Élément | Raqmi | Où | Recommandation | Prio |
 |---|---|---|---|---|
 | Cartes « Analyse par unité » (objectifs, réalisations, encaissements, détail rubriques) | ◐ | Heatmap + classement + fenêtre de détail | Rien de plus | — |
-| **PDF « Rapport quotidien des performances consolidées »** (J-1, cumul 01/01 → J-1, cartes, alertes, synthèse par unité) — web §6.4 | ◐ | Exports PDF du directionnel/PDG, note du comité | Adapter : **rapport quotidien J-1** (une page) sur le directionnel en période « Jour », avec cumul annuel et taux d'encaissement | **P1** |
-| **Matrice journalière jour × unité (CA / Enc.) + TOTAL**, mois en cours (PDF p.2) ou année (Excel) | ✗ | Exports sans détail jour × unité | **Porter** : feuille Excel « Suivi quotidien » + page PDF, sur données validées | **P1** |
+| **PDF « Rapport quotidien des performances consolidées »** (J-1, cumul 01/01 → J-1, cartes, alertes, synthèse par unité) — web §6.4 | ✅ porté le 2026-12-11 | `GET pilotage/daily-report` : une page A4, jour vs J-7 et N-1, cumuls mois et année vs budget à date et N-1, unités, alertes ; bouton « Rapport J-1 » du directionnel | Porté (données validées, budget à date de la période) | ~~P1~~ |
+| **Matrice journalière jour × unité (CA / Enc.) + TOTAL**, mois en cours (PDF p.2) ou année (Excel) | ✅ porté le 2026-12-11 | `GET pilotage/daily-matrix/export` (xlsx « Suivi quotidien » et PDF), jusqu'à 366 jours ; menus Exports du directionnel et du PDG | Porté (CA validé, encaissements confirmés, « — » pour un jour vide) | ~~P1~~ |
 | Bouton « Imprimer » | ✗ | Pas d'impression des tableaux de bord | Ignorer (le PDF suffit) | P3 |
 
 #### Visuel et animations
 
 | Élément | Raqmi | Comment le faire en WPF | Prio |
 |---|---|---|---|
-| **Count-up** des chiffres-clés (absent des deux sources mais attendu ; maquette « ressenti premium ») | ✗ | Propriété attachée `AnimatedNumber.Value` animée par `DoubleAnimation` (0,6–0,8 s, `CubicEase EaseOut`) ; le `TextBlock` affiche `Value` formatée par le même convertisseur que la tuile ; déclenchée à chaque changement de données ; désactivée si `SystemParameters.ClientAreaAnimation == false` ou préférence « réduire les animations » | P2 |
-| **Animation d'entrée des graphiques** (Chart.js 1000 ms `easeOutQuart` ; Recharts `ease`) | ✗ | ColumnChart : `ScaleTransform.ScaleY` 0 → 1 par barre, `RenderTransformOrigin="0.5,1"`, 450 ms `CubicEase EaseOut`, `BeginTime` décalé de 25 ms par barre ; TrendChart : `RectangleGeometry` de découpe dont la largeur passe de 0 à `ActualWidth` en 600 ms ; pas d'animation au changement de thème (équivalent `update('none')`) | P2 |
+| **Count-up** des chiffres-clés (absent des deux sources mais attendu ; maquette « ressenti premium ») | ✅ porté le 2026-12-11 (`Controls/CountUp`, 0,7 s) | Propriété attachée `AnimatedNumber.Value` animée par `DoubleAnimation` (0,6–0,8 s, `CubicEase EaseOut`) ; le `TextBlock` affiche `Value` formatée par le même convertisseur que la tuile ; déclenchée à chaque changement de données ; désactivée si `SystemParameters.ClientAreaAnimation == false` ou préférence « réduire les animations » | P2 |
+| **Animation d'entrée des graphiques** (Chart.js 1000 ms `easeOutQuart` ; Recharts `ease`) | ✅ porté le 2026-12-11 (barres 0,5 s décalées de 25 ms, courbe principale 0,6 s) | ColumnChart : `ScaleTransform.ScaleY` 0 → 1 par barre, `RenderTransformOrigin="0.5,1"`, 450 ms `CubicEase EaseOut`, `BeginTime` décalé de 25 ms par barre ; TrendChart : `RectangleGeometry` de découpe dont la largeur passe de 0 à `ActualWidth` en 600 ms ; pas d'animation au changement de thème (équivalent `update('none')`) | P2 |
 | **Squelettes de chargement** par bloc (`animate-pulse` 2 s) | ✗ | Style `SkeletonBlock` : `Border` `SurfaceSubtleBrush`, rayon 8, `DoubleAnimation` d'opacité 1 → 0,5, `AutoReverse`, 1 s, `RepeatBehavior=Forever`, `SineEase` ; affiché tant que la requête du bloc n'est pas revenue (au lieu de la seule barre globale) | P2 |
-| Jauge demi-cercle (Chart.js `rotation -90°, circumference 180°, cutout 70%`) | ✗ | `Path` avec `ArcSegment` (épaisseur = 30 % du rayon), piste `BorderStrongBrush`, arc `AccentActionBrush` ou statut ; propriété `Angle` animée 0 → valeur en 600 ms ; texte au centre | P2 |
-| Barres de progression animées (`transition-all duration-500`, maquette `width 0.6s cubic-bezier(0.4,0,0.2,1)`) | ✗ | `DoubleAnimation` sur `ScaleTransform.ScaleX` (origine 0,0.5) 500 ms `CubicEase EaseOut` sur les barres de cible et de budget | P3 |
+| Jauge demi-cercle (Chart.js `rotation -90°, circumference 180°, cutout 70%`) | ✅ porté le 2026-12-11 (`Controls/HalfGauge`, arc animé 0,6 s) | `Path` avec `ArcSegment` (épaisseur = 30 % du rayon), piste `BorderStrongBrush`, arc `AccentActionBrush` ou statut ; propriété `Angle` animée 0 → valeur en 600 ms ; texte au centre | P2 |
+| Barres de progression animées (`transition-all duration-500`, maquette `width 0.6s cubic-bezier(0.4,0,0.2,1)`) | ◐ porté le 2026-12-11 pour les barres de cible du cockpit (0,6 s) ; barres « Budget du mois » des grilles non animées | `DoubleAnimation` sur `ScaleTransform.ScaleX` (origine 0,0.5) 500 ms `CubicEase EaseOut` sur les barres de cible et de budget | P3 |
 | Survol des cartes : élévation (`hover:-translate-y-1`, ombre `shadow-md`) ou `scale-[1.02]` 300 ms | ◐ | Déjà fait sur l'accueil (−2 px, 0,13 s, ombre 0.07 → 0.20) : réutiliser le style sur les cartes cliquables du cockpit et de la heatmap ; **pas** de `scale` (règle « pas de zoom au survol ») | P3 |
 | Pastille « live » qui pulse (`animate-pulse` 2 s) | ✗ | `Ellipse` 8 px `StatusValidatedForegroundBrush`, opacité 1 → 0,5 `AutoReverse` 1 s `Forever` ; à n'utiliser que si un rafraîchissement automatique existe | P3 |
 | Rafraîchissement automatique | ✗ (aucune source non plus) | `DispatcherTimer` 5 min sur le directionnel/DEC, suspendu si l'onglet n'est pas visible | P3 |
@@ -818,11 +818,11 @@ Légende : ✅ déjà dans Raqmi · ◐ partiel · ✗ absent. Recommandation : 
 
 | # | Élément | Priorité | Où dans Raqmi |
 |---|---|---|---|
-| 1 | **Taux d'encaissement** (encaissements / CA validé) : KPI de bibliothèque, sous-ligne de la tuile Encaissements, colonne du classement, alerte « écart CA / encaissement » | **P1** | `KpiCatalog`, `DirectionalDashboardCalculator`, `GroupOverviewCalculator` |
-| 2 | **Matrice journalière jour × unité (CA validé / encaissements / total)** en Excel et PDF | **P1** | Exports du directionnel |
-| 3 | **Rapport quotidien J-1** d'une page (cumul 01/01 → J-1, réalisation annuelle, encaissements, alertes, synthèse par unité) | **P1** | Export PDF du directionnel (période Jour) |
-| 4 | **Count-up** des chiffres-clés + **animation d'entrée** des TrendChart / ColumnChart | P2 | `Controls/`, styles de tuiles |
-| 5 | **Jauges demi-cercle** (réalisation de l'objectif, taux d'encaissement) | P2 | Nouveau contrôle `Controls/GaugeArc.cs` |
+| 1 | **Taux d'encaissement** (encaissements / CA validé) : KPI de bibliothèque, sous-ligne de la tuile Encaissements, colonne du classement, alerte « écart CA / encaissement » | ✅ porté le 2026-12-11 (KPI `COLLECTION_RATE`) | `KpiCatalog`, `DirectionalDashboardCalculator`, `GroupOverviewCalculator` |
+| 2 | **Matrice journalière jour × unité (CA validé / encaissements / total)** en Excel et PDF | ✅ porté le 2026-12-11 | Exports du directionnel et du PDG |
+| 3 | **Rapport quotidien J-1** d'une page (cumul 01/01 → J-1, réalisation annuelle, encaissements, alertes, synthèse par unité) | ✅ porté le 2026-12-11 | Bouton « Rapport J-1 » du directionnel |
+| 4 | **Count-up** des chiffres-clés + **animation d'entrée** des TrendChart / ColumnChart | ✅ porté le 2026-12-11 | `Controls/CountUp.cs`, `ColumnChart`, `TrendChart` |
+| 5 | **Jauges demi-cercle** (réalisation de l'objectif, taux d'encaissement) | ✅ porté le 2026-12-11 | `Controls/HalfGauge.cs` |
 | 6 | **Couverts, prix moyen couvert, fréquentation restaurant, RevPASH** (saisie des couverts nécessaire) | P2 | Recettes journalières / POS, `FB_*` |
 | 7 | **Objectifs quantitatifs mensuels** (TO, ADR, nuitées, couverts) dans le budget | P2 | `docs/modules/budget.md` |
 | 8 | **Tableau de bord PortMaster** (occupation, libres, contrats actifs, échéances ; plus tard facturation, ODV, liste d'attente) | P2 | Module 26 |
