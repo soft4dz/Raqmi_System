@@ -31,8 +31,9 @@ public sealed class PostgresGroupCockpitTests(PostgresDatabaseFixture fixture)
         var unitCode = $"K{suffix}";
         var otherCode = $"L{suffix}";
         var journalCode = $"J{suffix}";
-        var bankAccount = $"5{Random.Shared.Next(10_000, 100_000)}";
-        var chargeAccount = $"6{Random.Shared.Next(10_000, 100_000)}";
+        // Prefixes fixes : un tirage en 58 (virements internes) ou 68 (dotations) serait exclu du calcul.
+        var bankAccount = $"512{Random.Shared.Next(100, 1_000)}";
+        var chargeAccount = $"606{Random.Shared.Next(100, 1_000)}";
         var february = new DateOnly(2026, 2, 1);
         var utcNow = DateTimeOffset.UtcNow;
 
