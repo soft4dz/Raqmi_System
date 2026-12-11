@@ -101,6 +101,8 @@ public sealed class TrendChart : Grid
         canvas.SizeChanged += (_, _) => Redraw();
     }
 
+    private bool revealPending;
+
     public IReadOnlyList<TrendChartSeries>? Series
     {
         get => (IReadOnlyList<TrendChartSeries>?)GetValue(SeriesProperty);
@@ -139,7 +141,16 @@ public sealed class TrendChart : Grid
 
     private static void OnChartChanged(DependencyObject element, DependencyPropertyChangedEventArgs args)
     {
-        ((TrendChart)element).Redraw();
+        var chart = (TrendChart)element;
+
+        // Le trace progressif ne concerne que le graphe principal (axe affiche), pas les
+        // sparklines des grilles ; il se joue a l'arrivee de nouvelles series seulement.
+        if (args.Property == SeriesProperty)
+        {
+            chart.revealPending = Motion.IsEnabled;
+        }
+
+        chart.Redraw();
     }
 
     private void Redraw()
@@ -161,6 +172,13 @@ public sealed class TrendChart : Grid
             maxLabel.Text = string.Empty;
             return;
         }
+
+        if (revealPending && showAxis)
+        {
+            Reveal(width, height);
+        }
+
+        revealPending = false;
 
         var count = series.Max(item => item.Values.Count);
         var max = series.SelectMany(item => item.Values).Where(value => value is not null).Select(value => value!.Value).DefaultIfEmpty(0d).Max();
@@ -230,6 +248,34 @@ public sealed class TrendChart : Grid
                 canvas.Children.Add(hit);
             }
         }
+    }
+
+    /// <summary>
+    /// Trace progressif de gauche a droite : une decoupe rectangulaire du canevas s'elargit de 0 a
+    /// toute la largeur (0,6 s, courbe commune), puis disparait (le canevas reste borne a sa zone).
+    /// </summary>
+    private void Reveal(double width, double height)
+    {
+        var clip = new RectangleGeometry(new Rect(0d, 0d, 0d, height));
+        canvas.Clip = clip;
+
+        var animation = new System.Windows.Media.Animation.RectAnimation(
+            new Rect(0d, 0d, 0d, height),
+            new Rect(0d, 0d, width, height),
+            new Duration(MotionPolicy.LineRevealDuration))
+        {
+            EasingFunction = Motion.EaseOut,
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd
+        };
+        animation.Completed += (_, _) =>
+        {
+            if (ReferenceEquals(canvas.Clip, clip))
+            {
+                canvas.Clip = null;
+            }
+        };
+
+        clip.BeginAnimation(RectangleGeometry.RectProperty, animation);
     }
 
     private void AddSegment(TrendChartSeries item, PointCollection points)

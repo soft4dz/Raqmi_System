@@ -144,6 +144,8 @@ public partial class GroupDashboardView : UserControl
         NoDecisionText.Visibility = Visibility.Collapsed;
 
         SectionsPanel.Apply(null);
+        BudgetGauge.Value = null;
+        CollectionGauge.Value = null;
         AlertsItemsControl.ItemsSource = null;
         UnitsDataGrid.ItemsSource = null;
         TopUnitsItemsControl.ItemsSource = null;
@@ -603,7 +605,15 @@ public partial class GroupDashboardView : UserControl
             Star(Ratio(headline.PreviousYearValue, scale)),
             Star(1d - Ratio(headline.PreviousYearValue, scale)),
             headline.PreviousYearValue is null || scale <= 0m ? Visibility.Collapsed : Visibility.Visible,
-            tooltip);
+            tooltip)
+        {
+            CountUp = new CountUpValue(value, valueText, frame => headline.Code switch
+            {
+                CockpitHeadlineCodes.Revenue => CockpitFormat.Amount(frame),
+                CockpitHeadlineCodes.CashDays => CockpitFormat.Days(frame),
+                _ => CockpitFormat.Number(frame)
+            })
+        };
     }
 
     private static string FormatHeadlineValue(CockpitHeadline headline, decimal? value) => headline.Code switch
@@ -839,6 +849,7 @@ public partial class GroupDashboardView : UserControl
         }
 
         SectionsPanel.Apply(overview);
+        ApplyGauges(overview);
         HiddenSectionsText.Text = SectionsPanel.HiddenSectionsText;
         HiddenSectionsText.Visibility = string.IsNullOrEmpty(SectionsPanel.HiddenSectionsText) ? Visibility.Collapsed : Visibility.Visible;
 
@@ -1038,6 +1049,40 @@ public partial class GroupDashboardView : UserControl
         };
     }
 
+    /// <summary>
+    /// Les jauges des indicateurs par domaine : realisation du budget A DATE de la periode lue
+    /// (CA valide / objectif de la meme fenetre) et taux d'encaissement de la section Tresorerie ;
+    /// tiret quand le serveur n'a pas de valeur, « n.c. » sans lecture de la tresorerie.
+    /// </summary>
+    private void ApplyGauges(GroupOverviewResponse overview)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var budget = overview.BudgetToDate;
+        BudgetGauge.Value = budget?.AchievementPercent is { } achievement ? (double)achievement : null;
+        BudgetGauge.ToolTip = budget is null
+            ? null
+            : string.Join(
+                Environment.NewLine,
+                new[]
+                {
+                    "CA validé de la période / budget à date de la même période (objectif mensuel × jours couverts / jours du mois).",
+                    string.Format(culture, "CA validé : {0} · budget à date : {1}", FormatAmount(budget.Revenue), FormatAmount(budget.Target))
+                }.Concat(budget.Notes));
+
+        var rate = overview.Sections
+            .SelectMany(section => section.Indicators)
+            .FirstOrDefault(indicator => indicator.Code == KpiCodes.CollectionRate);
+        CollectionGauge.Value = rate is { Withheld: false, Value: { } value } ? (double)value : null;
+        CollectionGauge.ValueText = rate is { Withheld: true } ? "n.c." : null;
+        CollectionGauge.ToolTip = rate is null
+            ? null
+            : rate.Withheld
+                ? "Non communiqué : le taux d'encaissement exige le droit de lecture de la trésorerie."
+                : string.Join(
+                    Environment.NewLine,
+                    new[] { "Encaissements confirmés / CA validé × 100, même période, même périmètre." }.Concat(rate.Notes));
+    }
+
     internal static string FormatAmount(decimal? value) =>
         value is null ? "—" : value.Value.ToString("N2", CultureInfo.CurrentCulture);
 
@@ -1066,6 +1111,11 @@ public partial class GroupDashboardView : UserControl
         Visibility PreviousVisibility,
         string? Tooltip)
     {
+        /// <summary>Le compteur du chiffre-cle (null : texte fixe, jamais anime).</summary>
+        public CountUpValue? CountUp { get; init; }
+
+        public CountUpValue ValueCountUp => CountUp ?? CountUpValue.Static(ValueText);
+
         // Donnee manquante ou retenue : un tiret, la raison en bas de carte, aucune barre.
         public static HeadlineDisplay Missing(string label, string reason, string? tooltip) => new(
             label,

@@ -198,7 +198,7 @@ public sealed class DailyPilotageExporter : IDailyPilotageExporter
                         {
                             var background = stripe ? Zebra : White;
                             stripe = !stripe;
-                            table.Cell().Background(background).Padding(1.5f).Text(DayLabel(row.Date!.Value));
+                            table.Cell().Background(background).Padding(1.5f).Text(ShortDayLabel(row.Date!.Value));
                             MatrixCells(table, row, background, withReceipts, bold: false);
                         }
 
@@ -249,7 +249,8 @@ public sealed class DailyPilotageExporter : IDailyPilotageExporter
             .Background(background)
             .BorderTop(bold ? 1 : 0)
             .BorderColor(Primary)
-            .Padding(1.5f)
+            .PaddingVertical(1.5f)
+            .PaddingHorizontal(3)
             .AlignRight()
             .Text(value is null ? "—" : value.Value.ToString("N0", French));
 
@@ -275,6 +276,9 @@ public sealed class DailyPilotageExporter : IDailyPilotageExporter
         matrix.HotelUnitCode is not null
             ? "unité " + matrix.HotelUnitCode
             : (matrix.IsGroupWide ? "groupe entier, " : "périmètre du compte, ") + matrix.Units.Count + " unité(s)";
+
+    private static string ShortDayLabel(DateOnly date) =>
+        date.ToDateTime(TimeOnly.MinValue).ToString("ddd dd/MM", FrenchCulture);
 
     private static string DayLabel(DateOnly date) =>
         date.ToDateTime(TimeOnly.MinValue).ToString("ddd dd/MM/yyyy", FrenchCulture);
@@ -412,13 +416,13 @@ public sealed class DailyPilotageExporter : IDailyPilotageExporter
             {
                 table.ColumnsDefinition(columns =>
                 {
-                    columns.RelativeColumn(2.2f);
-                    columns.RelativeColumn(2.2f);
-                    columns.RelativeColumn(2.2f);
-                    columns.RelativeColumn(1.5f);
-                    columns.RelativeColumn(2.2f);
+                    columns.RelativeColumn(2f);
+                    columns.RelativeColumn(2.8f);
+                    columns.RelativeColumn(2.4f);
                     columns.RelativeColumn(1.4f);
-                    columns.RelativeColumn(2.2f);
+                    columns.RelativeColumn(2.4f);
+                    columns.RelativeColumn(1.4f);
+                    columns.RelativeColumn(2.4f);
                     columns.RelativeColumn(1.4f);
                 });
 

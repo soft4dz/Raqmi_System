@@ -71,6 +71,8 @@ public partial class DirectionalDashboardView : UserControl
         UnitsDataGrid.ItemsSource = null;
         MainChart.Series = null;
         MainChart.PointTooltips = null;
+        BudgetGauge.Value = null;
+        CollectionGauge.Value = null;
         BudgetNoteText.Visibility = Visibility.Collapsed;
         PeriodSummaryText.Text = string.Empty;
         ScopeSummaryText.Text = "Chiffres du jour, du mois ou de l'année, unité par unité.";
@@ -380,6 +382,7 @@ public partial class DirectionalDashboardView : UserControl
 
         ApplyBudgetNote(dashboard.BudgetMonth);
         ApplyMainChart(dashboard.GroupSeries);
+        ApplyGauges(dashboard);
 
         current.SetStatus(string.Format(culture, "Tableau de bord directionnel du {0:dd/MM/yyyy} chargé.", ToDateTime(dashboard.BusinessDate)));
     }
@@ -411,6 +414,36 @@ public partial class DirectionalDashboardView : UserControl
             month.DaysElapsed > 1 ? "s" : string.Empty,
             month.DaysInMonth);
         BudgetNoteText.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>
+    /// Les deux jauges : realisation du budget A DATE de la periode affichee (CA valide / objectif
+    /// de la fenetre) et taux d'encaissement ; tiret et raison en info-bulle quand le serveur
+    /// n'a pas de valeur (pas de plan, pas de CA valide, tresorerie non lisible).
+    /// </summary>
+    private void ApplyGauges(DirectionalDashboardResponse dashboard)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var budget = dashboard.BudgetToDate;
+        BudgetGauge.Value = ToDouble(budget?.AchievementPercent);
+        BudgetGauge.ToolTip = budget is null
+            ? null
+            : string.Join(
+                Environment.NewLine,
+                new[]
+                {
+                    "CA validé de la période / budget à date de la même période (objectif mensuel × jours couverts / jours du mois).",
+                    string.Format(culture, "CA validé : {0} · budget à date : {1}", FormatAmount(budget.Revenue), FormatAmount(budget.Target))
+                }.Concat(budget.Notes));
+
+        var rate = dashboard.CollectionRate;
+        CollectionGauge.Value = rate is null || rate.Withheld ? null : ToDouble(rate.Value);
+        CollectionGauge.ValueText = rate is { Withheld: true } ? "n.c." : null;
+        CollectionGauge.ToolTip = rate is null
+            ? null
+            : rate.Withheld
+                ? "Non communiqué : le taux d'encaissement exige le droit de lecture de la trésorerie."
+                : CollectionSubLine(rate, dashboard.ComparisonLabel).Tooltip;
     }
 
     private void ApplyMainChart(IReadOnlyCollection<DirectionalChartPoint> points)
@@ -459,7 +492,8 @@ public partial class DirectionalDashboardView : UserControl
                 string.Empty,
                 "Non communiqué : ce chiffre exige le droit de lecture du module source (trésorerie ou créances).",
                 subLine,
-                subLineTooltip);
+                subLineTooltip,
+                CountUpValue.Static("—"));
         }
 
         var tooltip = new List<string> { TileDefinition(tile.Code) };
@@ -490,7 +524,8 @@ public partial class DirectionalDashboardView : UserControl
             "N-1 : " + KpiDisplay.FormatSignedPercent(tile.PreviousYearVariancePercent, culture),
             string.Join(Environment.NewLine, tooltip),
             subLine,
-            subLineTooltip);
+            subLineTooltip,
+            new CountUpValue(tile.Value, valueText, value => FormatTile(tile, value)));
     }
 
     /// <summary>
@@ -658,7 +693,8 @@ public partial class DirectionalDashboardView : UserControl
         string PreviousYearText,
         string Tooltip,
         string SubLineText = "",
-        string? SubLineTooltip = null)
+        string? SubLineTooltip = null,
+        CountUpValue? ValueCountUp = null)
     {
         public bool HasSubLine => SubLineText.Length > 0;
     }

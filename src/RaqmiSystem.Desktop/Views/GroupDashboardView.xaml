@@ -315,7 +315,7 @@
                         <Border Style="{StaticResource CockpitCard}" Margin="0,0,10,0" ToolTip="{Binding Tooltip}">
                             <StackPanel>
                                 <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding ValueText}"
+                                <TextBlock controls:CountUp.Value="{Binding ValueCountUp}"
                                            FontSize="26"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}"
@@ -332,7 +332,7 @@
                                             <ColumnDefinition Width="{Binding FillWidth}" />
                                             <ColumnDefinition Width="{Binding FillRest}" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Height="10" CornerRadius="5" VerticalAlignment="Center" local:ThemeKey.Background="{Binding FillKey}" />
+                                        <Border Height="10" CornerRadius="5" VerticalAlignment="Center" local:ThemeKey.Background="{Binding FillKey}" controls:Reveal.Mode="GrowX" />
                                     </Grid>
                                     <Grid Visibility="{Binding PreviousVisibility}">
                                         <Grid.ColumnDefinitions>
@@ -436,6 +436,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Button Style="{StaticResource CockpitRowButton}"
+                                            controls:Reveal.Mode="FadeIn"
                                             Tag="{Binding Code}"
                                             ToolTip="{Binding RowTooltip}"
                                             AutomationProperties.Name="{Binding RowTooltip}"
@@ -612,6 +613,18 @@
                                    TextWrapping="Wrap"
                                    Margin="0,2,0,0"
                                    Visibility="Collapsed" />
+                        <!-- Jauges de la periode : realisation du budget a date et taux d'encaissement. -->
+                        <Border Style="{StaticResource CockpitCard}" Margin="0,8,10,0" HorizontalAlignment="Left" Width="460">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <controls:HalfGauge x:Name="BudgetGauge" Height="118" Label="Réalisation du budget à date" TargetThreshold="100" WarningThreshold="70" />
+                                <controls:HalfGauge x:Name="CollectionGauge" Grid.Column="2" Height="118" Label="Taux d'encaissement" TargetThreshold="90" WarningThreshold="75" />
+                            </Grid>
+                        </Border>
                         <views:GroupSectionsPanel x:Name="SectionsPanel" Margin="0,8,0,0" />
                     </StackPanel>
                 </Expander>

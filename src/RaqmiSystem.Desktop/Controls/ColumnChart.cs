@@ -60,6 +60,11 @@ public sealed class ColumnChart : Grid
     private readonly TextBlock maxLabel = new();
     private readonly UniformGrid axis = new() { Rows = 1, Margin = new Thickness(0, 4, 0, 0) };
 
+    // Les barres croissent a l'ARRIVEE de nouvelles donnees (Series), pas au redimensionnement
+    // ni au changement de theme : le drapeau est pose par le changement de propriete et consomme
+    // par le premier dessin effectif.
+    private bool growPending;
+
     public ColumnChart()
     {
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -112,7 +117,14 @@ public sealed class ColumnChart : Grid
 
     private static void OnChartChanged(DependencyObject element, DependencyPropertyChangedEventArgs args)
     {
-        ((ColumnChart)element).Redraw();
+        var chart = (ColumnChart)element;
+
+        if (args.Property == SeriesProperty)
+        {
+            chart.growPending = Motion.IsEnabled;
+        }
+
+        chart.Redraw();
     }
 
     private void Redraw()
@@ -168,6 +180,9 @@ public sealed class ColumnChart : Grid
 
         maxLabel.Text = max.ToString(ValueFormat, CultureInfo.CurrentCulture);
 
+        var grow = growPending;
+        growPending = false;
+
         var baseline = new Line { X1 = 0, X2 = width, Y1 = top + usable, Y2 = top + usable, StrokeThickness = 1 };
         baseline.SetResourceReference(Shape.StrokeProperty, "PanelBorderBrush");
         canvas.Children.Add(baseline);
@@ -196,6 +211,18 @@ public sealed class ColumnChart : Grid
                     IsHitTestVisible = false
                 };
                 bar.SetResourceReference(Shape.FillProperty, series[serie].BrushKey);
+
+                if (grow)
+                {
+                    // Croissance depuis la ligne de base, 25 ms de decalage entre barres.
+                    var scale = new ScaleTransform(1d, 0d);
+                    bar.RenderTransformOrigin = new Point(0.5d, 1d);
+                    bar.RenderTransform = scale;
+                    var animation = Motion.Animation(0d, 1d, MotionPolicy.BarGrowDuration, MotionPolicy.StaggerFor(index));
+                    animation.FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd;
+                    scale.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
+                }
+
                 Canvas.SetLeft(bar, left + serie * barWidth);
                 Canvas.SetTop(bar, Y(value));
                 canvas.Children.Add(bar);

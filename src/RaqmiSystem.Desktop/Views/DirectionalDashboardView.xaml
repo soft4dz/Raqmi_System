@@ -143,9 +143,14 @@
             </Grid>
         </Border>
 
-        <!-- ======================== Six tuiles (3 par ligne) ======================== -->
+        <!-- ======================== Six tuiles (3 par ligne) + jauges ======================== -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
         <ItemsControl x:Name="TilesItemsControl"
-                      Grid.Row="2"
                       Focusable="False">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -160,7 +165,7 @@
                         <StackPanel>
                             <TextBlock Text="{Binding Label}"
                                        Style="{StaticResource MetricLabelText}" />
-                            <TextBlock Text="{Binding ValueText}"
+                            <TextBlock controls:CountUp.Value="{Binding ValueCountUp}"
                                        Style="{StaticResource MetricValueText}"
                                        Margin="0,4,0,0" />
                             <TextBlock Text="{Binding ComparisonText}"
@@ -189,6 +194,30 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <!-- Jauges de la periode affichee : realisation du budget A DATE (CA valide / objectif de
+             la meme fenetre, jamais l'objectif annuel) et taux d'encaissement. Valeurs du serveur. -->
+        <Border Grid.Column="1"
+                Style="{StaticResource SubtleCardBorder}"
+                Width="200"
+                Margin="0,0,10,10">
+            <StackPanel VerticalAlignment="Center">
+                <controls:HalfGauge x:Name="BudgetGauge"
+                                    Height="104"
+                                    Thickness="11"
+                                    Label="Réalisation du budget à date"
+                                    TargetThreshold="100"
+                                    WarningThreshold="70" />
+                <controls:HalfGauge x:Name="CollectionGauge"
+                                    Height="104"
+                                    Thickness="11"
+                                    Margin="0,10,0,0"
+                                    Label="Taux d'encaissement"
+                                    TargetThreshold="90"
+                                    WarningThreshold="75" />
+            </StackPanel>
+        </Border>
+        </Grid>
 
         <!-- ======================== Alertes du jour (si non vide) ======================== -->
         <Border x:Name="AlertsBorder"

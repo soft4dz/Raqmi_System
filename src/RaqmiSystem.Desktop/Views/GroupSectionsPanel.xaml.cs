@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Markup;
 using RaqmiSystem.Application.Pilotage;
+using RaqmiSystem.Desktop.Controls;
 using RaqmiSystem.Domain.Kpi;
 
 namespace RaqmiSystem.Desktop.Views;
@@ -176,7 +177,10 @@ public partial class GroupSectionsPanel : UserControl
             previousYearText,
             VarianceBrushKey(indicator.PreviousYearVariancePercent, indicator.Polarity),
             string.Join(" · ", secondary),
-            string.Join(Environment.NewLine, tooltip));
+            string.Join(Environment.NewLine, tooltip))
+        {
+            CountUp = indicator.Value is null ? null : new CountUpValue(indicator.Value, valueText, frame => Format(frame, indicator.Unit, culture))
+        };
     }
 
     internal static string Format(decimal? value, KpiUnit unit, CultureInfo culture)
@@ -203,7 +207,13 @@ public partial class GroupSectionsPanel : UserControl
         string PreviousYearText,
         string PreviousYearBrushKey,
         string SecondaryText,
-        string Tooltip);
+        string Tooltip)
+    {
+        /// <summary>Le compteur de la valeur (null : texte fixe, jamais anime).</summary>
+        public CountUpValue? CountUp { get; init; }
+
+        public CountUpValue ValueCountUp => CountUp ?? CountUpValue.Static(ValueText);
+    }
 
     private sealed class SectionDisplay(
         string code,

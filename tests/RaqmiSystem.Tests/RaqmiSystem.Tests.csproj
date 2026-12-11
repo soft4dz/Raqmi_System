@@ -28,6 +28,15 @@
     </PackageReference>
   </ItemGroup>
 
+  <!-- Regles pures du client WPF (sans WPF : la suite tourne aussi sous Linux) : jauge
+       demi-cercle, compteur des chiffres-cles, politique d'animation, mise en forme KPI. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\RaqmiSystem.Desktop\Controls\HalfGaugeGeometry.cs" Link="Desktop\HalfGaugeGeometry.cs" />
+    <Compile Include="..\..\src\RaqmiSystem.Desktop\Controls\CountUpFormatter.cs" Link="Desktop\CountUpFormatter.cs" />
+    <Compile Include="..\..\src\RaqmiSystem.Desktop\Controls\MotionPolicy.cs" Link="Desktop\MotionPolicy.cs" />
+    <Compile Include="..\..\src\RaqmiSystem.Desktop\KpiDisplay.cs" Link="Desktop\KpiDisplay.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\RaqmiSystem.Api\RaqmiSystem.Api.csproj" />
     <ProjectReference Include="..\..\src\RaqmiSystem.Application\RaqmiSystem.Application.csproj" />
