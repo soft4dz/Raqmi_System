@@ -43,7 +43,7 @@ public sealed class AlertTests(RaqmiApiFactory factory) : IClassFixture<RaqmiApi
             new CreateAnomalyRequest(
                 unit, "Chaudière en défaut", "Le brûleur se met en sécurité toutes les nuits.",
                 AnomalySource.Maintenance, AnomalySeverity.Majeure,
-                DueOn: DateOnly.FromDateTime(DateTime.UtcNow.Date).AddDays(1)),
+                DueOn: Application.Common.BusinessClock.Today().AddDays(1)),
             RaqmiApiFactory.JsonOptions));
 
         var inbox = await Inbox(client);
@@ -82,7 +82,7 @@ public sealed class AlertTests(RaqmiApiFactory factory) : IClassFixture<RaqmiApi
             new CreateAnomalyRequest(
                 unit, "Ascenseur à réviser", "Révision annuelle à programmer.",
                 AnomalySource.Maintenance, AnomalySeverity.Mineure,
-                DueOn: DateOnly.FromDateTime(DateTime.UtcNow.Date)),
+                DueOn: Application.Common.BusinessClock.Today()),
             RaqmiApiFactory.JsonOptions));
 
         // L'administrateur la voit.
@@ -109,7 +109,7 @@ public sealed class AlertTests(RaqmiApiFactory factory) : IClassFixture<RaqmiApi
             new CreateAnomalyRequest(
                 unit, "Joint de fenêtre", "À reprendre avant l'hiver.",
                 AnomalySource.Controle, AnomalySeverity.Mineure,
-                DueOn: DateOnly.FromDateTime(DateTime.UtcNow.Date).AddDays(2)),
+                DueOn: Application.Common.BusinessClock.Today().AddDays(2)),
             RaqmiApiFactory.JsonOptions));
 
         var alert = Assert.Single((await Inbox(client)).Alerts, row => row.SourceReference == anomaly.Reference);
@@ -135,7 +135,7 @@ public sealed class AlertTests(RaqmiApiFactory factory) : IClassFixture<RaqmiApi
             HttpStatusCode.BadRequest,
             (await client.PostAsJsonAsync(
                 "/api/v1/alerts/dismissals",
-                new DismissAlertRequest(alert.Key, DateOnly.FromDateTime(DateTime.UtcNow.Date).AddDays(-1)),
+                new DismissAlertRequest(alert.Key, Application.Common.BusinessClock.Today().AddDays(-1)),
                 RaqmiApiFactory.JsonOptions)).StatusCode);
 
         var restored = await Read<AlertInboxResponse>(await client.PostAsJsonAsync(

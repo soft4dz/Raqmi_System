@@ -187,7 +187,7 @@ public sealed class AccountPreferencesEndpointTests(RaqmiApiFactory factory) : I
         using var admin = await ClientAsync();
         using var muting = await ClientAsync();
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
+        var today = Application.Common.BusinessClock.Today();
         var soon = await AnomalyAsync(admin, unit, "Fuite lente au sous-sol", today.AddDays(1));
         var due = await AnomalyAsync(admin, unit, "Porte coupe-feu bloquée", today);
 
