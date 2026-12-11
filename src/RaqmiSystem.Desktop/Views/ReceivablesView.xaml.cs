@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -421,15 +422,15 @@ public partial class ReceivablesView : UserControl
 
         // Une relance consigne une action deja faite : une date future decrirait
         // quelque chose que personne n'a encore fait. Le serveur applique cette
-        // regle sur SA date du jour, obtenue en UTC (ReceivablesService), et elle
-        // fait foi : le controle local reprend donc la meme horloge, plutot que
-        // DateTime.Today qui, sur un poste en avance sur UTC (UTC+1 apres minuit,
-        // par exemple), accepterait une date que le serveur refuserait ensuite.
+        // regle sur SA date du jour, celle d'Alger (BusinessClock, ReceivablesService),
+        // et elle fait foi : le controle local reprend donc la meme horloge, plutot
+        // que DateTime.Today qui, sur un poste mal regle, accepterait une date que le
+        // serveur refuserait ensuite.
         // Miroir de la regle serveur, jamais une regle differente (charte, 3.9).
-        if (sentAt > DateOnly.FromDateTime(DateTime.UtcNow))
+        if (sentAt > BusinessClock.Today())
         {
             active.SetStatus(
-                "Une relance ne peut pas être datée dans le futur : elle consigne une action déjà effectuée. La date du jour s'apprécie en temps universel, comme sur le serveur.",
+                "Une relance ne peut pas être datée dans le futur : elle consigne une action déjà effectuée. La date du jour s'apprécie à l'heure d'Alger, comme sur le serveur.",
                 isError: true);
             return;
         }
@@ -617,15 +618,9 @@ public partial class ReceivablesView : UserControl
             ? ("StatusValidatedBackgroundBrush", "StatusValidatedForegroundBrush", "Actif")
             : ("StatusDraftBackgroundBrush", "StatusDraftForegroundBrush", "Inactif");
 
-        if (TryFindResource(background) is Brush backgroundBrush)
-        {
-            RiskCustomerStateBadge.Background = backgroundBrush;
-        }
+        RiskCustomerStateBadge.SetResourceReference(Border.BackgroundProperty, background);
 
-        if (TryFindResource(foreground) is Brush foregroundBrush)
-        {
-            RiskCustomerStateBadgeText.Foreground = foregroundBrush;
-        }
+        RiskCustomerStateBadgeText.SetResourceReference(TextBlock.ForegroundProperty, foreground);
 
         RiskCustomerStateBadgeText.Text = label;
     }

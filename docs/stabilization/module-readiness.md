@@ -105,12 +105,12 @@ grâce. Le même tableau est écrit en Markdown dans `GITHUB_STEP_SUMMARY` (ou `
 sortie non nul sur tout échec, messages en français. `-AsOf AAAA-MM-JJ` simule une autre date de référence.
 
 La workflow `.github/workflows/stabilization.yml` exécute ce garde **avant** la compilation, sur chaque PR et
-sur chaque push `stabilization/**` et `reorg/**`, publie le tableau dans le résumé du job, puis compile le
+sur chaque push `main`, `stabilization/**` et `reorg/**`, publie le tableau dans le résumé du job, puis compile le
 client WPF et lance toute la suite de tests.
 
-## Matrice des 30 écrans
+## Matrice des 31 écrans
 
-Sortie du garde au 2026-09-01. Légende : **OK** preuve présente et vérifiée ; **n/a** critère non applicable,
+Sortie du garde au 2026-12-07. Légende : **OK** preuve présente et vérifiée ; **n/a** critère non applicable,
 justifié dans `screens.json` ; **manquante (grâce)** preuve absente couverte par la période de grâce ;
 **à valider** smoke test non joué.
 
@@ -118,45 +118,50 @@ justifié dans `screens.json` ; **manquante (grâce)** preuve absente couverte p
 |---:|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | UnitsTabItem | 3 | 02 | OK | OK | OK | OK | OK | OK (inline) | OK | OK (`unites-hotelieres.md`) | à valider | Functional | Functional |
 | 2 | RevenueTabItem | 4 | 03 | OK | OK | OK | OK | OK | OK (inline) | OK | OK (`recettes-journalieres.md`) | à valider | Functional | Functional |
-| 3 | DashboardTabItem | 24 | 20 | OK | OK | OK | n/a | OK | OK (inline) | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 4 | AuditTabItem | 22, 30 | 15, 22 | OK | OK | OK | OK | OK | OK (inline) | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 5 | ClosingTabItem | 4.5 | 06 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 6 | TreasuryTabItem | 5 | 03 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 7 | CustomersTabItem | 9.2 | 04 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 8 | InvoicesTabItem | 8 | 05 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 9 | SettingsTabItem | 2 | 02 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
+| 3 | DashboardTabItem | 24 | 20 | OK | OK | OK | n/a | OK | OK (inline) | OK | OK (`pilotage.md`) | à valider | Functional | Functional |
+| 4 | AuditTabItem | 22, 30 | 15, 22 | OK | OK | OK | OK | OK | OK (inline) | OK | OK (`journal-audit.md`) | à valider | Functional | Functional |
+| 5 | ClosingTabItem | 4.5 | 06 | OK | OK | OK | OK | OK | OK | OK | OK (`cloture-journaliere.md`) | à valider | Functional | Functional |
+| 6 | TreasuryTabItem | 5 | 03 | OK | OK | OK | OK | OK | OK | OK | OK (`tresorerie.md`) | à valider | Functional | Functional |
+| 7 | CustomersTabItem | 9.2 | 04 | OK | OK | OK | OK | OK | OK | OK | OK (`facturation-clients.md`) | à valider | Functional | Functional |
+| 8 | InvoicesTabItem | 8 | 05 | OK | OK | OK | OK | OK | OK | OK | OK (`facturation-clients.md`) | à valider | Functional | Functional |
+| 9 | SettingsTabItem | 2 | 02 | OK | OK | OK | OK | OK | OK | OK | OK (`parametrage.md`) | à valider | Functional | Functional |
 | 10 | UsersTabItem | 1 | 02 | OK | OK | OK | OK | OK | OK | OK | OK (`docs/security.md`) | à valider | Functional | Functional |
 | 11 | AccountingTabItem | 5.2 | 03 | OK | OK | OK | OK | OK | OK | OK | OK (`comptabilite-scf.md`) | à valider | Functional | Functional |
-| 12 | BudgetTabItem | 6 | 03 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 13 | ReceivablesTabItem | 9 | 03 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 14 | TariffsTabItem | 14.5 | 07 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
+| 12 | BudgetTabItem | 6 | 03 | OK | OK | OK | OK | OK | OK | OK | OK (`budget.md`) | à valider | Functional | Functional |
+| 13 | ReceivablesTabItem | 9 | 03 | OK | OK | OK | OK | OK | OK | OK | OK (`creances-recouvrement.md`) | à valider | Functional | Functional |
+| 14 | TariffsTabItem | 14.5 | 07 | OK | OK | OK | OK | OK | OK | OK | OK (`tarifs-conventions.md`) | à valider | Functional | Functional |
 | 15 | LodgingTabItem | 10 | 06 | OK | OK | OK | OK | OK | OK | OK | OK (`pms-hebergement.md`) | à valider | Functional | Functional |
-| 16 | ApprovalsTabItem | 22.2 | 01 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 17 | ReportsTabItem | 25 | 20 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 18 | BackupTabItem | 28 | 22 | n/a | OK | OK | n/a | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 19 | GroupDashboardTabItem | 24.2 | 20 | n/a | OK | OK | n/a | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 20 | DecCockpitTabItem | 24.4 | 20 | n/a | OK | OK | n/a | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 21 | HousekeepingTabItem | 10.2 | 08 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
+| 16 | ApprovalsTabItem | 22.2 | 01 | OK | OK | OK | OK | OK | OK | OK | OK (`workflows-validations.md`) | à valider | Functional | Functional |
+| 17 | ReportsTabItem | 25 | 20 | OK | OK | OK | OK | OK | OK | OK | OK (`rapports-automatiques.md`) | à valider | Functional | Functional |
+| 18 | BackupTabItem | 28 | 22 | n/a | OK | OK | n/a | OK | OK | OK | OK (`sauvegarde.md`) | à valider | Functional | Functional |
+| 19 | GroupDashboardTabItem | 24.2 | 20 | n/a | OK | OK | n/a | OK | OK | OK | OK (`pilotage.md`) | à valider | Functional | Functional |
+| 20 | DecCockpitTabItem | 24.4 | 20 | n/a | OK | OK | n/a | OK | OK | OK | OK (`pilotage.md`) | à valider | Functional | Functional |
+| 21 | HousekeepingTabItem | 10.2 | 08 | OK | OK | OK | OK | OK | OK | OK | OK (`housekeeping.md`) | à valider | Functional | Functional |
 | 22 | HumanResourcesTabItem | 21 | 13 | OK | OK | OK | OK | OK | OK | OK | OK (`ressources-humaines.md`) | à valider | Functional | Functional |
 | 23 | CrmTabItem | 10.4 | 04 | OK | OK | OK | OK | OK | OK | OK | OK (`crm-experience-client.md`) | à valider | Functional | Functional |
-| 24 | InventoryTabItem | 11 | 11 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 25 | PurchasingTabItem | 12 | 12 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 26 | KitchenTabItem | 11.5 | 10 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 27 | SyncTabItem | 29 | 22 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
-| 28 | MiceTabItem | 10.6 | 09 | OK | OK | OK | OK | OK | OK | OK | manquante (grâce) | à valider | Functional | Functional (grâce doc) |
+| 24 | InventoryTabItem | 11 | 11 | OK | OK | OK | OK | OK | OK | OK | OK (`stocks.md`) | à valider | Functional | Functional |
+| 25 | PurchasingTabItem | 12 | 12 | OK | OK | OK | OK | OK | OK | OK | OK (`achats.md`) | à valider | Functional | Functional |
+| 26 | KitchenTabItem | 11.5 | 10 | OK | OK | OK | OK | OK | OK | OK | OK (`cuisine-haccp.md`) | à valider | Functional | Functional |
+| 27 | SyncTabItem | 29 | 22 | OK | OK | OK | OK | OK | OK | OK | OK (`registre-postes.md`) | à valider | Functional | Functional |
+| 28 | MiceTabItem | 10.6 | 09 | OK | OK | OK | OK | OK | OK | OK | OK (`groupes-mice.md`) | à valider | Functional | Functional |
 | 29 | KpiTabItem | 25.4 | 20 | OK | OK | OK | OK | OK | OK | OK | OK (`bibliotheque-kpi.md`) | à valider | Functional | Functional |
 | 30 | PmsTabItem | 10.1 | 06 | OK | OK | OK | OK | OK | OK | OK | OK (`pms-hebergement.md`) | à valider | Functional | Functional |
+| 31 | FiscaliteTabItem | 5.4 | 03 | OK | OK | OK | OK | OK | OK | OK | OK (`fiscalite.md`) | à valider | Functional | Functional |
 
-Bilan : 30 écrans Functional (9 avec fiche, 21 en grâce documentation), 0 Technical Preview, 0 Planned,
-**0 Production Ready**. Les entrées `Planifié` du catalogue (19) sont Planned et n'ont pas d'écran ; elles ne
+Bilan : 31 écrans Functional, **tous avec leur fiche** (aucun en grâce documentation depuis le
+2026-12-07), 0 Technical Preview, 0 Planned, **0 Production Ready**. La ligne 31 (Fiscalité) a été ajoutée
+le 2026-12-07 avec ses tests et sa fiche. Trois fiches couvrent plusieurs écrans : `pilotage.md` (3, 19,
+20), `facturation-clients.md` (7, 8) et `pms-hebergement.md` (15, 30).
+Les entrées `Planifié` du catalogue (18 depuis le passage de la Fiscalité en Disponible) sont Planned et n'ont pas d'écran ; elles ne
 figurent pas dans `screens.json`.
 
 Précisions issues de la relecture du code :
 
 - `ReportsTabItem` : l'ancienne matrice marquait DB = N/A ; c'est inexact, le journal des exécutions est
   persisté dans `reporting.report_executions`. Corrigé.
-- `AuditTabItem` : les tests cités prouvent l'écriture du journal comme effet de bord ; aucun test ne couvre
-  la route de consultation `GET /audit` ni la purge. À compléter avant tout passage à Production Ready.
+- `AuditTabItem` : les tests cités prouvent l'écriture du journal comme effet de bord. La purge est couverte
+  depuis le 2026-12-07 (refus sous 30 jours et 403 sur SQLite, purge tracée sur PostgreSQL réel en CI) ;
+  la route de consultation `GET /audit` n'a toujours aucun test dédié. À compléter avant Production Ready.
 - `UnitsTabItem`, `ReceivablesTabItem` : aucun test d'endpoint dédié ; seuls les tests de domaine/service
   existent.
 - `BackupTabItem`, `GroupDashboardTabItem`, `DecCockpitTabItem` : Domain `n/a` justifié (règles portées par
@@ -171,21 +176,15 @@ Précisions issues de la relecture du code :
 
 ## Période de grâce documentation
 
-21 écrans Disponibles avant le lot 1.3 n'ont pas de fiche `docs/modules/*.md`. Leur preuve Documentation est
-**manquante** — ce n'est pas une erreur de saisie, et la matrice ne le maquille pas. Pour ne pas casser la CI
-sur ce seul motif, `screens.json` porte une grâce explicite et datée :
+**Liste vidée le 2026-12-07.** 21 écrans Disponibles avant le lot 1.3 n'avaient pas de fiche
+`docs/modules/*.md` ; `screens.json` portait pour eux une grâce explicite, datée jusqu'au **2026-12-31**. Les 21
+fiches ont été écrites (18 fichiers, certains écrans d'un même domaine partageant une fiche) et
+`documentationGrace.screens` est désormais vide. Le garde passe donc aussi avec `-AsOf 2027-01-01`.
 
-- `documentationGrace.until` : **2026-12-31** ;
-- `documentationGrace.screens` : DashboardTabItem, AuditTabItem, ClosingTabItem, TreasuryTabItem,
-  CustomersTabItem, InvoicesTabItem, SettingsTabItem, BudgetTabItem, ReceivablesTabItem, TariffsTabItem,
-  ApprovalsTabItem, ReportsTabItem, BackupTabItem, GroupDashboardTabItem, DecCockpitTabItem,
-  HousekeepingTabItem, InventoryTabItem, PurchasingTabItem, KitchenTabItem, SyncTabItem, MiceTabItem.
-
-Règles : la grâce ne s'applique qu'aux écrans listés ; un écran nouveau sans fiche n'en bénéficie pas ; passé
-la date, chaque écran encore listé retombe en Technical Preview et le garde échoue (vérifiable dès aujourd'hui
-avec `-AsOf 2027-01-01`) ; prolonger la date exige un commit motivé sur `screens.json` ; un écran qui reçoit
-sa fiche doit être retiré de la liste (le garde l'avertit). Le lot 1.4 (documentation) a la charge de vider
-cette liste.
+Le mécanisme reste en place. Règles : la grâce ne s'applique qu'aux écrans listés ; un écran nouveau sans
+fiche n'en bénéficie pas ; passé la date, chaque écran encore listé retombe en Technical Preview et le garde
+échoue ; y ajouter un écran ou prolonger la date exige un commit motivé sur `screens.json` ; un écran qui
+reçoit sa fiche doit être retiré de la liste (le garde l'avertit).
 
 ## Protocole de smoke test
 

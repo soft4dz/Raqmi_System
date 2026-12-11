@@ -3,6 +3,7 @@ using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Organization;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Organization;
+using RaqmiSystem.Infrastructure.Billing;
 using RaqmiSystem.Infrastructure.Persistence;
 using System.Text.Json;
 
@@ -67,6 +68,8 @@ public sealed class HotelUnitService(
                 request.UnitType,
                 request.DisplayOrder,
                 request.Sector ?? BusinessSector.Hospitality);
+
+            unit.ChangeDocumentPrefix(request.DocumentPrefix);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {
@@ -81,6 +84,13 @@ public sealed class HotelUnitService(
             return ApplicationResult<HotelUnitResponse>.Conflict("Hotel unit code already exists.");
         }
 
+        if (unit.DocumentPrefix is not null
+            && await FindUnitNumberingUnderAsync(unit.DocumentPrefix, unit.Code, cancellationToken) is { } holder)
+        {
+            return ApplicationResult<HotelUnitResponse>.Conflict(
+                $"Le prefixe de numerotation {unit.DocumentPrefix} est deja celui de l'etablissement {holder}.");
+        }
+
         var now = DateTimeOffset.UtcNow;
         unit.MarkCreated(context.UserName, now);
         dbContext.HotelUnits.Add(unit);
@@ -89,7 +99,7 @@ public sealed class HotelUnitService(
             "organization.hotel_unit.created",
             unit,
             context,
-            new { unit.Code, unit.Name, UnitType = unit.UnitType.ToString(), Sector = unit.Sector.ToString(), unit.DisplayOrder },
+            new { unit.Code, unit.Name, UnitType = unit.UnitType.ToString(), Sector = unit.Sector.ToString(), unit.DisplayOrder, unit.DocumentPrefix },
             cancellationToken);
 
         return ApplicationResult<HotelUnitResponse>.Success(Map(unit));
@@ -126,13 +136,24 @@ public sealed class HotelUnitService(
             return ApplicationResult<HotelUnitResponse>.Validation(ex.Message);
         }
 
+        // Préfixe absent = inchangé. Sinon, il ne change que s'il n'a encore servi à aucune pièce.
+        if (request.DocumentPrefix is not null)
+        {
+            var prefixFailure = await ChangeDocumentPrefixAsync(unit, request.DocumentPrefix, cancellationToken);
+
+            if (prefixFailure is not null)
+            {
+                return prefixFailure;
+            }
+        }
+
         unit.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
 
         await WriteAuditAsync(
             "organization.hotel_unit.updated",
             unit,
             context,
-            new { unit.Code, unit.Name, UnitType = unit.UnitType.ToString(), Sector = unit.Sector.ToString(), unit.DisplayOrder, unit.IsActive },
+            new { unit.Code, unit.Name, UnitType = unit.UnitType.ToString(), Sector = unit.Sector.ToString(), unit.DisplayOrder, unit.IsActive, unit.DocumentPrefix },
             cancellationToken);
 
         return ApplicationResult<HotelUnitResponse>.Success(Map(unit));
@@ -193,7 +214,69 @@ public sealed class HotelUnitService(
             unit.CreatedAt,
             unit.CreatedBy,
             unit.UpdatedAt,
-            unit.UpdatedBy);
+            unit.UpdatedBy,
+            unit.DocumentPrefix,
+            unit.EffectiveDocumentPrefix);
+    }
+
+    /// <summary>
+    /// Change le préfixe de numérotation, ou rend le refus. Le préfixe est figé dès que
+    /// l'établissement a numéroté une pièce dans sa série : une série ne change pas de préfixe en
+    /// cours de route, et un préfixe abandonné repris par un autre établissement redonnerait des
+    /// numéros déjà émis. Il ne peut pas non plus être celui (choisi ou dérivé) d'un autre établissement.
+    /// </summary>
+    private async Task<ApplicationResult<HotelUnitResponse>?> ChangeDocumentPrefixAsync(
+        HotelUnit unit,
+        string requestedPrefix,
+        CancellationToken cancellationToken)
+    {
+        var before = unit.EffectiveDocumentPrefix;
+
+        try
+        {
+            unit.ChangeDocumentPrefix(requestedPrefix);
+        }
+        catch (ArgumentException ex)
+        {
+            return ApplicationResult<HotelUnitResponse>.Validation(ex.Message);
+        }
+
+        if (unit.EffectiveDocumentPrefix == before)
+        {
+            return null;
+        }
+
+        if (await DocumentNumbering.HasNumberedDocumentsAsync(dbContext, unit.Code, cancellationToken))
+        {
+            return ApplicationResult<HotelUnitResponse>.Conflict(
+                $"L'etablissement {unit.Code} a deja numerote des pieces sous le prefixe {before} : " +
+                "le prefixe de numerotation est fige.");
+        }
+
+        if (await FindUnitNumberingUnderAsync(unit.EffectiveDocumentPrefix, unit.Code, cancellationToken) is { } holder)
+        {
+            return ApplicationResult<HotelUnitResponse>.Conflict(
+                $"Le prefixe de numerotation {unit.EffectiveDocumentPrefix} est deja celui de l'etablissement {holder}.");
+        }
+
+        return null;
+    }
+
+    /// <summary>Le code de l'AUTRE établissement qui numérote sous ce préfixe, ou nul.</summary>
+    private async Task<string?> FindUnitNumberingUnderAsync(
+        string prefix,
+        string exceptUnitCode,
+        CancellationToken cancellationToken)
+    {
+        var others = await dbContext.HotelUnits
+            .AsNoTracking()
+            .Where(other => other.Code != exceptUnitCode)
+            .Select(other => new { other.Code, other.DocumentPrefix })
+            .ToArrayAsync(cancellationToken);
+
+        return others
+            .FirstOrDefault(other => (other.DocumentPrefix ?? HotelUnit.DeriveDocumentPrefix(other.Code)) == prefix)
+            ?.Code;
     }
 
     private static string NormalizeCodeOrEmpty(string code)

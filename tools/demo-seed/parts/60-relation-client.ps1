@@ -76,16 +76,19 @@ foreach ($customer in $script:Customers) {
 
     # Points de fidelite : un cumul, puis une conversion pour une partie des clients. Un
     # compte qui n'a que des gains ne montre pas la moitie du mecanisme.
+    $earnedPoints = Get-RandomInt 400 9000
     $earned = Invoke-Api -Method POST -Path ('/crm/loyalty/accounts/' + $customer.Code + '/earn') -Token $tokenAlger -Body @{
-        points     = (Get-RandomInt 400 9000)
+        points     = $earnedPoints
         occurredOn = (Get-Date-Text $script:Today.AddDays(-(Get-RandomInt 5 120)))
         reason     = 'Points acquis sur sejours de l''annee'
     } -Quiet
 
+    # La conversion ne depasse jamais la moitie du cumul (l'API refuse de convertir plus de
+    # points que le client n'en detient) et elle est datee apres le cumul (au plus 4 jours).
     if ($null -ne $earned -and $customerIndex % 4 -eq 0) {
         $null = Invoke-Api -Method POST -Path ('/crm/loyalty/accounts/' + $customer.Code + '/redeem') -Token $tokenAlger -Body @{
-            points     = (Get-RandomInt 200 1500)
-            occurredOn = (Get-Date-Text $script:Today.AddDays(-(Get-RandomInt 1 30)))
+            points     = [math]::Min((Get-RandomInt 200 1500), [math]::Floor($earnedPoints / 2))
+            occurredOn = (Get-Date-Text $script:Today.AddDays(-(Get-RandomInt 1 4)))
             reason     = 'Conversion en nuitee offerte'
         } -Quiet
     }
@@ -242,11 +245,11 @@ Write-Detail ($spaces.Count.ToString() + ' salles et espaces evenementiels')
 
 $events = @(
     @{ Ref = 'EVT-2026-001'; Unit = 'ALG-CEN'; Space = 'SAL-ATLAS'; Customer = 'CL-0001'; Title = 'Convention annuelle des cadres'; Day = -18; Start = '09:00'; Duration = 480; Attendance = 180; Style = 'Theatre'; Action = 'Invoiced' },
-    @{ Ref = 'EVT-2026-002'; Unit = 'ALG-CEN'; Space = 'SAL-HOGGAR'; Customer = 'CL-0016'; Title = 'Seminaire de formation bancaire'; Day = -9; Start = '08:30'; Duration = 420; Attendance = 70; Style = 'Classe'; Action = 'Invoiced' },
-    @{ Ref = 'EVT-2026-003'; Unit = 'ALG-CEN'; Space = 'SAL-CONSEIL'; Customer = 'CL-0007'; Title = 'Conseil d''administration'; Day = 3; Start = '10:00'; Duration = 240; Attendance = 18; Style = 'U'; Action = 'Confirmed' },
+    @{ Ref = 'EVT-2026-002'; Unit = 'ALG-CEN'; Space = 'SAL-HOGGAR'; Customer = 'CL-0016'; Title = 'Seminaire de formation bancaire'; Day = -9; Start = '08:30'; Duration = 420; Attendance = 70; Style = 'Classroom'; Action = 'Invoiced' },
+    @{ Ref = 'EVT-2026-003'; Unit = 'ALG-CEN'; Space = 'SAL-CONSEIL'; Customer = 'CL-0007'; Title = 'Conseil d''administration'; Day = 3; Start = '10:00'; Duration = 240; Attendance = 18; Style = 'UShape'; Action = 'Confirmed' },
     @{ Ref = 'EVT-2026-004'; Unit = 'ORN-COR'; Space = 'SAL-MURDJ'; Customer = 'CL-0005'; Title = 'Journee d''etude wilaya'; Day = 7; Start = '09:00'; Duration = 360; Attendance = 140; Style = 'Theatre'; Action = 'Confirmed' },
     @{ Ref = 'EVT-2026-005'; Unit = 'ORN-COR'; Space = 'SAL-CORNI'; Customer = 'CL-0015'; Title = 'Diner de gala agences partenaires'; Day = 14; Start = '19:30'; Duration = 300; Attendance = 110; Style = 'Banquet'; Action = 'Confirmed' },
-    @{ Ref = 'EVT-2026-006'; Unit = 'TIP-AZU'; Space = 'SAL-AZUR'; Customer = 'CL-0009'; Title = 'Atelier des architectes'; Day = 21; Start = '09:30'; Duration = 300; Attendance = 60; Style = 'Classe'; Action = 'Draft' },
+    @{ Ref = 'EVT-2026-006'; Unit = 'TIP-AZU'; Space = 'SAL-AZUR'; Customer = 'CL-0009'; Title = 'Atelier des architectes'; Day = 21; Start = '09:30'; Duration = 300; Attendance = 60; Style = 'Classroom'; Action = 'Draft' },
     @{ Ref = 'EVT-2026-007'; Unit = 'BEJ-CAP'; Space = 'SAL-PONTON'; Customer = 'CL-0004'; Title = 'Reception de fin de saison'; Day = 28; Start = '18:00'; Duration = 240; Attendance = 55; Style = 'Cocktail'; Action = 'Draft' },
     @{ Ref = 'EVT-2026-008'; Unit = 'ALG-CEN'; Space = 'SAL-HOGGAR'; Customer = 'CL-0006'; Title = 'Colloque universitaire'; Day = 35; Start = '08:00'; Duration = 540; Attendance = 85; Style = 'Theatre'; Action = 'Confirmed' },
     @{ Ref = 'EVT-2026-009'; Unit = 'ALG-CEN'; Space = 'SAL-ATLAS'; Customer = 'CL-0014'; Title = 'Presentation reseau distributeurs'; Day = -35; Start = '09:00'; Duration = 420; Attendance = 160; Style = 'Theatre'; Action = 'Cancelled' },

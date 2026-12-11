@@ -1,6 +1,7 @@
-﻿using System.Data;
+using System.Data;
 using System.Globalization;
 using System.Linq.Expressions;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Billing;
 using RaqmiSystem.Application.Common;
@@ -38,8 +39,17 @@ namespace RaqmiSystem.Infrastructure.Mice;
 public sealed partial class MiceService(
     RaqmiDbContext dbContext,
     IBillingService billingService,
-    ILodgingService lodgingService) : IMiceService
+    ILodgingService lodgingService,
+    IAuditLogWriter auditLogWriter) : IMiceService
 {
+    // Tables tracees au journal d'audit : chaque ecriture du module y laisse sa ligne, ecrite dans
+    // la meme sauvegarde que le changement (AuditLogWriter enregistre le tout en une fois).
+    private const string FunctionSpacesEntity = "lodging.function_spaces";
+
+    private const string EventBookingsEntity = "lodging.event_bookings";
+
+    private const string RoomAllotmentsEntity = "lodging.room_allotments";
+
     private const string SpaceNotFound = "L'espace de reception est introuvable.";
 
     private const string EventNotFound = "L'evenement est introuvable.";
@@ -139,6 +149,13 @@ public sealed partial class MiceService(
         space.MarkCreated(context.UserName, nowUtc);
 
         dbContext.FunctionSpaces.Add(space);
+        await WriteAuditAsync(
+            "mice.function_space.created",
+            FunctionSpacesEntity,
+            space.Id,
+            context,
+            new { space.HotelUnitCode, space.Code, space.Label, space.MaxAttendance, space.AreaSquareMeters },
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<FunctionSpaceResponse>.Success(Map(space, 0));
@@ -168,6 +185,13 @@ public sealed partial class MiceService(
         }
 
         space.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
+        await WriteAuditAsync(
+            "mice.function_space.updated",
+            FunctionSpacesEntity,
+            space.Id,
+            context,
+            new { space.HotelUnitCode, space.Code, space.Label, space.MaxAttendance, space.AreaSquareMeters },
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<FunctionSpaceResponse>.Success(Map(space, 0));
@@ -189,6 +213,13 @@ public sealed partial class MiceService(
 
         space.SetActive(isActive);
         space.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
+        await WriteAuditAsync(
+            isActive ? "mice.function_space.activated" : "mice.function_space.deactivated",
+            FunctionSpacesEntity,
+            space.Id,
+            context,
+            new { space.HotelUnitCode, space.Code },
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<FunctionSpaceResponse>.Success(Map(space, 0));
@@ -360,6 +391,23 @@ public sealed partial class MiceService(
             booking.MarkCreated(context.UserName, DateTimeOffset.UtcNow);
             dbContext.EventBookings.Add(booking);
 
+            await WriteAuditAsync(
+                "mice.event.created",
+                EventBookingsEntity,
+                booking.Id,
+                context,
+                new
+                {
+                    booking.HotelUnitCode,
+                    booking.Reference,
+                    booking.FunctionSpaceCode,
+                    booking.CustomerCode,
+                    booking.EventDate,
+                    booking.OccupiedFrom,
+                    booking.OccupiedTo,
+                    booking.ExpectedAttendance
+                },
+                cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -409,6 +457,13 @@ public sealed partial class MiceService(
         }
 
         booking.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
+        await WriteAuditAsync(
+            "mice.event.updated",
+            EventBookingsEntity,
+            booking.Id,
+            context,
+            new { booking.Reference, booking.Title, SetupStyle = booking.SetupStyle.ToString(), booking.ExpectedAttendance },
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<EventBookingResponse>.Success(await MapAsync(booking, cancellationToken));
@@ -490,6 +545,21 @@ public sealed partial class MiceService(
 
             booking.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
 
+            await WriteAuditAsync(
+                "mice.event.rescheduled",
+                EventBookingsEntity,
+                booking.Id,
+                context,
+                new
+                {
+                    booking.Reference,
+                    PreviousFunctionSpaceCode = previousSpace,
+                    booking.FunctionSpaceCode,
+                    booking.EventDate,
+                    booking.OccupiedFrom,
+                    booking.OccupiedTo
+                },
+                cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -523,6 +593,13 @@ public sealed partial class MiceService(
         }
 
         booking.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
+        await WriteAuditAsync(
+            "mice.event.confirmed",
+            EventBookingsEntity,
+            booking.Id,
+            context,
+            new { booking.Reference, booking.FunctionSpaceCode, booking.EventDate },
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<EventBookingResponse>.Success(await MapAsync(booking, cancellationToken));
@@ -555,6 +632,13 @@ public sealed partial class MiceService(
         }
 
         booking.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
+        await WriteAuditAsync(
+            "mice.event.cancelled",
+            EventBookingsEntity,
+            booking.Id,
+            context,
+            new { booking.Reference, booking.FunctionSpaceCode, booking.EventDate, Reason = booking.CancelReason },
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<EventBookingResponse>.Success(await MapAsync(booking, cancellationToken));
@@ -596,6 +680,18 @@ public sealed partial class MiceService(
         }
 
         booking.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
+        await WriteAuditAsync(
+            "mice.event.lines_replaced",
+            EventBookingsEntity,
+            booking.Id,
+            context,
+            new
+            {
+                booking.Reference,
+                LineCount = materialized.Count,
+                TotalExclVat = materialized.Sum(line => line.Quantity * line.UnitPrice)
+            },
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<EventBookingResponse>.Success(await MapAsync(booking, cancellationToken));
@@ -635,6 +731,13 @@ public sealed partial class MiceService(
         }
 
         booking.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
+        await WriteAuditAsync(
+            "mice.event.schedule_replaced",
+            EventBookingsEntity,
+            booking.Id,
+            context,
+            new { booking.Reference, ItemCount = materialized.Count },
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<EventBookingResponse>.Success(await MapAsync(booking, cancellationToken));
@@ -647,13 +750,59 @@ public sealed partial class MiceService(
         OperationContext context,
         CancellationToken cancellationToken)
     {
-        var booking = await LoadEventAsync(id, tracking: true, cancellationToken);
+        // Le controle "pas encore facture" et le rattachement de la facture tiennent dans une
+        // transaction Serializable, avec un claim conditionnel (invoice_id IS NULL et statut
+        // Confirme) evalue par la base : deux demandes concurrentes liraient toutes deux un
+        // evenement non facture et creeraient deux factures - deux numeros legaux pour une seule
+        // prestation. Le perdant repart en 409 sans rien avoir ecrit (meme patron que
+        // FolioInvoicingService.InvoiceFolioAsync).
+        EventBooking booking;
 
-        if (booking is null)
+        try
         {
-            return ApplicationResult<EventBookingResponse>.NotFound(EventNotFound);
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+            var loaded = await LoadEventAsync(id, tracking: true, cancellationToken);
+
+            if (loaded is null)
+            {
+                return ApplicationResult<EventBookingResponse>.NotFound(EventNotFound);
+            }
+
+            booking = loaded;
+
+            var refusal = await InvoiceClaimedEventAsync(booking, context, cancellationToken);
+
+            if (refusal is not null)
+            {
+                return refusal;
+            }
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception.IsSerializationFailure())
+        {
+            return ApplicationResult<EventBookingResponse>.Conflict(
+                "Cet evenement etait facture par une operation concurrente : la facturation a ete annulee et rien n'a ete ecrit.");
         }
 
+        return ApplicationResult<EventBookingResponse>.Success(await MapAsync(booking, cancellationToken));
+    }
+
+    /// <summary>
+    /// Le corps de la facturation, DANS la transaction ouverte par <see cref="InvoiceEventAsync"/> :
+    /// controles, claim conditionnel, creation de la facture par le module Facturation et
+    /// rattachement. Rend le refus a renvoyer, ou null si l'evenement est facture (reste a
+    /// enregistrer et a valider la transaction).
+    /// </summary>
+    private async Task<ApplicationResult<EventBookingResponse>?> InvoiceClaimedEventAsync(
+        EventBooking booking,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
         if (booking.IsInvoiced)
         {
             return ApplicationResult<EventBookingResponse>.Conflict(
@@ -670,6 +819,14 @@ public sealed partial class MiceService(
         {
             return ApplicationResult<EventBookingResponse>.Validation(
                 "Cet evenement ne porte aucune ligne chiffree : il n'y a rien a facturer.");
+        }
+
+        var now = DateTimeOffset.UtcNow;
+
+        if (!await TryClaimUninvoicedEventAsync(booking.Id, now, cancellationToken))
+        {
+            return ApplicationResult<EventBookingResponse>.Conflict(
+                "Cet evenement vient d'etre facture ou modifie par une operation concurrente : rien n'a ete ecrit.");
         }
 
         // La facture est creee PAR LE MODULE FACTURATION. On ne reimplemente ni la numerotation, ni
@@ -708,13 +865,65 @@ public sealed partial class MiceService(
             return ApplicationResult<EventBookingResponse>.Conflict(ex.Message);
         }
 
-        booking.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        booking.MarkUpdated(context.UserName, now);
 
-        return ApplicationResult<EventBookingResponse>.Success(await MapAsync(booking, cancellationToken));
+        // La ligne d'audit part dans la transaction de facturation ouverte par l'appelant : une
+        // facturation refusee par la concurrence ne laisse aucune trace d'evenement facture.
+        await WriteAuditAsync(
+            "mice.event.invoiced",
+            EventBookingsEntity,
+            booking.Id,
+            context,
+            new { booking.Reference, InvoiceId = invoice.Value.Id, invoice.Value.TotalInclVat },
+            cancellationToken);
+
+        return null;
+    }
+
+    /// <summary>
+    /// Forme atomique de "cet evenement confirme n'est pas encore facture" : la clause WHERE d'un
+    /// UPDATE conditionnel, evaluee par la base a l'instant du claim. La seule colonne ecrite est
+    /// celle que le rattachement estampille de toute facon.
+    /// </summary>
+    private async Task<bool> TryClaimUninvoicedEventAsync(Guid bookingId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var claimedRows = await dbContext.EventBookings
+            .Where(current => current.Id == bookingId
+                && current.InvoiceId == null
+                && current.Status == EventBookingStatus.Confirmed)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(current => current.UpdatedAt, now),
+                cancellationToken);
+
+        return claimedRows == 1;
     }
 
     // ------------------------------------ Interne ------------------------------------
+
+    /// <summary>
+    /// Ajoute la ligne d'audit d'une ecriture du module. AuditLogWriter enregistre le contexte EF
+    /// en entier : la ligne part dans la meme sauvegarde que le changement qu'elle decrit, et dans
+    /// la meme transaction quand l'appelant en a ouvert une (creation et deplacement d'evenement).
+    /// </summary>
+    private Task WriteAuditAsync(
+        string action,
+        string entityName,
+        Guid entityId,
+        OperationContext context,
+        object details,
+        CancellationToken cancellationToken)
+    {
+        return auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                context.UserId,
+                context.UserName,
+                action,
+                entityName,
+                entityId.ToString(),
+                context.IpAddress,
+                JsonSerializer.Serialize(details)),
+            cancellationToken);
+    }
 
     /// <summary>
     /// Chevauchement de deux fenetres d'occupation, montage et demontage compris. Le test est

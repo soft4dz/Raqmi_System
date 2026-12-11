@@ -375,15 +375,9 @@ public partial class BudgetView : UserControl
             _ => ("StatusDraftBackgroundBrush", "StatusDraftForegroundBrush", "Aucun plan")
         };
 
-        if (TryFindResource(background) is Brush backgroundBrush)
-        {
-            PlanStatusBadge.Background = backgroundBrush;
-        }
+        PlanStatusBadge.SetResourceReference(Border.BackgroundProperty, background);
 
-        if (TryFindResource(foreground) is Brush foregroundBrush)
-        {
-            PlanStatusBadgeText.Foreground = foregroundBrush;
-        }
+        PlanStatusBadgeText.SetResourceReference(TextBlock.ForegroundProperty, foreground);
 
         PlanStatusBadgeText.Text = label;
 
@@ -788,11 +782,8 @@ public partial class BudgetView : UserControl
             _ => "TextPrimaryBrush"
         };
 
-        if (TryFindResource(key) is Brush brush)
-        {
-            TotalVarianceTextBlock.Foreground = brush;
-            TotalVariancePercentageTextBlock.Foreground = brush;
-        }
+        TotalVarianceTextBlock.SetResourceReference(TextBlock.ForegroundProperty, key);
+        TotalVariancePercentageTextBlock.SetResourceReference(TextBlock.ForegroundProperty, key);
     }
 
     private void ClearVariance(string emptyHint)

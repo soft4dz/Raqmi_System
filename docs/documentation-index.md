@@ -5,6 +5,7 @@
 - [Architecture fonctionnelle cible — audit et plan de migration](architecture-fonctionnelle-cible.md)
 - [Dossier de réorganisation fonctionnelle — audit, cartographies, mapping, dépendances, risques, plan](reorganisation/README.md)
 - [Architecture technique](architecture.md)
+- [Versionnage du produit — source unique, lecture à l'exécution, montée de version](versionnage.md)
 - [Matrice de readiness](stabilization/module-readiness.md)
 - [Catalogue des modules](modules-catalog.md)
 - [Périmètre fonctionnel cible](perimetre-fonctionnel-cible.md)

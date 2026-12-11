@@ -1,0 +1,395 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.DevicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             FontFamily="{StaticResource AppFontFamily}"
+             Background="Transparent"
+             AutomationProperties.Name="Matériels déclarés"
+             d:DesignWidth="1200"
+             d:DesignHeight="820">
+
+    <!-- ============================================================================
+         Materiels declares (module 13.5).
+
+         CE MODULE NE PILOTE RIEN, ET L'ECRAN LE DIT EN PREMIER. Il n'ouvre aucune
+         porte, ne compose aucun numero, n'envoie aucun ticket et n'encode aucune
+         carte : chacun de ces gestes suppose le protocole proprietaire d'un
+         constructeur, sous licence, et le produit n'en detient aucun.
+
+         Ce qu'il fait, et qui manquait : le REGISTRE de ce qui est installe,
+         l'ESSAI DE JOIGNABILITE des materiels reseau, et la MAIN COURANTE de ces
+         essais. Un exploitant qui doit dire a un installateur « la serrure du 204
+         ne repond plus depuis mardi 14 h » a enfin de quoi le dire.
+
+         Le bandeau en tete de l'ecran porte cette limite en toutes lettres plutot
+         que de la laisser en note de bas de page : un module nomme « integrations
+         materielles » laisse spontanement croire le contraire, et un exploitant qui
+         le croit ne commande pas le logiciel de serrure dont il a besoin.
+         ============================================================================ -->
+
+    <UserControl.Resources>
+        <Style x:Key="FieldHintText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="ScopeNoticeBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,10" />
+        </Style>
+
+        <Style x:Key="ScopeNoticeText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="*" MinHeight="200" />
+        </Grid.RowDefinitions>
+
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="16" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel>
+                    <StackPanel>
+                        <TextBlock Text="Matériels déclarés" Style="{StaticResource PageTitleText}" />
+                        <TextBlock Text="Serrures, PBX, TPE et imprimantes : registre, joignabilité et main courante"
+                                   Style="{StaticResource SubtitleText}"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal"
+                                DockPanel.Dock="Right"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                        <CheckBox x:Name="IncludeRetiredCheckBox"
+                                  Content="Inclure les matériels retirés"
+                                  ToolTip="Afficher aussi les matériels retirés du service"
+                                  AutomationProperties.Name="Inclure les matériels retirés du service"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,14,0"
+                                  Click="IncludeRetiredCheckBox_Click" />
+                        <Button x:Name="RefreshDevicesButton"
+                                Content="Actualiser"
+                                Style="{StaticResource SecondaryButton}"
+                                ToolTip="Recharger le registre des matériels"
+                                AutomationProperties.Name="Actualiser le registre des matériels"
+                                Click="RefreshDevicesButton_Click" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- La limite du module, en tête et en toutes lettres. -->
+                <Border Grid.Row="1" Style="{StaticResource ScopeNoticeBorder}" Margin="0,14,0,0">
+                    <TextBlock Style="{StaticResource ScopeNoticeText}"
+                               Text="Ce module ne pilote aucun équipement : il n'ouvre pas de porte, ne compose pas de numéro, n'imprime rien et n'encode aucune carte — chacun de ces gestes demande le protocole du constructeur, sous licence. Il tient le registre de ce qui est installé, éprouve la joignabilité des matériels réseau, et garde la main courante de ces essais." />
+                </Border>
+
+                <Grid Grid.Row="3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1.1*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource SubtleCardBorder}" Padding="16">
+                        <StackPanel>
+                            <TextBlock x:Name="FormTitleTextBlock"
+                                       Text="Déclarer un matériel"
+                                       Style="{StaticResource SubsectionTitleText}" />
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Code" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="CodeTextBox" MaxLength="40" Tag="SERR-204"
+                                             ToolTip="Code du matériel, unique dans son unité"
+                                             AutomationProperties.Name="Code du matériel"
+                                             AutomationProperties.IsRequiredForForm="True" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Unité hôtelière" Style="{StaticResource LabelText}" />
+                                    <ComboBox x:Name="UnitComboBox"
+                                              DisplayMemberPath="Label"
+                                              SelectedValuePath="Code"
+                                              AutomationProperties.Name="Unité hôtelière du matériel"
+                                              AutomationProperties.IsRequiredForForm="True" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Type" Style="{StaticResource LabelText}" />
+                                    <ComboBox x:Name="KindComboBox"
+                                              DisplayMemberPath="Label"
+                                              SelectedValuePath="Value"
+                                              AutomationProperties.Name="Type de matériel"
+                                              AutomationProperties.IsRequiredForForm="True" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Liaison" Style="{StaticResource LabelText}" />
+                                    <ComboBox x:Name="LinkComboBox"
+                                              DisplayMemberPath="Label"
+                                              SelectedValuePath="Value"
+                                              ToolTip="Seuls les matériels réseau peuvent être éprouvés depuis le serveur"
+                                              AutomationProperties.Name="Type de liaison"
+                                              AutomationProperties.IsRequiredForForm="True"
+                                              SelectionChanged="LinkComboBox_SelectionChanged" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Libellé" Style="{StaticResource LabelText}" Margin="0,14,0,6" />
+                            <TextBox x:Name="LabelTextBox" MaxLength="160"
+                                     AutomationProperties.Name="Libellé du matériel"
+                                     AutomationProperties.IsRequiredForForm="True" />
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Marque" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="VendorTextBox" MaxLength="120"
+                                             AutomationProperties.Name="Marque du matériel" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Emplacement" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="LocationTextBox" MaxLength="160" Tag="chambre 204"
+                                             AutomationProperties.Name="Emplacement physique du matériel" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Adresse" Style="{StaticResource LabelText}" Margin="0,14,0,6" />
+                            <TextBox x:Name="EndpointTextBox" MaxLength="200"
+                                     AutomationProperties.Name="Adresse du matériel"
+                                     AutomationProperties.IsRequiredForForm="True" />
+                            <TextBlock x:Name="EndpointHintTextBlock" Style="{StaticResource FieldHintText}" />
+
+                            <TextBlock x:Name="StateHintTextBlock"
+                                       Style="{StaticResource FieldHintText}"
+                                       Margin="0,16,0,8" />
+
+                            <WrapPanel HorizontalAlignment="Right">
+                                <Button x:Name="NewDeviceButton" Content="Nouveau"
+                                        Style="{StaticResource GhostButton}"
+                                        ToolTip="Vider le formulaire pour déclarer un matériel"
+                                        AutomationProperties.Name="Déclarer un nouveau matériel"
+                                        Margin="0,0,10,10" Click="NewDeviceButton_Click" />
+                                <Button x:Name="ProbeButton" Content="Tester"
+                                        Style="{StaticResource SecondaryButton}"
+                                        ToolTip="Tenter une connexion réseau vers ce matériel, depuis le serveur"
+                                        ToolTipService.ShowOnDisabled="True"
+                                        AutomationProperties.Name="Tester la joignabilité du matériel"
+                                        Margin="0,0,10,10" Click="ProbeButton_Click" />
+                                <Button x:Name="ObserveButton" Content="Observation"
+                                        Style="{StaticResource SecondaryButton}"
+                                        ToolTip="Consigner une observation dans la main courante de ce matériel"
+                                        ToolTipService.ShowOnDisabled="True"
+                                        AutomationProperties.Name="Consigner une observation"
+                                        Margin="0,0,10,10" Click="ObserveButton_Click" />
+                                <Button x:Name="RetireButton" Content="Retirer"
+                                        Style="{StaticResource DangerButton}"
+                                        ToolTip="Retirer ce matériel du service, avec motif. Sa main courante reste lisible."
+                                        ToolTipService.ShowOnDisabled="True"
+                                        AutomationProperties.Name="Retirer le matériel du service"
+                                        Margin="0,0,10,10" Click="RetireButton_Click" />
+                                <Button x:Name="RestoreButton" Content="Remettre"
+                                        Style="{StaticResource SecondaryButton}"
+                                        ToolTip="Remettre ce matériel en service"
+                                        ToolTipService.ShowOnDisabled="True"
+                                        AutomationProperties.Name="Remettre le matériel en service"
+                                        Margin="0,0,10,10" Click="RestoreButton_Click" />
+                                <Button x:Name="SaveDeviceButton" Content="Déclarer"
+                                        Style="{StaticResource PrimaryButton}"
+                                        ToolTip="Enregistrer ce matériel"
+                                        ToolTipService.ShowOnDisabled="True"
+                                        AutomationProperties.Name="Enregistrer le matériel"
+                                        Margin="0,0,0,10" Click="SaveDeviceButton_Click" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ======================== Main courante ======================== -->
+                    <Border Grid.Column="2" Style="{StaticResource SubtleCardBorder}" Padding="16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="Main courante" Style="{StaticResource SubsectionTitleText}" />
+                                <TextBlock Text="Elle s'ajoute, elle ne se modifie jamais : c'est ce qui lui donne sa valeur. Les 100 dernières lignes."
+                                           Style="{StaticResource FieldHintText}"
+                                           Margin="0,4,0,10" />
+                            </StackPanel>
+
+                            <Grid Grid.Row="1" MinHeight="220">
+                                <DataGrid x:Name="EventsDataGrid"
+                                          AutomationProperties.Name="Main courante du matériel">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Quand" Binding="{Binding OccurredText}" Width="140" />
+                                        <DataGridTemplateColumn Header="Nature" Width="120" SortMemberPath="KindLabel">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border>
+                                                        <Border.Resources>
+                                                            <Style TargetType="Border" BasedOn="{StaticResource StatusPill}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Success}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Success}" Value="False">
+                                                                        <Setter Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Resources>
+                                                        <TextBlock Text="{Binding KindLabel}" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+                                        <DataGridTextColumn Header="Par" Binding="{Binding RecordedBy}" Width="120"
+                                                            ElementStyle="{StaticResource MutedCellText}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=EventsDataGrid}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="Aucune ligne" Style="{StaticResource EmptyStateTitleText}" />
+                                    <TextBlock Text="Sélectionnez un matériel, puis testez-le ou consignez une observation."
+                                               Style="{StaticResource EmptyStateHintText}" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- ============================== Registre ============================== -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="Registre des matériels" Style="{StaticResource SectionTitleText}" />
+
+                <Grid Grid.Row="2">
+                    <DataGrid x:Name="DevicesDataGrid"
+                              AutomationProperties.Name="Registre des matériels déclarés"
+                              SelectionChanged="DevicesDataGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode}" Width="90" />
+                            <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="130" />
+                            <DataGridTextColumn Header="Type" Binding="{Binding KindLabel}" Width="110" />
+                            <DataGridTextColumn Header="Libellé" Binding="{Binding Label}" Width="*" />
+                            <DataGridTextColumn Header="Emplacement" Binding="{Binding Location}" Width="160"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                            <DataGridTextColumn Header="Adresse" Binding="{Binding Endpoint}" Width="170"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                            <DataGridTemplateColumn Header="État" Width="120" SortMemberPath="StateLabel">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border>
+                                            <Border.Resources>
+                                                <Style TargetType="Border" BasedOn="{StaticResource StatusPill}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding StateLabel}" Value="Joignable">
+                                                            <Setter Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding StateLabel}" Value="Injoignable">
+                                                            <Setter Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding StateLabel}" Value="Retiré">
+                                                            <Setter Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Resources>
+                                            <TextBlock Text="{Binding StateLabel}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Dernier essai" Binding="{Binding LastProbeText}" Width="200"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Items.Count, ElementName=DevicesDataGrid}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Path Data="{StaticResource ModuleGroupIcon.Integrations}"
+                              Stroke="{DynamicResource BorderStrongBrush}"
+                              StrokeThickness="1.5" StrokeLineJoin="Round"
+                              Width="46" Height="42" Stretch="Uniform"
+                              HorizontalAlignment="Center" Margin="0,0,0,10" />
+                        <TextBlock Text="Aucun matériel déclaré" Style="{StaticResource EmptyStateTitleText}" />
+                        <TextBlock Text="Déclarez les serrures, PBX, TPE et imprimantes de l'établissement ci-dessus."
+                                   Style="{StaticResource EmptyStateHintText}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

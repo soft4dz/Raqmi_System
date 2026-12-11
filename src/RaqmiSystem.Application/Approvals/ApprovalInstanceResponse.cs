@@ -19,4 +19,5 @@ public sealed record ApprovalInstanceResponse(
     DateTimeOffset CreatedAt,
     string CreatedBy,
     DateTimeOffset? UpdatedAt,
-    string? UpdatedBy);
+    string? UpdatedBy,
+    string? DecidableOnBehalfOf = null);

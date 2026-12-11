@@ -501,6 +501,7 @@ public sealed class HumanResourcesService(
                 request.BankAccountNumber);
             employee.SetBadge(request.BadgeId);
             employee.SetDependentChildren(request.DependentChildren);
+            employee.SetIrgSpecialRegime(request.IrgSpecialRegime);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {
@@ -587,6 +588,13 @@ public sealed class HumanResourcesService(
                 request.BankAccountNumber);
             employee.SetBadge(request.BadgeId);
             employee.SetDependentChildren(request.DependentChildren);
+
+            // Absent de la requête (client antérieur à P1-4) : la valeur enregistrée est gardée,
+            // pour qu'une mise à jour de la fiche n'efface pas le régime particulier de l'IRG.
+            if (request.IrgSpecialRegime is { } irgSpecialRegime)
+            {
+                employee.SetIrgSpecialRegime(irgSpecialRegime);
+            }
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {
@@ -1451,6 +1459,7 @@ public sealed class HumanResourcesService(
             employee.BankAccountNumber,
             employee.BadgeId,
             employee.DependentChildren,
+            employee.IrgSpecialRegime,
             employee.CreatedAt,
             employee.CreatedBy,
             employee.UpdatedAt,

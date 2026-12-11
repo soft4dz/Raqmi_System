@@ -13,4 +13,5 @@ public sealed record CreateEmployeeRequest(
     string? SocialSecurityNumber,
     string? BankAccountNumber,
     string? BadgeId,
-    int DependentChildren);
+    int DependentChildren,
+    bool IrgSpecialRegime = false);

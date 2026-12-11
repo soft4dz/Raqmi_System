@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,7 @@ public sealed class PilotageDecEndpointTests : IClassFixture<RaqmiApiFactory>
 {
     private const string Password = "Correct-Horse-Battery-42!";
     private const string DashboardRead = "dashboard.read";
+    private const string TreasuryRead = "treasury.read";
 
     private readonly RaqmiApiFactory _factory;
 
@@ -30,13 +32,13 @@ public sealed class PilotageDecEndpointTests : IClassFixture<RaqmiApiFactory>
     [Fact]
     public async Task Cockpit_reports_work_queues_and_unit_health_under_dashboard_read()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
         var yesterday = today.AddDays(-1);
         var utcNow = DateTimeOffset.UtcNow;
 
         var hotelUnitCode = await _factory.CreateHotelUnitAsync("DECHTL", "Cockpit Hotel");
 
-        await CreateRoleWithPermissionsAsync("dec.cockpit.reader.role", DashboardRead);
+        await CreateRoleWithPermissionsAsync("dec.cockpit.reader.role", DashboardRead, TreasuryRead);
         await _factory.CreateUserAsync(
             "dec.cockpit.reader",
             "dec.cockpit.reader@example.com",
@@ -129,6 +131,41 @@ public sealed class PilotageDecEndpointTests : IClassFixture<RaqmiApiFactory>
         Assert.False(health.NeedsAttention);
         Assert.Equal(0, health.ActiveRooms);
         Assert.Null(health.OccupancyRatePercent);
+    }
+
+    /// <summary>
+    /// La file des ordres de paiement est une donnee de tresorerie : sous dashboard.read seul,
+    /// elle est retenue (liste vide, compteur et montant null).
+    /// </summary>
+    [Fact]
+    public async Task Cockpit_withholds_the_payment_order_queue_without_treasury_read()
+    {
+        var today = BusinessClock.Today();
+
+        await CreateRoleWithPermissionsAsync("dec.cockpit.limited.role", DashboardRead);
+        await _factory.CreateUserAsync(
+            "dec.cockpit.limited",
+            "dec.cockpit.limited@example.com",
+            "Dec Cockpit Limited",
+            Password,
+            "dec.cockpit.limited.role");
+
+        // Aucun ordre n'est seme ici : la base est partagee avec le test nominal, qui compte
+        // exactement un ordre en attente. Le null suffit a prouver le retrait - une file servie
+        // vaudrait 0 ou plus, jamais null.
+        using var client = await _factory.CreateAuthenticatedClientAsync("dec.cockpit.limited", Password);
+
+        var response = await client.GetAsync($"/api/v1/pilotage/dec-cockpit?date={today:yyyy-MM-dd}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var cockpit = await response.Content.ReadFromJsonAsync<DecCockpitResponse>(RaqmiApiFactory.JsonOptions);
+        Assert.NotNull(cockpit);
+
+        Assert.Empty(cockpit!.PendingPaymentOrders);
+        Assert.Null(cockpit.PendingPaymentOrderCount);
+        Assert.Null(cockpit.PendingPaymentOrderAmount);
+        Assert.Equal(today, cockpit.Date);
     }
 
     [Fact]

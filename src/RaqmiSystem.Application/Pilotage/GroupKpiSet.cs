@@ -11,12 +11,18 @@ namespace RaqmiSystem.Application.Pilotage;
 /// percentage against a zero target (BudgetVarianceCalculator), and the consumer displays a
 /// dash. The raw <see cref="OccupiedNights"/> / <see cref="AvailableNights"/> pair is exposed
 /// so the reader can always see what the rate was computed from.
+///
+/// <see cref="ConfirmedReceipts"/> (tresorerie) et <see cref="OutstandingReceivables"/> /
+/// <see cref="OutstandingInvoiceCount"/> (creances) sont null - RETENUS, pas nuls - quand
+/// l'appelant ne detient pas la permission de lecture du module source
+/// (<see cref="PilotageFigureAccess"/>) : dashboard.read ouvre l'ecran, pas la tresorerie ni
+/// les creances. Le calculateur les renseigne toujours ; seul le point d'entree HTTP les retire.
 /// </summary>
 public sealed record GroupKpiSet(
     decimal ValidatedRevenue,
-    decimal ConfirmedReceipts,
-    decimal OutstandingReceivables,
-    int OutstandingInvoiceCount,
+    decimal? ConfirmedReceipts,
+    decimal? OutstandingReceivables,
+    int? OutstandingInvoiceCount,
     int OccupiedNights,
     int AvailableNights,
     decimal? OccupancyRatePercent,

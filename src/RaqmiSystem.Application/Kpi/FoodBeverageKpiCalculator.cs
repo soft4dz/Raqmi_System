@@ -21,18 +21,18 @@ namespace RaqmiSystem.Application.Kpi;
 public sealed class FoodBeverageKpiCalculator
 {
     private const string NoFoodRevenue =
-        "Aucun chiffre d'affaires restauration valide sur la periode : le ratio n'a pas d'objet.";
+        "Aucun chiffre d'affaires restauration validé sur la période : le ratio n'a pas d'objet.";
 
     private const string NoBeverageRevenue =
-        "Aucun chiffre d'affaires boissons valide sur la periode : le ratio n'a pas d'objet.";
+        "Aucun chiffre d'affaires boissons validé sur la période : le ratio n'a pas d'objet.";
 
     private const string NoFoodBeverageRevenue =
-        "Aucun chiffre d'affaires restauration ni boissons valide sur la periode.";
+        "Aucun chiffre d'affaires restauration ni boissons validé sur la période.";
 
     private const string NoStock =
-        "Le stock moyen valorise de la periode est nul : la rotation n'a pas d'objet.";
+        "Le stock moyen valorisé de la période est nul : la rotation n'a pas d'objet.";
 
-    private const string NoItem = "Aucun article actif dans le perimetre.";
+    private const string NoItem = "Aucun article actif dans le périmètre.";
 
     public IEnumerable<KpiMeasure> Compute(KpiPeriod period, string? unitCode, KpiFactSet facts)
     {
@@ -131,8 +131,8 @@ public sealed class FoodBeverageKpiCalculator
         yield return KpiMeasure.Ratio(
             KpiCodes.InventoryTurnover, unitCode, consumedValue, averageStock, KpiMath.Divide, NoStock)
             .WithWarning(
-                "Le stock est valorise au cout unitaire de chaque mouvement, faute d'un cout moyen "
-                + "pondere conserve par article.");
+                "Le stock est valorisé au coût unitaire de chaque mouvement, faute d'un coût moyen "
+                + "pondéré conservé par article.");
 
         var activeItems = facts.StockItems.Where(item => item.IsActive).ToArray();
 
@@ -173,7 +173,7 @@ public sealed class FoodBeverageKpiCalculator
         return unvaluedMovementCount == 0
             ? measure
             : measure.WithWarning(
-                $"{unvaluedMovementCount} sortie(s) de stock sans cout unitaire ne sont pas "
-                + "valorisees : le cout matiere reel est superieur au montant affiche.");
+                $"{unvaluedMovementCount} sortie(s) de stock sans coût unitaire ne sont pas "
+                + "valorisées : le coût matière réel est supérieur au montant affiché.");
     }
 }

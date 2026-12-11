@@ -69,6 +69,7 @@ public sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(employee => employee.Phone).HasColumnName("phone").HasMaxLength(40);
         builder.Property(employee => employee.BadgeId).HasColumnName("badge_id").HasMaxLength(60);
         builder.Property(employee => employee.DependentChildren).HasColumnName("dependent_children");
+        builder.Property(employee => employee.IrgSpecialRegime).HasColumnName("irg_special_regime");
 
         builder.HasIndex(employee => employee.EmployeeNumber)
             .IsUnique()

@@ -31,7 +31,7 @@ namespace RaqmiSystem.Tests;
 /// </summary>
 internal static class SalesTestServices
 {
-    public static BillingService CreateBillingService(RaqmiDbContext dbContext, AuditLogWriter auditWriter)
+    public static BillingService CreateBillingService(RaqmiDbContext dbContext, IAuditLogWriter auditWriter)
     {
         var inventory = new InventoryService(dbContext, auditWriter);
 
@@ -105,7 +105,7 @@ internal sealed class SalesHarness : IAsyncDisposable
 
     public static OperationContext Context { get; } = new(null, "vendeur", "127.0.0.1");
 
-    public static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    public static DateOnly Today => BusinessClock.Today();
 
     public static async Task<SalesHarness> CreateAsync()
     {

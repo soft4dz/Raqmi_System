@@ -69,6 +69,9 @@ public partial class HomeView : UserControl
 
     public void RecordVisit(int tabIndex) => WorkQueuesView.RecordVisit(tabIndex);
 
+    /// <summary>« Mes favoris » du compte, dans leur ordre : la section en tete de l'accueil.</summary>
+    public void ShowFavorites(IReadOnlyList<int> tabIndexes) => WorkQueuesView.ShowFavorites(tabIndexes);
+
     /// <summary>Les cadenas du catalogue ont bouge : ses resultats de recherche aussi.</summary>
     public void RefreshPermissions() => ModuleCatalogView.RefreshPermissions();
 

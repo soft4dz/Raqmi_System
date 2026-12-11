@@ -27,7 +27,8 @@ connexion, `MainWindow.xaml:29` et `MainWindow.xaml:149`). Icône d'application 
 
 **Toutes** les couleurs de l'interface proviennent des brushes de
 `src/RaqmiSystem.Desktop/Themes/RaqmiTheme.xaml` (lignes 15-134). Aucun écran ne pose de couleur
-en dur : un nouvel écran référence les clés ci-dessous par `{StaticResource …}`, rien d'autre.
+en dur : un nouvel écran référence les clés ci-dessous par `{DynamicResource …}`, rien d'autre
+(pourquoi dynamique et non statique : voir « Les deux apparences » ci-dessous).
 Les variantes hover/pressed sont dérivées de façon cohérente : ~ +8 % de luminosité au survol,
 ~ −10 % à l'appui (commentaire d'en-tête du thème, `RaqmiTheme.xaml:5-10`).
 
@@ -94,28 +95,58 @@ garde son écran sombre quand l'équipe change. Bascule rapide dans l'en-tête, 
 
 **Comment cela tient techniquement** : `ThemeManager` **remplace les entrées** du dictionnaire
 de ressources par des brushes neufs. Muter la propriété `Color` des brushes en place aurait été
-plus élégant — un `{StaticResource}` capture la référence de l'objet, donc muter l'objet aurait
-repeint tout à chaud — mais WPF **scelle** les `Freezable` d'un `ResourceDictionary` rattaché à
+plus simple, mais WPF **scelle** les `Freezable` d'un `ResourceDictionary` rattaché à
 l'`Application`, y compris les copies qu'on tenterait d'y réinjecter. La tentative échoue à
 l'exécution : *« impossible de définir une propriété pour l'objet '#FF073B78', car il est en
 lecture seule »*.
 
-**Conséquence à connaître** : une référence `{StaticResource}` déjà résolue garde l'ancien objet.
-Sans effet au démarrage, où rien n'est encore résolu — c'est pourquoi `App.OnStartup` applique le
-thème **avant** `base.OnStartup`, et pourquoi ce n'est pas négociable. En cours de session, en
-revanche, seuls les écrans pas encore ouverts prennent la nouvelle apparence ; les autres
-attendent le redémarrage, et le bandeau de session le dit au lieu de laisser croire à un bug.
+**La bascule repeint tout, à chaud** (depuis le 10 décembre 2026) : tous les écrans, ouverts ou
+non, prennent la nouvelle apparence sans redémarrage. C'est possible parce que **toute couleur du
+thème est lue par référence dynamique**, jamais copiée :
 
-Repeindre réellement à chaud demanderait de convertir les références de couleur en
-`{DynamicResource}` — environ 3 000 lignes de XAML. C'est mécanique et faisable, mais c'est un
-chantier à part. Les deux clés de densité, elles, **sont** en `{DynamicResource}` : c'est pour
-cela que changer la densité repeint les grilles déjà affichées, contrairement au thème.
+- en XAML, `{DynamicResource …}` — jamais `{StaticResource …}`, qui capture l'objet au chargement
+  et garderait l'ancienne couleur. Les 57 écrans étant créés au démarrage, une seule référence
+  statique suffit à laisser un morceau d'écran clair sur un fond devenu sombre ;
+- en code-behind, `element.SetResourceReference(Propriete, "CleBrush")` — jamais
+  `element.Propriete = (Brush)FindResource("CleBrush")`, qui copie la valeur du moment ;
+- dans un modèle de données (ligne de grille, tuile, légende), la ligne porte le **nom** de la
+  couleur (`HealthBrushKey = "StatusValidatedForegroundBrush"`) et la vue la pose par la propriété
+  attachée `local:ThemeKey.Foreground` / `local:ThemeKey.Background` — jamais
+  `Foreground="{Binding HealthBrush}"`, qui fige la couleur du chargement.
+
+Le test `ThemeDynamicReferenceGuardTests` vérifie ces trois règles sur les sources et refuse toute
+régression. Le reste du thème (styles, géométries, polices) reste en `{StaticResource}` : seules
+les couleurs changent d'une apparence à l'autre.
+
+**Les modèles natifs de WPF ne connaissent pas le thème.** Un contrôle sans modèle redéfini garde
+les couleurs système de Windows, quelle que soit l'apparence. C'était le cas de la zone de saisie
+du `DatePicker` (`DatePickerTextBox`, que le style implicite de `TextBox` ne vise pas, puisqu'un
+style implicite vise le type exact). Son fond restait blanc, et le texte clair du mode sombre y
+devenait illisible. Le thème redéfinit donc le modèle du `DatePicker` et de sa zone de saisie
+(10 décembre 2026). Le **calendrier déroulant**, lui, reste le contrôle natif, clair dans les deux
+apparences : lisible, mais pas encore aux couleurs du thème. Un nouveau contrôle natif se vérifie
+en apparence sombre avant d'entrer dans un écran.
+
+`App.OnStartup` applique toujours le thème **avant** `base.OnStartup` : la première fenêtre
+s'ouvre directement dans la bonne apparence, sans éclair de l'autre.
+
+**La palette change d'un seul geste.** Chaque écriture dans les ressources de l'application fait
+parcourir à WPF l'arbre complet des fenêtres, et cet arbre est énorme : les 57 écrans y sont dès le
+démarrage. Écrire les 105 couleurs une à une (deux fois, en réalité, car la racine « contient »
+aussi les clés du thème fusionné) gelait l'écran une demi-seconde à chaque bascule. `ThemeManager`
+remplit donc un dictionnaire de palette **hors de l'application**, puis l'échange en une seule
+opération contre le précédent, fusionné après le thème. La densité suit la même règle. Mesuré sur
+le poste de développement le 10 décembre 2026 : 460 à 510 ms par bascule avant, 23 à 29 ms après.
+Toute nouvelle valeur d'apparence passe par ces dictionnaires, jamais par une écriture d'entrée.
 
 **Conséquence pour un nouveau token de couleur** : tout `SolidColorBrush` ajouté au thème doit
 recevoir une valeur dans `ThemePalette.Sombre`, sinon il garde sa valeur claire — une carte
 blanche au milieu d'un écran de nuit. `ThemeManager.VerifierCouverture` lève une assertion en
 Debug si la table et le thème divergent, dans un sens comme dans l'autre. Les deux palettes
-couvrent aujourd'hui **82 brushes sur 82** (70 historiques + 12 brushes de maturité des domaines).
+couvrent aujourd'hui **105 brushes sur 106** — le seul absent est `LoginBackdropBrush`, exclu
+volontairement (l'écran de connexion est la scène sombre de la marque dans les deux apparences).
+Les dix derniers sont les couleurs des barres du planning (`PlanningBar…`), rapatriées du serveur :
+voir § 1.2 bis.
 
 **Ce que le mode sombre n'est pas** : une inversion. Chaque valeur est posée pour son rôle —
 les surfaces s'éclaircissent avec l'élévation au lieu de s'assombrir, les accents s'éclaircissent
@@ -126,6 +157,20 @@ bleuté plutôt que du blanc pur, qui éblouit sur fond sombre.
 Deux ressources ne suivent pas et c'est voulu : `StructureShadowColor` est une `Color` (une
 valeur, pas un objet — elle ne se mute pas), et `LoginBackdropBrush` habille un écran de connexion
 déjà sombre dans les deux thèmes, qui est la scène de marque.
+
+#### Barres du planning : une couleur qui avait quitté le thème
+
+`LodgingService.Forecast` renvoyait un **hexadécimal par statut de réservation** dans
+`TapeChartBarResponse.Colour`, et la légende du PMS en gardait une copie écrite à la main. Deux
+exemplaires de la même décision de design, dans deux couches, qu'aucune vérification ne tenait
+ensemble — et surtout : **un serveur ne sait pas quelle apparence est choisie sur le poste**. Le
+planning restait donc en couleurs claires sur un écran de nuit, seul écran du produit dans ce cas.
+
+Le champ `Colour` a été retiré du contrat. Le serveur envoie ce qu'il sait — `Kind`, `Status`,
+`IsOverbooking` — et la correspondance vit dans le thème (`PlanningBar…Brush`, neuf teintes plus
+`PlanningBarForegroundBrush`), lue par `PlanningBarPalette`. **Les barres et la légende lisent la
+même table** : elles ne peuvent plus diverger. Règle générale dont ceci est un cas : *aucune
+couleur ne se décide hors de `RaqmiTheme.xaml`, pas même derrière une API.*
 
 #### Badges de statut (teintes sémantiques)
 
@@ -177,6 +222,7 @@ s'affiche : `docs/design/navigation-shell.md`, § 6.
 | `PageTitleText` | 21 | SemiBold | Titre d'écran (`RaqmiTheme.xaml:119`) |
 | `MetricValueText` | 18 | SemiBold | Valeur chiffrée d'un indicateur |
 | `SectionTitleText` | 16 | SemiBold | Titre de section / de carte |
+| `SubsectionTitleText` | 14 | SemiBold | Titre d'un panneau **intérieur** à une carte |
 | `EmptyStateTitleText` | 14 | SemiBold | Titre d'un état vide |
 | `BodyText` | 13 | Regular | Corps de texte ; taille par défaut des contrôles |
 | `SubtitleText` | 12,5 | Regular | Sous-titre sous un titre d'écran |
@@ -413,6 +459,62 @@ trésorerie : `TreasuryView.xaml:494-810` ; comptes : `UsersView.xaml:407-423`).
 français vient d'une source unique par énumération (`DailyRevenueStatusDisplay.cs:5-9` : grille,
 impression et CSV rendent **le même mot**). Jamais de rouge/vert inventés localement.
 
+Le gabarit de la pastille est **factorisé** dans `StatusPill` (`RaqmiTheme.xaml`) : coins 10,
+padding 10,3, 11.5 SemiBold, défaut `StatusDraft…`. **Les 68 pastilles du produit l'utilisent** —
+ce n'était vrai que de 34 d'entre elles jusqu'à la refonte : les 34 autres, plus anciennes,
+réécrivaient les mêmes cinq propriétés à la main, et cinq paddings différents cohabitaient pour un
+composant qui n'en a qu'un. Une pastille écrite à la main est désormais une divergence, pas un
+héritage.
+Une colonne n'écrit plus que ce qui la distingue — la couleur, par `DataTrigger`. **Le mot reste
+porté par la table des libellés** (`ModuleEnumLabels`), jamais par le déclencheur : la couleur est
+une affaire d'affichage, le libellé une affaire de traduction, et les mélanger oblige à corriger un
+mot à deux endroits. Un état *dérivé*, absent du domaine — « En retard », calculé à la lecture —
+est la seule exception et s'écrit alors dans le `MultiDataTrigger`
+(`RegulatoryView.xaml`, colonne État des échéances).
+
+Deux règles de dosage, apprises sur ces écrans :
+
+- **On ne peint que ce qui porte une conséquence.** Priorité « Normale » et bases légales autres
+  que le consentement restent en encre neutre : si les trois priorités sont peintes, aucune ne
+  ressort et « urgent » ne veut plus rien dire.
+- **Un retrait de consentement est gris, pas rouge.** C'est un droit exercé, pas une anomalie ; le
+  rouge est réservé à ce dont un exploitant doit s'occuper aujourd'hui.
+
+Même dosage pour les indicateurs d'en-tête : `MetricValueAlertText` (encre `DangerBrush`) ne
+s'applique qu'au-dessus de zéro — un « 0 » en rouge banalise la couleur, et le jour où elle compte
+plus personne ne la voit. Les vues concernées basculent le style par
+`SetResourceReference(StyleProperty, …)` après chargement.
+
+### 3.6.1 Gabarit d'un écran de module
+
+Les cinq écrans du lot « modules autonomes » (`MarinaView`, `RegulatoryView`, `DirectiveView`,
+`TimeClockView`, `DataProtectionView`) fixent la structure attendue d'un module, reprise du cockpit
+DEC :
+
+1. Racine `Grid` en `Auto / 16 / *` — **aucune marge extérieure**, la fenêtre la fournit.
+2. **Carte d'en-tête** (`CardBorder`) : icône `ModuleGroupIcon.<Domaine>` en `AccentActionBrush`,
+   `PageTitleText`, `SubtitleText`, action « Actualiser » en haut à droite ; puis, quand le module
+   annonce une limite, un `WarningBanner` ; puis un **bandeau de quatre indicateurs**
+   (`SubtleCardBorder` + `MetricLabelText`/`MetricValueText` séparés par `MetricSeparator`).
+   Les nombres du bandeau comptent **ce que la grille montre**, jamais une autre population : un
+   bandeau qui compte autre chose que la liste sous les yeux est un troisième chiffre à rapprocher.
+3. `TabControl` en `SectionTabControl`, et dans chaque onglet une `Grid` en `Auto / 14 / *` :
+   **carte de saisie** au-dessus, **carte de liste** en dessous.
+4. Formulaires en **grille horizontale** de `StackPanel` (`LabelText` + contrôle), colonnes
+   séparées par des espaceurs fixes de 14 ; jamais une colonne verticale de dix `TextBox`. Un
+   groupe de champs qui porte une règle métier se met en évidence dans un `SubtleCardBorder`
+   titré (`MarinaView` : « Gabarit admis », les trois côtes qui décident du refus).
+5. Carte de liste : titre `SectionTitleText` + `CountPill` + filtres, `DataGrid`, et **état vide
+   superposé** (pictogramme du domaine, `EmptyStateTitleText`, `EmptyStateHintText`) qui dit quoi
+   faire, pas seulement qu'il n'y a rien.
+6. Les actions qui portent sur la ligne **sélectionnée** vivent sous la grille, dans un
+   `SubtleCardBorder` titré, avec le champ obligatoire qu'elles exigent (motif, compte rendu) au
+   même rang que le bouton — pas derrière lui.
+
+Une case à cocher qui change la **requête** (« inclure les archivés », « inclure les désactivés »)
+recharge à la volée : sans son `Click`, elle ne fait rien tant que personne ne clique
+« Actualiser », ce qui se lit comme un bug.
+
 ### 3.7 Montants et quantités
 
 - Montants `decimal` affichés en **`N2` de la culture courante, alignés à droite** :
@@ -511,10 +613,33 @@ limitant est le nombre de lignes visibles sans défiler, pas la finesse des cara
 rabougrir la police ferait perdre en lisibilité ce qu'on gagnerait en lignes.
 
 Techniquement, deux ressources `Double` (`GridRowHeight`, `GridHeaderHeight`) lues en
-**`{DynamicResource}`** par les styles de `DataGrid` — la seule exception au `{StaticResource}`
-du reste du thème, et elle est nécessaire : un `Double` n'est pas un objet mutable, changer la
-densité remplace l'entrée du dictionnaire, et seul `DynamicResource` voit un remplacement.
+**`{DynamicResource}`** par les styles de `DataGrid`, comme les couleurs du thème : un `Double`
+n'est pas un objet mutable, changer la densité remplace l'entrée du dictionnaire, et seul
+`DynamicResource` voit un remplacement.
 Un écran n'a rien à déclarer : la densité s'applique aux 759 grilles du produit.
+
+### 3.13 bis Nommer les champs pour que le lecteur d'écran les trouve
+
+**Un `TextBlock` posé au-dessus d'un champ ne lui donne aucun nom accessible.** C'est une
+particularité de WPF qu'on oublie facilement : `Label` avec `Target` en pose un, un `TextBlock` non.
+Un lecteur d'écran annonce alors « zone d'édition, vide » sur un formulaire de facturation entier.
+
+Le produit comptait **770 champs de saisie et 9 noms accessibles** avant la refonte. Chaque
+`TextBox`, `ComboBox`, `DatePicker` et `PasswordBox` porte désormais
+`AutomationProperties.Name`, repris du libellé `LabelText` qui le surmonte — le nom **entendu** est
+donc le mot **lu**, ce qui est la règle : une aide qui nomme les choses autrement que l'écran oblige
+à apprendre deux vocabulaires.
+
+**L'astérisque des champs obligatoires ne fait pas partie du nom.** « Date d'encaissement * » se
+lirait « Date d'encaissement étoile ». L'astérisque est une convention *visuelle* ; son équivalent
+accessible est `AutomationProperties.IsRequiredForForm="True"`, que le lecteur d'écran annonce dans
+la langue de l'utilisateur. Les deux vont ensemble : le nom sans astérisque, l'obligation dans la
+propriété prévue pour elle (158 champs).
+
+Restent sans nom les champs qu'aucun libellé ne surmonte — cases à cocher (leur `Content` **est**
+leur nom), champs de filtre à texte indicatif, cellules éditables de grille. Un champ nouveau qui
+suit le gabarit de la charte (§ 2.3 : `LabelText` au-dessus) hérite de la règle ; un champ qui s'en
+écarte doit poser son nom lui-même.
 
 ### 3.13 Nommer les contrôles pour que le clavier les trouve
 
@@ -635,7 +760,9 @@ justification écrite bloque la livraison.
    sous-modules cibles (§ 2.4) ; chemin `Domaine › Module › Sous-module › Écran` renseigné pour le
    fil d'Ariane (§ 2.5).
 3. **Aucune couleur en dur** — tout passe par les brushes de `RaqmiTheme.xaml` ; aucun hexa dans
-   le XAML ou le code-behind de la vue.
+   le XAML ou le code-behind de la vue. Couleurs lues en `{DynamicResource}` en XAML,
+   `SetResourceReference` en code, `local:ThemeKey` dans un modèle de données (§ 1.2, « Les deux
+   apparences ») — sinon la bascule clair / sombre laisse l'écran à moitié repeint.
 4. **Typographie** — styles nommés du thème uniquement (`PageTitleText`, `LabelText`…) ;
    `FontFamily="{StaticResource AppFontFamily}"` posé sur le UserControl.
 5. **Structure** — en-tête titre + sous-titre + actions à droite ; cartes `CardBorder` /

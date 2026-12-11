@@ -22,6 +22,16 @@ public sealed class SecuritySeeder(
         [RoleCatalog.SystemAdministrator] = PermissionCatalog.All.Select(permission => permission.Key).ToArray(),
         [RoleCatalog.Direction] =
         [
+            // LA BOITE D'ALERTES EST PERSONNELLE, donc dans TOUS les profils : une boite
+            // que la moitie du personnel ne peut pas ouvrir ne previent personne. Ce qu'elle
+            // MONTRE reste borne par les cles des modules d'origine - le service retire
+            // source par source ce que le profil n'a pas le droit de lire.
+            PermissionCatalog.AlertRead,
+            PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
+            PermissionCatalog.AgendaUse,
+            // Sessions de caisse (P1-13) : la direction lit les clotures, elle ne tient ni ne valide.
+            PermissionCatalog.CashSessionRead,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.DashboardRead,
@@ -94,6 +104,18 @@ public sealed class SecuritySeeder(
         ],
         [RoleCatalog.ExploitationControl] =
         [
+            // LA BOITE D'ALERTES EST PERSONNELLE, donc dans TOUS les profils : une boite
+            // que la moitie du personnel ne peut pas ouvrir ne previent personne. Ce qu'elle
+            // MONTRE reste borne par les cles des modules d'origine - le service retire
+            // source par source ce que le profil n'a pas le droit de lire.
+            PermissionCatalog.AlertRead,
+            PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
+            PermissionCatalog.AgendaUse,
+            // Sessions de caisse (P1-13) : le controle lit et VALIDE les clotures des caissiers ;
+            // il ne tient pas de caisse.
+            PermissionCatalog.CashSessionRead,
+            PermissionCatalog.CashSessionValidate,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
@@ -192,6 +214,20 @@ public sealed class SecuritySeeder(
         // raison). Il lit tous les indicateurs auxquels ses cles de module lui donnent droit.
         [RoleCatalog.UnitManager] =
         [
+            // LA BOITE D'ALERTES EST PERSONNELLE, donc dans TOUS les profils : une boite
+            // que la moitie du personnel ne peut pas ouvrir ne previent personne. Ce qu'elle
+            // MONTRE reste borne par les cles des modules d'origine - le service retire
+            // source par source ce que le profil n'a pas le droit de lire.
+            PermissionCatalog.AlertRead,
+            PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
+            PermissionCatalog.AgendaUse,
+            // Sessions de caisse (P1-13) : le responsable d'unite parametre ses caisses, peut en tenir
+            // une, et valide les clotures des autres (jamais la sienne : regle du domaine).
+            PermissionCatalog.CashSessionRead,
+            PermissionCatalog.CashSessionOperate,
+            PermissionCatalog.CashSessionValidate,
+            PermissionCatalog.CashRegisterManage,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
@@ -256,6 +292,18 @@ public sealed class SecuritySeeder(
         ],
         [RoleCatalog.Cashier] =
         [
+            // LA BOITE D'ALERTES EST PERSONNELLE, donc dans TOUS les profils : une boite
+            // que la moitie du personnel ne peut pas ouvrir ne previent personne. Ce qu'elle
+            // MONTRE reste borne par les cles des modules d'origine - le service retire
+            // source par source ce que le profil n'a pas le droit de lire.
+            PermissionCatalog.AlertRead,
+            PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
+            PermissionCatalog.AgendaUse,
+            // Sessions de caisse (P1-13) : le caissier ouvre, tient et clot SA caisse. Il ne valide
+            // pas sa cloture et ne parametre pas les caisses.
+            PermissionCatalog.CashSessionRead,
+            PermissionCatalog.CashSessionOperate,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.RevenueWrite,
             PermissionCatalog.TreasuryRead,
@@ -306,6 +354,14 @@ public sealed class SecuritySeeder(
         // c'est l'acte de la caisse ou du responsable, pas du comptoir.
         [RoleCatalog.Reception] =
         [
+            // LA BOITE D'ALERTES EST PERSONNELLE, donc dans TOUS les profils : une boite
+            // que la moitie du personnel ne peut pas ouvrir ne previent personne. Ce qu'elle
+            // MONTRE reste borne par les cles des modules d'origine - le service retire
+            // source par source ce que le profil n'a pas le droit de lire.
+            PermissionCatalog.AlertRead,
+            PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
+            PermissionCatalog.AgendaUse,
             PermissionCatalog.SettingsRead,
             PermissionCatalog.LodgingRead,
             PermissionCatalog.LodgingCheckin,
@@ -327,6 +383,14 @@ public sealed class SecuritySeeder(
         // module stay visible, but never approvals.decide - deciding a step is an operating act.
         [RoleCatalog.HrManager] =
         [
+            // LA BOITE D'ALERTES EST PERSONNELLE, donc dans TOUS les profils : une boite
+            // que la moitie du personnel ne peut pas ouvrir ne previent personne. Ce qu'elle
+            // MONTRE reste borne par les cles des modules d'origine - le service retire
+            // source par source ce que le profil n'a pas le droit de lire.
+            PermissionCatalog.AlertRead,
+            PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
+            PermissionCatalog.AgendaUse,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.SettingsRead,
             PermissionCatalog.ApprovalsRead,
@@ -337,6 +401,14 @@ public sealed class SecuritySeeder(
         ],
         [RoleCatalog.Reader] =
         [
+            // LA BOITE D'ALERTES EST PERSONNELLE, donc dans TOUS les profils : une boite
+            // que la moitie du personnel ne peut pas ouvrir ne previent personne. Ce qu'elle
+            // MONTRE reste borne par les cles des modules d'origine - le service retire
+            // source par source ce que le profil n'a pas le droit de lire.
+            PermissionCatalog.AlertRead,
+            PermissionCatalog.WorkspaceRead,
+            PermissionCatalog.MessagingUse,
+            PermissionCatalog.AgendaUse,
             PermissionCatalog.UnitsRead,
             PermissionCatalog.RevenueRead,
             PermissionCatalog.DashboardRead,

@@ -18,7 +18,8 @@
 # Compress-Archive or a gzip pipe. It is compressed by default, produced by
 # a single robust tool (no pipeline whose first half can fail silently under
 # PowerShell 5.1), and restores with pg_restore.exe from the same PostgreSQL
-# installation. Restore example (into a scratch database, as admin):
+# installation. Restoring into the live database: restore-raqmi.ps1 (same
+# directory). Readability test only (into a scratch database, as admin):
 #
 #   pg_restore -h localhost -U postgres -d raqmi_restore_test --no-owner "<file>.dump"
 #

@@ -1,6 +1,6 @@
 # =============================================================================================
 #  Pilotage et systeme : circuits de validation, rapports, registre des postes et sauvegarde.
-#  Modules 22.2, 25, 28, 29.
+#  Modules 22.2, 25, 28, 29 ; sessions de caisse (5.1) en dernier.
 # =============================================================================================
 
 $tokenControle = Get-Token 'Controle'
@@ -24,6 +24,12 @@ $circuit = Invoke-Api -Method POST -Path '/approvals/circuits' -Token $tokenCont
 
 if ($null -ne $circuit) { Write-Detail 'CIR-PAIEMENT : controle de gestion puis direction generale' }
 
+# Un circuit nait inactif. Sans cette activation, aucune demande ne s'ouvrait ("0 demandes
+# ouvertes") et la file des validations restait vide. Les ordres de paiement de la partie Finance
+# sont deja traites : la porte d'approbation ne s'applique qu'aux ordres suivants.
+$activated = Invoke-Api -Method POST -Path '/approvals/circuits/CIR-PAIEMENT/activate' -Token $tokenControle -Quiet
+if ($null -ne $activated) { Write-Detail 'CIR-PAIEMENT active' }
+
 $instanceCount = 0
 $approvedInstances = 0
 $orderIndex = 0
@@ -32,7 +38,10 @@ foreach ($order in $script:PaymentOrders) {
     $orderIndex++
     if ($orderIndex -gt 8) { break }
 
-    $instance = Invoke-Api -Method POST -Path '/approvals/instances' -Token $tokenControle -Body @{
+    # Ouverte par l'administrateur, pas par le controle de gestion : celui qui ouvre une demande
+    # ne la valide jamais (decision 4 du cahier des charges de Mon espace), et c'est le controle
+    # qui decide la premiere etape.
+    $instance = Invoke-Api -Method POST -Path '/approvals/instances' -Token $script:Token -Body @{
         subjectType      = 'PaymentOrder'
         subjectReference = $order.reference
     } -Quiet
@@ -67,6 +76,77 @@ foreach ($order in $script:PaymentOrders) {
 
 Write-Detail ($instanceCount.ToString() + ' demandes ouvertes, ' + $approvedInstances + ' approuvees, 1 rejetee, 3 en cours')
 
+# Mes delegations (module 1.9) : la direction confie sa signature au controle de gestion pour la
+# semaine. Les demandes qui arriveront a l'etape "direction" apparaitront dans la file du
+# controle, marquees "par delegation de d.hamdani".
+$delegation = Invoke-Api -Method POST -Path '/approvals/delegations' -Token $tokenDirection -Body @{
+    delegateUserName = 'k.benali'
+    role             = 'direction'
+    startsOn         = Get-Date-Text $script:Today
+    endsOn           = Get-Date-Text $script:Today.AddDays(6)
+    reason           = 'Deplacement du directeur general a Oran'
+} -Quiet
+
+if ($null -ne $delegation) { Write-Detail 'Delegation : la direction confie sa signature au controle de gestion pour 7 jours' }
+
+# Messagerie interne (module 1.10) : la direction previent le controle de la delegation, le
+# controle repond. La direction a donc un message non lu, que son compteur annonce a la connexion.
+$conversation = Invoke-Api -Method POST -Path '/messaging/conversations' -Token $tokenDirection -Body @{
+    recipientUserNames = @('k.benali')
+    subject            = 'Signature pendant mon deplacement'
+    body               = 'Karim, je vous confie les validations de direction jusqu''a mon retour d''Oran. Les demandes arriveront dans votre file, marquees par delegation.'
+} -Quiet
+
+if ($null -ne $conversation) {
+    $reply = Invoke-Api -Method POST -Path ('/messaging/conversations/' + $conversation.conversation.id + '/messages') -Token $tokenControle -Body @{
+        body = 'Bien recu. Je traiterai les demandes de paiement chaque matin et vous ferai un point vendredi.'
+    } -Quiet
+
+    if ($null -ne $reply) { Write-Detail 'Messagerie : une conversation direction / controle, un message non lu pour la direction' }
+}
+
+# Mon agenda (module 1.11) : trois rendez-vous personnels de la direction. Les echeances de l'ERP
+# (factures, contrats, ordres de paiement...) s'y ajoutent d'elles-memes, selon ses cles.
+function Get-AgendaInstant([datetime] $day, [int] $hour, [int] $minute) {
+    # Heure d'Alger (UTC+1, sans heure d'ete).
+    return $day.Date.AddHours($hour).AddMinutes($minute).ToString('yyyy-MM-ddTHH:mm:ss', [System.Globalization.CultureInfo]::InvariantCulture) + '+01:00'
+}
+
+$agendaEvents = @(
+    @{
+        title                 = 'Comite de direction'
+        startsAt              = Get-AgendaInstant $script:Today.AddDays(1) 9 0
+        endsAt                = Get-AgendaInstant $script:Today.AddDays(1) 10 30
+        isAllDay              = $false
+        location              = 'Salle du conseil'
+        note                  = 'Ordre du jour : budget du premier trimestre, delegation pendant le deplacement.'
+        reminderMinutesBefore = 60
+    },
+    @{
+        title    = 'Visite des unites d''Oran'
+        startsAt = Get-AgendaInstant $script:Today.AddDays(2) 0 0
+        endsAt   = Get-AgendaInstant $script:Today.AddDays(3) 0 0
+        isAllDay = $true
+        location = 'Oran'
+    },
+    @{
+        title                 = 'Point avec le controle de gestion'
+        startsAt              = Get-AgendaInstant $script:Today.AddDays(7) 14 0
+        endsAt                = Get-AgendaInstant $script:Today.AddDays(7) 15 0
+        isAllDay              = $false
+        location              = 'Bureau du directeur'
+        reminderMinutesBefore = 15
+    }
+)
+
+$agendaCount = 0
+foreach ($agendaEvent in $agendaEvents) {
+    $created = Invoke-Api -Method POST -Path '/workspace/agenda/events' -Token $tokenDirection -Body $agendaEvent -Quiet
+    if ($null -ne $created) { $agendaCount++ }
+}
+
+Write-Detail ('Agenda : ' + $agendaCount + ' rendez-vous personnels pour la direction')
+
 # ------------------------------------------------------------------ Rapports (module 25)
 
 Write-Step 'Rapports automatiques (module 25)'
@@ -82,7 +162,8 @@ $reportRuns = @(
     @{ Code = 'encaissements-par-mode'; Parameters = @{ from = $from; to = $to; unitCode = 'ORN-COR' } },
     @{ Code = 'balance-agee'; Parameters = @{ asOfDate = $asOf } },
     @{ Code = 'tva-facturee'; Parameters = @{ from = (Get-Date-Text $script:Today.AddDays(-60)); to = $to } },
-    @{ Code = 'occupation-par-unite'; Parameters = @{ from = $from; to = $to } },
+    # occupation-par-unite exige une unite : la premiere execution prend l'hotel phare.
+    @{ Code = 'occupation-par-unite'; Parameters = @{ from = $from; to = $to; unitCode = 'ALG-CEN' } },
     @{ Code = 'occupation-par-unite'; Parameters = @{ from = $from; to = $to; unitCode = 'TIP-AZU' } }
 )
 
@@ -181,3 +262,56 @@ $backup = Invoke-Api -Method POST -Path '/maintenance/backups/trigger' -Quiet
 
 if ($null -ne $backup) { Write-Detail 'Sauvegarde a la demande declenchee et enregistree' }
 else { Write-Detail 'Sauvegarde non declenchee (BACKUP_DIR / RAQMI_PG_BIN non configures sur l''API)' }
+
+# ------------------------------------------------------- Sessions de caisse (module 5.1)
+
+Write-Step 'Sessions de caisse (module 5.1)'
+
+# En dernier, a dessein : une unite qui a une caisse active refuse les especes hors session, et
+# les parties precedentes encaissent librement. La caisse de la reception d'Alger Centre recoit
+# une session complete : ouverte par le caissier, un encaissement en especes, comptee avec un
+# petit ecart sous le seuil, puis validee par le responsable d'unite. Aucune session ne reste
+# ouverte : la cloture journaliere n'en est pas bloquee.
+$tokenChefAlger = Get-Token 'ChefAlger'
+$tokenCaissier = Get-Token 'Caisse'
+
+$register = Invoke-Api -Method POST -Path '/treasury/cash-registers' -Token $tokenChefAlger -Body @{
+    hotelUnitCode     = 'ALG-CEN'
+    code              = 'RECEPTION'
+    label             = 'Caisse reception Alger Centre'
+    varianceThreshold = 500
+} -Quiet
+
+if ($null -ne $register) {
+    $cashSession = Invoke-Api -Method POST -Path '/treasury/cash-sessions' -Token $tokenCaissier -Body @{
+        cashRegisterId = $register.id
+        openingFloat   = 20000
+    } -Quiet
+
+    if ($null -ne $cashSession) {
+        $cashReceipt = Invoke-Api -Method POST -Path '/treasury/receipts' -Token $tokenCaissier -Body @{
+            receiptDate   = (Get-Date-Text $script:Today)
+            hotelUnitCode = 'ALG-CEN'
+            method        = 'Cash'
+            amount        = 36500
+            notes         = 'Reglement comptant chambre 214'
+        } -Quiet
+
+        if ($null -ne $cashReceipt) {
+            $null = Invoke-Api -Method POST -Path ('/treasury/receipts/' + $cashReceipt.id + '/confirm') -Token $tokenCaissier -Quiet
+        }
+
+        $closedSession = Invoke-Api -Method POST -Path ('/treasury/cash-sessions/' + $cashSession.session.id + '/close') -Token $tokenCaissier -Body @{
+            counts = @(@{ method = 'Cash'; counted = 56300 })
+        } -Quiet
+
+        if ($null -ne $closedSession) {
+            $null = Invoke-Api -Method POST -Path ('/treasury/cash-sessions/' + $cashSession.session.id + '/validate') -Token $tokenChefAlger -Body @{
+                notes = 'Ecart de 200 DA sous le seuil, accepte.'
+            } -Quiet
+        }
+    }
+
+    Write-Detail 'Une caisse (reception Alger Centre) et une session ouverte, comptee et validee'
+}
+else { Write-Detail 'Caisse de demonstration non creee' }

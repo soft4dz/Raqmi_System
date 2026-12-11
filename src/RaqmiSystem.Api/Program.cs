@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using RaqmiSystem.Api.Endpoints;
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Identity;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Identity;
@@ -37,6 +38,10 @@ var jwtOptions = JwtOptions.FromConfiguration(
 
 builder.Services.AddRaqmiInfrastructure(builder.Configuration, jwtOptions);
 builder.Services.AddRaqmiUnitScope();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUnitScope, RaqmiSystem.Api.Security.HttpCurrentUnitScope>();
+builder.Services.AddHostedService<RaqmiSystem.Api.Security.AutomaticPostingWorker>();
+builder.Services.AddScoped<RaqmiSystem.Application.Security.ICurrentPermissions, RaqmiSystem.Api.Security.HttpCurrentPermissions>();
 builder.Services.AddRaqmiDocuments();
 RaqmiSystem.Infrastructure.Catalog.CatalogDependencyInjection.AddRaqmiCatalog(builder.Services);
 
@@ -49,6 +54,12 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
+
+// Adresse cliente reelle derriere un proxy de confiance (voir ForwardedHeadersSetup, P1-14).
+RaqmiSystem.Api.Security.ForwardedHeadersSetup.AddRaqmiForwardedHeaders(builder.Services);
+
+// Limite de tentatives de connexion par adresse cliente (voir LoginRateLimiting).
+RaqmiSystem.Api.Security.LoginRateLimiting.AddRaqmiLoginRateLimiting(builder.Services, builder.Configuration);
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -96,6 +107,17 @@ builder.Services.AddAuthorization(options =>
             permission.Key,
             policy => policy.RequireClaim(SecurityClaimTypes.Permission, acceptedClaims));
     }
+
+    // La seule politique qui n'est pas une clef du catalogue : le catalogue des roles est une
+    // collection unique lue par deux ecrans, sous deux clefs differentes. Voir
+    // RoleEndpoints.ReadRoleCatalogPolicy pour le pourquoi.
+    options.AddPolicy(
+        RoleEndpoints.ReadRoleCatalogPolicy,
+        policy => policy.RequireClaim(
+            SecurityClaimTypes.Permission,
+            PermissionRegistry.AcceptedClaims(PermissionCatalog.RolesRead)
+                .Concat(PermissionRegistry.AcceptedClaims(PermissionCatalog.UsersRead))
+                .Distinct(StringComparer.Ordinal)));
 });
 
 var app = builder.Build();
@@ -108,16 +130,27 @@ if (args.Contains("--seed-security", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+// En tete du pipeline : l'audit, les sessions et la limite de connexion lisent ensuite
+// RemoteIpAddress, qui porte alors l'adresse du poste et non celle du proxy.
+app.UseForwardedHeaders();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGet("/", () => Results.Redirect("/health"));
+
+// Version lue dans les attributs de l'assembly, gravee a la compilation depuis
+// Directory.Build.props (P1-11) : plus aucune chaine de version ecrite en dur. « commit » porte le
+// SHA court quand la compilation l'a connu (depot git, ou argument SOURCE_REVISION de l'image).
+// Le client WPF compare « version » a la sienne et signale un ecart (ecran Parametres).
+var productVersion = ProductVersion.Of(typeof(Program).Assembly);
 
 app.MapGet("/health", () => Results.Ok(new
 {
     status = "healthy",
     application = "Raqmi System",
-    version = "1.0.0-alpha"
+    version = productVersion.Version,
+    commit = productVersion.ShortCommit
 }));
 
 app.MapGet("/health/database", async (RaqmiDbContext db, CancellationToken cancellationToken) =>
@@ -149,7 +182,7 @@ api.MapPost("/auth/login", async (
         cancellationToken);
 
     return result is null ? Results.Unauthorized() : Results.Ok(result);
-});
+}).RequireRateLimiting(RaqmiSystem.Api.Security.LoginRateLimitOptions.PolicyName);
 
 api.MapPost("/auth/refresh", async (
     RefreshTokenRequest request,
@@ -191,11 +224,15 @@ api.MapGet("/me", (ClaimsPrincipal user) =>
 }).RequireAuthorization();
 
 api.MapSecurityEndpoints();
+api.MapRoleEndpoints();
+api.MapTenderEndpoints();
+api.MapDeviceEndpoints();
 api.MapOrganizationEndpoints();
 api.MapRevenueEndpoints();
 api.MapAuditEndpoints();
 api.MapClosingEndpoints();
 api.MapTreasuryEndpoints();
+api.MapCashSessionEndpoints();
 api.MapBillingEndpoints();
 api.MapCatalogEndpoints();
 api.MapTariffsEndpoints();
@@ -211,6 +248,7 @@ api.MapAccountingEndpoints();
 api.MapBudgetEndpoints();
 api.MapReceivablesEndpoints();
 api.MapApprovalsEndpoints();
+api.MapMessagingEndpoints();
 api.MapReportingEndpoints();
 api.MapMaintenanceEndpoints();
 api.MapPilotageEndpoints();
@@ -223,6 +261,27 @@ api.MapKitchenEndpoints();
 api.MapMiceEndpoints();
 api.MapSyncEndpoints();
 api.MapDocumentsEndpoints();
+api.MapPosEndpoints();
+api.MapTechnicalMaintenanceEndpoints();
+api.MapChecklistEndpoints();
+api.MapMarinaEndpoints();
+api.MapRegulatoryEndpoints();
+api.MapDirectiveEndpoints();
+api.MapTimeClockEndpoints();
+api.MapDataProtectionEndpoints();
+api.MapAnomalyEndpoints();
+api.MapFixedAssetEndpoints();
+api.MapSupplierContractEndpoints();
+api.MapSupplierInvoiceEndpoints();
+api.MapOpportunityEndpoints();
+api.MapAccountingFeedEndpoints();
+api.MapAutomaticPostingEndpoints();
+api.MapHotelComplianceEndpoints();
+api.MapQualityEndpoints();
+api.MapGedEndpoints();
+api.MapAlertEndpoints();
+api.MapWorkspaceEndpoints();
+api.MapAgendaEndpoints();
 
 app.Run();
 

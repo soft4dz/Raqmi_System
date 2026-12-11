@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Settings;
 using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Identity;
@@ -85,13 +86,17 @@ public partial class SettingsView : UserControl
 
         try
         {
-            var mode = DesktopSettings.LoadApparence();
+            // « Selon mon compte » est coche quand le poste ne force rien : c'est alors la
+            // preference du compte (« Mes préférences ») qui s'applique.
+            var mode = DesktopSettings.LoadStationApparence();
 
+            ApparenceCompteRadio.IsChecked = mode is null;
             ApparenceSystemeRadio.IsChecked = mode == ApparenceMode.Systeme;
             ApparenceClairRadio.IsChecked = mode == ApparenceMode.Clair;
             ApparenceSombreRadio.IsChecked = mode == ApparenceMode.Sombre;
 
-            var densite = DesktopSettings.LoadDensite();
+            var densite = DesktopSettings.LoadStationDensite();
+            DensiteCompteRadio.IsChecked = densite is null;
             DensiteConfortableRadio.IsChecked = densite == ApparenceDensite.Confortable;
             DensiteCompactRadio.IsChecked = densite == ApparenceDensite.Compact;
         }
@@ -108,17 +113,30 @@ public partial class SettingsView : UserControl
             return;
         }
 
-        if (!Enum.TryParse<ApparenceDensite>(tag, out var densite))
+        ApparenceDensite densite;
+        string message;
+
+        if (tag == "Compte")
+        {
+            // Le poste rend la main : la densite retombe sur celle du compte connecte.
+            DesktopSettings.SaveDensite(null);
+            densite = DesktopSettings.LoadDensite();
+            message = "La densité des tableaux suit désormais « Mes préférences » du compte connecté.";
+        }
+        else if (Enum.TryParse(tag, out densite))
+        {
+            DesktopSettings.SaveDensite(densite);
+            message = densite == ApparenceDensite.Compact
+                ? "Tableaux en affichage compact sur ce poste."
+                : "Tableaux en affichage confortable sur ce poste.";
+        }
+        else
         {
             return;
         }
 
         ThemeManager.AppliquerDensite(System.Windows.Application.Current.Resources, densite);
-        DesktopSettings.SaveDensite(densite);
-
-        context?.SetStatus(densite == ApparenceDensite.Compact
-            ? "Tableaux en affichage compact sur ce poste."
-            : "Tableaux en affichage confortable sur ce poste.");
+        context?.SetStatus(message);
     }
 
     private void ApparenceRadio_Checked(object sender, RoutedEventArgs e)
@@ -128,28 +146,38 @@ public partial class SettingsView : UserControl
             return;
         }
 
-        if (!Enum.TryParse<ApparenceMode>(tag, out var mode))
+        ApparenceMode mode;
+        string applique;
+
+        if (tag == "Compte")
+        {
+            DesktopSettings.SaveApparence(null);
+            mode = DesktopSettings.LoadApparence();
+            applique = "L'apparence suit désormais « Mes préférences » du compte connecté.";
+        }
+        else if (Enum.TryParse(tag, out mode))
+        {
+            DesktopSettings.SaveApparence(mode);
+            applique = mode switch
+            {
+                ApparenceMode.Clair => "Apparence claire activée sur ce poste.",
+                ApparenceMode.Sombre => "Apparence sombre activée sur ce poste.",
+                _ => "L'apparence suit désormais le réglage de Windows.",
+            };
+        }
+        else
         {
             return;
         }
 
         ThemeManager.Appliquer(System.Windows.Application.Current.Resources, mode);
-        DesktopSettings.SaveApparence(mode);
 
         // L'icone de bascule de l'en-tete appartient a la fenetre, pas a cet ecran :
         // elle doit suivre, sinon elle proposerait de passer a un theme deja affiche.
         (Window.GetWindow(this) as MainWindow)?.RefreshApparenceToggle();
 
-        var applique = mode switch
-        {
-            ApparenceMode.Clair => "Apparence claire activée sur ce poste.",
-            ApparenceMode.Sombre => "Apparence sombre activée sur ce poste.",
-            _ => "L'apparence suit désormais le réglage de Windows.",
-        };
-
-        context?.SetStatus(ThemeManager.RedemarrageConseille
-            ? applique + " Les écrans déjà ouverts la prendront au prochain démarrage."
-            : applique);
+        // Tous les ecrans se repeignent a chaud (voir ThemeManager) : rien a annoncer de plus.
+        context?.SetStatus(applique);
     }
 
     /// <summary>
@@ -632,6 +660,11 @@ public partial class SettingsView : UserControl
 
         var server = await active.ApiClient.GetServerHealthAsync(active.ApiBaseUrl);
 
+        // Ecart de version poste / serveur (P1-11) : signale, sans bloquer. Les deux numeros
+        // viennent de Directory.Build.props au moment de leur compilation respective ; un ecart
+        // veut dire qu'un des deux n'a pas ete mis a jour avec l'autre.
+        var sameRelease = ProductVersion.IsSameRelease(server.Version, StationIdentity.Product.Version);
+
         SetHealthIndicator(
             ServerHealthDot,
             ServerHealthStateTextBlock,
@@ -639,7 +672,12 @@ public partial class SettingsView : UserControl
             server.IsReachable ? HealthIndicator.Healthy : HealthIndicator.Unhealthy,
             server.IsReachable ? "Opérationnel" : "En erreur",
             server.IsReachable
-                ? $"{server.Application ?? "Raqmi System"} — version {server.Version ?? "inconnue"}."
+                ? $"{server.Application ?? "Raqmi System"} — version {server.Version ?? "inconnue"}"
+                    + (server.Commit is null ? "." : $" ({server.Commit}).")
+                    + (sameRelease
+                        ? $" Ce poste : {StationIdentity.Product.Display}."
+                        : $" Attention : ce poste est en version {StationIdentity.Product.Display} : "
+                            + "versions différentes, mettez à jour le poste ou le serveur.")
                 : $"Le serveur a répondu HTTP {server.StatusCode}.");
 
         var database = await active.ApiClient.GetDatabaseHealthAsync(active.ApiBaseUrl);
@@ -719,10 +757,7 @@ public partial class SettingsView : UserControl
             _ => "TextPlaceholderBrush"
         };
 
-        if (TryFindResource(brushKey) is Brush brush)
-        {
-            dot.Background = brush;
-        }
+        dot.SetResourceReference(Border.BackgroundProperty, brushKey);
 
         state.Text = label;
         detail.Text = detailText;

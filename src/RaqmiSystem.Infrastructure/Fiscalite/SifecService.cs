@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -97,10 +98,14 @@ public sealed class SifecService(RaqmiDbContext dbContext, IAuditLogWriter audit
     public async Task<ApplicationResult<SifecTransmissionResponse>> SubmitAsync(
         Guid invoiceId, OperationContext context, CancellationToken cancellationToken)
     {
-        var transmission = await dbContext.Set<SifecTransmission>()
+        // Une facture n'a que quelques tentatives : le tri se fait en memoire, ce qui garde la
+        // requete traduisible par tous les fournisseurs (SQLite refuse un ORDER BY sur un
+        // DateTimeOffset, et c'est sur lui que tourne la suite de tests).
+        var attempts = await dbContext.Set<SifecTransmission>()
             .Where(current => current.InvoiceId == invoiceId)
-            .OrderByDescending(current => current.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+            .ToArrayAsync(cancellationToken);
+
+        var transmission = attempts.MaxBy(current => current.CreatedAt);
 
         if (transmission is null || transmission.Status == SifecTransmissionStatus.Accepte)
         {
@@ -251,18 +256,25 @@ public sealed class SifecService(RaqmiDbContext dbContext, IAuditLogWriter audit
     /// DGI-SIFEC-ALG v1.0 payload shape: issuer/receiver NIF, amounts and a document hash, plus a
     /// compact QR string built from the same fields - matching the legacy connector's contract.
     /// </summary>
+    /// <remarks>
+    /// The amount is written with the INVARIANT culture: the canonical string is hashed, so the
+    /// same invoice must give the same digest and the same QR text whatever the server culture
+    /// (fr-FR would otherwise write "1234,56" and change both).
+    /// </remarks>
     private static (string PayloadHash, string QrPayload) BuildPayload(Invoice invoice, SifecConfig config)
     {
+        var total = invoice.TotalInclVat.ToString("F2", CultureInfo.InvariantCulture);
+
         var canonical = string.Join('|',
             "DGI-SIFEC-ALG", "1.0",
             config.DeclarantNif ?? invoice.IssuerNifSnapshot ?? string.Empty,
             invoice.CustomerNifSnapshot ?? string.Empty,
             invoice.Number ?? string.Empty,
-            invoice.TotalInclVat.ToString("F2"),
-            DateTimeOffset.UtcNow.ToString("O"));
+            total,
+            DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
-        var qrPayload = $"SIFEC|{invoice.Number}|{invoice.TotalInclVat:F2}|{hash[..16]}";
+        var qrPayload = $"SIFEC|{invoice.Number}|{total}|{hash[..16]}";
 
         return (hash, qrPayload);
     }

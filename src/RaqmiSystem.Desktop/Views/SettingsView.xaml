@@ -25,8 +25,8 @@
         <!-- Pastille de portee : rappelle, sous chaque titre de section, QUI est
              affecte par les reglages de la carte. -->
         <Style x:Key="ScopeBadgeBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="10,3" />
@@ -37,7 +37,7 @@
         <Style x:Key="ScopeBadgeText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
 
         <!-- Precision affichee sous un champ dont la saisie obeit a une regle metier. -->
@@ -49,8 +49,8 @@
         <!-- Encart d'avertissement (parametrage jamais enregistre, profil en
              lecture seule, URL imposee par l'environnement). -->
         <Style x:Key="NoticeBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="12,10" />
@@ -59,7 +59,7 @@
 
         <Style x:Key="NoticeText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
@@ -80,19 +80,19 @@
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,9,0" />
-            <Setter Property="Background" Value="{StaticResource TextPlaceholderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TextPlaceholderBrush}" />
         </Style>
 
         <Style x:Key="HealthStateText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
 
         <Style x:Key="LegalNoticeText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </UserControl.Resources>
@@ -137,7 +137,7 @@
                     </DockPanel>
 
                     <Border Height="1"
-                            Background="{StaticResource PanelBorderBrush}"
+                            Background="{DynamicResource PanelBorderBrush}"
                             Margin="0,16,0,16" />
 
                     <TextBlock Text="Établissement"
@@ -190,21 +190,21 @@
                             <TextBox x:Name="CompanyNameTextBox"
                                      Tag="Dénomination légale de l'établissement"
                                      ToolTip="Nom porté sur chaque facture émise (obligatoire)"
-                                     MaxLength="200" />
+                                     MaxLength="200" AutomationProperties.Name="Raison sociale"/>
                             <TextBlock Text="Obligatoire — c'est le nom imprimé sur les factures."
                                        Style="{StaticResource FieldHintText}" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Téléphone" Style="{StaticResource LabelText}" />
-                            <TextBox x:Name="CompanyPhoneTextBox" MaxLength="40" />
+                            <TextBox x:Name="CompanyPhoneTextBox" MaxLength="40" AutomationProperties.Name="Téléphone"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="Courriel" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CompanyEmailTextBox"
                                      Tag="contact@exemple.dz"
-                                     MaxLength="160" />
+                                     MaxLength="160" AutomationProperties.Name="Courriel"/>
                         </StackPanel>
                     </Grid>
 
@@ -226,7 +226,7 @@
                             <TextBox x:Name="CompanyNifTextBox"
                                      Tag="Numéro d'identification fiscale"
                                      ToolTip="Numéro d'identification fiscale : exactement 15 chiffres"
-                                     MaxLength="15" />
+                                     MaxLength="15" AutomationProperties.Name="NIF"/>
                             <TextBlock Text="Facultatif — s'il est renseigné, exactement 15 chiffres."
                                        Style="{StaticResource FieldHintText}" />
                         </StackPanel>
@@ -235,21 +235,21 @@
                             <TextBlock Text="RC" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CompanyRcTextBox"
                                      Tag="Registre du commerce"
-                                     MaxLength="20" />
+                                     MaxLength="20" AutomationProperties.Name="RC"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="AI" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CompanyAiTextBox"
                                      Tag="Article d'imposition"
-                                     MaxLength="20" />
+                                     MaxLength="20" AutomationProperties.Name="AI"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="6">
                             <TextBlock Text="NIS" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CompanyNisTextBox"
                                      Tag="Identification statistique"
-                                     MaxLength="20" />
+                                     MaxLength="20" AutomationProperties.Name="NIS"/>
                         </StackPanel>
                     </Grid>
 
@@ -264,12 +264,12 @@
                             <TextBlock Text="Adresse" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="CompanyAddressTextBox"
                                      Tag="Adresse du siège de l'établissement"
-                                     MaxLength="200" />
+                                     MaxLength="200" AutomationProperties.Name="Adresse"/>
                         </StackPanel>
 
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Ville" Style="{StaticResource LabelText}" />
-                            <TextBox x:Name="CompanyCityTextBox" MaxLength="80" />
+                            <TextBox x:Name="CompanyCityTextBox" MaxLength="80" AutomationProperties.Name="Ville"/>
                         </StackPanel>
                     </Grid>
 
@@ -296,7 +296,7 @@
                                  hors liste serait refuse a l'enregistrement comme il le
                                  serait sur chaque ligne de facture. -->
                             <ComboBox x:Name="DefaultVatRateComboBox"
-                                      ToolTip="Taux proposé par défaut sur une nouvelle ligne de facture">
+                                      ToolTip="Taux proposé par défaut sur une nouvelle ligne de facture" AutomationProperties.Name="Taux de TVA par défaut">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding StringFormat={}{0:N0} %, Mode=OneWay}" />
@@ -312,7 +312,7 @@
                             <TextBox x:Name="CurrencyLabelTextBox"
                                      Tag="DZD"
                                      ToolTip="Libellé affiché à côté des montants"
-                                     MaxLength="10" />
+                                     MaxLength="10" AutomationProperties.Name="Libellé de devise"/>
                             <TextBlock Text="Vide = DZD."
                                        Style="{StaticResource FieldHintText}" />
                         </StackPanel>
@@ -322,7 +322,7 @@
                             <TextBox x:Name="AuditRetentionDaysTextBox"
                                      Style="{StaticResource AmountTextBox}"
                                      ToolTip="Durée de conservation des traces d'audit"
-                                     MaxLength="4" />
+                                     MaxLength="4" AutomationProperties.Name="Rétention du journal d'audit (jours)"/>
                             <TextBlock x:Name="AuditRetentionHintTextBlock"
                                        Style="{StaticResource FieldHintText}" />
                         </StackPanel>
@@ -330,7 +330,7 @@
 
                     <TextBlock x:Name="SettingsTraceTextBlock"
                                Style="{StaticResource LegalNoticeText}"
-                               Foreground="{StaticResource TextMutedBrush}"
+                               Foreground="{DynamicResource TextMutedBrush}"
                                Margin="0,18,0,0" />
                 </StackPanel>
             </Border>
@@ -362,7 +362,7 @@
                             <TextBox x:Name="ApiBaseUrlTextBox"
                                      Tag="http://localhost:5180"
                                      ToolTip="Adresse du serveur Raqmi System contacté par ce poste"
-                                     MaxLength="300" />
+                                     MaxLength="300" AutomationProperties.Name="URL de l'API"/>
                             <TextBlock Text="Prise en compte au prochain démarrage de l'application : la session ouverte reste connectée au serveur en cours."
                                        Style="{StaticResource FieldHintText}" />
                         </StackPanel>
@@ -387,7 +387,7 @@
                     </Border>
 
                     <Border Height="1"
-                            Background="{StaticResource PanelBorderBrush}"
+                            Background="{DynamicResource PanelBorderBrush}"
                             Margin="0,20,0,18" />
 
                     <Grid>
@@ -417,7 +417,7 @@
                     </Grid>
 
                     <Border Height="1"
-                            Background="{StaticResource PanelBorderBrush}"
+                            Background="{DynamicResource PanelBorderBrush}"
                             Margin="0,20,0,18" />
 
                     <!-- Unite de ce poste. Un seul endroit ecrit ce reglage : « Mon Espace »
@@ -468,7 +468,7 @@
                                Margin="0,0,0,0" />
 
                     <Border Height="1"
-                            Background="{StaticResource PanelBorderBrush}"
+                            Background="{DynamicResource PanelBorderBrush}"
                             Margin="0,20,0,18" />
 
                     <!-- Apparence. Le bouton de l'en-tete suffit au quotidien (clair
@@ -476,6 +476,13 @@
                          ici qu'on rend la main a Windows. -->
                     <TextBlock Text="Apparence" Style="{StaticResource LabelText}" />
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <RadioButton x:Name="ApparenceCompteRadio"
+                                     Style="{StaticResource FilterChip}"
+                                     GroupName="Apparence"
+                                     Content="Selon mon compte"
+                                     Tag="Compte"
+                                     ToolTip="Appliquer l'apparence choisie dans « Mes préférences » par la personne connectée"
+                                     Checked="ApparenceRadio_Checked" />
                         <RadioButton x:Name="ApparenceSystemeRadio"
                                      Style="{StaticResource FilterChip}"
                                      GroupName="Apparence"
@@ -498,7 +505,7 @@
                                      ToolTip="Toujours l'apparence sombre sur ce poste"
                                      Checked="ApparenceRadio_Checked" />
                     </StackPanel>
-                    <TextBlock Text="Réglage du poste, pas du compte : il dépend de l'écran et de l'éclairage du lieu, et ne suit donc pas l'utilisateur d'un poste à l'autre."
+                    <TextBlock Text="« Selon mon compte » applique le choix de « Mes préférences », qui suit la personne d'un poste à l'autre. Les autres choix forcent l'apparence de CE poste, quel que soit le compte : utile quand l'écran ou l'éclairage du lieu décide."
                                Style="{StaticResource FieldHintText}"
                                Margin="0,8,0,0" />
 
@@ -507,6 +514,13 @@
                          nombre de lignes visibles, pas la finesse des caracteres. -->
                     <TextBlock Text="Densité des tableaux" Style="{StaticResource LabelText}" Margin="0,18,0,0" />
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <RadioButton x:Name="DensiteCompteRadio"
+                                     Style="{StaticResource FilterChip}"
+                                     GroupName="Densite"
+                                     Content="Selon mon compte"
+                                     Tag="Compte"
+                                     ToolTip="Appliquer la densité choisie dans « Mes préférences » par la personne connectée"
+                                     Checked="DensiteRadio_Checked" />
                         <RadioButton x:Name="DensiteConfortableRadio"
                                      Style="{StaticResource FilterChip}"
                                      GroupName="Densite"

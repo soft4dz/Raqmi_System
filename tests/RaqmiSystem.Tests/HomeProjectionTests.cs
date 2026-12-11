@@ -149,7 +149,7 @@ public sealed class HomeProjectionTests
         {
             DepartureBoard = new DepartureBoardResponse("ALG-CEN", new DateOnly(2026, 9, 1), [], 2, 27400m),
             Aging = new AgingBalanceResponse(new DateOnly(2026, 9, 1), "all", "invoice", [], new AgingBucketsResponse(10m, 20m, 30m, 40m, 1234.5m, 1334.5m)),
-            UnitDashboardYesterday = new UnitDashboardResponse(new DateOnly(2026, 8, 31), [], 4, 3, 1, 2, 987654.32m)
+            UnitDashboardYesterday = new UnitDashboardResponse(new DateOnly(2026, 8, 31), [], 4, 3, 1, 2, 987654.32m, ValidatedTotal: 900000m, SubmittedTotal: 50000m)
         };
 
         var departures = HomeProjection.Project(SlotOf("departures-balance"), results, "DA", Fr);
@@ -162,7 +162,9 @@ public sealed class HomeProjectionTests
         Assert.Contains("01/09/2026", aging.Legend);
 
         var yesterday = HomeProjection.Project(SlotOf("revenue-yesterday"), results, "DA", Fr);
-        Assert.Equal(HomeProjection.FormatAmount(987654.32m, "DA", Fr), yesterday.CountText);
+        // Le realise (valide), jamais le volume saisi tous statuts (GrandTotal) ; le provisoire en legende.
+        Assert.Equal(HomeProjection.FormatAmount(900000m, "DA", Fr), yesterday.CountText);
+        Assert.Contains("provisoire (soumis)", yesterday.Legend);
         Assert.Contains("3/4 unités saisies", yesterday.Legend);
         Assert.False(yesterday.IsZero);
     }

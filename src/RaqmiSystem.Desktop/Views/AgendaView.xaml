@@ -1,0 +1,297 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.AgendaView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <UserControl.Resources>
+        <Style x:Key="FieldHintText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <!-- Une ligne de l'agenda : une pastille de la couleur de sa source, texte blanc. Les
+             couleurs sont celles des barres du planning (PlanningBar*Brush), deja posees pour
+             tenir 4,5:1 avec du blanc dans les deux apparences. Le fond est donne par le code
+             (AgendaPalette), le gabarit ne fait que le peindre. -->
+        <Style x:Key="AgendaChipButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource PlanningBarForegroundBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Margin" Value="0,1,0,1" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="chip"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="2"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="chip" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="chip" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Mon agenda (module 1.11, domaine 01 Mon espace).
+
+         DEUX COUCHES. Les evenements personnels, que l'on cree, modifie et supprime ici, et que
+         personne d'autre ne lit. Les echeances de l'ERP, en lecture seule : chacune n'apparait
+         que si le compte peut deja lire son module et son unite, et un clic ouvre son ecran.
+
+         Les rappels ne se declenchent pas ici : ils sont calcules par le serveur a chaque
+         lecture et apparaissent dans « Mes alertes » et dans le compteur de la barre laterale. -->
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
+                      Stroke="{DynamicResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Mon agenda" Style="{StaticResource PageTitleText}" />
+                    <TextBlock Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Vos rendez-vous, que vous seul voyez, et les échéances des modules que vous pouvez lire. Un clic sur une échéance ouvre son écran." />
+                </StackPanel>
+
+                <TextBlock x:Name="CountText"
+                           Grid.Column="2"
+                           Style="{StaticResource SubtitleText}"
+                           VerticalAlignment="Top"
+                           Margin="16,4,0,0"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" MinWidth="420" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="2*" MinWidth="300" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ======================= Calendrier ======================= -->
+            <Border Style="{StaticResource CardBorder}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="PreviousButton"
+                                    Content="‹"
+                                    Style="{StaticResource SecondaryButton}"
+                                    MinWidth="36"
+                                    ToolTip="Période précédente"
+                                    AutomationProperties.Name="Période précédente"
+                                    Click="PreviousClick" />
+                            <Button x:Name="TodayButton"
+                                    Content="Aujourd'hui"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Margin="6,0"
+                                    Click="TodayClick" />
+                            <Button x:Name="NextButton"
+                                    Content="›"
+                                    Style="{StaticResource SecondaryButton}"
+                                    MinWidth="36"
+                                    ToolTip="Période suivante"
+                                    AutomationProperties.Name="Période suivante"
+                                    Click="NextClick" />
+                        </StackPanel>
+
+                        <TextBlock x:Name="PeriodText"
+                                   Grid.Column="1"
+                                   Style="{StaticResource SectionTitleText}"
+                                   VerticalAlignment="Center"
+                                   Margin="14,0"
+                                   TextTrimming="CharacterEllipsis"
+                                   AutomationProperties.LiveSetting="Polite" />
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <RadioButton x:Name="DayModeRadio" Style="{StaticResource FilterChip}" GroupName="AgendaMode"
+                                         Content="Jour" Margin="0,0,6,0" Click="ModeClick" />
+                            <RadioButton x:Name="WeekModeRadio" Style="{StaticResource FilterChip}" GroupName="AgendaMode"
+                                         Content="Semaine" Margin="0,0,6,0" Click="ModeClick" />
+                            <RadioButton x:Name="MonthModeRadio" Style="{StaticResource FilterChip}" GroupName="AgendaMode"
+                                         Content="Mois" Margin="0" IsChecked="True" Click="ModeClick" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Legende : une couleur par famille de source, seulement pour les sources que le
+                         compte a le droit de lire (rendues par le serveur). -->
+                    <WrapPanel x:Name="LegendPanel"
+                               Grid.Row="1"
+                               Margin="0,12,0,8"
+                               AutomationProperties.Name="Légende des couleurs" />
+
+                    <ScrollViewer Grid.Row="2"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <Grid x:Name="CalendarGrid" MinHeight="360" />
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- ======================= Colonne de droite ======================= -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <!-- 14 prochains jours -->
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="14 prochains jours" Style="{StaticResource SectionTitleText}" />
+                            <TextBlock Style="{StaticResource FieldHintText}" Margin="0,4,0,10"
+                                       Text="Aujourd'hui compris, dans l'ordre où ils viennent." />
+                            <StackPanel x:Name="UpcomingPanel" AutomationProperties.Name="Les quatorze prochains jours" />
+                            <TextBlock x:Name="UpcomingEmptyText"
+                                       Style="{StaticResource EmptyStateHintText}"
+                                       Visibility="Collapsed"
+                                       Text="Rien dans les quatorze prochains jours." />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Evenement personnel -->
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock x:Name="FormTitleText" Text="Nouvel événement" Style="{StaticResource SectionTitleText}" />
+                            <TextBlock Style="{StaticResource FieldHintText}" Margin="0,4,0,12"
+                                       Text="Visible de vous seul. Heures d'Alger." />
+
+                            <TextBlock Text="Titre" Style="{StaticResource LabelText}" />
+                            <TextBox x:Name="TitleTextBox"
+                                     MaxLength="200"
+                                     Tag="ex. rendez-vous banque"
+                                     TextChanged="FormText_Changed"
+                                     AutomationProperties.Name="Titre de l'événement" />
+
+                            <CheckBox x:Name="AllDayCheckBox"
+                                      Content="Journée entière"
+                                      Margin="0,10,0,0"
+                                      Click="AllDayCheckBox_Click"
+                                      AutomationProperties.Name="Journée entière" />
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="80" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Début" Style="{StaticResource LabelText}" />
+                                    <DatePicker x:Name="StartDatePicker"
+                                                SelectedDateChanged="DatePicker_SelectedDateChanged"
+                                                AutomationProperties.Name="Date de début" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Heure" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="StartTimeTextBox"
+                                             MaxLength="5"
+                                             Text="09:00"
+                                             AutomationProperties.Name="Heure de début, heures et minutes" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="80" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="EndDateLabel" Text="Fin" Style="{StaticResource LabelText}" />
+                                    <DatePicker x:Name="EndDatePicker"
+                                                SelectedDateChanged="DatePicker_SelectedDateChanged"
+                                                AutomationProperties.Name="Date de fin" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Heure" Style="{StaticResource LabelText}" />
+                                    <TextBox x:Name="EndTimeTextBox"
+                                             MaxLength="5"
+                                             Text="10:00"
+                                             AutomationProperties.Name="Heure de fin, heures et minutes" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Lieu (facultatif)" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                            <TextBox x:Name="LocationTextBox"
+                                     MaxLength="200"
+                                     AutomationProperties.Name="Lieu de l'événement" />
+
+                            <TextBlock Text="Note (facultative)" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                            <TextBox x:Name="NoteTextBox"
+                                     MaxLength="2000"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     MinHeight="60"
+                                     VerticalScrollBarVisibility="Auto"
+                                     AutomationProperties.Name="Note de l'événement" />
+
+                            <TextBlock Text="Rappel" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                            <ComboBox x:Name="ReminderComboBox"
+                                      DisplayMemberPath="Label"
+                                      AutomationProperties.Name="Rappel" />
+                            <TextBlock Style="{StaticResource FieldHintText}" Margin="0,4,0,0"
+                                       Text="Le rappel apparaît dans « Mes alertes » et dans la barre latérale, relevée chaque minute." />
+
+                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                <Button x:Name="SaveButton"
+                                        Content="Enregistrer"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Click="SaveClick" />
+                                <Button x:Name="NewButton"
+                                        Content="Nouveau"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Margin="8,0,0,0"
+                                        Click="NewClick" />
+                                <Button x:Name="DeleteButton"
+                                        Content="Supprimer"
+                                        Style="{StaticResource DangerButton}"
+                                        Margin="8,0,0,0"
+                                        Click="DeleteClick" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

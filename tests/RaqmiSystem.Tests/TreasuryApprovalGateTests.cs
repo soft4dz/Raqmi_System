@@ -113,7 +113,7 @@ public sealed class TreasuryApprovalGateTests : IClassFixture<RaqmiApiFactory>
 
         var accountCode = await EnsureBankAccountAsync(dbContext);
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
+        var today = BusinessClock.Today();
         var order = new PaymentOrder(today, "Fournisseur Linge SARL", 125_000m, today.AddDays(30), accountCode);
 
         order.MarkCreated("tests", DateTimeOffset.UtcNow);

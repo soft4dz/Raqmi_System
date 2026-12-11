@@ -15,7 +15,7 @@ namespace RaqmiSystem.Tests;
 /// </summary>
 public sealed class LodgingBillingInvoiceTests
 {
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today => BusinessClock.Today();
 
     [Fact]
     public async Task La_facture_du_folio_reprend_ses_prestations_a_l_identique_et_s_y_rattache()

@@ -1,12 +1,14 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Audit;
+using RaqmiSystem.Domain.Messaging;
 using RaqmiSystem.Infrastructure.Persistence;
 
 namespace RaqmiSystem.Infrastructure.Audit;
 
-public sealed class AuditQueryService(RaqmiDbContext dbContext) : IAuditQueryService
+public sealed class AuditQueryService(RaqmiDbContext dbContext, IAuditLogWriter auditLogWriter) : IAuditQueryService
 {
     public async Task<PagedResult<AuditLogSummary>> SearchAsync(
         DateTimeOffset? from,
@@ -32,10 +34,79 @@ public sealed class AuditQueryService(RaqmiDbContext dbContext) : IAuditQuerySer
         return new PagedResult<AuditLogSummary>(items, page, pageSize, totalCount);
     }
 
-    public async Task<int> PurgeOlderThanAsync(DateTimeOffset threshold, CancellationToken cancellationToken)
+    public const string PurgeAction = "audit.purged";
+
+    public async Task<int> PurgeOlderThanAsync(
+        DateTimeOffset threshold, OperationContext context, CancellationToken cancellationToken)
     {
-        return await dbContext.AuditLogs
-            .Where(auditLog => auditLog.OccurredAt < threshold)
+        // Meme conversion qu'ApplyFilters : Npgsql refuse un DateTimeOffset dont le decalage
+        // n'est pas nul face a une colonne timestamptz.
+        var utcThreshold = threshold.ToUniversalTime();
+
+        // La suppression et sa trace sont une seule operation : si la trace ne peut pas etre
+        // ecrite, rien n'est supprime.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var deletedCount = await dbContext.AuditLogs
+            .Where(auditLog => auditLog.OccurredAt < utcThreshold)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        // La messagerie interne se conserve aussi longtemps que le journal d'audit (decision 7
+        // du cahier des charges de Mon espace) : une conversation dont le DERNIER message est
+        // plus ancien que le seuil part avec le journal, en entier. Personne ne la lit pour
+        // autant - la purge supprime sans rien projeter du texte.
+        var conversationsDeleted = await PurgeConversationsAsync(utcThreshold, cancellationToken);
+
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                context.UserId,
+                context.UserName,
+                PurgeAction,
+                "audit.audit_logs",
+                null,
+                context.IpAddress,
+                JsonSerializer.Serialize(new
+                {
+                    Threshold = utcThreshold,
+                    DeletedCount = deletedCount,
+                    MessagingConversationsDeleted = conversationsDeleted
+                })),
+            cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return deletedCount;
+    }
+
+    /// <summary>
+    /// Supprime les conversations dont le dernier message précède le seuil, enfants d'abord : la
+    /// base les emporterait en cascade, mais la suppression explicite ne dépend pas de l'état des
+    /// clés étrangères du fournisseur (SQLite des tests).
+    /// </summary>
+    private async Task<int> PurgeConversationsAsync(DateTimeOffset utcThreshold, CancellationToken cancellationToken)
+    {
+        var expired = dbContext.Set<Conversation>()
+            .Where(conversation => conversation.LastMessageAt < utcThreshold)
+            .Select(conversation => conversation.Id);
+
+        var expiredMessages = dbContext.Set<ConversationMessage>()
+            .Where(message => expired.Contains(message.ConversationId))
+            .Select(message => message.Id);
+
+        await dbContext.Set<ConversationMessageDocument>()
+            .Where(link => expiredMessages.Contains(link.MessageId))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await dbContext.Set<ConversationMessage>()
+            .Where(message => expired.Contains(message.ConversationId))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await dbContext.Set<ConversationParticipant>()
+            .Where(participant => expired.Contains(participant.ConversationId))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        return await dbContext.Set<Conversation>()
+            .Where(conversation => conversation.LastMessageAt < utcThreshold)
             .ExecuteDeleteAsync(cancellationToken);
     }
 

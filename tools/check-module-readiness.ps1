@@ -236,6 +236,40 @@ foreach ($order in $orderDomainCount.Keys) {
     }
 }
 
+# ---------------------------------------------------------------------------
+# Coherence de la MATURITE DECLAREE d'un domaine avec l'etat reel de ses modules.
+#
+# La maturite d'un domaine est une declaration a la main dans FunctionalArchitectureCatalog ;
+# l'etat d'un module est tenu par ModuleCatalog. Rien ne reliait les deux, et la declaration a
+# derive : au moment ou ce controle a ete ajoute, CINQ domaines annoncaient "Planned" ou
+# "TechnicalPreview" alors que la totalite de leurs modules etait livree - dont deux qui
+# derivaient depuis plusieurs lots.
+#
+# Le badge de maturite est affiche sur l'accueil et dans la barre laterale : un domaine
+# sous-declare fait passer du travail livre pour du travail a faire. C'est aussi faux qu'un statut
+# gonfle, et beaucoup plus facile a laisser trainer parce que personne ne s'en plaint.
+#
+# LE CONTROLE NE PORTE QUE SUR LES DEUX CAS NON AMBIGUS : tous les modules livres, ou aucun. Le
+# niveau d'un domaine PARTIELLEMENT livre est un jugement - deux modules sur cinq peuvent
+# legitimement rester "apercu technique" - et ce garde ne s'en mele pas.
+$availableOrders = @($rows | ForEach-Object { $_.Order })
+
+foreach ($domain in $domains) {
+    if ($domain.Orders.Count -eq 0) { continue }
+
+    $delivered = @($domain.Orders | Where-Object { $availableOrders -contains $_ })
+
+    if ($delivered.Count -eq $domain.Orders.Count -and
+        @('Planned', 'TechnicalPreview') -contains $domain.Maturity) {
+        Add-Failure "Catalogue fonctionnel: le domaine $($domain.Id) ($($domain.Name)) s'annonce '$($domain.Maturity)' alors que tous ses modules ($($domain.Orders -join ', ')) sont Disponibles."
+    }
+
+    if ($delivered.Count -eq 0 -and
+        @('Functional', 'ProductionReady') -contains $domain.Maturity) {
+        Add-Failure "Catalogue fonctionnel: le domaine $($domain.Id) ($($domain.Name)) s'annonce '$($domain.Maturity)' sans aucun module livre ($($domain.Orders -join ', '))."
+    }
+}
+
 Write-Host "Catalogue fonctionnel: $($domains.Count)/$expectedDomainCount domaines, $($orderDomainCount.Keys.Count) ordres rattaches."
 
 # ---------------------------------------------------------------------------------

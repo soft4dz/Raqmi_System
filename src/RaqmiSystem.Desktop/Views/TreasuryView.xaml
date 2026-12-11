@@ -12,7 +12,7 @@
              en-tetes (le panneau lateral est l'unique navigation de l'application),
              ce module a donc besoin de son propre gabarit d'onglets visibles. -->
         <Style x:Key="SectionTabItem" TargetType="TabItem">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
@@ -39,19 +39,19 @@
                             <Rectangle x:Name="tabIndicator"
                                        Grid.Row="1"
                                        Height="2.5"
-                                       Fill="{StaticResource AccentBrush}"
+                                       Fill="{DynamicResource AccentBrush}"
                                        Opacity="0" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="tabIndicator" Property="Opacity" Value="1" />
-                                <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -72,7 +72,7 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,0,0,1">
                                 <TabPanel IsItemsHost="True" HorizontalAlignment="Left" />
                             </Border>
@@ -95,15 +95,15 @@
         <!-- Bandeau d'avertissement contextuel : signale a l'ecran qu'un chiffre
              affiche ne repond pas au filtre visible juste au-dessus de lui. -->
         <Style x:Key="WarningBanner" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,9" />
         </Style>
 
         <Style x:Key="WarningBannerText" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -190,14 +190,14 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Date d'encaissement *" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ReceiptDatePicker" />
+                                    <DatePicker x:Name="ReceiptDatePicker" AutomationProperties.Name="Date d'encaissement" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Unité hôtelière *" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReceiptUnitComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Unité hôtelière" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
@@ -205,14 +205,14 @@
                                     <ComboBox x:Name="ReceiptMethodComboBox"
                                               DisplayMemberPath="Label"
                                               SelectedValuePath="Value"
-                                              SelectionChanged="ReceiptMethodComboBox_SelectionChanged" />
+                                              SelectionChanged="ReceiptMethodComboBox_SelectionChanged" AutomationProperties.Name="Mode de paiement" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Montant *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="ReceiptAmountTextBox"
                                              Style="{StaticResource AmountTextBox}"
-                                             Tag="0,00" />
+                                             Tag="0,00" AutomationProperties.Name="Montant" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8">
@@ -222,7 +222,7 @@
                                     <!-- Bornes du domaine (CashReceipt.Reference : 80 caracteres). -->
                                     <TextBox x:Name="ReceiptReferenceTextBox"
                                              MaxLength="80"
-                                             Tag="N° de chèque, avis de virement..." />
+                                             Tag="N° de chèque, avis de virement..." AutomationProperties.Name="Référence"/>
                                 </StackPanel>
                             </Grid>
 
@@ -243,7 +243,7 @@
                                                Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReceiptBankAccountComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Compte bancaire"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -251,7 +251,7 @@
                                     <!-- Bornes du domaine (CashReceipt.Notes : 1000 caracteres). -->
                                     <TextBox x:Name="ReceiptNotesTextBox"
                                              MaxLength="1000"
-                                             Tag="Commentaire facultatif" />
+                                             Tag="Commentaire facultatif" AutomationProperties.Name="Notes"/>
                                 </StackPanel>
 
                                 <Button x:Name="SaveReceiptButton"
@@ -311,31 +311,31 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ReceiptFromDatePicker" />
+                                    <DatePicker x:Name="ReceiptFromDatePicker" AutomationProperties.Name="Du"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="ReceiptToDatePicker" />
+                                    <DatePicker x:Name="ReceiptToDatePicker" AutomationProperties.Name="Au"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Unité hôtelière" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReceiptFilterUnitComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Unité hôtelière"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Mode de paiement" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReceiptFilterMethodComboBox"
-                                              DisplayMemberPath="Label" />
+                                              DisplayMemberPath="Label" AutomationProperties.Name="Mode de paiement"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8">
                                     <TextBlock Text="Statut" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="ReceiptFilterStatusComboBox"
-                                              DisplayMemberPath="Label" />
+                                              DisplayMemberPath="Label" AutomationProperties.Name="Statut"/>
                                 </StackPanel>
 
                                 <Button x:Name="RefreshReceiptsButton"
@@ -388,7 +388,7 @@
                                                    Style="{StaticResource MetricValueText}" />
                                     </StackPanel>
 
-                                    <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                                    <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                             BorderThickness="1,0,0,0"
                                             Margin="0,2,26,2" />
 
@@ -397,7 +397,7 @@
                                         <TextBlock x:Name="SummaryGrandTotalTextBlock"
                                                    Text="0,00"
                                                    Style="{StaticResource MetricValueText}"
-                                                   Foreground="{StaticResource PrimaryBrush}" />
+                                                   Foreground="{DynamicResource PrimaryBrush}" />
                                     </StackPanel>
                                     <StackPanel Margin="0,0,26,0">
                                         <TextBlock Text="Écritures comptées" Style="{StaticResource MetricLabelText}" />
@@ -410,7 +410,7 @@
                                         <TextBlock x:Name="SummaryStatusTextBlock"
                                                    Text="Confirmés"
                                                    Style="{StaticResource MetricValueText}"
-                                                   Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                   Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -435,7 +435,7 @@
                                     <!-- Bornes du domaine (CashReceipt.Cancel : motif de 500 caracteres). -->
                                     <TextBox x:Name="ReceiptCancelReasonTextBox"
                                              MaxLength="500"
-                                             Tag="Obligatoire pour annuler" />
+                                             Tag="Obligatoire pour annuler" AutomationProperties.Name="Motif d'annulation (encaissement sélectionné)" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <Button x:Name="ConfirmReceiptButton"
@@ -486,27 +486,21 @@
                                         <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="StatusBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
-                                                            Background="{StaticResource StatusDraftBackgroundBrush}">
+                                                    <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
+                                                            Background="{DynamicResource StatusDraftBackgroundBrush}">
                                                         <TextBlock x:Name="StatusBadgeText"
                                                                    Text="Brouillon"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding Status}" Value="Confirmed">
-                                                            <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                             <Setter TargetName="StatusBadgeText" Property="Text" Value="Confirmé" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Status}" Value="Cancelled">
-                                                            <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                             <Setter TargetName="StatusBadgeText" Property="Text" Value="Annulé" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -540,7 +534,7 @@
                                     <!-- Pictogramme au trait (billet), meme gabarit que les etats
                                          vides des autres ecrans. -->
                                     <Path Data="M1.5,4.5 H14.5 V11.5 H1.5 Z M6.4,8 A1.6,1.6 0 1 0 9.6,8 A1.6,1.6 0 1 0 6.4,8"
-                                          Stroke="{StaticResource BorderStrongBrush}"
+                                          Stroke="{DynamicResource BorderStrongBrush}"
                                           StrokeThickness="1.5"
                                           StrokeLineJoin="Round"
                                           Width="46"
@@ -600,7 +594,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Date d'ordre *" Style="{StaticResource LabelText}" />
                                     <DatePicker x:Name="OrderDatePicker"
-                                                SelectedDateChanged="OrderDatePicker_SelectedDateChanged" />
+                                                SelectedDateChanged="OrderDatePicker_SelectedDateChanged" AutomationProperties.Name="Date d'ordre" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -608,19 +602,19 @@
                                     <!-- Bornes du domaine (PaymentOrder.Beneficiary : 200 caracteres). -->
                                     <TextBox x:Name="OrderBeneficiaryTextBox"
                                              MaxLength="200"
-                                             Tag="Fournisseur, prestataire..." />
+                                             Tag="Fournisseur, prestataire..." AutomationProperties.Name="Bénéficiaire" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Montant *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="OrderAmountTextBox"
                                              Style="{StaticResource AmountTextBox}"
-                                             Tag="0,00" />
+                                             Tag="0,00" AutomationProperties.Name="Montant" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Échéance *" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="OrderDueDatePicker" />
+                                    <DatePicker x:Name="OrderDueDatePicker" AutomationProperties.Name="Échéance" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
                             </Grid>
 
@@ -639,7 +633,7 @@
                                     <TextBlock Text="Compte bancaire *" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="OrderBankAccountComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Compte bancaire" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -647,7 +641,7 @@
                                     <!-- Bornes du domaine (PaymentOrder.Reference : 80 caracteres). -->
                                     <TextBox x:Name="OrderReferenceTextBox"
                                              MaxLength="80"
-                                             Tag="N° de facture, de marché..." />
+                                             Tag="N° de facture, de marché..." AutomationProperties.Name="Référence"/>
                                 </StackPanel>
 
                                 <Button x:Name="CreatePaymentOrderButton"
@@ -699,25 +693,25 @@
 
                                 <StackPanel>
                                     <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="OrderFromDatePicker" />
+                                    <DatePicker x:Name="OrderFromDatePicker" AutomationProperties.Name="Du"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="OrderToDatePicker" />
+                                    <DatePicker x:Name="OrderToDatePicker" AutomationProperties.Name="Au"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Compte bancaire" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="OrderFilterBankAccountComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Code" />
+                                              SelectedValuePath="Code" AutomationProperties.Name="Compte bancaire"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Statut" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="OrderFilterStatusComboBox"
-                                              DisplayMemberPath="Label" />
+                                              DisplayMemberPath="Label" AutomationProperties.Name="Statut"/>
                                 </StackPanel>
 
                                 <Button x:Name="RefreshPaymentOrdersButton"
@@ -747,7 +741,7 @@
                                     <!-- Bornes du domaine (PaymentOrder.Cancel : motif de 500 caracteres). -->
                                     <TextBox x:Name="OrderCancelReasonTextBox"
                                              MaxLength="500"
-                                             Tag="Obligatoire pour annuler" />
+                                             Tag="Obligatoire pour annuler" AutomationProperties.Name="Motif d'annulation (ordre sélectionné)" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <!-- Passerelle vers le module Workflows & validations : quand un circuit
@@ -813,32 +807,26 @@
                                         <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="OrderStatusBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
-                                                            Background="{StaticResource StatusDraftBackgroundBrush}">
+                                                    <Border x:Name="OrderStatusBadge" Style="{StaticResource StatusPill}"
+                                                            Background="{DynamicResource StatusDraftBackgroundBrush}">
                                                         <TextBlock x:Name="OrderStatusBadgeText"
                                                                    Text="Brouillon"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding Status}" Value="Approved">
-                                                            <Setter TargetName="OrderStatusBadge" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                            <Setter TargetName="OrderStatusBadgeText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                            <Setter TargetName="OrderStatusBadge" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                            <Setter TargetName="OrderStatusBadgeText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                             <Setter TargetName="OrderStatusBadgeText" Property="Text" Value="Approuvé" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Status}" Value="Paid">
-                                                            <Setter TargetName="OrderStatusBadge" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter TargetName="OrderStatusBadgeText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter TargetName="OrderStatusBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter TargetName="OrderStatusBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                             <Setter TargetName="OrderStatusBadgeText" Property="Text" Value="Payé" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Status}" Value="Cancelled">
-                                                            <Setter TargetName="OrderStatusBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                            <Setter TargetName="OrderStatusBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                            <Setter TargetName="OrderStatusBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                            <Setter TargetName="OrderStatusBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                             <Setter TargetName="OrderStatusBadgeText" Property="Text" Value="Annulé" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -868,7 +856,7 @@
                                     <!-- Pictogramme au trait (document et fleche), meme gabarit que
                                          les etats vides des autres ecrans. -->
                                     <Path Data="M3,1.5 H10 L13,4.5 V14.5 H3 Z M5.5,9.5 H10.5 M8.7,7.3 L10.9,9.5 L8.7,11.7"
-                                          Stroke="{StaticResource BorderStrongBrush}"
+                                          Stroke="{DynamicResource BorderStrongBrush}"
                                           StrokeThickness="1.5"
                                           StrokeLineJoin="Round"
                                           Width="42"
@@ -941,28 +929,28 @@
                                          banque 160, numero de compte 34 caracteres). -->
                                     <TextBox x:Name="BankAccountCodeTextBox"
                                              MaxLength="40"
-                                             Tag="BNA-001" />
+                                             Tag="BNA-001" AutomationProperties.Name="Code" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Libellé *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="BankAccountLabelTextBox"
                                              MaxLength="160"
-                                             Tag="Compte d'exploitation" />
+                                             Tag="Compte d'exploitation" AutomationProperties.Name="Libellé" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Banque *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="BankAccountBankNameTextBox"
                                              MaxLength="160"
-                                             Tag="Nom de la banque" />
+                                             Tag="Nom de la banque" AutomationProperties.Name="Banque" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Numéro de compte *" Style="{StaticResource LabelText}" />
                                     <TextBox x:Name="BankAccountNumberTextBox"
                                              MaxLength="34"
-                                             Tag="RIB / IBAN (34 caractères max.)" />
+                                             Tag="RIB / IBAN (34 caractères max.)" AutomationProperties.Name="Numéro de compte" AutomationProperties.IsRequiredForForm="True"/>
                                 </StackPanel>
 
                                 <Button x:Name="SaveBankAccountButton"
@@ -1053,22 +1041,16 @@
                                         <DataGridTemplateColumn Header="État" Width="110" SortMemberPath="IsActive">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="AccountStatusBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
-                                                            Background="{StaticResource StatusDraftBackgroundBrush}">
+                                                    <Border x:Name="AccountStatusBadge" Style="{StaticResource StatusPill}"
+                                                            Background="{DynamicResource StatusDraftBackgroundBrush}">
                                                         <TextBlock x:Name="AccountStatusBadgeText"
                                                                    Text="Inactif"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                            <Setter TargetName="AccountStatusBadge" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                            <Setter TargetName="AccountStatusBadgeText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                            <Setter TargetName="AccountStatusBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                            <Setter TargetName="AccountStatusBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                             <Setter TargetName="AccountStatusBadgeText" Property="Text" Value="Actif" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -1098,7 +1080,7 @@
                                     <!-- Pictogramme au trait (banque), meme gabarit que les etats
                                          vides des autres ecrans. -->
                                     <Path Data="M2,6.2 L8,2.5 L14,6.2 H2 Z M3.5,6.2 V12 M6.5,6.2 V12 M9.5,6.2 V12 M12.5,6.2 V12 M2,13.5 H14"
-                                          Stroke="{StaticResource BorderStrongBrush}"
+                                          Stroke="{DynamicResource BorderStrongBrush}"
                                           StrokeThickness="1.5"
                                           StrokeLineJoin="Round"
                                           Width="44"

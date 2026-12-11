@@ -301,10 +301,16 @@ public static class DecCockpitCalculator
                 // and the direction must never be shown a figure its own module contradicts.
                 // The consequence is accepted, and is the lodging module's: the rate can then
                 // exceed 100 %, which is exactly what "more guests than active rooms" means.
-                var occupiedRooms = coveringReservationsByUnit.GetValueOrDefault(unit.Code, [])
-                    .Select(reservation => reservation.RoomId)
+                // A stay not yet assigned to a room still takes one room tonight: each one
+                // counts for one, exactly as the lodging module counts it. Taking the distinct
+                // RoomId alone merged every unassigned stay into a single phantom room.
+                var covering = coveringReservationsByUnit.GetValueOrDefault(unit.Code, []);
+                var occupiedRooms = covering
+                    .Where(reservation => reservation.RoomId is not null)
+                    .Select(reservation => reservation.RoomId!.Value)
                     .Distinct()
-                    .Count();
+                    .Count()
+                    + covering.Count(reservation => reservation.RoomId is null);
 
                 var occupancyRate = activeRoomCount == 0
                     ? (decimal?)null

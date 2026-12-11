@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Background="{StaticResource AppBackgroundBrush}"
+        Background="{DynamicResource AppBackgroundBrush}"
         FontFamily="{StaticResource AppFontFamily}">
 
     <!-- Apercu MINIMAL d'un document recu du serveur : ce qu'il est (nom, taille, empreinte), et
@@ -38,8 +38,8 @@
                    Style="{StaticResource CaptionText}" />
 
         <Border Grid.Row="4"
-                Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource PanelBorderBrush}"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6"
                 Padding="14">

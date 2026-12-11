@@ -15,7 +15,7 @@
              ce module a donc besoin de son propre gabarit d'onglets visibles
              (gabarit repris de TreasuryView). -->
         <Style x:Key="SectionTabItem" TargetType="TabItem">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
@@ -42,19 +42,19 @@
                             <Rectangle x:Name="tabIndicator"
                                        Grid.Row="1"
                                        Height="2.5"
-                                       Fill="{StaticResource AccentBrush}"
+                                       Fill="{DynamicResource AccentBrush}"
                                        Opacity="0" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="tabIndicator" Property="Opacity" Value="1" />
-                                <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -75,7 +75,7 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,0,0,1">
                                 <TabPanel IsItemsHost="True" HorizontalAlignment="Left" />
                             </Border>
@@ -98,26 +98,20 @@
         <!-- Pastille de statut d'une instance : fond doux + texte fonce de la meme
              teinte, pilotee par le libelle francais (source unique dans le code). -->
         <DataTemplate x:Key="InstanceStatusBadge">
-            <Border x:Name="StatusBadge"
-                    CornerRadius="10"
-                    Padding="10,3"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Center"
-                    Background="{StaticResource StatusSubmittedBackgroundBrush}">
+            <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
+                    Background="{DynamicResource StatusSubmittedBackgroundBrush}">
                 <TextBlock x:Name="StatusBadgeText"
                            Text="{Binding StatusLabel}"
-                           FontSize="11.5"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
+                           Foreground="{DynamicResource StatusSubmittedForegroundBrush}" />
             </Border>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding StatusLabel}" Value="Approuvée">
-                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding StatusLabel}" Value="Rejetée">
-                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -185,6 +179,11 @@
                                                         Binding="{Binding CurrentRoleLabel}"
                                                         Width="170"
                                                         ElementStyle="{StaticResource MutedCellText}" />
+                                    <!-- Mes delegations (module 1.9) : vide pour une etape decidee en propre,
+                                         le delegant quand c'est une delegation qui la rend decidable. -->
+                                    <DataGridTextColumn Header="Délégation"
+                                                        Binding="{Binding OnBehalfOfDisplay}"
+                                                        Width="190" />
                                     <DataGridTextColumn Header="Ouverte le"
                                                         Binding="{Binding OpenedAtDisplay}"
                                                         Width="150"
@@ -207,7 +206,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="{StaticResource ModuleGroupIcon.Controle}"
-                                      Stroke="{StaticResource BorderStrongBrush}"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
                                       StrokeThickness="1.5"
                                       StrokeLineJoin="Round"
                                       Width="46"
@@ -217,7 +216,7 @@
                                       Margin="0,0,0,10" />
                                 <TextBlock Text="Aucune décision en attente"
                                            Style="{StaticResource EmptyStateTitleText}" />
-                                <TextBlock Text="Les instances dont l'étape courante requiert un de vos rôles apparaîtront ici."
+                                <TextBlock Text="Les instances dont l'étape courante requiert un de vos rôles, ou un rôle qu'on vous a délégué, apparaîtront ici. Celles que vous avez ouvertes n'y figurent jamais."
                                            Style="{StaticResource EmptyStateHintText}" />
                             </StackPanel>
                         </Grid>
@@ -233,8 +232,7 @@
 
                                 <TextBlock x:Name="DecisionTitleTextBlock"
                                            Text="Décision — sélectionnez une instance"
-                                           Style="{StaticResource SectionTitleText}"
-                                           FontSize="14" />
+                                           Style="{StaticResource SubsectionTitleText}" />
 
                                 <Grid Grid.Row="2">
                                     <Grid.ColumnDefinitions>
@@ -247,7 +245,7 @@
                                         <TextBlock Text="Commentaire" Style="{StaticResource LabelText}" />
                                         <TextBox x:Name="DecisionCommentTextBox"
                                                  Tag="Motif ou observation du décideur"
-                                                 MaxLength="500" />
+                                                 MaxLength="500" AutomationProperties.Name="Commentaire"/>
                                         <TextBlock Text="Facultatif pour approuver — obligatoire en cas de rejet (500 caractères au plus)."
                                                    Style="{StaticResource FieldHintText}" />
                                     </StackPanel>
@@ -301,8 +299,7 @@
 
                                 <TextBlock x:Name="CircuitFormTitleTextBlock"
                                            Text="Nouveau circuit"
-                                           Style="{StaticResource SectionTitleText}"
-                                           FontSize="14" />
+                                           Style="{StaticResource SubsectionTitleText}" />
 
                                 <Grid Grid.Row="2">
                                     <Grid.ColumnDefinitions>
@@ -317,21 +314,21 @@
                                         <TextBlock Text="Code" Style="{StaticResource LabelText}" />
                                         <TextBox x:Name="CircuitCodeTextBox"
                                                  Tag="ex. CIRC-OP"
-                                                 MaxLength="40" />
+                                                 MaxLength="40" AutomationProperties.Name="Code"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Libellé" Style="{StaticResource LabelText}" />
                                         <TextBox x:Name="CircuitLabelTextBox"
                                                  Tag="ex. Validation des ordres de paiement"
-                                                 MaxLength="200" />
+                                                 MaxLength="200" AutomationProperties.Name="Libellé"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="4">
                                         <TextBlock Text="Sujet couvert" Style="{StaticResource LabelText}" />
                                         <ComboBox x:Name="SubjectTypeComboBox"
                                                   DisplayMemberPath="Label"
-                                                  SelectedValuePath="Value" />
+                                                  SelectedValuePath="Value" AutomationProperties.Name="Sujet couvert"/>
                                         <TextBlock Text="Fixé à la création — un circuit ne change pas de sujet en cours de vie."
                                                    Style="{StaticResource FieldHintText}" />
                                     </StackPanel>
@@ -408,7 +405,7 @@
                                                 </Style>
                                             </StackPanel.Style>
                                             <Path Data="{StaticResource ModuleGroupIcon.Conformite}"
-                                                  Stroke="{StaticResource BorderStrongBrush}"
+                                                  Stroke="{DynamicResource BorderStrongBrush}"
                                                   StrokeThickness="1.5"
                                                   StrokeLineJoin="Round"
                                                   Width="34"
@@ -491,22 +488,16 @@
                                         <DataGridTemplateColumn Header="Actif" Width="110" SortMemberPath="IsActive">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <Border x:Name="ActiveBadge"
-                                                            CornerRadius="10"
-                                                            Padding="10,3"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
-                                                            Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                                    <Border x:Name="ActiveBadge" Style="{StaticResource StatusPill}"
+                                                            Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                                         <TextBlock x:Name="ActiveBadgeText"
                                                                    Text="Actif"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                   Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding IsActive}" Value="False">
-                                                            <Setter TargetName="ActiveBadge" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                            <Setter TargetName="ActiveBadgeText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                            <Setter TargetName="ActiveBadge" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                            <Setter TargetName="ActiveBadgeText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                             <Setter TargetName="ActiveBadgeText" Property="Text" Value="Inactif" />
                                                         </DataTrigger>
                                                     </DataTemplate.Triggers>
@@ -530,7 +521,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Path Data="{StaticResource ModuleGroupIcon.Conformite}"
-                                          Stroke="{StaticResource BorderStrongBrush}"
+                                          Stroke="{DynamicResource BorderStrongBrush}"
                                           StrokeThickness="1.5"
                                           StrokeLineJoin="Round"
                                           Width="46"
@@ -580,7 +571,7 @@
                                     <TextBlock Text="Sujet" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="HistorySubjectComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Value" />
+                                              SelectedValuePath="Value" AutomationProperties.Name="Sujet"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
@@ -588,24 +579,24 @@
                                     <TextBox x:Name="HistoryReferenceTextBox"
                                              Tag="ex. identifiant de l'ordre de paiement"
                                              MaxLength="100"
-                                             KeyDown="HistoryReferenceTextBox_KeyDown" />
+                                             KeyDown="HistoryReferenceTextBox_KeyDown" AutomationProperties.Name="Référence du sujet"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Statut" Style="{StaticResource LabelText}" />
                                     <ComboBox x:Name="HistoryStatusComboBox"
                                               DisplayMemberPath="Label"
-                                              SelectedValuePath="Value" />
+                                              SelectedValuePath="Value" AutomationProperties.Name="Statut"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="6">
                                     <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="HistoryFromDatePicker" />
+                                    <DatePicker x:Name="HistoryFromDatePicker" AutomationProperties.Name="Du"/>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="8">
                                     <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                    <DatePicker x:Name="HistoryToDatePicker" />
+                                    <DatePicker x:Name="HistoryToDatePicker" AutomationProperties.Name="Au"/>
                                 </StackPanel>
 
                                 <Button x:Name="SearchHistoryButton"
@@ -659,7 +650,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="{StaticResource ModuleGroupIcon.Documentaire}"
-                                      Stroke="{StaticResource BorderStrongBrush}"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
                                       StrokeThickness="1.5"
                                       StrokeLineJoin="Round"
                                       Width="46"
@@ -685,8 +676,7 @@
 
                                 <TextBlock x:Name="DecisionsTitleTextBlock"
                                            Text="Décisions — sélectionnez une instance"
-                                           Style="{StaticResource SectionTitleText}"
-                                           FontSize="14" />
+                                           Style="{StaticResource SubsectionTitleText}" />
 
                                 <Grid Grid.Row="2" MaxHeight="180">
                                     <DataGrid x:Name="DecisionsDataGrid">
@@ -717,7 +707,7 @@
                                             </Style>
                                         </StackPanel.Style>
                                         <Path Data="{StaticResource ModuleGroupIcon.Controle}"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="1.5"
                                               StrokeLineJoin="Round"
                                               Width="34"

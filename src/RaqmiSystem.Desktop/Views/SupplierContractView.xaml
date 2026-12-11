@@ -1,0 +1,377 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.SupplierContractView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:desktop="clr-namespace:RaqmiSystem.Desktop"
+             xmlns:controls="clr-namespace:RaqmiSystem.Desktop.Controls"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <!-- Contrats fournisseurs (module 20).
+
+         LE PREAVIS EST LE SUJET DE L'ECRAN. « Préavis à échéance » est le seul indicateur en
+         encre d'alerte, la liste est triee par terme le plus proche, et la colonne de preavis dit
+         combien de jours restent - pas seulement une date qu'il faudrait soustraire de tete. -->
+
+    <UserControl.Resources>
+        <desktop:ModuleEnumLabelConverter x:Key="EnumLabel" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="14" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.Juridique}"
+                      Stroke="{DynamicResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Contrats fournisseurs" Style="{StaticResource PageTitleText}" />
+                    <TextBlock Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Un contrat à reconduction tacite qu'on oublie de dénoncer repart pour un an. Ce module dit quand le préavis court — il ne facture rien et ne touche pas au référentiel fournisseurs." />
+                </StackPanel>
+
+                <Button Grid.Column="2" Content="Actualiser"
+                        Style="{StaticResource SecondaryButton}"
+                        VerticalAlignment="Top"
+                        Click="RefreshClick" />
+
+                <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                        Style="{StaticResource SubtleCardBorder}" Margin="0,16,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="CONTRATS EN COURS" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricActiveText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="1" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="PRÉAVIS À ÉCHÉANCE" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricNoticeText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0"
+                                       ToolTip="À dénoncer maintenant, sinon le contrat se reconduit" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="3" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="ÉCHÉANCE SOUS 90 JOURS" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricSoonText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="5" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="ENGAGEMENT ANNUEL" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricAmountText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0"
+                                       ToolTip="Somme des montants annuels saisis : indicatif, il ne sert qu'à trier" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ============================== Nouveau contrat ============================== -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}" x:Name="ContractFormPanel">
+            <StackPanel>
+                <TextBlock Text="Enregistrer un contrat" Style="{StaticResource SectionTitleText}" />
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="120" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Fournisseur *" Style="{StaticResource LabelText}" />
+                        <ComboBox x:Name="SupplierBox" DisplayMemberPath="Name" AutomationProperties.Name="Fournisseur" AutomationProperties.IsRequiredForForm="True"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Référence *" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="ReferenceBox" MaxLength="40" AutomationProperties.Name="Référence" AutomationProperties.IsRequiredForForm="True"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Objet du contrat *" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="SubjectBox" MaxLength="300"
+                                 ToolTip="En clair : « blanchisserie du linge de chambre »" AutomationProperties.Name="Objet du contrat" AutomationProperties.IsRequiredForForm="True"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="6">
+                        <TextBlock Text="Du *" Style="{StaticResource LabelText}" />
+                        <DatePicker x:Name="StartPicker" AutomationProperties.Name="Du" AutomationProperties.IsRequiredForForm="True"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="8">
+                        <TextBlock Text="Au *" Style="{StaticResource LabelText}" />
+                        <DatePicker x:Name="EndPicker" AutomationProperties.Name="Au" AutomationProperties.IsRequiredForForm="True"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="10">
+                        <TextBlock Text="Unité" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="UnitBox" MaxLength="32"
+                                 ToolTip="Vide = le contrat couvre le groupe entier" AutomationProperties.Name="Unité"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Reconduction et preavis vont ensemble : l'un ne veut rien dire sans l'autre. -->
+                <Border Style="{StaticResource SubtleCardBorder}" Margin="0,14,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="À l'échéance *" Style="{StaticResource LabelText}" />
+                            <ComboBox x:Name="RenewalBox" DisplayMemberPath="Label" SelectionChanged="RenewalChanged" AutomationProperties.Name="À l'échéance" AutomationProperties.IsRequiredForForm="True"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Préavis" Style="{StaticResource LabelText}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="NoticeBox" MaxLength="3" Style="{StaticResource AmountTextBox}" AutomationProperties.Name="Préavis"/>
+                                <TextBlock Grid.Column="1" Text="jours" Style="{StaticResource CaptionText}"
+                                           VerticalAlignment="Center" Margin="8,0,0,0" />
+                            </Grid>
+                        </StackPanel>
+
+                        <TextBlock Grid.Column="4" x:Name="RenewalHintText"
+                                   Style="{StaticResource CaptionText}"
+                                   VerticalAlignment="Bottom" Margin="0,0,0,6"
+                                   TextWrapping="Wrap" />
+
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="Montant annuel" Style="{StaticResource LabelText}" />
+                            <TextBox x:Name="AmountBox" Style="{StaticResource AmountTextBox}" AutomationProperties.Name="Montant annuel"/>
+                        </StackPanel>
+
+                        <Button x:Name="CreateButton" Grid.Column="8"
+                                Content="Enregistrer"
+                                Style="{StaticResource PrimaryButton}"
+                                VerticalAlignment="Bottom"
+                                Click="CreateClick" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- ================================= Portefeuille ================================= -->
+        <Border Grid.Row="4" Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Portefeuille de contrats" Style="{StaticResource SectionTitleText}" />
+                    <Border Style="{StaticResource CountPill}">
+                        <TextBlock Text="{Binding Items.Count, ElementName=ContractsGrid}" />
+                    </Border>
+                    <CheckBox x:Name="ShowClosedBox"
+                              Content="Inclure les contrats terminés et résiliés"
+                              VerticalAlignment="Center" Margin="18,0,0,0"
+                              Click="ShowClosedClick" />
+                </StackPanel>
+
+                <Grid Grid.Row="2">
+                    <DataGrid x:Name="ContractsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                              SelectionMode="Single" SelectionChanged="ContractSelected">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Référence" Binding="{Binding Reference}" Width="130" />
+                            <DataGridTextColumn Header="Fournisseur" Binding="{Binding SupplierName}" Width="*" />
+                            <DataGridTextColumn Header="Objet" Binding="{Binding Subject}" Width="*" />
+                            <DataGridTextColumn Header="Unité" Binding="{Binding HotelUnitCode}" Width="75"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                            <DataGridTextColumn Header="Du" Binding="{Binding StartDate, StringFormat={}{0:dd/MM/yyyy}}" Width="95"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                            <DataGridTextColumn Header="Au" Binding="{Binding EndDate, StringFormat={}{0:dd/MM/yyyy}}" Width="95" />
+                            <DataGridTextColumn Header="Reconduction"
+                                                Binding="{Binding Renewal, Converter={StaticResource EnumLabel}}" Width="150"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+
+                            <DataGridTemplateColumn Header="Préavis" Width="150" SortMemberPath="DaysToNotice">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <!-- La colonne dit COMBIEN DE JOURS restent, pas une date a
+                                             soustraire de tete. Sans reconduction tacite, il n'y a
+                                             rien a denoncer et la cellule reste vide. -->
+                                        <Border x:Name="Pill" Style="{StaticResource StatusPill}" Background="Transparent">
+                                            <TextBlock x:Name="PillText"
+                                                       Text="{Binding DaysToNotice, StringFormat={}dans {0} j}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       FontWeight="Normal" />
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding NoticeDeadline}" Value="{x:Null}">
+                                                <Setter TargetName="PillText" Property="Text" Value="" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsNoticeDue}" Value="True">
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
+                                                <Setter TargetName="PillText" Property="FontWeight" Value="SemiBold" />
+                                                <Setter TargetName="PillText" Property="Text" Value="À dénoncer" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Montant annuel" Binding="{Binding AnnualAmount, StringFormat={}{0:N2}}" Width="130"
+                                                ElementStyle="{StaticResource AmountCellText}"
+                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+
+                            <DataGridTemplateColumn Header="État" Width="110" SortMemberPath="Status">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Pill" Style="{StaticResource StatusPill}">
+                                            <TextBlock x:Name="PillText"
+                                                       Text="{Binding Status, Converter={StaticResource EnumLabel}}" />
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Status}" Value="EnCours">
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="Resilie">
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Clos le" Binding="{Binding TerminatedOn, StringFormat={}{0:dd/MM/yyyy}}" Width="95"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                            <DataGridTextColumn Header="Motif" Binding="{Binding ClosureReason}" Width="*"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Items.Count, ElementName=ContractsGrid}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Path Data="{StaticResource ModuleGroupIcon.Juridique}"
+                              Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                              Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                        <TextBlock Text="Aucun contrat enregistré" Style="{StaticResource EmptyStateTitleText}" />
+                        <TextBlock Text="Commencez par ceux qui se reconduisent tout seuls : blanchisserie, maintenance, télécoms."
+                                   Style="{StaticResource EmptyStateHintText}" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Grid.Row="3" Style="{StaticResource SubtleCardBorder}" Margin="0,14,0,0" x:Name="ContractActionsPanel">
+                    <StackPanel>
+                        <TextBlock x:Name="SelectionHeaderText"
+                                   Style="{StaticResource MetricLabelText}"
+                                   Text="AGIR SUR LE CONTRAT SÉLECTIONNÉ" />
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="18" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button x:Name="ActivateButton"
+                                    Content="Mettre en vigueur"
+                                    Style="{StaticResource PrimaryButton}"
+                                    VerticalAlignment="Bottom"
+                                    ToolTip="Un brouillon n'alerte sur aucun préavis"
+                                    Click="ActivateClick" />
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Date *" Style="{StaticResource LabelText}" />
+                                <DatePicker x:Name="ClosureDatePicker" AutomationProperties.Name="Date" AutomationProperties.IsRequiredForForm="True"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Motif *" Style="{StaticResource LabelText}" />
+                                <TextBox x:Name="ClosureReasonBox" MaxLength="1000" AutomationProperties.Name="Motif" AutomationProperties.IsRequiredForForm="True"/>
+                            </StackPanel>
+
+                            <Button x:Name="EndButton" Grid.Column="6"
+                                    Content="Arrivé à échéance"
+                                    Style="{StaticResource SecondaryButton}"
+                                    VerticalAlignment="Bottom"
+                                    ToolTip="Le contrat est allé à son terme"
+                                    Click="EndClick" />
+
+                            <Button x:Name="TerminateButton" Grid.Column="8"
+                                    Content="Résilier"
+                                    Style="{StaticResource DangerButton}"
+                                    VerticalAlignment="Bottom"
+                                    ToolTip="Rupture avant le terme : c'est ce qu'on relira avant de retravailler avec ce fournisseur"
+                                    Click="TerminateClick" />
+                        </Grid>
+                        <controls:AttachmentsPanel x:Name="Attachments" Margin="0,12,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

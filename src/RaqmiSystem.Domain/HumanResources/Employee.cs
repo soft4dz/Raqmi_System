@@ -13,9 +13,10 @@ namespace RaqmiSystem.Domain.HumanResources;
 /// endpoint and is audited, and biometric data is never stored - a time clock contributes a
 /// badge identifier and timestamps, nothing else (see <see cref="BadgeId"/>).
 ///
-/// <see cref="DependentChildren"/> is not administrative decoration: it increases the IRG
-/// abatement and therefore changes the net pay, which is why it lives on the employee rather
-/// than being retyped for each payslip.
+/// <see cref="DependentChildren"/> and <see cref="IrgSpecialRegime"/> are not administrative
+/// decoration: they can change the IRG and therefore the net pay (the per-child part only if a
+/// parameter set still carries the legacy per-child abatement, 0 by default since P1-4), which is
+/// why they live on the employee rather than being retyped for each payslip.
 /// </summary>
 public sealed class Employee : AuditableEntity
 {
@@ -79,6 +80,19 @@ public sealed class Employee : AuditableEntity
     public string? BadgeId { get; private set; }
 
     public int DependentChildren { get; private set; }
+
+    /// <summary>
+    /// Régime particulier de l'IRG (article 104 du CIDTA, LF 2022) : travailleur handicapé moteur,
+    /// mental, non-voyant ou sourd-muet, ou retraité du régime général. Il ouvre le lissage
+    /// jusqu'à 42 500 DA au lieu de 35 000 DA. C'est une donnée du dossier, justifiée par une
+    /// pièce (carte d'handicapé, titre de pension) : elle change le net à payer.
+    /// </summary>
+    public bool IrgSpecialRegime { get; private set; }
+
+    public void SetIrgSpecialRegime(bool value)
+    {
+        IrgSpecialRegime = value;
+    }
 
     /// <summary>
     /// True when the employee should be picked up by a pre-payroll run for the given period:

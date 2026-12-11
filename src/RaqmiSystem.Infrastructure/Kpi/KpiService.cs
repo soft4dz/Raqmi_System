@@ -296,7 +296,7 @@ public sealed class KpiService(
     {
         var period = query.ToPeriod();
         var previousPeriod = period.PreviousYear();
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         var currentFacts = await factLoader.LoadAsync(period.From, period.To, cancellationToken);
         var previousFacts = await factLoader.LoadAsync(previousPeriod.From, previousPeriod.To, cancellationToken);

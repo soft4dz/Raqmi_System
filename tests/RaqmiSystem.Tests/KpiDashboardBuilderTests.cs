@@ -257,7 +257,7 @@ public sealed class KpiDashboardBuilderTests
         Assert.Equal(1_250_000m, revenue.Value);
         Assert.Equal(999_999m, revenue.SnapshotValue);
         Assert.Equal(KpiSnapshotStatus.Closed, revenue.SnapshotStatus);
-        Assert.Contains(revenue.MissingData, reason => reason.Contains("figee a la cloture", StringComparison.Ordinal));
+        Assert.Contains(revenue.MissingData, reason => reason.Contains("figée à la clôture", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -343,7 +343,7 @@ public sealed class KpiDashboardBuilderTests
     {
         var dashboard = BuildDashboard(KpiAccessContext.Unrestricted);
 
-        Assert.Contains("Validee", dashboard.Basis.Revenue, StringComparison.Ordinal);
+        Assert.Contains("Validée", dashboard.Basis.Revenue, StringComparison.Ordinal);
         Assert.Contains("moyenne", dashboard.Basis.Consolidation, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("tiret", dashboard.Basis.DataQuality, StringComparison.OrdinalIgnoreCase);
     }

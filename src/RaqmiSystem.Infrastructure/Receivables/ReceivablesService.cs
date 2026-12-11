@@ -66,7 +66,8 @@ public sealed class ReceivablesService(
                 invoice.CustomerCode,
                 invoice.Number,
                 invoice.InvoiceDate,
-                invoice.TotalInclVat))
+                // Reste du : le TTC diminue des factures d'avoir deja emises contre la facture.
+                invoice.TotalInclVat - invoice.CreditedTotalInclVat))
             .ToArrayAsync(cancellationToken);
 
         var customerNames = await LoadCustomerNamesAsync(
@@ -220,7 +221,7 @@ public sealed class ReceivablesService(
                 "and a paid or cancelled invoice is no longer owed.");
         }
 
-        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+        var today = BusinessClock.Today();
 
         // A reminder is a declaration about the past: the system sends nothing, so a date in
         // the future would describe an action nobody has performed.
@@ -314,7 +315,7 @@ public sealed class ReceivablesService(
             return ApplicationResult<CustomerRiskResponse>.NotFound("Customer was not found.");
         }
 
-        var asOfDate = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+        var asOfDate = BusinessClock.Today();
 
         // Unlike the aged balance, the risk view counts every issued invoice whatever its date:
         // an invoice dated in the future is still money owed, and lands in the "not due" bucket.
@@ -327,7 +328,8 @@ public sealed class ReceivablesService(
                 invoice.CustomerCode,
                 invoice.Number,
                 invoice.InvoiceDate,
-                invoice.TotalInclVat))
+                // Reste du : le TTC diminue des factures d'avoir deja emises contre la facture.
+                invoice.TotalInclVat - invoice.CreditedTotalInclVat))
             .ToArrayAsync(cancellationToken);
 
         var reminders = await dbContext.Set<Reminder>()

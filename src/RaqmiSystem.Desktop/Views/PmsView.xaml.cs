@@ -32,6 +32,15 @@ public partial class PmsView : UserControl
     {
         InitializeComponent();
 
+        // La legende est batie depuis la MEME table que les barres du plan (PlanningBarPalette) :
+        // la recopier a la main, ce qu'elle faisait, laissait les deux diverger en silence.
+        // Construite ici et non au chargement : elle ne depend d'aucune donnee serveur.
+        // Chaque entree porte le NOM de la couleur (ThemeKey la pose par reference) : la
+        // legende suit la bascule clair / sombre comme les barres.
+        LegendItemsControl.ItemsSource = PlanningBarPalette.Legend
+            .Select(entry => new { BrushKey = entry.Key, entry.Label })
+            .ToArray();
+
         var today = DateTime.Today;
         FromDatePicker.SelectedDate = today;
         ToDatePicker.SelectedDate = today.AddDays(14);
@@ -272,22 +281,27 @@ public partial class PmsView : UserControl
                     continue;
                 }
 
+                var barText = new TextBlock
+                {
+                    Text = bar.Label,
+                    FontSize = 11,
+                    Margin = new Thickness(4, 0, 4, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                };
+                barText.SetResourceReference(TextBlock.ForegroundProperty, PlanningBarPalette.ForegroundKey);
+
                 var block = new Border
                 {
-                    Background = ToBrush(bar.Colour),
                     CornerRadius = new CornerRadius(3),
                     Margin = new Thickness(1, 4, 1, 4),
                     ToolTip = DescribeBar(bar),
-                    Child = new TextBlock
-                    {
-                        Text = bar.Label,
-                        Foreground = Brushes.White,
-                        FontSize = 11,
-                        Margin = new Thickness(4, 0, 4, 0),
-                        VerticalAlignment = VerticalAlignment.Center,
-                        TextTrimming = TextTrimming.CharacterEllipsis
-                    }
+                    Child = barText
                 };
+                // Reference au theme, pas couleur copiee : le plan suit la bascule clair / sombre.
+                block.SetResourceReference(
+                    Border.BackgroundProperty,
+                    PlanningBarPalette.ResolveKey(bar.Kind, bar.Status, bar.IsOverbooking));
 
                 Grid.SetRow(block, row);
                 Grid.SetColumn(block, start + 1);
@@ -333,22 +347,6 @@ public partial class PmsView : UserControl
         return string.Join(Environment.NewLine, parts);
     }
 
-    private static Brush ToBrush(string? colour)
-    {
-        if (string.IsNullOrWhiteSpace(colour))
-        {
-            return Brushes.SlateGray;
-        }
-
-        try
-        {
-            return (Brush)new BrushConverter().ConvertFromString(colour)!;
-        }
-        catch (FormatException)
-        {
-            return Brushes.SlateGray;
-        }
-    }
 
     // ======================================== Handlers ========================================
 

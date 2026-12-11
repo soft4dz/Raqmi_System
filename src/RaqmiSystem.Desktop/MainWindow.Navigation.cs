@@ -12,6 +12,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using RaqmiSystem.Application.Identity;
 using RaqmiSystem.Application.Navigation;
+using RaqmiSystem.Application.Pilotage;
 using RaqmiSystem.Domain.Identity;
 
 namespace RaqmiSystem.Desktop;
@@ -49,6 +50,9 @@ public partial class MainWindow
     // les présente à leur place métier, celle que l'arbre de navigation leur donne
     // (ScreenNode.LegacyTabIndex est l'adaptateur entre les deux).
     private const int HomeTabIndex = 0;
+
+    // Sessions de caisse (P1-13).
+    private const int CashSessionTabIndex = 60;
 
     // Delai avant d'ecrire l'etat deplie de la barre sur le disque : un clic sur trois
     // en-tetes de suite ne doit produire qu'une ecriture.
@@ -147,6 +151,7 @@ public partial class MainWindow
         // pas dans la liste, il y figurerait deux fois), les domaines metier qui defilent,
         // l'administration systeme epinglee en pied de panneau.
         SidebarHomeScreensItemsControl.ItemsSource = sidebarGroups.FirstOrDefault(group => group.IsHome)?.Rows;
+        SidebarFavoritesItemsControl.ItemsSource = sidebarFavoriteRows;
         SidebarGroupsItemsControl.ItemsSource = sidebarGroups.Where(group => !group.IsHome && !group.IsPinned).ToList();
         SidebarPinnedGroupsItemsControl.ItemsSource = sidebarGroups.Where(group => group.IsPinned).ToList();
         ApplyModulePermissions();
@@ -167,8 +172,8 @@ public partial class MainWindow
         SyncSidebarToTab(tabIndex);
 
         // Les « derniers ecrans ouverts » de Mon Espace sont ceux de CE POSTE : l'accueil
-        // lui-meme n'en est pas un, et ce ne sont pas des favoris par compte - il n'en
-        // existe pas cote serveur.
+        // lui-meme n'en est pas un, et ce ne sont pas les favoris du compte (module 1.8),
+        // qui vivent sur le serveur (MainWindow.Favorites.cs).
         if (tabIndex != HomeTabIndex)
         {
             HomeView.RecordVisit(tabIndex);
@@ -210,6 +215,7 @@ public partial class MainWindow
         }
 
         UpdateBreadcrumb(tabIndex);
+        RefreshFavoriteStar(tabIndex);
     }
 
     // Fil d'Ariane de l'ecran actif : « Domaine → Module → Sous-module → Écran », par le
@@ -241,10 +247,11 @@ public partial class MainWindow
         {
             if (index > 0)
             {
-                BreadcrumbTextBlock.Inlines.Add(new Run("  →  ")
-                {
-                    Foreground = TryFindResource("TextMutedBrush") as Brush ?? BreadcrumbTextBlock.Foreground
-                });
+                // Reference au theme, pas valeur copiee : le fil suit une bascule clair /
+                // sombre sans etre reconstruit.
+                var separator = new Run("  →  ");
+                separator.SetResourceReference(TextElement.ForegroundProperty, "TextMutedBrush");
+                BreadcrumbTextBlock.Inlines.Add(separator);
             }
 
             var run = new Run(segments[index]);
@@ -252,7 +259,7 @@ public partial class MainWindow
             if (index == segments.Length - 1)
             {
                 run.FontWeight = FontWeights.SemiBold;
-                run.Foreground = TryFindResource("TextPrimaryBrush") as Brush ?? BreadcrumbTextBlock.Foreground;
+                run.SetResourceReference(TextElement.ForegroundProperty, "TextPrimaryBrush");
             }
 
             BreadcrumbTextBlock.Inlines.Add(run);
@@ -323,6 +330,9 @@ public partial class MainWindow
                 // annonce. Au-dela de cinq minutes seulement, et sans aucun Timer.
                 loadedModuleTabs.Remove(HomeTabIndex);
                 await HomeView.RefreshIfStaleAsync();
+                break;
+            case 3:
+                await DirectionalDashboardView.LoadAsync();
                 break;
             case 5:
                 await ClosingView.LoadAsync();
@@ -405,6 +415,113 @@ public partial class MainWindow
             case 31:
                 await FiscaliteView.LoadAsync();
                 break;
+            case 32:
+                await PosView.LoadAsync();
+                break;
+            case 33:
+                await TechnicalMaintenanceView.LoadAsync();
+                break;
+            case 34:
+                await ChecklistsView.RefreshAsync();
+                break;
+            case 35:
+                await MarinaView.LoadAsync();
+                break;
+            case 36:
+                await RegulatoryView.LoadAsync();
+                break;
+            case 37:
+                await DirectiveView.LoadAsync();
+                break;
+            case 38:
+                await TimeClockView.LoadAsync();
+                break;
+            case 39:
+                await DataProtectionView.LoadAsync();
+                break;
+            case 40:
+                await AnomalyView.LoadAsync();
+                break;
+            case 41:
+                await FixedAssetView.LoadAsync();
+                break;
+            case 42:
+                await SupplierContractView.LoadAsync();
+                break;
+            case 43:
+                await OpportunityView.LoadAsync();
+                break;
+            case 44:
+                await AccountingFeedView.LoadAsync();
+                break;
+            case 45:
+                await HotelComplianceView.LoadAsync();
+                break;
+            case 46:
+                await QualityView.LoadAsync();
+                break;
+            case 47:
+                await GedView.LoadAsync();
+                break;
+            case 48:
+                await AlertsView.LoadAsync();
+                break;
+            case 49:
+                await WorkspaceView.LoadAsync();
+                break;
+            case 50:
+                await SupplierInvoiceView.LoadAsync();
+                break;
+
+            case 51:
+                await RolesView.LoadAsync();
+                break;
+
+            case 52:
+                await TendersView.LoadAsync();
+                break;
+
+            case 53:
+                await DevicesView.LoadAsync();
+                break;
+
+            case 54:
+                await AccountSecurityView.LoadAsync();
+                break;
+
+            case 55:
+                await AccountPreferencesView.LoadAsync();
+                break;
+
+            case 56:
+                await AccountFavoritesView.LoadAsync();
+                break;
+
+            case 57:
+                await AccountDelegationsView.LoadAsync();
+                break;
+
+            case MessagingLaunch.TabIndex:
+                // Comme l'accueil, la messagerie n'est pas « chargée une fois » : sans temps
+                // réel, chaque ouverture relit la liste, et « Discuter de ce dossier » y dépose
+                // sa demande juste avant d'y mener.
+                loadedModuleTabs.Remove(MessagingLaunch.TabIndex);
+                await MessagingView.LoadAsync();
+                break;
+
+            case AgendaTabIndex:
+                // Relu à chaque ouverture, comme la messagerie : les échéances bougent dans les
+                // autres modules, et un rappel peut être devenu dû depuis la dernière visite.
+                loadedModuleTabs.Remove(AgendaTabIndex);
+                await AgendaView.LoadAsync();
+                break;
+
+            case CashSessionTabIndex:
+                // Relu a chaque ouverture : le theorique d'une caisse ouverte change avec chaque
+                // encaissement fait ailleurs (facture, guichet de tresorerie).
+                loadedModuleTabs.Remove(CashSessionTabIndex);
+                await CashSessionView.LoadAsync();
+                break;
             default:
                 // Les onglets 0 a 4 vivent dans MainWindow et sont charges a la
                 // connexion : rien a faire, et rien a retenir non plus.
@@ -425,6 +542,73 @@ public partial class MainWindow
         }
 
         NavigateToModule(tabIndex);
+    }
+
+    // Module cible d'une decision du cockpit du PDG (codes CockpitTargetModules) : l'onglet est
+    // retrouve par son nom, jamais par un index en dur.
+    private int CockpitModuleTabIndex(string module)
+    {
+        TabItem? tab = module switch
+        {
+            CockpitTargetModules.Treasury => TreasuryTabItem,
+            CockpitTargetModules.Approvals => ApprovalsTabItem,
+            CockpitTargetModules.Budget => BudgetTabItem,
+            CockpitTargetModules.Closing => ClosingTabItem,
+            CockpitTargetModules.Revenue => RevenueTabItem,
+            _ => null
+        };
+
+        return tab is null ? -1 : MainTabs.Items.IndexOf(tab);
+    }
+
+    // Le cockpit masque une decision que le profil ne pourrait pas traiter.
+    private bool CanOpenCockpitModule(string module)
+    {
+        var index = CockpitModuleTabIndex(module);
+        return index >= 0 && CanOpenModule(index);
+    }
+
+    private void GroupDashboardView_OpenModuleRequested(string module)
+    {
+        var index = CockpitModuleTabIndex(module);
+
+        if (index >= 0 && CanOpenModule(index))
+        {
+            NavigateToModule(index);
+        }
+    }
+
+    // « Ouvrir dans Recettes » du detail d'unite du tableau directionnel : l'onglet Recettes
+    // (index 2) s'ouvre sur la date et l'unite demandees, sous la meme garde de permission.
+    // L'unite n'est preselectionnee que si la liste de saisie la propose (unite active).
+    private async void DirectionalDashboardView_OpenRevenueRequested(string hotelUnitCode, DateOnly businessDate)
+    {
+        const int RevenueTabIndex = 2;
+
+        if (!CanOpenModule(RevenueTabIndex))
+        {
+            return;
+        }
+
+        BusinessDatePicker.SelectedDate = businessDate.ToDateTime(TimeOnly.MinValue);
+
+        if (RevenueUnitComboBox.ItemsSource is IEnumerable<RaqmiSystem.Application.Organization.HotelUnitResponse> units
+            && units.FirstOrDefault(unit => string.Equals(unit.Code, hotelUnitCode, StringComparison.OrdinalIgnoreCase)) is { } match)
+        {
+            RevenueUnitComboBox.SelectedItem = match;
+        }
+
+        NavigateToModule(RevenueTabIndex);
+
+        await RunApiActionAsync(async () =>
+        {
+            await LoadDailyRevenueAsync();
+            SetStatus(string.Format(
+                CultureInfo.CurrentCulture,
+                "Recettes du {0:dd/MM/yyyy} — unité {1}.",
+                BusinessDatePicker.SelectedDate,
+                hotelUnitCode));
+        });
     }
 
     // Ouverture demandee depuis l'onglet 0 (carte du catalogue, resultat de recherche,
@@ -547,6 +731,39 @@ public partial class MainWindow
         ApplyModuleAccess(PermissionCatalog.SyncRead, SyncTabItem);
         ApplyModuleAccess(PermissionCatalog.MiceRead, MiceTabItem);
         ApplyModuleAccess(PermissionCatalog.FinanceFiscalRead, FiscaliteTabItem);
+        ApplyModuleAccess(PermissionCatalog.PosRead, PosTabItem);
+        ApplyModuleAccess(PermissionCatalog.TechnicalMaintenanceRead, TechnicalMaintenanceTabItem);
+        ApplyModuleAccess(PermissionCatalog.ChecklistsRead, ChecklistsTabItem);
+
+        // Lot « modules autonomes ». La cle de LECTURE garde l'onglet ; les gestes qui engagent -
+        // signer un contrat d'amarrage, accuser reception d'une instruction - sont gardes par
+        // leurs propres cles a l'interieur de l'ecran, et par le serveur en dernier ressort.
+        ApplyModuleAccess(PermissionCatalog.MarinaRead, MarinaTabItem);
+        ApplyModuleAccess(PermissionCatalog.RegulatoryRead, RegulatoryTabItem);
+        ApplyModuleAccess(PermissionCatalog.InstructionRead, DirectiveTabItem);
+        ApplyModuleAccess(PermissionCatalog.ClockingRead, TimeClockTabItem);
+        ApplyModuleAccess(PermissionCatalog.PrivacyRead, DataProtectionTabItem);
+        ApplyModuleAccess(PermissionCatalog.AnomalyRead, AnomalyTabItem);
+        ApplyModuleAccess(PermissionCatalog.FixedAssetRead, FixedAssetTabItem);
+        ApplyModuleAccess(PermissionCatalog.SupplierContractRead, SupplierContractTabItem);
+        ApplyModuleAccess(PermissionCatalog.SupplierInvoiceRead, SupplierInvoiceTabItem);
+        ApplyModuleAccess(PermissionCatalog.OpportunityRead, OpportunityTabItem);
+        ApplyModuleAccess(PermissionCatalog.PostingRead, AccountingFeedTabItem);
+        ApplyModuleAccess(PermissionCatalog.PoliceRegisterRead, HotelComplianceTabItem);
+        ApplyModuleAccess(PermissionCatalog.ComplaintRead, QualityTabItem);
+        ApplyModuleAccess(PermissionCatalog.DocumentRead, GedTabItem);
+        ApplyModuleAccess(PermissionCatalog.AlertRead, AlertsTabItem);
+        ApplyModuleAccess(PermissionCatalog.WorkspaceRead, WorkspaceTabItem);
+        ApplyModuleAccess(PermissionCatalog.RolesRead, RolesTabItem);
+        ApplyModuleAccess(PermissionCatalog.TenderRead, TendersTabItem);
+        ApplyModuleAccess(PermissionCatalog.DeviceRead, DevicesTabItem);
+        ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountSecurityTabItem);
+        ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountPreferencesTabItem);
+        ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountFavoritesTabItem);
+        ApplyModuleAccess(PermissionCatalog.WorkspaceRead, AccountDelegationsTabItem);
+        ApplyModuleAccess(PermissionCatalog.MessagingUse, MessagingTabItem);
+        ApplyModuleAccess(PermissionCatalog.AgendaUse, AgendaTabItem);
+        ApplyModuleAccess(PermissionCatalog.CashSessionRead, CashSessionTabItem);
 
         ApplyWriteActionStates();
         RefreshSidebar();
@@ -613,9 +830,9 @@ public partial class MainWindow
             {
                 FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 18, 0),
-                Foreground = TryFindResource("HeaderMutedBrush") as Brush ?? CurrentUserTextBlock.Foreground
+                Margin = new Thickness(0, 0, 18, 0)
             };
+            sessionScopeTextBlock.SetResourceReference(TextBlock.ForegroundProperty, "HeaderMutedBrush");
 
             var index = HeaderSessionPanel.Children.IndexOf(CurrentUserTextBlock);
             HeaderSessionPanel.Children.Insert(index + 1, sessionScopeTextBlock);
@@ -683,7 +900,7 @@ public partial class MainWindow
     // Le premier ecran ouvrable dans l'ordre d'affichage : Mon Espace, la liste, le pied.
     private ModuleNavigationScreen? FirstOpenableSidebarScreen() =>
         sidebarGroups
-            .SelectMany(group => group.Rows.OfType<ModuleNavigationScreen>())
+            .SelectMany(group => group.Rows)
             .FirstOrDefault(screen => screen.Tile.IsClickable);
 
     private void ClearModuleSearchButton_Click(object sender, RoutedEventArgs e)
@@ -808,6 +1025,8 @@ public partial class MainWindow
         SidebarSearchLiveTextBlock.Text = isSearching
             ? matches == 0 ? "Aucun écran ne correspond" : SearchResultSummary(matches, domainsWithMatches)
             : string.Empty;
+
+        RefreshSidebarFavoritesVisibility();
     }
 
     // « 1 écran dans 1 domaine », « 3 écrans dans 2 domaines ».

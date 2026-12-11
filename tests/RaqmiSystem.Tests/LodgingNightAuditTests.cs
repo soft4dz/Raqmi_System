@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Lodging;
 using RaqmiSystem.Domain.Closing;
@@ -14,7 +15,7 @@ namespace RaqmiSystem.Tests;
 /// </summary>
 public sealed class LodgingNightAuditTests
 {
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today => BusinessClock.Today();
 
     [Fact]
     public void La_date_metier_est_le_lendemain_de_la_derniere_journee_cloturee()

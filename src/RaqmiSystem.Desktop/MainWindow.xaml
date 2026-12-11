@@ -10,7 +10,7 @@
         MinHeight="680"
         MinWidth="1100"
         FontFamily="{StaticResource AppFontFamily}"
-        Background="{StaticResource AppBackgroundBrush}">
+        Background="{DynamicResource AppBackgroundBrush}">
 
     <!-- ============================ Raccourcis clavier ============================
          Ce produit se tient a la journee sur des ecrans de saisie : une reception, une
@@ -110,7 +110,7 @@
                          Porte par la rangee de la barre, pas par le style du bouton : les
                          resultats du catalogue ont deja leur pastille « Accès refusé ». -->
                     <Path Grid.Column="1"
-                          Stroke="{StaticResource SidebarDisabledForegroundBrush}"
+                          Stroke="{DynamicResource SidebarDisabledForegroundBrush}"
                           Margin="8,0,0,0"
                           VerticalAlignment="Center">
                         <Path.Style>
@@ -128,19 +128,8 @@
             </Button>
         </DataTemplate>
 
-        <!-- Libelle de section (ModuleNavigationSectionLabel) : le nom d'un module qui
-             regroupe au moins deux ecrans. Un intertitre pour l'oeil et pour le lecteur
-             d'ecran, jamais une cible. -->
-        <DataTemplate DataType="{x:Type desktop:ModuleNavigationSectionLabel}">
-            <TextBlock Text="{Binding DisplayText}"
-                       Style="{StaticResource ModuleNavSectionLabel}"
-                       AutomationProperties.Name="{Binding Label}"
-                       AutomationProperties.HeadingLevel="Level3" />
-        </DataTemplate>
-
         <!-- Gabarit d'un domaine de la barre laterale (ModuleNavigationGroup) : un en-tete
-             repliable, puis ses rangees a plat (ecrans, libelles de section) choisies par
-             les deux gabarits implicites ci-dessus. Partage par la liste defilante et par
+             repliable, puis ses ecrans a plat, rendus par le gabarit implicite ci-dessus. Partage par la liste defilante et par
              le pied epingle, pour qu'ils ne divergent jamais. -->
         <DataTemplate x:Key="SidebarGroupTemplate">
             <!-- Un domaine sans ecran ouvrable (ou sans resultat de recherche) disparait
@@ -165,7 +154,7 @@
         </Grid.RowDefinitions>
 
         <!-- ============================== En-tete ============================== -->
-        <Border Grid.Row="0" Background="{StaticResource StructureBrush}" Padding="24,0">
+        <Border Grid.Row="0" Background="{DynamicResource StructureBrush}" Padding="24,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -180,11 +169,10 @@
                            Margin="0,0,12,0" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Raqmi System"
-                                   Foreground="{StaticResource HeaderForegroundBrush}"
-                                   FontSize="21"
-                                   FontWeight="SemiBold" />
+                                   Foreground="{DynamicResource HeaderForegroundBrush}"
+                                   FontSize="21" />
                         <TextBlock Text="Un système. Toute votre entreprise."
-                                   Foreground="{StaticResource HeaderMutedBrush}"
+                                   Foreground="{DynamicResource HeaderMutedBrush}"
                                    FontSize="12" />
                     </StackPanel>
                 </StackPanel>
@@ -198,12 +186,12 @@
                             Visibility="Collapsed">
                     <Ellipse Width="8"
                              Height="8"
-                             Fill="{StaticResource AccentBrush}"
+                             Fill="{DynamicResource AccentBrush}"
                              VerticalAlignment="Center"
                              Margin="0,0,9,0" />
                     <TextBlock x:Name="CurrentUserTextBlock"
                                Text="Non connecté"
-                               Foreground="{StaticResource HeaderForegroundBrush}"
+                               Foreground="{DynamicResource HeaderForegroundBrush}"
                                FontSize="13"
                                VerticalAlignment="Center"
                                Margin="0,0,18,0" />
@@ -285,8 +273,8 @@
                            VerticalAlignment="Top"
                            Margin="-60,-50,0,0" />
 
-                    <Border Background="{StaticResource SurfaceBrush}"
-                            BorderBrush="{StaticResource PanelBorderBrush}"
+                    <Border Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="14"
                             Padding="36,32"
@@ -347,7 +335,7 @@
                                  (PageTitleText), seule la couleur de marque est surchargee. -->
                             <TextBlock Text="Connexion"
                                        Style="{StaticResource PageTitleText}"
-                                       Foreground="{StaticResource StructureBrush}" />
+                                       Foreground="{DynamicResource StructureBrush}" />
                             <TextBlock Text="Accédez à votre espace Raqmi System"
                                        Style="{StaticResource SubtitleText}"
                                        Margin="0,4,0,26" />
@@ -356,12 +344,12 @@
                             <TextBox x:Name="UserNameTextBox"
                                      TabIndex="0"
                                      Tag="Nom d'utilisateur"
-                                     Margin="0,0,0,16" />
+                                     Margin="0,0,0,16" AutomationProperties.Name="Utilisateur"/>
 
                             <TextBlock Text="Mot de passe" Style="{StaticResource LabelText}" />
                             <PasswordBox x:Name="PasswordBox"
                                          TabIndex="1"
-                                         Margin="0,0,0,14" />
+                                         Margin="0,0,0,14" AutomationProperties.Name="Mot de passe"/>
 
                             <!-- Le mot de passe mémorisé est chiffré via DPAPI Windows
                                  (session utilisateur), jamais stocké en clair. -->
@@ -396,12 +384,12 @@
                                     Visibility="Collapsed">
                                 <Border.Style>
                                     <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
-                                        <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
                                         <Style.Triggers>
                                             <Trigger Property="Tag" Value="Error">
-                                                <Setter Property="Background" Value="{StaticResource DangerSoftBrush}" />
-                                                <Setter Property="BorderBrush" Value="{StaticResource DangerBorderBrush}" />
+                                                <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
                                             </Trigger>
                                         </Style.Triggers>
                                     </Style>
@@ -417,11 +405,11 @@
                                              Margin="0,5,9,0">
                                         <Ellipse.Style>
                                             <Style TargetType="Ellipse">
-                                                <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}"
                                                                  Value="Error">
-                                                        <Setter Property="Fill" Value="{StaticResource DangerBrush}" />
+                                                        <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -434,11 +422,11 @@
                                                TextWrapping="Wrap">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}"
                                                                  Value="Error">
-                                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -447,14 +435,13 @@
                                 </Grid>
                             </Border>
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,1,0,0"
                                     Margin="0,26,0,16" />
 
                             <TextBlock Text="URL de l'API"
-                                       Foreground="{StaticResource TextMutedBrush}"
+                                       Foreground="{DynamicResource TextMutedBrush}"
                                        FontSize="11"
-                                       FontWeight="SemiBold"
                                        Margin="0,0,0,4" />
                             <TextBox x:Name="ApiBaseUrlTextBox"
                                      TabIndex="4"
@@ -542,10 +529,10 @@
                                           Margin="0,0,10,0">
                                         <Path.Style>
                                             <Style TargetType="Path">
-                                                <Setter Property="Stroke" Value="{StaticResource SidebarIconBrush}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource SidebarIconBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="Active">
-                                                        <Setter Property="Stroke" Value="{StaticResource SidebarActiveIndicatorBrush}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource SidebarActiveIndicatorBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -562,7 +549,32 @@
                                           IsTabStop="False"
                                           AutomationProperties.Name="Écrans de Mon Espace" />
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <!-- Compteur de la messagerie interne : visible seulement quand des
+                                 messages attendent, il mene a la messagerie. Rafraichi toutes les
+                                 60 s par un minuteur qui n'interroge QUE le compteur
+                                 (MainWindow.Messaging.cs, decision 2 du cahier des charges). -->
+                            <Button x:Name="SidebarMessagingUnreadButton"
+                                    Style="{StaticResource GhostButton}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Margin="4,4,4,0"
+                                    Visibility="Collapsed"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Click="SidebarMessagingUnreadButton_Click" />
+
+                            <!-- Compteur des rappels d'agenda dus : meme regle que la messagerie,
+                                 visible seulement quand un rappel est du, il mene a l'agenda
+                                 (MainWindow.Agenda.cs). -->
+                            <Button x:Name="SidebarAgendaReminderButton"
+                                    Style="{StaticResource GhostButton}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Margin="4,4,4,0"
+                                    Visibility="Collapsed"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Click="SidebarAgendaReminderButton_Click" />
+
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,1,0,0"
                                     Margin="4,8" />
 
@@ -581,7 +593,7 @@
                                       Height="14"
                                       Stretch="Uniform"
                                       Data="M6.5,2.6 A3.9,3.9 0 1 0 6.51,2.6 M9.3,9.3 L13.4,13.4"
-                                      Stroke="{StaticResource TextPlaceholderBrush}"
+                                      Stroke="{DynamicResource TextPlaceholderBrush}"
                                       StrokeThickness="1.5"
                                       StrokeStartLineCap="Round"
                                       StrokeEndLineCap="Round"
@@ -601,13 +613,13 @@
                                  le compteur n'existe qu'en recherche. -->
                             <TextBlock x:Name="SidebarSearchLiveTextBlock"
                                        FontSize="11"
-                                       Foreground="{StaticResource TextMutedBrush}"
+                                       Foreground="{DynamicResource TextMutedBrush}"
                                        TextWrapping="Wrap"
                                        Margin="10,0,6,6"
                                        Visibility="Collapsed"
                                        AutomationProperties.LiveSetting="Polite" />
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,1,0,0"
                                     Margin="4,0,4,8" />
                         </StackPanel>
@@ -626,6 +638,40 @@
                                       Focusable="False"
                                       Padding="0,0,4,0">
                             <StackPanel>
+                                <!-- « Mes favoris » du compte, en tete de la liste : les ecrans
+                                     epingles, dans l'ordre choisi, rendus comme toute rangee
+                                     d'ecran (meme tuile, donc meme etat actif). Masquee sans
+                                     favori et pendant une recherche, qui cherche dans les
+                                     domaines. Alimentee par MainWindow.Favorites.cs. -->
+                                <StackPanel x:Name="SidebarFavoritesPanel"
+                                            Visibility="Collapsed"
+                                            Margin="0,0,0,4">
+                                    <StackPanel Orientation="Horizontal" Margin="12,2,6,4">
+                                        <Path Width="14"
+                                              Height="14"
+                                              Stretch="Uniform"
+                                              Data="M8,1.6 L9.9,5.6 L14.3,6.1 L11,9.1 L11.9,13.5 L8,11.3 L4.1,13.5 L5,9.1 L1.7,6.1 L6.1,5.6 Z"
+                                              Stroke="{DynamicResource SidebarIconBrush}"
+                                              StrokeThickness="1.3"
+                                              StrokeLineJoin="Round"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,8,0" />
+                                        <TextBlock Text="Mes favoris"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource SidebarTextBrush}"
+                                                   VerticalAlignment="Center"
+                                                   AutomationProperties.HeadingLevel="Level2" />
+                                    </StackPanel>
+                                    <ItemsControl x:Name="SidebarFavoritesItemsControl"
+                                                  IsTabStop="False"
+                                                  KeyboardNavigation.TabNavigation="Once"
+                                                  AutomationProperties.Name="Mes favoris" />
+                                    <Border BorderBrush="{DynamicResource PanelBorderBrush}"
+                                            BorderThickness="0,1,0,0"
+                                            Margin="4,8,4,4" />
+                                </StackPanel>
+
                                 <ItemsControl x:Name="SidebarGroupsItemsControl"
                                               ItemTemplate="{StaticResource SidebarGroupTemplate}"
                                               IsTabStop="False"
@@ -643,7 +689,7 @@
                                     <TextBlock x:Name="SidebarSearchEmptyTextBlock"
                                                Text="Aucun écran ne correspond. L'accueil liste les 50 modules du catalogue."
                                                FontSize="12"
-                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                TextWrapping="Wrap" />
                                     <Button x:Name="OpenCatalogFromSidebarButton"
                                             Style="{StaticResource GhostButton}"
@@ -663,7 +709,7 @@
                         <StackPanel x:Name="SidebarPinnedPanel"
                                     Grid.Row="2"
                                     Margin="0,8,0,0">
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,1,0,0"
                                     Margin="4,0,4,8" />
                             <!-- Le pied compte pour un arret de tabulation, comme la liste. -->
@@ -687,14 +733,73 @@
                 <Border x:Name="BreadcrumbBorder"
                         Grid.Column="1"
                         Height="24"
-                        Margin="26,24,24,0"
+                        Margin="22,24,24,0"
                         Visibility="Hidden">
-                    <TextBlock x:Name="BreadcrumbTextBlock"
-                               FontSize="12"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center"
-                               AutomationProperties.LiveSetting="Polite" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Etoile « Mes favoris » de l'ecran affiche : pleine s'il est epingle.
+                             Un ToggleButton pour que le lecteur d'ecran annonce l'etat ; l'etat
+                             affiche vient du serveur (MainWindow.Favorites.cs), le clic ne fait
+                             que le demander. Masquee hors session ou sans Mon espace. -->
+                        <ToggleButton x:Name="FavoriteStarButton"
+                                      Width="24"
+                                      Height="24"
+                                      Margin="0,0,6,0"
+                                      Visibility="Collapsed"
+                                      Cursor="Hand"
+                                      Click="FavoriteStarButton_Click">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="bg"
+                                            Background="Transparent"
+                                            BorderBrush="Transparent"
+                                            BorderThickness="1.5"
+                                            CornerRadius="5"
+                                            SnapsToDevicePixels="True">
+                                        <Path x:Name="star"
+                                              Width="16"
+                                              Height="16"
+                                              Stretch="None"
+                                              Data="M8,1.6 L9.9,5.6 L14.3,6.1 L11,9.1 L11.9,13.5 L8,11.3 L4.1,13.5 L5,9.1 L1.7,6.1 L6.1,5.6 Z"
+                                              Fill="Transparent"
+                                              Stroke="{DynamicResource TextMutedBrush}"
+                                              StrokeThickness="1.3"
+                                              StrokeLineJoin="Round"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                                            <Setter TargetName="star" Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="star" Property="Fill" Value="{DynamicResource AccentActionBrush}" />
+                                            <Setter TargetName="star" Property="Stroke" Value="{DynamicResource AccentActionBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Opacity" Value="0.5" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+
+                        <TextBlock x:Name="BreadcrumbTextBlock"
+                                   Grid.Column="1"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </Grid>
                 </Border>
 
                 <!-- Contenu des modules -->
@@ -765,8 +870,7 @@
 
                                         <TextBlock x:Name="UnitFormTitleTextBlock"
                                                    Text="Nouvelle unité"
-                                                   Style="{StaticResource SectionTitleText}"
-                                                   FontSize="14"
+                                                   Style="{StaticResource SubsectionTitleText}"
                                                    Margin="0,0,0,4" />
 
                                         <Grid Grid.Row="2">
@@ -792,30 +896,30 @@
 
                                             <StackPanel>
                                                 <TextBlock Text="Code" Style="{StaticResource LabelText}" />
-                                                <TextBox x:Name="UnitCodeTextBox" MaxLength="40" Tag="ex. HTL-01" />
+                                                <TextBox x:Name="UnitCodeTextBox" MaxLength="40" Tag="ex. HTL-01" AutomationProperties.Name="Code"/>
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="2">
                                                 <TextBlock Text="Nom" Style="{StaticResource LabelText}" />
-                                                <TextBox x:Name="UnitNameTextBox" MaxLength="160" Tag="Nom de l'unité" />
+                                                <TextBox x:Name="UnitNameTextBox" MaxLength="160" Tag="Nom de l'unité" AutomationProperties.Name="Nom"/>
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="4">
                                                 <TextBlock Text="Type" Style="{StaticResource LabelText}" />
-                                                <ComboBox x:Name="UnitTypeComboBox" />
+                                                <ComboBox x:Name="UnitTypeComboBox" AutomationProperties.Name="Type"/>
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="6">
                                                 <TextBlock Text="Secteur" Style="{StaticResource LabelText}" />
                                                 <ComboBox x:Name="UnitSectorComboBox"
-                                                          ToolTip="Secteur d'activité de l'établissement : décide des modules proposés par défaut" />
+                                                          ToolTip="Secteur d'activité de l'établissement : décide des modules proposés par défaut" AutomationProperties.Name="Secteur"/>
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="8">
                                                 <TextBlock Text="Ordre" Style="{StaticResource LabelText}" />
                                                 <TextBox x:Name="UnitDisplayOrderTextBox"
                                                          Text="0"
-                                                         Style="{StaticResource AmountTextBox}" />
+                                                         Style="{StaticResource AmountTextBox}" AutomationProperties.Name="Ordre"/>
                                             </StackPanel>
 
                                             <Button x:Name="NewUnitButton"
@@ -890,7 +994,7 @@
                                             </Style>
                                         </StackPanel.Style>
                                         <Path Data="M2,9 L4,3 H12 L14,9 V13 H2 Z M2,9 H6 C6,10.6 6.9,11.4 8,11.4 C9.1,11.4 10,10.6 10,9 H14"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="1.5"
                                               StrokeLineJoin="Round"
                                               Width="46"
@@ -971,7 +1075,7 @@
 
                                         <StackPanel>
                                             <TextBlock Text="Date d'exploitation" Style="{StaticResource LabelText}" />
-                                            <DatePicker x:Name="BusinessDatePicker" />
+                                            <DatePicker x:Name="BusinessDatePicker" AutomationProperties.Name="Date d'exploitation"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="2">
@@ -981,12 +1085,12 @@
                                             <ComboBox x:Name="RevenueUnitComboBox"
                                                       DisplayMemberPath="Name"
                                                       SelectedValuePath="Code"
-                                                      SelectionChanged="RevenueUnitComboBox_SelectionChanged" />
+                                                      SelectionChanged="RevenueUnitComboBox_SelectionChanged" AutomationProperties.Name="Unité hôtelière"/>
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="4">
                                             <TextBlock Text="Notes" Style="{StaticResource LabelText}" />
-                                            <TextBox x:Name="NotesTextBox" MaxLength="1000" Tag="Commentaire facultatif" />
+                                            <TextBox x:Name="NotesTextBox" MaxLength="1000" Tag="Commentaire facultatif" AutomationProperties.Name="Notes"/>
                                         </StackPanel>
                                     </Grid>
 
@@ -1017,7 +1121,7 @@
                                                                        Style="{StaticResource LabelText}"
                                                                        ToolTip="{Binding Code}" />
                                                             <TextBox Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                     Style="{StaticResource AmountTextBox}" />
+                                                                     Style="{StaticResource AmountTextBox}" AutomationProperties.Name="{Binding Label}"/>
                                                         </StackPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
@@ -1082,7 +1186,7 @@
                                                            Text="0.00"
                                                            Style="{StaticResource MetricValueText}" />
                                             </StackPanel>
-                                            <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1,0,0,0" Margin="0,2,28,2" />
+                                            <Border BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1,0,0,0" Margin="0,2,28,2" />
                                             <StackPanel Margin="0,0,28,0">
                                                 <TextBlock Text="Brouillons" Style="{StaticResource MetricLabelText}" />
                                                 <TextBlock x:Name="SummaryDraftTextBlock"
@@ -1100,14 +1204,14 @@
                                                 <TextBlock x:Name="SummaryValidatedTextBlock"
                                                            Text="0"
                                                            Style="{StaticResource MetricValueText}"
-                                                           Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                           Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                             </StackPanel>
                                             <StackPanel>
                                                 <TextBlock Text="Rejetées" Style="{StaticResource MetricLabelText}" />
                                                 <TextBlock x:Name="SummaryRejectedTextBlock"
                                                            Text="0"
                                                            Style="{StaticResource MetricValueText}"
-                                                           Foreground="{StaticResource StatusRejectedForegroundBrush}" />
+                                                           Foreground="{DynamicResource StatusRejectedForegroundBrush}" />
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -1123,7 +1227,7 @@
 
                                         <StackPanel>
                                             <TextBlock Text="Motif de rejet (recette sélectionnée)" Style="{StaticResource LabelText}" />
-                                            <TextBox x:Name="RejectReasonTextBox" MaxLength="500" Tag="Obligatoire pour rejeter" />
+                                            <TextBox x:Name="RejectReasonTextBox" MaxLength="500" Tag="Obligatoire pour rejeter" AutomationProperties.Name="Motif de rejet (recette sélectionnée)"/>
                                         </StackPanel>
 
                                         <Button x:Name="ValidateRevenueButton"
@@ -1165,32 +1269,26 @@
                                                 <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
-                                                            <Border x:Name="StatusBadge"
-                                                                    CornerRadius="10"
-                                                                    Padding="10,3"
-                                                                    HorizontalAlignment="Left"
-                                                                    VerticalAlignment="Center"
-                                                                    Background="{StaticResource StatusDraftBackgroundBrush}">
+                                                            <Border x:Name="StatusBadge" Style="{StaticResource StatusPill}"
+                                                                    Background="{DynamicResource StatusDraftBackgroundBrush}">
                                                                 <TextBlock x:Name="StatusBadgeText"
                                                                            Text="Brouillon"
-                                                                           FontSize="11.5"
-                                                                           FontWeight="SemiBold"
-                                                                           Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                                                           Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                                                             </Border>
                                                             <DataTemplate.Triggers>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Submitted">
-                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                                                     <Setter TargetName="StatusBadgeText" Property="Text" Value="Soumise" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Validated">
-                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                                                                     <Setter TargetName="StatusBadgeText" Property="Text" Value="Validée" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Rejected">
-                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
-                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                                                                    <Setter TargetName="StatusBadge" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                                    <Setter TargetName="StatusBadgeText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                                                                     <Setter TargetName="StatusBadgeText" Property="Text" Value="Rejetée" />
                                                                 </DataTrigger>
                                                             </DataTemplate.Triggers>
@@ -1217,7 +1315,7 @@
                                                 </Style>
                                             </StackPanel.Style>
                                             <Path Data="M2,9 L4,3 H12 L14,9 V13 H2 Z M2,9 H6 C6,10.6 6.9,11.4 8,11.4 C9.1,11.4 10,10.6 10,9 H14"
-                                                  Stroke="{StaticResource BorderStrongBrush}"
+                                                  Stroke="{DynamicResource BorderStrongBrush}"
                                                   StrokeThickness="1.5"
                                                   StrokeLineJoin="Round"
                                                   Width="46"
@@ -1237,160 +1335,10 @@
                     </TabItem>
 
                     <!-- ======================= Tableau de bord ======================= -->
+                    <!-- Vue autonome du module 24 : periodes, tuiles du moteur KPI, alertes, unites du
+                         perimetre, graphes et export. Voir Views/DirectionalDashboardView.xaml. -->
                     <TabItem x:Name="DashboardTabItem" Header="Tableau de bord">
-                        <Border Style="{StaticResource CardBorder}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="16" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="16" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-
-                                <DockPanel>
-                                    <StackPanel>
-                                        <TextBlock Text="Tableau de bord — recettes par unité"
-                                                   Style="{StaticResource PageTitleText}" />
-                                        <TextBlock Text="Répartition par unité hôtelière de l'état des recettes journalières pour une date donnée."
-                                                   Style="{StaticResource SubtitleText}"
-                                                   Margin="0,4,0,0" />
-                                    </StackPanel>
-
-                                    <StackPanel Orientation="Horizontal"
-                                                DockPanel.Dock="Right"
-                                                HorizontalAlignment="Right"
-                                                VerticalAlignment="Bottom">
-                                        <StackPanel Width="150" Margin="0,0,14,0">
-                                            <TextBlock Text="Date d'exploitation" Style="{StaticResource LabelText}" />
-                                            <DatePicker x:Name="DashboardDatePicker" />
-                                        </StackPanel>
-
-                                        <Button x:Name="RefreshDashboardButton"
-                                                Content="Actualiser"
-                                                Style="{StaticResource SecondaryButton}"
-                                                ToolTip="Recharger le tableau de bord"
-                                                VerticalAlignment="Bottom"
-                                                Click="RefreshDashboardButton_Click" />
-                                    </StackPanel>
-                                </DockPanel>
-
-                                <Border Grid.Row="2" Style="{StaticResource SubtleCardBorder}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <StackPanel Margin="0,0,28,0">
-                                            <TextBlock Text="Unités au total" Style="{StaticResource MetricLabelText}" />
-                                            <TextBlock x:Name="DashboardTotalUnitsTextBlock"
-                                                       Text="0"
-                                                       Style="{StaticResource MetricValueText}" />
-                                        </StackPanel>
-                                        <StackPanel Margin="0,0,28,0">
-                                            <TextBlock Text="Avec saisie" Style="{StaticResource MetricLabelText}" />
-                                            <TextBlock x:Name="DashboardWithEntryTextBlock"
-                                                       Text="0"
-                                                       Style="{StaticResource MetricValueText}" />
-                                        </StackPanel>
-                                        <StackPanel Margin="0,0,28,0">
-                                            <TextBlock Text="Manquantes" Style="{StaticResource MetricLabelText}" />
-                                            <TextBlock x:Name="DashboardMissingTextBlock"
-                                                       Text="0"
-                                                       Style="{StaticResource MetricValueText}"
-                                                       Foreground="{StaticResource StatusRejectedForegroundBrush}" />
-                                        </StackPanel>
-                                        <StackPanel Margin="0,0,28,0">
-                                            <TextBlock Text="En attente de validation" Style="{StaticResource MetricLabelText}" />
-                                            <TextBlock x:Name="DashboardPendingValidationTextBlock"
-                                                       Text="0"
-                                                       Style="{StaticResource MetricValueText}"
-                                                       Foreground="{StaticResource StatusSubmittedForegroundBrush}" />
-                                        </StackPanel>
-                                        <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1,0,0,0" Margin="0,2,28,2" />
-                                        <StackPanel>
-                                            <TextBlock Text="Total consolidé" Style="{StaticResource MetricLabelText}" />
-                                            <TextBlock x:Name="DashboardGrandTotalTextBlock"
-                                                       Text="0.00"
-                                                       Style="{StaticResource MetricValueText}"
-                                                       Foreground="{StaticResource PrimaryBrush}" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Border>
-
-                                <Grid Grid.Row="4">
-                                    <DataGrid x:Name="UnitDashboardDataGrid">
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn Header="Code" Binding="{Binding HotelUnitCode}" Width="110" />
-                                            <DataGridTextColumn Header="Nom" Binding="{Binding HotelUnitName}" Width="*" />
-                                            <DataGridTemplateColumn Header="État de saisie" Width="225" SortMemberPath="EntryStatusText">
-                                                <DataGridTemplateColumn.CellTemplate>
-                                                    <DataTemplate>
-                                                        <TextBlock x:Name="EntryStatusTextBlock"
-                                                                   Text="{Binding EntryStatusText}"
-                                                                   VerticalAlignment="Center"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}">
-                                                        </TextBlock>
-                                                        <DataTemplate.Triggers>
-                                                            <DataTrigger Binding="{Binding EntryStatusText}" Value="Non saisi">
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="FontWeight" Value="SemiBold" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding EntryStatusText}" Value="Validée">
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="FontWeight" Value="SemiBold" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding EntryStatusText}" Value="Soumise — en attente de validation">
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding EntryStatusText}" Value="Rejetée">
-                                                                <Setter TargetName="EntryStatusTextBlock" Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
-                                                            </DataTrigger>
-                                                        </DataTemplate.Triggers>
-                                                    </DataTemplate>
-                                                </DataGridTemplateColumn.CellTemplate>
-                                            </DataGridTemplateColumn>
-                                            <DataGridTextColumn Header="Total"
-                                                                Binding="{Binding Total, StringFormat={}{0:N2}}"
-                                                                Width="120"
-                                                                ElementStyle="{StaticResource TotalCellText}"
-                                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
-                                            <DataGridTextColumn Header="Soumis le"
-                                                                Binding="{Binding SubmittedAt, Converter={StaticResource UtcToLocalTimeConverter}, StringFormat={}{0:dd/MM/yyyy HH:mm}}"
-                                                                Width="145"
-                                                                ElementStyle="{StaticResource MutedCellText}" />
-                                            <DataGridTextColumn Header="Validé le"
-                                                                Binding="{Binding ValidatedAt, Converter={StaticResource UtcToLocalTimeConverter}, StringFormat={}{0:dd/MM/yyyy HH:mm}}"
-                                                                Width="145"
-                                                                ElementStyle="{StaticResource MutedCellText}" />
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-                                    <StackPanel HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                IsHitTestVisible="False">
-                                        <StackPanel.Style>
-                                            <Style TargetType="StackPanel">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Items.Count, ElementName=UnitDashboardDataGrid}" Value="0">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </StackPanel.Style>
-                                        <Path Data="M2,9 L4,3 H12 L14,9 V13 H2 Z M2,9 H6 C6,10.6 6.9,11.4 8,11.4 C9.1,11.4 10,10.6 10,9 H14"
-                                              Stroke="{StaticResource BorderStrongBrush}"
-                                              StrokeThickness="1.5"
-                                              StrokeLineJoin="Round"
-                                              Width="46"
-                                              Height="42"
-                                              Stretch="Uniform"
-                                              HorizontalAlignment="Center"
-                                              Margin="0,0,0,10" />
-                                        <TextBlock Text="Aucune donnée pour cette date"
-                                                   Style="{StaticResource EmptyStateTitleText}" />
-                                        <TextBlock Text="Choisissez une date d'exploitation puis cliquez sur Actualiser."
-                                                   Style="{StaticResource EmptyStateHintText}" />
-                                    </StackPanel>
-                                </Grid>
-                            </Grid>
-                        </Border>
+                        <views:DirectionalDashboardView x:Name="DirectionalDashboardView" />
                     </TabItem>
 
                     <!-- ======================== Journal d'audit ====================== -->
@@ -1445,17 +1393,17 @@
 
                                     <StackPanel>
                                         <TextBlock Text="Du" Style="{StaticResource LabelText}" />
-                                        <DatePicker x:Name="AuditFromDatePicker" />
+                                        <DatePicker x:Name="AuditFromDatePicker" AutomationProperties.Name="Du"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Au" Style="{StaticResource LabelText}" />
-                                        <DatePicker x:Name="AuditToDatePicker" />
+                                        <DatePicker x:Name="AuditToDatePicker" AutomationProperties.Name="Au"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="4">
                                         <TextBlock Text="Action" Style="{StaticResource LabelText}" />
-                                        <TextBox x:Name="AuditActionTextBox" MaxLength="160" Tag="Filtrer par action (ex. Login)" />
+                                        <TextBox x:Name="AuditActionTextBox" MaxLength="160" Tag="Filtrer par action (ex. Login)" AutomationProperties.Name="Action"/>
                                     </StackPanel>
                                 </Grid>
 
@@ -1474,15 +1422,9 @@
                                             <DataGridTemplateColumn Header="Action" Width="170" SortMemberPath="Action">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <Border Background="{StaticResource SurfaceSubtleBrush}"
-                                                                CornerRadius="9"
-                                                                Padding="9,2.5"
-                                                                HorizontalAlignment="Left"
-                                                                VerticalAlignment="Center">
+                                                        <Border Style="{StaticResource StatusPill}" Background="{DynamicResource SurfaceSubtleBrush}">
                                                             <TextBlock Text="{Binding Action}"
-                                                                       FontSize="11.5"
-                                                                       FontWeight="SemiBold"
-                                                                       Foreground="{StaticResource SecondaryBrush}" />
+                                                                       Foreground="{DynamicResource SecondaryBrush}" />
                                                         </Border>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
@@ -1512,7 +1454,7 @@
                                             </Style>
                                         </StackPanel.Style>
                                         <Path Data="M2,9 L4,3 H12 L14,9 V13 H2 Z M2,9 H6 C6,10.6 6.9,11.4 8,11.4 C9.1,11.4 10,10.6 10,9 H14"
-                                              Stroke="{StaticResource BorderStrongBrush}"
+                                              Stroke="{DynamicResource BorderStrongBrush}"
                                               StrokeThickness="1.5"
                                               StrokeLineJoin="Round"
                                               Width="46"
@@ -1695,6 +1637,167 @@
                     <TabItem x:Name="FiscaliteTabItem" Header="Fiscalité DGI &amp; SIFEC">
                         <views:FiscaliteView x:Name="FiscaliteView" />
                     </TabItem>
+                    <TabItem x:Name="PosTabItem" Header="POS — commandes">
+                        <views:PosView x:Name="PosView" />
+                    </TabItem>
+                    <TabItem x:Name="TechnicalMaintenanceTabItem" Header="Maintenance &amp; interventions">
+                        <views:TechnicalMaintenanceView x:Name="TechnicalMaintenanceView" />
+                    </TabItem>
+                    <TabItem x:Name="ChecklistsTabItem" Header="Checklists de contrôle">
+                        <views:ChecklistsView x:Name="ChecklistsView" />
+                    </TabItem>
+
+                    <!-- Onglets 35 a 39 - lot « modules autonomes ». Meme regle que ci-dessus :
+                         l'index d'un onglet est l'identite d'un module dans tout le code, un
+                         nouveau module s'ajoute donc TOUJOURS a la fin, et sa place metier - le
+                         groupe Specifique, Conformite, Controle ou Ressources humaines - lui est
+                         donnee par ModuleCatalog dans la barre laterale. -->
+                    <TabItem x:Name="MarinaTabItem" Header="PortMaster">
+                        <views:MarinaView x:Name="MarinaView" />
+                    </TabItem>
+                    <TabItem x:Name="RegulatoryTabItem" Header="Veille juridique">
+                        <views:RegulatoryView x:Name="RegulatoryView" />
+                    </TabItem>
+                    <TabItem x:Name="DirectiveTabItem" Header="Décisions &amp; instructions">
+                        <views:DirectiveView x:Name="DirectiveView" />
+                    </TabItem>
+                    <TabItem x:Name="TimeClockTabItem" Header="Pointeuses &amp; badgeuses">
+                        <views:TimeClockView x:Name="TimeClockView" />
+                    </TabItem>
+                    <TabItem x:Name="DataProtectionTabItem" Header="Protection des données">
+                        <views:DataProtectionView x:Name="DataProtectionView" />
+                    </TabItem>
+
+                    <!-- Onglets 40 a 43 - lot « registres autonomes ». Meme regle : un nouveau
+                         module s'ajoute TOUJOURS a la fin, sa place metier lui etant donnee par
+                         ModuleCatalog dans la barre laterale. -->
+                    <TabItem x:Name="AnomalyTabItem" Header="Journal des anomalies">
+                        <views:AnomalyView x:Name="AnomalyView" />
+                    </TabItem>
+                    <TabItem x:Name="FixedAssetTabItem" Header="Immobilisations">
+                        <views:FixedAssetView x:Name="FixedAssetView" />
+                    </TabItem>
+                    <TabItem x:Name="SupplierContractTabItem" Header="Contrats fournisseurs">
+                        <views:SupplierContractView x:Name="SupplierContractView" />
+                    </TabItem>
+                    <TabItem x:Name="OpportunityTabItem" Header="Prospection">
+                        <views:OpportunityView x:Name="OpportunityView" />
+                    </TabItem>
+
+                    <!-- Onglet 44 - alimentation comptable. Le module 5.2 tient deja l'onglet 11
+                         (comptabilite SCF) et une entree ne peut porter qu'un seul onglet : le
+                         versement de l'exploitation vers les livres a donc son ecran a lui, comme
+                         le PMS front office en a un a cote du module 10. -->
+                    <TabItem x:Name="AccountingFeedTabItem" Header="Alimentation comptable">
+                        <views:AccountingFeedView x:Name="AccountingFeedView" />
+                    </TabItem>
+
+                    <!-- Onglet 45 - conformite hoteliere. Premier module de ces lots a ECRIRE
+                         dans un autre : la taxe de sejour se pose sur la note du client. -->
+                    <TabItem x:Name="HotelComplianceTabItem" Header="Conformité hôtelière">
+                        <views:HotelComplianceView x:Name="HotelComplianceView" />
+                    </TabItem>
+
+                    <!-- Onglet 46 - qualite et reclamations clients. Il ALIMENTE le journal
+                         des anomalies (onglet 32) au lieu d'ouvrir un second registre de
+                         choses a reparer. -->
+                    <TabItem x:Name="QualityTabItem" Header="Qualité &amp; réclamations">
+                        <views:QualityView x:Name="QualityView" />
+                    </TabItem>
+
+                    <!-- Onglet 47 - gestion documentaire. Le SEUL ecran du produit ou un
+                         fichier ETRANGER entre : tous les octets stockes jusqu'ici etaient
+                         produits par le serveur. -->
+                    <TabItem x:Name="GedTabItem" Header="Gestion documentaire">
+                        <views:GedView x:Name="GedView" />
+                    </TabItem>
+
+                    <!-- Onglet 48 - alertes et notifications. Il efface la mention « aucun
+                         canal de diffusion » que NEUF modules livres portaient comme limite
+                         ecrite. Aucun courriel pour autant : la boite est dans l'application. -->
+                    <TabItem x:Name="AlertsTabItem" Header="Mes alertes">
+                        <views:AlertsView x:Name="AlertsView" />
+                    </TabItem>
+
+                    <!-- Onglet 49 - mon espace. Le SEUL ecran du produit qui regroupe par
+                         PERSONNE ce que tous les autres rangent par objet. Aucune table : il
+                         lit six modules et n'ecrit rien. -->
+                    <TabItem x:Name="WorkspaceTabItem" Header="Mon espace">
+                        <views:WorkspaceView x:Name="WorkspaceView" />
+                    </TabItem>
+
+                    <!-- Onglet 50 - factures fournisseurs. Le CHAINON qui manquait au module 12 :
+                         la commande et la reception existaient, la facture n'existait nulle part,
+                         et son absence bloquait a elle seule le rapprochement a trois voies, les
+                         echeances de paiement et le volet achats de l'alimentation comptable. -->
+                    <TabItem x:Name="SupplierInvoiceTabItem" Header="Factures fournisseurs">
+                        <views:SupplierInvoiceView x:Name="SupplierInvoiceView" />
+                    </TabItem>
+
+                    <!-- Onglet 51 - gestion des roles. L'ecran voisin (onglet 10) AFFECTE des
+                         roles a des comptes ; celui-ci FABRIQUE les roles. La separation vaut
+                         pour les clefs aussi : users.write affecte, roles.write fabrique - sans
+                         quoi confier l'affectation a un responsable d'unite lui donnerait de
+                         quoi se tailler un role qui contourne ses propres limites. -->
+                    <TabItem x:Name="RolesTabItem" Header="Rôles &amp; permissions">
+                        <views:RolesView x:Name="RolesView" />
+                    </TabItem>
+
+                    <!-- Onglet 52 - appels d'offres. Le dernier maillon du domaine 12 : la commande,
+                         la reception et la facture existaient ; la MISE EN CONCURRENCE qui les
+                         precede n'existait nulle part. -->
+                    <TabItem x:Name="TendersTabItem" Header="Appels d'offres">
+                        <views:TendersView x:Name="TendersView" />
+                    </TabItem>
+
+                    <!-- Onglet 53 - materiels declares. Registre, joignabilite et main courante ;
+                         AUCUN pilote d'equipement, et l'ecran le dit en tete. -->
+                    <TabItem x:Name="DevicesTabItem" Header="Matériels déclarés">
+                        <views:DevicesView x:Name="DevicesView" />
+                    </TabItem>
+
+                    <!-- Onglet 54 - ma securite (domaine 01). Connexions, postes connectes et mot
+                         de passe du compte du jeton, jamais d'un autre. Deconnecter un poste agit
+                         au renouvellement : l'ecran le dit. -->
+                    <TabItem x:Name="AccountSecurityTabItem" Header="Ma sécurité">
+                        <views:AccountSecurityView x:Name="AccountSecurityView" />
+                    </TabItem>
+
+                    <!-- Onglet 55 - mes preferences (domaine 01). Ce qui suit le compte d'un poste
+                         a l'autre ; la fenetre applique ce qui peut l'etre des l'enregistrement. -->
+                    <TabItem x:Name="AccountPreferencesTabItem" Header="Mes préférences">
+                        <views:AccountPreferencesView x:Name="AccountPreferencesView" />
+                    </TabItem>
+
+                    <!-- Onglet 56 - mes favoris (domaine 01). Les ecrans epingles par le compte,
+                         a ranger ; l'etoile du fil d'Ariane les pose depuis n'importe quel ecran. -->
+                    <TabItem x:Name="AccountFavoritesTabItem" Header="Mes favoris">
+                        <views:AccountFavoritesView x:Name="AccountFavoritesView" />
+                    </TabItem>
+                    <!-- Onglet 57 - mes delegations (domaine 01). Confier ses validations pendant
+                         une absence ; le delegataire les decide depuis l'onglet 16. -->
+                    <TabItem x:Name="AccountDelegationsTabItem" Header="Mes délégations">
+                        <views:AccountDelegationsView x:Name="AccountDelegationsView" />
+                    </TabItem>
+                    <!-- Onglet 58 - messagerie interne (domaine 01). Seuls les participants lisent
+                         une conversation ; le compteur de non-lus est interroge toutes les 60 s
+                         (MainWindow.Messaging.cs). -->
+                    <TabItem x:Name="MessagingTabItem" Header="Messagerie interne">
+                        <views:MessagingView x:Name="MessagingView" />
+                    </TabItem>
+                    <!-- Onglet 59 - mon agenda (domaine 01). Ses evenements, que personne d'autre
+                         ne lit, et les echeances des modules lisibles ; le compteur des rappels dus
+                         est interroge toutes les 60 s (MainWindow.Agenda.cs). -->
+                    <TabItem x:Name="AgendaTabItem" Header="Mon agenda">
+                        <views:AgendaView x:Name="AgendaView" />
+                    </TabItem>
+                    <!-- Onglet 60 - sessions de caisse (P1-13, domaine 03). Ouverture avec fond
+                         declare, cloture avec comptage par mode, validation par un responsable,
+                         etat de caisse imprimable. Relu a chaque ouverture : l'etat d'une caisse
+                         change avec chaque encaissement. -->
+                    <TabItem x:Name="CashSessionTabItem" Header="Sessions de caisse">
+                        <views:CashSessionView x:Name="CashSessionView" />
+                    </TabItem>
                 </TabControl>
 
                 <!-- ========================= Bandeau de session ========================= -->
@@ -1725,7 +1828,7 @@
                          des deux cotes de l'ouverture de session. -->
                     <Border x:Name="SessionStatusBorder"
                             Grid.Row="1"
-                            BorderBrush="{StaticResource PanelBorderBrush}"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
                             BorderThickness="0,1,0,0"
                             CornerRadius="0,0,6,6"
                             Padding="8,10,8,8">
@@ -1737,12 +1840,12 @@
                             <Ellipse x:Name="SessionStatusDot"
                                      Width="7"
                                      Height="7"
-                                     Fill="{StaticResource AccentBrush}"
+                                     Fill="{DynamicResource AccentBrush}"
                                      VerticalAlignment="Center"
                                      Margin="0,0,8,0" />
                             <TextBlock x:Name="StatusTextBlock"
                                        Text="Prêt."
-                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                        FontSize="12"
                                        TextWrapping="Wrap"
                                        VerticalAlignment="Center" />

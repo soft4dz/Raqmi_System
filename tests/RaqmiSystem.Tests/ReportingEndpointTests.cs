@@ -101,8 +101,12 @@ public sealed class ReportingEndpointTests : IClassFixture<RaqmiApiFactory>
             "/api/v1/reporting/catalog",
             RaqmiApiFactory.JsonOptions);
 
+        // reports.read seul : les deux rapports dont le module source exige sa propre lecture
+        // (tresorerie, creances) ne sont pas listes.
         Assert.NotNull(catalog);
-        Assert.Equal(5, catalog!.Length);
+        Assert.Equal(3, catalog!.Length);
+        Assert.DoesNotContain(catalog, report => report.Code == ReportCatalog.ReceiptsByMethod);
+        Assert.DoesNotContain(catalog, report => report.Code == ReportCatalog.AgedBalance);
 
         var definition = Assert.Single(catalog, report => report.Code == ReportCatalog.RevenueByUnit);
         Assert.False(string.IsNullOrWhiteSpace(definition.Title));
@@ -158,6 +162,75 @@ public sealed class ReportingEndpointTests : IClassFixture<RaqmiApiFactory>
     }
 
     /// <summary>
+    /// reports.read ouvre le module, pas la tresorerie ni les creances : sans leur cle de
+    /// lecture, les rapports encaissements-par-mode et balance-agee sont refuses (403) et ne
+    /// laissent aucune ligne de journal ; avec elles, ils sont listes et executables.
+    /// </summary>
+    [Fact]
+    public async Task Treasury_and_receivables_reports_require_the_read_permission_of_their_source_module()
+    {
+        await CreateReportingUserAsync(
+            "reporting.limited", "reporting.limited@example.com", PermissionCatalog.ReportsRead);
+
+        await CreateReportingUserAsync(
+            "reporting.finance",
+            "reporting.finance@example.com",
+            PermissionCatalog.ReportsRead,
+            PermissionCatalog.TreasuryRead,
+            PermissionCatalog.ReceivablesRead);
+
+        using (var limited = await _factory.CreateAuthenticatedClientAsync("reporting.limited", Password))
+        {
+            var receipts = await limited.PostAsJsonAsync(
+                "/api/v1/reporting/run",
+                new RunReportRequest(ReportCatalog.ReceiptsByMethod, new Dictionary<string, string?>
+                {
+                    [ReportCatalog.FromParameter] = "2026-03-01",
+                    [ReportCatalog.ToParameter] = "2026-03-31"
+                }),
+                RaqmiApiFactory.JsonOptions);
+
+            var aging = await limited.PostAsJsonAsync(
+                "/api/v1/reporting/run",
+                new RunReportRequest(ReportCatalog.AgedBalance, new Dictionary<string, string?>
+                {
+                    [ReportCatalog.AsOfDateParameter] = "2026-03-31"
+                }),
+                RaqmiApiFactory.JsonOptions);
+
+            Assert.Equal(HttpStatusCode.Forbidden, receipts.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, aging.StatusCode);
+
+            var journal = await limited.GetFromJsonAsync<ReportExecutionResponse[]>(
+                $"/api/v1/reporting/executions?reportCode={ReportCatalog.ReceiptsByMethod}",
+                RaqmiApiFactory.JsonOptions);
+
+            Assert.NotNull(journal);
+            Assert.Empty(journal!);
+        }
+
+        using var finance = await _factory.CreateAuthenticatedClientAsync("reporting.finance", Password);
+
+        var catalog = await finance.GetFromJsonAsync<ReportDefinitionResponse[]>(
+            "/api/v1/reporting/catalog",
+            RaqmiApiFactory.JsonOptions);
+
+        Assert.NotNull(catalog);
+        Assert.Equal(5, catalog!.Length);
+
+        var allowed = await finance.PostAsJsonAsync(
+            "/api/v1/reporting/run",
+            new RunReportRequest(ReportCatalog.ReceiptsByMethod, new Dictionary<string, string?>
+            {
+                [ReportCatalog.FromParameter] = "2026-03-01",
+                [ReportCatalog.ToParameter] = "2026-03-31"
+            }),
+            RaqmiApiFactory.JsonOptions);
+
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+    }
+
+    /// <summary>
     /// A refused execution is refused with a 400 carrying the reason - never a 500, and never a
     /// journal line: the journal must only ever record figures that were really produced.
     /// </summary>
@@ -165,7 +238,12 @@ public sealed class ReportingEndpointTests : IClassFixture<RaqmiApiFactory>
     public async Task An_invalid_execution_is_refused_with_a_bad_request_and_leaves_no_journal_line()
     {
         await CreateReportingUserAsync(
-            "reporting.badparams", "reporting.badparams@example.com", PermissionCatalog.ReportsRead);
+            "reporting.badparams",
+            "reporting.badparams@example.com",
+            PermissionCatalog.ReportsRead,
+            // La balance agee exige la lecture des creances : sans elle, le refus serait un 403
+            // et ce test ne prouverait plus rien sur la validation des parametres.
+            PermissionCatalog.ReceivablesRead);
 
         using var client = await _factory.CreateAuthenticatedClientAsync("reporting.badparams", Password);
 

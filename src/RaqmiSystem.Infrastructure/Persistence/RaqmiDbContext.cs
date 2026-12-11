@@ -180,6 +180,8 @@ public sealed class RaqmiDbContext(DbContextOptions<RaqmiDbContext> options) : D
 
     public DbSet<ApprovalDecision> ApprovalDecisions => Set<ApprovalDecision>();
 
+    public DbSet<ApprovalDelegation> ApprovalDelegations => Set<ApprovalDelegation>();
+
     public DbSet<ReportExecution> ReportExecutions => Set<ReportExecution>();
 
     public DbSet<CustomerSegment> CustomerSegments => Set<CustomerSegment>();
@@ -233,6 +235,18 @@ public sealed class RaqmiDbContext(DbContextOptions<RaqmiDbContext> options) : D
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
 
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+
+    public DbSet<Tender> Tenders => Set<Tender>();
+
+    public DbSet<TenderLot> TenderLots => Set<TenderLot>();
+
+    public DbSet<TenderBid> TenderBids => Set<TenderBid>();
+
+    public DbSet<TenderBidLine> TenderBidLines => Set<TenderBidLine>();
+
+    public DbSet<RaqmiSystem.Domain.Integrations.Device> Devices => Set<RaqmiSystem.Domain.Integrations.Device>();
+
+    public DbSet<RaqmiSystem.Domain.Integrations.DeviceEvent> DeviceEvents => Set<RaqmiSystem.Domain.Integrations.DeviceEvent>();
 
     // ------------------------------ Vague E1 : cuisine -------------------------------
     public DbSet<RecipeSheet> RecipeSheets => Set<RecipeSheet>();

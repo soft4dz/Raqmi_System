@@ -183,20 +183,68 @@ public sealed partial class LodgingService
         return folio;
     }
 
-    public async Task<ApplicationResult<FolioResponse>> AddFolioChargeAsync(
+    /// <summary>
+    /// Saisie manuelle depuis la reception : aucune cle d'idempotence, parce qu'une ligne saisie
+    /// a la main n'est le rejeu d'aucun geste automatique et que deux lignes identiques saisies
+    /// volontairement doivent toutes deux exister.
+    /// </summary>
+    public Task<ApplicationResult<FolioResponse>> AddFolioChargeAsync(
         Guid reservationId,
         AddFolioChargeRequest request,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
+        return AddFolioChargeCoreAsync(reservationId, request, sourceReference: null, context, cancellationToken);
+    }
+
+    /// <summary>
+    /// Poste d'un autre module, avec sa cle d'idempotence. Meme chemin, memes regles, meme
+    /// transaction Serializable : le point de vente n'obtient aucune faveur que la reception
+    /// n'aurait pas - un folio ferme le refuse, un sejour non presente le refuse.
+    /// </summary>
+    public Task<ApplicationResult<FolioResponse>> PostModuleFolioChargeAsync(
+        Guid reservationId,
+        ModuleFolioChargeRequest request,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
+        var charge = new AddFolioChargeRequest(
+            request.ChargeDate,
+            request.Label,
+            request.Amount,
+            request.Kind,
+            request.Reference,
+            request.FolioId,
+            request.Quantity,
+            request.VatRate);
+
+        return AddFolioChargeCoreAsync(reservationId, charge, request.SourceReference, context, cancellationToken);
+    }
+
+    private async Task<ApplicationResult<FolioResponse>> AddFolioChargeCoreAsync(
+        Guid reservationId,
+        AddFolioChargeRequest request,
+        string? sourceReference,
         OperationContext context,
         CancellationToken cancellationToken)
     {
         // Une ligne de folio en course avec un depart doit PERDRE contre le sejour deja cloture
         // plutot que d'atterrir sur un folio dont le solde nul vient d'etre affirme - d'ou la meme
         // transaction Serializable et le meme claim conditionnel que le depart lui-meme.
+        //
+        // TRANSACTION PROPRE OU TRANSACTION D'ACCUEIL. Appele depuis une route, ce chemin ouvre sa
+        // transaction et la valide. Appele par un AUTRE module qui a deja ouvert la sienne - le
+        // point de vente, dont le transfert chambre et le reglement doivent tomber ou tenir
+        // ensemble - il REJOINT celle-ci au lieu d'en ouvrir une seconde, qu'EF refuserait. Dans
+        // ce cas il ne valide rien : c'est l'appelant qui decide du sort de l'ensemble, y compris
+        // d'un echec de serialisation, qui lui est relaye plutot que traduit en 409 ici.
+        var ambientTransaction = dbContext.Database.CurrentTransaction;
+
         try
         {
-            await using var transaction = await dbContext.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
-                cancellationToken);
+            await using var transaction = ambientTransaction is null
+                ? await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                : null;
 
             var reservation = await dbContext.Set<Reservation>()
                 .SingleOrDefaultAsync(current => current.Id == reservationId, cancellationToken);
@@ -262,7 +310,7 @@ public sealed partial class LodgingService
                     request.Quantity,
                     request.VatRate,
                     request.ExtraCode,
-                    sourceReference: null,
+                    sourceReference: sourceReference,
                     businessDate: businessDay.Date);
 
                 folio.AddCharge(charge);
@@ -303,11 +351,15 @@ public sealed partial class LodgingService
                 cancellationToken);
 
             await SaveAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
 
             return ApplicationResult<FolioResponse>.Success(Map(folio));
         }
-        catch (Exception exception) when (exception.IsSerializationFailure())
+        catch (Exception exception) when (ambientTransaction is null && exception.IsSerializationFailure())
         {
             return ApplicationResult<FolioResponse>.Conflict(ConcurrentReservationMutationRefused);
         }

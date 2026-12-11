@@ -326,9 +326,19 @@ public sealed class ApprovalService(
 
     public async Task<IReadOnlyCollection<ApprovalInstanceResponse>> ListPendingAsync(
         IReadOnlyCollection<string> deciderRoles,
+        OperationContext caller,
         CancellationToken cancellationToken)
     {
-        if (deciderRoles is null || deciderRoles.Count == 0)
+        deciderRoles ??= Array.Empty<string>();
+
+        // Les rôles prêtés par une délégation active comptent comme les siens, à ceci près que
+        // la ligne nomme le délégant : le délégataire voit pour qui il déciderait.
+        var lentRoles = caller.UserId is { } callerId
+            ? await ApprovalDelegationLookup.RolesLentToAsync(
+                dbContext, callerId, BusinessClock.DateOf(DateTimeOffset.UtcNow), cancellationToken)
+            : [];
+
+        if (deciderRoles.Count == 0 && lentRoles.Count == 0)
         {
             return Array.Empty<ApprovalInstanceResponse>();
         }
@@ -349,17 +359,52 @@ public sealed class ApprovalService(
             .Where(instance => instance.Status == ApprovalInstanceStatus.InProgress)
             .ToArrayAsync(cancellationToken);
 
-        return openInstances
-            .OrderBy(instance => instance.CreatedAt)
-            .Where(instance =>
-            {
-                var currentStep = instance.CurrentStep;
+        var pending = new List<ApprovalInstanceResponse>();
 
-                return currentStep is not null
-                    && deciderRoles.Contains(currentStep.RequiredRole, StringComparer.OrdinalIgnoreCase);
-            })
-            .Select(Map)
+        foreach (var instance in openInstances.OrderBy(instance => instance.CreatedAt))
+        {
+            var currentStep = instance.CurrentStep;
+
+            // Une demande qu'on a ouverte n'est jamais à soi de décider (décision 4) : elle
+            // n'a rien à faire dans la file de son auteur.
+            if (currentStep is null || instance.IsOpenedBy(caller.UserName))
+            {
+                continue;
+            }
+
+            if (deciderRoles.Contains(currentStep.RequiredRole, StringComparer.OrdinalIgnoreCase))
+            {
+                pending.Add(Map(instance));
+                continue;
+            }
+
+            var lent = PickLentRole(lentRoles, instance, currentStep.RequiredRole);
+
+            if (lent is not null && !instance.IsOpenedBy(lent.DelegatorUserName))
+            {
+                pending.Add(Map(instance, lent.DelegatorUserName));
+            }
+        }
+
+        return pending;
+    }
+
+    /// <summary>
+    /// Le rôle prêté qui permet de décider l'étape, de préférence par un délégant qui n'a pas
+    /// ouvert la demande. S'il n'y en a pas d'autre, celui de l'auteur est rendu quand même : la
+    /// décision le refusera avec le motif exact, plutôt qu'avec un « rôle manquant » trompeur.
+    /// </summary>
+    private static DelegatedRole? PickLentRole(
+        IReadOnlyList<DelegatedRole> lentRoles,
+        ApprovalInstance instance,
+        string requiredRole)
+    {
+        var matching = lentRoles
+            .Where(lent => string.Equals(lent.Role, requiredRole, StringComparison.OrdinalIgnoreCase))
             .ToArray();
+
+        return matching.FirstOrDefault(lent => !instance.IsOpenedBy(lent.DelegatorUserName))
+            ?? matching.FirstOrDefault();
     }
 
     public async Task<ApplicationResult<ApprovalInstanceResponse>> OpenInstanceAsync(
@@ -502,9 +547,29 @@ public sealed class ApprovalService(
                 return ApplicationResult<ApprovalInstanceResponse>.Conflict(ConcurrentDecisionRefused);
             }
 
+            // Sans le rôle en propre, une délégation active peut le prêter : la décision est
+            // alors prise avec ce seul rôle, au nom du délégataire et pour le compte du délégant.
+            var effectiveRoles = deciderRoles;
+            DelegatedRole? lent = null;
+
+            if (instance.CurrentStep is { } currentStep
+                && !deciderRoles.Contains(currentStep.RequiredRole, StringComparer.OrdinalIgnoreCase)
+                && context.UserId is { } deciderId)
+            {
+                var lentRoles = await ApprovalDelegationLookup.RolesLentToAsync(
+                    dbContext, deciderId, BusinessClock.DateOf(now), cancellationToken);
+
+                lent = PickLentRole(lentRoles, instance, currentStep.RequiredRole);
+
+                if (lent is not null)
+                {
+                    effectiveRoles = [lent.Role];
+                }
+            }
+
             try
             {
-                instance.Decide(context.UserName, deciderRoles, approved, comment, now);
+                instance.Decide(context.UserName, effectiveRoles, approved, comment, now, lent?.DelegatorUserName);
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
             {
@@ -526,7 +591,9 @@ public sealed class ApprovalService(
                     Rank = instance.Decisions.Max(decision => decision.Rank),
                     Approved = approved,
                     Comment = comment,
-                    Status = instance.Status.ToString()
+                    Status = instance.Status.ToString(),
+                    OnBehalfOf = lent?.DelegatorUserName,
+                    DelegationId = lent?.DelegationId
                 },
                 cancellationToken);
 
@@ -641,7 +708,9 @@ public sealed class ApprovalService(
             circuit.UpdatedBy);
     }
 
-    private static ApprovalInstanceResponse Map(ApprovalInstance instance)
+    private static ApprovalInstanceResponse Map(ApprovalInstance instance) => Map(instance, null);
+
+    private static ApprovalInstanceResponse Map(ApprovalInstance instance, string? decidableOnBehalfOf)
     {
         var decidedRanks = instance.Decisions
             .Select(decision => decision.Rank)
@@ -664,7 +733,8 @@ public sealed class ApprovalService(
                 decision.DecidedBy,
                 decision.Approved,
                 decision.Comment,
-                decision.DecidedAt))
+                decision.DecidedAt,
+                decision.OnBehalfOf))
             .ToArray();
 
         var currentStep = instance.CurrentStep;
@@ -686,7 +756,8 @@ public sealed class ApprovalService(
             instance.CreatedAt,
             instance.CreatedBy,
             instance.UpdatedAt,
-            instance.UpdatedBy);
+            instance.UpdatedBy,
+            decidableOnBehalfOf);
     }
 
     /// <summary>

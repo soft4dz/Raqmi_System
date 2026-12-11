@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Http;
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Application.Settings;
 
@@ -91,12 +92,12 @@ public sealed partial class RaqmiApiClient
 
         if (!response.IsSuccessStatusCode)
         {
-            return new ServerHealthResponse(false, null, null, null, (int)response.StatusCode);
+            return new ServerHealthResponse(false, null, null, null, null, (int)response.StatusCode);
         }
 
         var payload = await ReadResponseAsync<HealthPayload>(response, cancellationToken);
 
-        return new ServerHealthResponse(true, payload.Status, payload.Application, payload.Version, (int)response.StatusCode);
+        return new ServerHealthResponse(true, payload.Status, payload.Application, payload.Version, payload.Commit, (int)response.StatusCode);
     }
 
     /// <summary>
@@ -129,14 +130,21 @@ public sealed partial class RaqmiApiClient
         string relativePath,
         CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, BuildUri(apiBaseUrl, relativePath));
-
-        return await httpClient.SendAsync(request, cancellationToken);
+        // HttpClient.Timeout est infini (voir le constructeur) : la sonde est bornee ici par le
+        // delai general, comme tout appel.
+        return await RequestDeadline.RunAsync(
+            RequestTimeout,
+            async token =>
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, BuildUri(apiBaseUrl, relativePath));
+                return await httpClient.SendAsync(request, token);
+            },
+            cancellationToken);
     }
 
-    // Corps commun des deux sondes : /health porte application et version,
+    // Corps commun des deux sondes : /health porte application, version et commit,
     // /health/database porte le nom du moteur. Les champs absents restent nuls.
-    private sealed record HealthPayload(string? Status, string? Application, string? Version, string? Database);
+    private sealed record HealthPayload(string? Status, string? Application, string? Version, string? Commit, string? Database);
 }
 
 /// <summary>Etat du serveur applicatif tel que renvoye par /health.</summary>
@@ -145,6 +153,7 @@ public sealed record ServerHealthResponse(
     string? Status,
     string? Application,
     string? Version,
+    string? Commit,
     int StatusCode);
 
 /// <summary>Etat de la base tel que renvoye par /health/database.</summary>

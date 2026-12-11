@@ -8,7 +8,7 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         FontFamily="{StaticResource AppFontFamily}"
-        Background="{StaticResource AppBackgroundBrush}">
+        Background="{DynamicResource AppBackgroundBrush}">
 
     <!-- =========================================================================
          Liste des raccourcis, ouverte par F1.
@@ -23,8 +23,8 @@
     <Window.Resources>
         <!-- Touche dessinee comme une touche : fond doux, bordure, chasse fixe. -->
         <Style x:Key="KeyCap" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="5" />
             <Setter Property="Padding" Value="9,3" />
@@ -36,7 +36,7 @@
             <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Courier New" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
     </Window.Resources>
 
@@ -107,7 +107,7 @@
                            Margin="12,0,0,9" />
             </Grid>
 
-            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                     BorderThickness="0,1,0,0"
                     Margin="0,14,0,16" />
 

@@ -21,27 +21,55 @@ The password is a local development value only and must be replaced in productio
 
 ## Schemas
 
-| Schema | Purpose |
-|---|---|
-| security | Users, roles and permissions |
-| audit | Audit trail |
-| organization | Hotel units |
-| exploitation | Daily revenue and operational data |
+The EF Core migrations create **32 schemas** and **185 tables**. The table names below come from
+`src/RaqmiSystem.Infrastructure/Persistence/Migrations/RaqmiDbContextModelSnapshot.cs`, which is the
+reference for the exact list.
 
-## SQL scripts
+| Schema | Tables | Purpose |
+|---|---|---|
+| accounting | 14 | General ledger (SCF): chart of accounts, fiscal years and periods, journals, entries, third parties, reconciliations, sales centralisation and automatic postings |
+| approvals | 6 | Approval circuits and steps, approval requests, decisions and delegations |
+| assets | 1 | Fixed assets |
+| audit | 2 | Audit trail and errors reported by workstations |
+| budgeting | 2 | Budget plans and lines |
+| catalog | 1 | Sellable articles (price and VAT), distinct from stock items |
+| compliance | 7 | Regulatory watch and deadlines, data-protection register and consents, police records, tourist tax |
+| control | 11 | Anomalies, checklists, customer complaints, management instructions, notifications and alert preferences |
+| crm | 8 | Guest profiles and interactions, loyalty, segments, campaigns, opportunities, satisfaction |
+| documents | 4 | Document management (GED): stored documents, versions, contents, rendered documents |
+| exploitation | 4 | Daily revenue, revenue categories and daily closings |
+| finance | 12 | Customers, invoices and credit notes, receipts, cash registers and cash sessions, bank accounts, payment orders, reminders |
+| fiscalite | 10 | VAT returns and registers, withholding tax, stamp duty schedule, fiscal returns, SIFEC tele-declarations |
+| housekeeping | 4 | Housekeeping tasks, room conditions, minibar |
+| hr | 11 | Departments, positions, employees, contracts, absences, time entries, payroll |
+| integration | 2 | Hardware devices and their events |
+| inventory | 5 | Warehouses, stock items, stock movements, inventory counts |
+| kitchen | 4 | Recipe sheets, temperature checkpoints and readings |
+| kpi | 3 | KPI thresholds, account mappings, snapshots |
+| lodging | 27 | PMS: room types and rooms, reservations and stays, folios, deposits, rate restrictions and yield rules, packages, policies, night audit, events and function spaces |
+| marina | 3 | Berths, vessels, berth assignments |
+| messaging | 4 | Internal messaging: conversations, participants, messages, links to GED documents |
+| organization | 1 | Hotel units |
+| pos | 8 | Point of sale: outlets, tables, products, orders, payments, cash sessions, ticket numbering |
+| purchasing | 10 | Suppliers and contracts, tenders, purchase orders, supplier invoices |
+| reporting | 1 | Report executions |
+| security | 10 | Users, roles, permissions, unit assignments, sessions, workstations, user preferences and favourites |
+| settings | 1 | Application settings |
+| tariffs | 3 | Rate plans, rate periods, customer conventions |
+| technical_maintenance | 2 | Maintenance equipment and work orders |
+| timeclock | 3 | Time clocks, clocking imports and records |
+| workspace | 1 | Personal calendar events (My agenda) |
+
+## SQL scripts (historical, do not run)
+
+The scripts below built the first four schemas by hand. They are kept as a record only: see
+[Schema migrations](#schema-migrations-source-of-truth).
 
 | Script | Purpose |
 |---|---|
 | database/postgres/001_security_schema.sql | Creates schemas, security tables, hotel units and daily revenue tables |
 | database/postgres/002_security_seed.sql | Inserts permissions, roles and role-permission mappings |
 | database/postgres/003_organization_revenue_module.sql | Adds or updates hotel units and daily revenue structures, then seeds the first EGT units |
-
-## Current business tables
-
-| Table | Purpose |
-|---|---|
-| organization.hotel_units | Operational hotel units with code, name, type, display order and active state |
-| exploitation.daily_revenues | One daily revenue entry per date and unit, with categories, workflow status and validation trace |
 
 ## Schema migrations (source of truth)
 
@@ -85,9 +113,11 @@ UPDATE/DELETE` sur toutes les tables, `USAGE/SELECT` sur les séquences, `SELECT
 migrations futures soient couvertes sans re-grant — à condition que ces migrations tournent sous le
 même rôle administrateur que le script.
 
-Les migrations créent aujourd'hui **20 schémas** : `accounting`, `approvals`, `audit`, `budgeting`,
-`crm`, `exploitation`, `finance`, `fiscalite`, `housekeeping`, `hr`, `inventory`, `kitchen`, `kpi`,
-`lodging`, `organization`, `purchasing`, `reporting`, `security`, `settings`, `tariffs`. Le script doit citer
+Les migrations créent aujourd'hui **32 schémas** : `accounting`, `approvals`, `assets`, `audit`,
+`budgeting`, `catalog`, `compliance`, `control`, `crm`, `documents`, `exploitation`, `finance`,
+`fiscalite`, `housekeeping`, `hr`, `integration`, `inventory`, `kitchen`, `kpi`, `lodging`, `marina`,
+`messaging`, `organization`, `pos`, `purchasing`, `reporting`, `security`, `settings`, `tariffs`,
+`technical_maintenance`, `timeclock`, `workspace`. Le script doit citer
 **exactement** cet ensemble dans chacun de ses cinq blocs : un schéma migré mais non accordé rend ses
 tables inaccessibles à l'API et **absentes de chaque sauvegarde** (`pg_dump` s'arrête sur la première
 table interdite) ; un schéma accordé mais inexistant fait échouer le script lui-même (`ON_ERROR_STOP`).

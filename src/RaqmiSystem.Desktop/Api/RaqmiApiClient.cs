@@ -68,12 +68,25 @@ public sealed partial class RaqmiApiClient
     {
         this.httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
 
+        RequestTimeout = requestTimeout ?? ResolveRequestTimeout();
+
+        // Le delai n'est PAS confie a HttpClient.Timeout : c'est un plafond commun que le jeton
+        // d'un appel peut raccourcir mais jamais allonger, ce qui interdisait a la sauvegarde
+        // (jusqu'a 15 minutes cote serveur) d'attendre plus que les 30 secondes de tout le monde.
+        // Le plafond est donc leve, et chaque appel est borne par SendAsync (RequestDeadline) :
+        // RequestTimeout par defaut, un delai explicite pour les rares appels longs.
         // HttpClient.Timeout ne se modifie plus apres la premiere requete : le constructeur est le
         // seul endroit ou ce reglage est garanti d'etre accepte.
-        httpClient.Timeout = requestTimeout ?? ResolveRequestTimeout();
+        httpClient.Timeout = Timeout.InfiniteTimeSpan;
 
         session = new TokenRenewalPolicy(httpClient, JsonOptions);
     }
+
+    /// <summary>
+    /// Delai applique a chaque appel qui n'en demande pas un autre (voir
+    /// <see cref="DefaultRequestTimeout"/> et <see cref="RequestTimeoutEnvironmentVariable"/>).
+    /// </summary>
+    public TimeSpan RequestTimeout { get; }
 
     private static TimeSpan ResolveRequestTimeout()
     {
@@ -111,6 +124,16 @@ public sealed partial class RaqmiApiClient
         LoginRequest request,
         CancellationToken cancellationToken = default)
     {
+        // Le poste se declare a la connexion (cle d'installation, nom de machine, version) pour
+        // que « Ma securite » puisse dire QUEL poste porte chaque session. Declaratif, jamais une
+        // preuve : voir StationIdentity.
+        request = request with
+        {
+            StationKey = request.StationKey ?? StationIdentity.StationId,
+            StationLabel = request.StationLabel ?? StationIdentity.Label,
+            ClientVersion = request.ClientVersion ?? StationIdentity.AppVersion
+        };
+
         var response = await SendAsync(apiBaseUrl, HttpMethod.Post, "/api/v1/auth/login", request, includeAuthorization: false, cancellationToken);
         var login = await ReadResponseAsync<LoginResponse>(response, cancellationToken);
         session.Open(login);
@@ -293,12 +316,28 @@ public sealed partial class RaqmiApiClient
         return await ReadResponseAsync<PagedResult<AuditLogSummary>>(response, cancellationToken);
     }
 
+    private Task<HttpResponseMessage> SendAsync(
+        string apiBaseUrl,
+        HttpMethod method,
+        string relativePath,
+        object? payload,
+        bool includeAuthorization,
+        CancellationToken cancellationToken)
+    {
+        return SendAsync(apiBaseUrl, method, relativePath, payload, includeAuthorization, RequestTimeout, cancellationToken);
+    }
+
+    /// <param name="timeout">
+    /// Delai de CET appel, renouvellement de jeton et rejeu compris. Les appels ordinaires passent
+    /// par la surcharge sans delai, qui applique <see cref="RequestTimeout"/>.
+    /// </param>
     private async Task<HttpResponseMessage> SendAsync(
         string apiBaseUrl,
         HttpMethod method,
         string relativePath,
         object? payload,
         bool includeAuthorization,
+        TimeSpan timeout,
         CancellationToken cancellationToken)
     {
         var uri = BuildUri(apiBaseUrl, relativePath);
@@ -311,20 +350,27 @@ public sealed partial class RaqmiApiClient
 
         try
         {
-            if (includeAuthorization)
-            {
-                // Renouvellement proactif, traitement du 401 (un renouvellement, un rejeu) et
-                // serialisation des renouvellements concurrents : tout est dans la politique.
-                response = await session.SendAuthenticatedAsync(
-                    BuildUri(apiBaseUrl, TokenRenewalPolicy.RefreshPath),
-                    () => CreateRequest(method, uri, json),
-                    cancellationToken);
-            }
-            else
-            {
-                using var request = CreateRequest(method, uri, json);
-                response = await httpClient.SendAsync(request, cancellationToken);
-            }
+            // La reponse est mise en memoire tampon par HttpClient.SendAsync (ResponseContentRead) :
+            // le delai couvre donc aussi la lecture du corps, comme le faisait HttpClient.Timeout.
+            response = await RequestDeadline.RunAsync(
+                timeout,
+                async token =>
+                {
+                    if (includeAuthorization)
+                    {
+                        // Renouvellement proactif, traitement du 401 (un renouvellement, un rejeu)
+                        // et serialisation des renouvellements concurrents : tout est dans la
+                        // politique.
+                        return await session.SendAuthenticatedAsync(
+                            BuildUri(apiBaseUrl, TokenRenewalPolicy.RefreshPath),
+                            () => CreateRequest(method, uri, json),
+                            token);
+                    }
+
+                    using var request = CreateRequest(method, uri, json);
+                    return await httpClient.SendAsync(request, token);
+                },
+                cancellationToken);
         }
         catch (SessionExpiredException ex)
         {
@@ -335,8 +381,8 @@ public sealed partial class RaqmiApiClient
         }
         catch (OperationCanceledException ex)
         {
-            // Depuis .NET 5, un depassement de HttpClient.Timeout arrive ici sous la forme d'une
-            // TaskCanceledException et NON d'une HttpRequestException.
+            // Un delai depasse arrive ici sous la forme d'une TaskCanceledException (levee par
+            // RequestDeadline, sur le modele de HttpClient.Timeout) et NON d'une HttpRequestException.
             RecordFailure(method, relativePath, null, "Timeout", ex.Message);
             throw;
         }
@@ -473,6 +519,25 @@ public sealed partial class RaqmiApiClient
         var result = await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, cancellationToken);
 
         return result ?? throw new InvalidOperationException("API returned an empty response.");
+    }
+
+    /// <summary>
+    /// Lecture d'une reponse dont le CORPS NUL EST UNE REPONSE LEGITIME - « aucune session de
+    /// caisse ouverte » n'est pas une panne, c'est l'etat normal d'un point de vente hors service.
+    ///
+    /// <see cref="ReadResponseAsync{T}"/> traite le nul comme une erreur, a raison : pour les
+    /// dizaines de routes qui rendent toujours un objet, un corps vide EST une anomalie. Les deux
+    /// lectures sont donc separees plutot que la garantie affaiblie pour tout le monde.
+    /// </summary>
+    private static async Task<T?> ReadOptionalResponseAsync<T>(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        return string.IsNullOrWhiteSpace(body)
+            ? default
+            : JsonSerializer.Deserialize<T>(body, JsonOptions);
     }
 
     private static async Task<string> ReadErrorMessageAsync(

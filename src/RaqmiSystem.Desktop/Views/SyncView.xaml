@@ -108,17 +108,12 @@
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="VERSIONS EN SERVICE"
                                        Style="{StaticResource MetricLabelText}" />
-                            <Border x:Name="VersionBadgeBorder"
-                                    CornerRadius="10"
-                                    Padding="12,4"
-                                    HorizontalAlignment="Left"
+                            <Border x:Name="VersionBadgeBorder" Style="{StaticResource StatusPill}"
                                     Margin="0,6,0,0"
-                                    Background="{StaticResource StatusDraftBackgroundBrush}">
+                                    Background="{DynamicResource StatusDraftBackgroundBrush}">
                                 <TextBlock x:Name="VersionBadgeTextBlock"
                                            Text="—"
-                                           FontSize="11.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                           Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                             </Border>
                             <TextBlock x:Name="VersionCaptionTextBlock"
                                        Text=""
@@ -155,7 +150,7 @@
                 <TextBlock Style="{StaticResource BodyText}"
                            TextWrapping="Wrap"
                            Margin="0,6,0,0"
-                           Foreground="{StaticResource TextSecondaryBrush}">
+                           Foreground="{DynamicResource TextSecondaryBrush}">
                     Aucune synchronisation n'a lieu ici, et aucune n'est nécessaire : tous les postes
                     écrivent dans la même base de données, sur le même serveur. Il n'existe donc pas de
                     file d'attente ni de données à faire converger. Cet écran rend les pannes
@@ -209,26 +204,20 @@
                                     <DataTemplate>
                                         <!-- Etat neutre par defaut : un poste eteint la nuit n'est
                                              PAS une erreur, donc jamais de teinte Rejected ici. -->
-                                        <Border x:Name="FreshnessBadge"
-                                                CornerRadius="10"
-                                                Padding="10,3"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Center"
-                                                Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                        <Border x:Name="FreshnessBadge" Style="{StaticResource StatusPill}"
+                                                Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                             <TextBlock x:Name="FreshnessBadgeText"
                                                        Text="{Binding FreshnessLabel}"
-                                                       FontSize="11.5"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                       Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Freshness}" Value="Stale">
-                                                <Setter TargetName="FreshnessBadge" Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-                                                <Setter TargetName="FreshnessBadgeText" Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+                                                <Setter TargetName="FreshnessBadge" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                <Setter TargetName="FreshnessBadgeText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Freshness}" Value="Silent">
-                                                <Setter TargetName="FreshnessBadge" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                <Setter TargetName="FreshnessBadgeText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                <Setter TargetName="FreshnessBadge" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                <Setter TargetName="FreshnessBadgeText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
@@ -260,7 +249,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.Systeme}"
-                              Stroke="{StaticResource BorderStrongBrush}"
+                              Stroke="{DynamicResource BorderStrongBrush}"
                               StrokeThickness="1.5"
                               StrokeLineJoin="Round"
                               Width="46"
@@ -338,7 +327,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.Systeme}"
-                              Stroke="{StaticResource BorderStrongBrush}"
+                              Stroke="{DynamicResource BorderStrongBrush}"
                               StrokeThickness="1.5"
                               StrokeLineJoin="Round"
                               Width="46"

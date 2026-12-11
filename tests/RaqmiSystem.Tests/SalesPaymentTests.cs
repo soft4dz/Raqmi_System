@@ -1,8 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using RaqmiSystem.Application.Approvals;
 using RaqmiSystem.Application.Billing;
 using RaqmiSystem.Application.Common;
+using RaqmiSystem.Application.Treasury;
+using RaqmiSystem.Domain.Approvals;
 using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Treasury;
+using RaqmiSystem.Infrastructure.Treasury;
 
 namespace RaqmiSystem.Tests;
 
@@ -34,7 +38,9 @@ public sealed class SalesPaymentTests
         Assert.NotNull(receipt);
         Assert.Equal(ReceiptStatus.Confirmed, receipt!.Status);
         Assert.Equal(PaymentMethod.Cash, receipt.Method);
-        Assert.Equal(issued.TotalInclVat, receipt.Amount);
+        // Reglement en especes : le TTC plus le droit de timbre (Code du timbre, art. 100-I).
+        Assert.True(paid.Value.Invoice.StampDutyAmount > 0m);
+        Assert.Equal(issued.TotalInclVat + paid.Value.Invoice.StampDutyAmount, receipt.Amount);
         Assert.Equal(SalesHarness.UnitCode, receipt.HotelUnitCode);
 
         // Le lien va dans les deux sens : la facture porte l'encaissement, l'encaissement
@@ -147,6 +153,70 @@ public sealed class SalesPaymentTests
 
         Assert.Equal(ApplicationErrorType.Validation, refused.ErrorType);
         Assert.Equal(0, await harness.DbContext.Set<CashReceipt>().CountAsync());
+    }
+
+    [Fact]
+    public async Task Annuler_l_encaissement_d_une_facture_la_rend_de_nouveau_due_et_reglable()
+    {
+        await using var harness = await SalesHarness.CreateAsync();
+        var treasury = new TreasuryService(harness.DbContext, harness.AuditWriter, new OpenApprovalGate());
+
+        var issued = await IssueAsync(harness);
+        var paid = await harness.Billing.PayInvoiceAsync(
+            issued.Id, new PayInvoiceRequest(PaymentMethod.Cash), SalesHarness.Context, CancellationToken.None);
+        SalesHarness.AssertSucceeded(paid);
+        var firstReceiptId = paid.Value!.Receipt!.Id;
+
+        // Cheque impaye, erreur de caisse : l'encaissement est annule en tresorerie.
+        var cancelled = await treasury.CancelReceiptAsync(
+            firstReceiptId, new CancelCashReceiptRequest("Cheque revenu impaye."), SalesHarness.Context, CancellationToken.None);
+        SalesHarness.AssertSucceeded(cancelled);
+        Assert.Equal(ReceiptStatus.Cancelled, cancelled.Value!.Status);
+
+        // La facture ne reste pas Payee sans argent en face : elle redevient Emise, detachee.
+        harness.DbContext.ChangeTracker.Clear();
+        var reopened = await harness.DbContext.Set<Invoice>().AsNoTracking().SingleAsync(invoice => invoice.Id == issued.Id);
+        Assert.Equal(InvoiceStatus.Issued, reopened.Status);
+        Assert.Null(reopened.CashReceiptId);
+        Assert.Null(reopened.PaidAt);
+        Assert.True(await harness.DbContext.AuditLogs.AnyAsync(log =>
+            log.Action == "finance.invoice.reopened" && log.EntityId == issued.Id.ToString()));
+
+        // Et elle se regle de nouveau, par un second encaissement.
+        var paidAgain = await harness.Billing.PayInvoiceAsync(
+            issued.Id, new PayInvoiceRequest(PaymentMethod.Cash), SalesHarness.Context, CancellationToken.None);
+        SalesHarness.AssertSucceeded(paidAgain);
+        Assert.NotEqual(firstReceiptId, paidAgain.Value!.Receipt!.Id);
+        Assert.Equal(2, await harness.DbContext.Set<CashReceipt>().CountAsync());
+    }
+
+    [Fact]
+    public async Task Annuler_un_encaissement_de_guichet_ne_touche_aucune_facture()
+    {
+        await using var harness = await SalesHarness.CreateAsync();
+        var treasury = new TreasuryService(harness.DbContext, harness.AuditWriter, new OpenApprovalGate());
+
+        var issued = await IssueAsync(harness);
+        var counter = await treasury.CreateReceiptAsync(
+            new CreateCashReceiptRequest(SalesHarness.Today, SalesHarness.UnitCode, PaymentMethod.Cash, 500m, null, null, "Guichet."),
+            SalesHarness.Context,
+            CancellationToken.None);
+        SalesHarness.AssertSucceeded(counter);
+
+        var cancelled = await treasury.CancelReceiptAsync(
+            counter.Value!.Id, new CancelCashReceiptRequest("Saisie en double."), SalesHarness.Context, CancellationToken.None);
+        SalesHarness.AssertSucceeded(cancelled);
+
+        harness.DbContext.ChangeTracker.Clear();
+        var untouched = await harness.DbContext.Set<Invoice>().AsNoTracking().SingleAsync(invoice => invoice.Id == issued.Id);
+        Assert.Equal(InvoiceStatus.Issued, untouched.Status);
+    }
+
+    private sealed class OpenApprovalGate : IApprovalGate
+    {
+        public Task<ApplicationResult<bool>> IsApprovedAsync(
+            ApprovalSubjectType type, string reference, CancellationToken cancellationToken)
+            => Task.FromResult(ApplicationResult<bool>.Success(true));
     }
 
     private static async Task<InvoiceResponse> IssueAsync(SalesHarness harness)

@@ -59,7 +59,11 @@ param(
     [string]$PgServerHost = 'localhost',
     [int]$PgPort = 5432,
     [string]$Database = 'raqmi_system',
-    [string]$InstallDir = 'C:\RaqmiSystem'
+    [string]$InstallDir = 'C:\RaqmiSystem',
+    # Host names the API answers to (P1-10, see allowed-hosts.ps1): 'auto' =
+    # this server's names and addresses; 'a;b' = auto PLUS these names (a DNS
+    # alias...); '*' = no host filtering.
+    [string]$AllowedHosts = 'auto'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -117,6 +121,9 @@ $logsDir = Join-Path $InstallDir 'logs'
 $configFile = Join-Path $configDir 'raqmi.env.ps1'
 $apiExe = Join-Path $apiDir 'RaqmiSystem.Api.exe'
 
+. (Join-Path $PSScriptRoot 'allowed-hosts.ps1')
+$allowedHostsValue = Resolve-RaqmiAllowedHosts -Requested $AllowedHosts
+
 if (-not (Test-Path $psql)) {
     throw "psql.exe not found at '$psql'. Install PostgreSQL natively or pass -PgBin."
 }
@@ -132,6 +139,7 @@ Write-Host "Raqmi System on-premise installation" -ForegroundColor Cyan
 Write-Host "  Repository : $repoRoot"
 Write-Host "  Install dir: $InstallDir"
 Write-Host "  API port   : $ApiPort"
+Write-Host "  Host names : $allowedHostsValue"
 Write-Host "  Backups    : $DataDir"
 Write-Host "  PostgreSQL : $PgServerHost`:$PgPort (admin user '$PgAdminUser', bin '$PgBin')"
 Write-Host ''
@@ -232,6 +240,18 @@ $env:RAQMI_POSTGRES__PASSWORD = $adminPassword
 # JwtOptions.Validate() does not abort the design-time host outside Development.
 $env:RAQMI_JWT__SIGNINGKEY = $jwtSigningKey
 $env:ASPNETCORE_ENVIRONMENT = 'Production'
+# dotnet-ef builds the context through DesignTimeRaqmiDbContextFactory, which
+# reads RAQMI_CONNECTION_STRING (or single-underscore RAQMI_POSTGRES_*), never
+# the RAQMI_POSTGRES__* variables above: without this it would connect as the
+# factory's default user 'raqmi' with an empty password. Quoted by
+# DbConnectionStringBuilder; lives only in this process's environment.
+$efConnection = New-Object System.Data.Common.DbConnectionStringBuilder
+$efConnection['Host'] = $PgServerHost
+$efConnection['Port'] = "$PgPort"
+$efConnection['Database'] = $Database
+$efConnection['Username'] = $PgAdminUser
+$efConnection['Password'] = $adminPassword
+$env:RAQMI_CONNECTION_STRING = $efConnection.ConnectionString
 
 Push-Location $repoRoot
 try {
@@ -243,6 +263,8 @@ try {
 }
 finally {
     Pop-Location
+    Remove-Item Env:RAQMI_CONNECTION_STRING -ErrorAction SilentlyContinue
+    $efConnection = $null
 }
 
 # --- 5. Application role (create-app-role.sql) --------------------------------
@@ -318,6 +340,8 @@ $configLines = @(
     '# backup-raqmi.ps1 and check-health.ps1.'
     ('$env:ASPNETCORE_ENVIRONMENT = {0}' -f (ConvertTo-SingleQuoted 'Production'))
     ('$env:ASPNETCORE_URLS = {0}' -f (ConvertTo-SingleQuoted "http://0.0.0.0:$ApiPort"))
+    '# Host names the API answers to (P1-10): see allowed-hosts.ps1, ''*'' = any.'
+    ('$env:RAQMI_ALLOWEDHOSTS = {0}' -f (ConvertTo-SingleQuoted $allowedHostsValue))
     ('$env:RAQMI_POSTGRES__HOST = {0}' -f (ConvertTo-SingleQuoted $PgServerHost))
     ('$env:RAQMI_POSTGRES__PORT = {0}' -f (ConvertTo-SingleQuoted "$PgPort"))
     ('$env:RAQMI_POSTGRES__DATABASE = {0}' -f (ConvertTo-SingleQuoted $Database))
@@ -364,6 +388,10 @@ finally {
 Copy-Item -Path (Join-Path $PSScriptRoot 'start-api.ps1') -Destination $scriptsDir -Force
 Copy-Item -Path (Join-Path $PSScriptRoot 'backup-raqmi.ps1') -Destination $scriptsDir -Force
 Copy-Item -Path (Join-Path $PSScriptRoot 'check-health.ps1') -Destination $scriptsDir -Force
+# restore-raqmi.ps1 re-applies the grants from the copy of create-app-role.sql
+# placed next to it, so a restore never depends on the cloned repository.
+Copy-Item -Path (Join-Path $PSScriptRoot 'restore-raqmi.ps1') -Destination $scriptsDir -Force
+Copy-Item -Path $createRoleSql -Destination $scriptsDir -Force
 
 # --- 10. Scheduled task: API at boot ------------------------------------------
 
@@ -470,6 +498,8 @@ Write-Host " Backups            : $DataDir (daily 03:30, task 'Raqmi System Back
 Write-Host ' Health check       : Invoke-WebRequest http://localhost:' -NoNewline
 Write-Host "$ApiPort/health  (and /health/database)"
 Write-Host "                      or: powershell -NoProfile -File `"$(Join-Path $scriptsDir 'check-health.ps1')`""
+Write-Host " Host names (API)   : $allowedHostsValue"
+Write-Host "                      (a workstation using another name gets 400 Invalid Hostname)"
 Write-Host " Firewall           : rule 'Raqmi System API', TCP $ApiPort, Domain/Private only"
 Write-Host '================================================================='
 Write-Host 'Next steps: see docs/deployment-onpremise.md (client workstations,'

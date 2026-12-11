@@ -229,16 +229,30 @@ public sealed class BillingTests
     }
 
     [Fact]
-    public void Cancelling_an_issued_invoice_records_reason_and_actor()
+    public void Cancelling_a_draft_records_reason_and_actor()
     {
         var invoice = CreateDraftWithOneLine();
 
-        invoice.Issue(2026, 1, "issuer", DateTimeOffset.UtcNow);
         invoice.Cancel("Facture en double", "manager", DateTimeOffset.UtcNow);
 
         Assert.Equal(InvoiceStatus.Cancelled, invoice.Status);
         Assert.Equal("Facture en double", invoice.CancellationReason);
         Assert.Equal("manager", invoice.CancelledBy);
+        Assert.Null(invoice.Number);
+    }
+
+    [Fact]
+    public void An_issued_invoice_cannot_be_cancelled_it_is_corrected_by_a_credit_note()
+    {
+        var invoice = CreateDraftWithOneLine();
+        invoice.Issue(2026, 1, "issuer", DateTimeOffset.UtcNow);
+
+        var refusal = Assert.Throws<InvalidOperationException>(() =>
+            invoice.Cancel("Facture en double", "manager", DateTimeOffset.UtcNow));
+
+        Assert.Contains("avoir", refusal.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(InvoiceStatus.Issued, invoice.Status);
+        Assert.Null(invoice.CancelledAt);
     }
 
     [Fact]

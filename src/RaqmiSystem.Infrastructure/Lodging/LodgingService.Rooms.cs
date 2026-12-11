@@ -442,7 +442,7 @@ public sealed partial class LodgingService
         // court ni n'est a venir sur cette chambre.
         if (normalizedRoomTypeCode != room.RoomTypeCode)
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = BusinessClock.Today();
 
             var hasFutureStays = await dbContext.Set<Reservation>()
                 .AsNoTracking()
@@ -490,16 +490,18 @@ public sealed partial class LodgingService
 
         room.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
 
-        await WriteAuditAsync(
-            "lodging.room.updated",
-            RoomsEntity,
-            room.Id,
-            context,
-            new { room.HotelUnitCode, room.Number, room.RoomTypeCode, room.Building, room.Floor },
-            cancellationToken);
-
+        // L'ecriture d'audit enregistre le contexte : elle se tient DANS le try, comme a la
+        // creation, sans quoi un code interne deja pris sortait en 500 au lieu d'un 409.
         try
         {
+            await WriteAuditAsync(
+                "lodging.room.updated",
+                RoomsEntity,
+                room.Id,
+                context,
+                new { room.HotelUnitCode, room.Number, room.RoomTypeCode, room.Building, room.Floor },
+                cancellationToken);
+
             await SaveAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
@@ -533,7 +535,7 @@ public sealed partial class LodgingService
         {
             // Desactiver une chambre la retire du parc pour toujours : ce n'est pas un blocage
             // temporaire. Les sejours a venir dessus seraient orphelins.
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = BusinessClock.Today();
 
             var hasFutureStays = await dbContext.Set<Reservation>()
                 .AsNoTracking()

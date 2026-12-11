@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches:
+      # main aussi : un commit poussé directement sur main (fusion locale, correctif) doit
+      # passer le garde de maturité comme une PR. Sans cela, l'arrivée de la Fiscalité a laissé
+      # le garde rouge sur main sans qu'aucun job ne le signale.
+      - main
       - stabilization/**
       - reorg/**
 

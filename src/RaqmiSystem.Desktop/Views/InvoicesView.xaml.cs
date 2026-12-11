@@ -439,6 +439,22 @@ public partial class InvoicesView : UserControl
             }
         }
 
+        if (invoice.CreditedTotalInclVat > 0m)
+        {
+            lines.Add($"Avoirs émis : {FormatAmount(invoice.CreditedTotalInclVat)} TTC — reste dû : {FormatAmount(invoice.AmountDue)}.");
+        }
+
+        // Droit de timbre (règlement en espèces) : ligne distincte, hors TVA.
+        if (invoice.StampDutyAmount > 0m)
+        {
+            lines.Add($"Droit de timbre (espèces) : {FormatAmount(invoice.StampDutyAmount)} — net à payer : {FormatAmount(invoice.TotalToPay)}.");
+
+            if (invoice.CreditedStampDuty > 0m)
+            {
+                lines.Add($"Droit de timbre contre-passé par avoir : {FormatAmount(invoice.CreditedStampDuty)}.");
+            }
+        }
+
         return string.Join(Environment.NewLine, lines);
     }
 
@@ -451,19 +467,14 @@ public partial class InvoicesView : UserControl
             InvoiceStatus.Issued => ("StatusSubmittedBackgroundBrush", "StatusSubmittedForegroundBrush", "Émise"),
             InvoiceStatus.Paid => ("StatusValidatedBackgroundBrush", "StatusValidatedForegroundBrush", "Payée"),
             InvoiceStatus.Cancelled => ("StatusRejectedBackgroundBrush", "StatusRejectedForegroundBrush", "Annulée"),
+            InvoiceStatus.Credited => ("StatusRejectedBackgroundBrush", "StatusRejectedForegroundBrush", "Avoirée"),
             InvoiceStatus.Draft => ("StatusDraftBackgroundBrush", "StatusDraftForegroundBrush", "Brouillon"),
             _ => ("StatusDraftBackgroundBrush", "StatusDraftForegroundBrush", "—")
         };
 
-        if (TryFindResource(background) is Brush backgroundBrush)
-        {
-            DetailStatusBadge.Background = backgroundBrush;
-        }
+        DetailStatusBadge.SetResourceReference(Border.BackgroundProperty, background);
 
-        if (TryFindResource(foreground) is Brush foregroundBrush)
-        {
-            DetailStatusBadgeText.Foreground = foregroundBrush;
-        }
+        DetailStatusBadgeText.SetResourceReference(TextBlock.ForegroundProperty, foreground);
 
         DetailStatusBadgeText.Text = label;
     }
@@ -472,8 +483,17 @@ public partial class InvoicesView : UserControl
 
     private void UpdateActionAvailability()
     {
-        var status = (InvoicesDataGrid.SelectedItem as InvoiceResponse)?.Status;
-        var canCancel = canWrite && status is InvoiceStatus.Draft or InvoiceStatus.Issued;
+        var selected = InvoicesDataGrid.SelectedItem as InvoiceResponse;
+        var status = selected?.Status;
+
+        // Seul un brouillon s'annule ; une facture emise (ou payee) se corrige par un avoir, qui
+        // exige le droit d'emission. Une facture annulee apres emission sous l'ancienne regle
+        // admet encore un avoir de regularisation (sa TVA etait restee au registre).
+        var canCancel = canWrite && status == InvoiceStatus.Draft;
+        var canCredit = canIssue
+            && selected?.Number is not null
+            && selected.CreditedTotalInclVat < selected.TotalInclVat
+            && status is InvoiceStatus.Issued or InvoiceStatus.Paid or InvoiceStatus.Cancelled;
 
         // Plutot que de laisser l'utilisateur declencher une erreur API previsible,
         // chaque bouton n'est actif que pour les statuts qui l'admettent, croises
@@ -491,14 +511,17 @@ public partial class InvoicesView : UserControl
 
         // L'annulation exige un motif : le bouton ne s'active qu'une fois ce motif
         // saisi, plutot que d'ouvrir une confirmation vouee a un refus.
-        CancelInvoiceButton.IsEnabled = canCancel && !string.IsNullOrWhiteSpace(CancelReasonTextBox.Text);
-        CancelReasonTextBox.IsEnabled = canCancel;
+        var hasReason = !string.IsNullOrWhiteSpace(CancelReasonTextBox.Text);
+        CancelInvoiceButton.IsEnabled = canCancel && hasReason;
+        IssueCreditNoteButton.IsEnabled = canCredit && hasReason;
+        CancelReasonTextBox.IsEnabled = canCancel || canCredit;
 
         ApplyPermissionHint(SaveInvoiceButton, canWrite, WritePermissionHint);
         ApplyPermissionHint(EditLinesButton, canWrite, WritePermissionHint);
         ApplyPermissionHint(IssueInvoiceButton, canIssue, IssuePermissionHint);
         ApplyPermissionHint(MarkPaidButton, canWrite, WritePermissionHint);
         ApplyPermissionHint(CancelInvoiceButton, canWrite, WritePermissionHint);
+        ApplyPermissionHint(IssueCreditNoteButton, canIssue, IssuePermissionHint);
     }
 
     // Pose le message d'explication quand le droit manque, et RESTAURE l'info-bulle
@@ -682,9 +705,11 @@ public partial class InvoicesView : UserControl
             return;
         }
 
-        if (selected.Status is not (InvoiceStatus.Draft or InvoiceStatus.Issued))
+        if (selected.Status != InvoiceStatus.Draft)
         {
-            active.SetStatus("Seule une facture en brouillon ou émise peut être annulée.", isError: true);
+            active.SetStatus(
+                "Seul un brouillon s'annule : une facture émise se corrige par une facture d'avoir.",
+                isError: true);
             return;
         }
 
@@ -724,6 +749,75 @@ public partial class InvoicesView : UserControl
             await LoadInvoicesAsync(active);
             SelectInvoice(cancelled.Id);
             active.SetStatus($"Facture {label} annulée.");
+        });
+    }
+
+    // Facture d'avoir TOTALE : l'ecran credite tout ce qui reste a crediter. L'avoir partiel
+    // (ligne par ligne) n'existe que par l'API (POST billing/invoices/{id}/credit-notes).
+    private async void IssueCreditNoteButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (context is not { } active || InvoicesDataGrid.SelectedItem is not InvoiceResponse selected)
+        {
+            return;
+        }
+
+        if (selected.Number is null
+            || selected.Status is not (InvoiceStatus.Issued or InvoiceStatus.Paid or InvoiceStatus.Cancelled))
+        {
+            active.SetStatus("Seule une facture émise peut recevoir une facture d'avoir.", isError: true);
+            return;
+        }
+
+        var reason = CancelReasonTextBox.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            active.SetStatus("Le motif de l'avoir est obligatoire.", isError: true);
+            CancelReasonTextBox.Focus();
+            return;
+        }
+
+        var confirmed = Confirm(
+            $"Émettre une facture d'avoir sur la facture {selected.Number} ?"
+            + Environment.NewLine + Environment.NewLine
+            + "• l'avoir reçoit son propre numéro légal (AV-…) et ne pourra plus être modifié ;"
+            + Environment.NewLine
+            + "• il crédite tout ce qui reste à créditer sur la facture ;"
+            + Environment.NewLine
+            + "• sa TVA est retranchée de la TVA collectée au registre des ventes ;"
+            + Environment.NewLine
+            + "• le stock sorti n'est pas réintégré et aucun remboursement n'est enregistré en trésorerie."
+            + Environment.NewLine + Environment.NewLine
+            + $"Client : {selected.CustomerName ?? selected.CustomerCode}"
+            + Environment.NewLine
+            + $"Montant à créditer : {FormatAmount(selected.TotalInclVat - selected.CreditedTotalInclVat)} TTC"
+            + Environment.NewLine
+            + $"Motif : {reason}",
+            "Émettre une facture d'avoir");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        await active.RunAsync(async () =>
+        {
+            var creditNote = await active.ApiClient.IssueCreditNoteAsync(
+                active.ApiBaseUrl,
+                selected.Id,
+                new IssueCreditNoteRequest(reason));
+
+            CancelReasonTextBox.Text = string.Empty;
+
+            await LoadInvoicesAsync(active);
+            SelectInvoice(selected.Id);
+            active.SetStatus(
+                $"Facture d'avoir {creditNote.Number} émise sur la facture {creditNote.OriginalInvoiceNumber} "
+                + $"({FormatAmount(creditNote.TotalInclVat)} TTC).");
+
+            // La piece legale est affichee aussitot, comme une facture qu'on imprime.
+            var document = await active.ApiClient.DownloadCreditNotePdfAsync(active.ApiBaseUrl, creditNote.Id);
+            new DocumentPreviewWindow(document) { Owner = Window.GetWindow(this) }.ShowDialog();
         });
     }
 

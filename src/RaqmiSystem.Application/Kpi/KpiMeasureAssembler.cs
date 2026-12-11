@@ -49,8 +49,8 @@ public static class KpiMeasureAssembler
             missing =
             [
                 .. missing,
-                $"La valeur figee a la cloture ({Format(snapshot.Value)}) differe du recalcul "
-                + $"({Format(measure.Value)}) : des donnees de la periode ont ete modifiees apres la cloture."
+                $"La valeur figée à la clôture ({Format(snapshot.Value)}) diffère du recalcul "
+                + $"({Format(measure.Value)}) : des données de la période ont été modifiées après la clôture."
             ];
         }
 
@@ -122,7 +122,7 @@ public static class KpiMeasureAssembler
             ? measure.CriticalThreshold
             : measure.FavorableThreshold;
 
-        var direction = measure.Polarity == KpiPolarity.LowerIsBetter ? "au-dessus de" : "en deca de";
+        var direction = measure.Polarity == KpiPolarity.LowerIsBetter ? "au-dessus de" : "en deçà de";
         var scope = measure.HotelUnitName ?? measure.HotelUnitCode ?? "Groupe";
 
         var message = severity == KpiAlertSeverity.Critical

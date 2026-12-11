@@ -81,9 +81,58 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddScoped<RaqmiSystem.Application.Pos.IPosService, RaqmiSystem.Infrastructure.Pos.PosService>();
+        services.AddScoped<RaqmiSystem.Application.TechnicalMaintenance.ITechnicalMaintenanceService, RaqmiSystem.Infrastructure.TechnicalMaintenance.TechnicalMaintenanceService>();
+        services.AddScoped<RaqmiSystem.Application.Checklists.IChecklistService, RaqmiSystem.Infrastructure.Checklists.ChecklistService>();
+        services.AddScoped<RaqmiSystem.Application.Marina.IMarinaService, RaqmiSystem.Infrastructure.Marina.MarinaService>();
+        services.AddScoped<RaqmiSystem.Application.Regulatory.IRegulatoryWatchService, RaqmiSystem.Infrastructure.Regulatory.RegulatoryWatchService>();
+        services.AddScoped<RaqmiSystem.Application.Directives.IDirectiveService, RaqmiSystem.Infrastructure.Directives.DirectiveService>();
+        services.AddScoped<RaqmiSystem.Application.TimeClock.ITimeClockService, RaqmiSystem.Infrastructure.TimeClock.TimeClockService>();
+        services.AddScoped<RaqmiSystem.Application.DataProtection.IDataProtectionService, RaqmiSystem.Infrastructure.DataProtection.DataProtectionService>();
+        services.AddScoped<RaqmiSystem.Application.Anomalies.IAnomalyService, RaqmiSystem.Infrastructure.Anomalies.AnomalyService>();
+        services.AddScoped<RaqmiSystem.Application.Assets.IFixedAssetService, RaqmiSystem.Infrastructure.Assets.FixedAssetService>();
+        services.AddScoped<RaqmiSystem.Application.Purchasing.ISupplierContractService, RaqmiSystem.Infrastructure.Purchasing.SupplierContractService>();
+        services.AddScoped<RaqmiSystem.Application.Purchasing.ISupplierInvoiceService, RaqmiSystem.Infrastructure.Purchasing.SupplierInvoiceService>();
+        services.AddScoped<RaqmiSystem.Application.Crm.IOpportunityService, RaqmiSystem.Infrastructure.Crm.OpportunityService>();
+        services.AddScoped<RaqmiSystem.Application.Accounting.IAccountingFeedService, RaqmiSystem.Infrastructure.Accounting.AccountingFeedService>();
+        services.AddScoped<RaqmiSystem.Application.Accounting.IAutomaticPostingService, RaqmiSystem.Infrastructure.Accounting.AutomaticPostingService>();
+        services.AddScoped<RaqmiSystem.Application.Accounting.IFinancialStatementService, RaqmiSystem.Infrastructure.Accounting.FinancialStatementService>();
+        services.AddScoped<RaqmiSystem.Application.Compliance.IHotelComplianceService, RaqmiSystem.Infrastructure.Compliance.HotelComplianceService>();
+        services.AddScoped<RaqmiSystem.Application.Quality.IQualityService, RaqmiSystem.Infrastructure.Quality.QualityService>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IGedService, RaqmiSystem.Infrastructure.Ged.GedService>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertService, RaqmiSystem.Infrastructure.Alerts.AlertService>();
+        services.AddScoped<RaqmiSystem.Application.Workspace.IWorkspaceService, RaqmiSystem.Infrastructure.Workspace.WorkspaceService>();
+        services.AddScoped<RaqmiSystem.Application.Workspace.IAgendaService, RaqmiSystem.Infrastructure.Workspace.AgendaService>();
+        services.AddScoped<RaqmiSystem.Application.Workspace.IAgendaReminderSource, RaqmiSystem.Infrastructure.Workspace.AgendaReminderSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.INotificationDispatcher, RaqmiSystem.Infrastructure.Alerts.NotificationDispatcher>();
+        // Les sources d'alerte sont enregistrees EN LOT : la boite interroge celles dont l'appelant
+        // detient la cle de lecture. En brancher une de plus est une ligne ici.
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.AnomalyAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.ComplaintAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.SupplierContractAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.RegulatoryAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.InstructionAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.OpportunityAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Alerts.IAlertSource, RaqmiSystem.Infrastructure.Alerts.DocumentAlertSource>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentSubjectResolver, RaqmiSystem.Infrastructure.Ged.DocumentSubjectResolver>();
+        // Les moteurs d'extraction sont enregistres EN LOT : le service prend le premier qui sait
+        // traiter le type reel du fichier. En ajouter un (OCR d'un autre alphabet, lecture des
+        // fichiers bureautiques) est une ligne ici, et rien d'autre a changer.
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentTextExtractor, RaqmiSystem.Infrastructure.Ged.PlainTextExtractor>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentTextExtractor, RaqmiSystem.Infrastructure.Ged.PdfTextLayerExtractor>();
+        // OCR : SINGLETON, parce que TesseractEngine charge ses donnees de langue a la construction.
+        // Le reconstruire a chaque requete rendrait l'OCR plus lent que la lecture du fichier.
+        services.AddSingleton<RaqmiSystem.Infrastructure.Ged.TesseractImageExtractor>();
+        services.AddScoped<RaqmiSystem.Application.Ged.IDocumentTextExtractor>(
+            provider => provider.GetRequiredService<RaqmiSystem.Infrastructure.Ged.TesseractImageExtractor>());
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IUserAdministrationService, UserAdministrationService>();
+        services.AddScoped<IRoleAdministrationService, RoleAdministrationService>();
+        services.AddScoped<RaqmiSystem.Application.Purchasing.ITenderService,
+            RaqmiSystem.Infrastructure.Purchasing.TenderService>();
+        services.AddScoped<RaqmiSystem.Application.Integrations.IDeviceService,
+            RaqmiSystem.Infrastructure.Integrations.DeviceService>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
         services.AddScoped<ISecuritySeeder, SecuritySeeder>();
@@ -93,9 +142,13 @@ public static class DependencyInjection
         services.AddScoped<IDailyClosingService, DailyClosingService>();
         services.AddScoped<IDailyClosingReadService, DailyClosingService>();
         services.AddScoped<ITreasuryService, TreasuryService>();
+        services.AddScoped<ICashSessionService, CashSessionService>();
         services.AddScoped<IBillingService, BillingService>();
         services.AddScoped<IApplicationSettingsService, ApplicationSettingsService>();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IAccountSecurityService, AccountSecurityService>();
+        services.AddScoped<IAccountPreferencesService, AccountPreferencesService>();
+        services.AddScoped<IAccountFavoritesService, AccountFavoritesService>();
         services.AddScoped<IAccountingService, AccountingService>();
         services.AddScoped<IAccountingCoreService, AccountingCoreService>();
         services.AddScoped<IVatRegisterService, VatRegisterService>();
@@ -103,6 +156,7 @@ public static class DependencyInjection
         services.AddScoped<IWithholdingTaxService, WithholdingTaxService>();
         services.AddScoped<IFiscalReturnService, FiscalReturnService>();
         services.AddScoped<ISifecService, SifecService>();
+        services.AddScoped<IStampDutyService, StampDutyService>();
         services.AddScoped<IBudgetService, BudgetService>();
         services.AddScoped<IReceivablesService, ReceivablesService>();
         services.AddScoped<ITariffService, TariffService>();
@@ -133,6 +187,8 @@ public static class DependencyInjection
         services.AddRaqmiCrmPorts();
         services.AddScoped<IApprovalService, ApprovalService>();
         services.AddScoped<IApprovalGate, ApprovalService>();
+        services.AddScoped<IApprovalDelegationService, ApprovalDelegationService>();
+        services.AddScoped<RaqmiSystem.Application.Messaging.IMessagingService, RaqmiSystem.Infrastructure.Messaging.MessagingService>();
         services.AddScoped<IHumanResourcesService, HumanResourcesService>();
         services.AddScoped<IPayrollService, PayrollService>();
         services.AddScoped<IReportingService, ReportingService>();
@@ -148,6 +204,25 @@ public static class DependencyInjection
         // Module Pilotage : deux lecteurs d'agregation pure (aucune table, aucune ecriture).
         services.AddScoped<IGroupDashboardService, GroupDashboardService>();
         services.AddScoped<IDecCockpitService, DecCockpitService>();
+
+        // Tableau de bord directionnel (module 24) : lecture restreinte au perimetre d'unites,
+        // calcul par le moteur KPI, export Excel / PDF du meme modele.
+        services.AddScoped<IDirectionalDashboardService, DirectionalDashboardService>();
+        services.AddSingleton<IDirectionalDashboardExporter, DirectionalDashboardExporter>();
+        services.AddScoped<IDailyMatrixService, DailyMatrixService>();
+        services.AddSingleton<IDailyPilotageExporter, DailyPilotageExporter>();
+
+        // Tableau de bord du PDG (module 24.2) : sections du moteur KPI, unites, series, alertes,
+        // perimetre d'unites applique, export Excel / PDF du meme modele.
+        services.AddScoped<IGroupOverviewService, GroupOverviewService>();
+        services.AddSingleton<IGroupOverviewExporter, GroupOverviewExporter>();
+
+        // Cockpit du PDG (haut de l'ecran 24.2) et sa note du comite d'une page. Les deux seuils
+        // reglables (jours de tresorerie, montant des ordres de paiement a soumettre au PDG) sont
+        // lus dans la section Pilotage:Cockpit, avec les valeurs par defaut documentees.
+        services.AddSingleton(ReadCockpitOptions(configuration));
+        services.AddScoped<IGroupCockpitService, GroupCockpitService>();
+        services.AddSingleton<IGroupCockpitNoteExporter, GroupCockpitNoteExporter>();
 
         // Vague E1 : la chaine stocks -> achats -> cuisine.
         // InventoryService porte TROIS contrats : son propre IInventoryService et les deux
@@ -173,5 +248,27 @@ public static class DependencyInjection
         services.AddScoped<IMiceService, MiceService>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Les reglages du cockpit du PDG (section <c>Pilotage:Cockpit</c>) : CashCoverageTargetDays
+    /// (seuil des jours de tresorerie, 60 par defaut) et PaymentOrderApprovalThreshold (montant au-dela
+    /// duquel un ordre de paiement en brouillon remonte au PDG, 1 000 000 par defaut). Une valeur
+    /// absente, illisible ou non positive garde la valeur par defaut.
+    /// </summary>
+    private static GroupCockpitOptions ReadCockpitOptions(IConfiguration configuration)
+    {
+        static decimal Read(IConfiguration configuration, string key, decimal fallback) =>
+            decimal.TryParse(
+                configuration["Pilotage:Cockpit:" + key],
+                System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out var value) && value > 0m
+                ? value
+                : fallback;
+
+        return new GroupCockpitOptions(
+            Read(configuration, nameof(GroupCockpitOptions.CashCoverageTargetDays), GroupCockpitOptions.DefaultCashCoverageTargetDays),
+            Read(configuration, nameof(GroupCockpitOptions.PaymentOrderApprovalThreshold), GroupCockpitOptions.DefaultPaymentOrderApprovalThreshold));
     }
 }

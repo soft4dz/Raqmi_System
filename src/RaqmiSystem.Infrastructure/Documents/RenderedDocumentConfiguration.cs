@@ -20,7 +20,7 @@ public sealed class RenderedDocumentConfiguration : IEntityTypeConfiguration<Ren
         {
             table.HasCheckConstraint(
                 "ck_rendered_documents_type",
-                "type IN ('Invoice')");
+                "type IN ('Invoice', 'CreditNote')");
 
             table.HasCheckConstraint(
                 "ck_rendered_documents_size_bytes",

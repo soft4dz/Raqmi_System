@@ -45,6 +45,7 @@ public static class KpiCodes
     public const string GrossMarginRate = "GROSS_MARGIN_RATE";
     public const string OperatingMarginRate = "OPERATING_MARGIN_RATE";
     public const string CashIn = "CASH_IN";
+    public const string CollectionRate = "COLLECTION_RATE";
     public const string CashOut = "CASH_OUT";
     public const string OperatingCashFlow = "OPERATING_CASH_FLOW";
     public const string CashBalance = "CASH_BALANCE";

@@ -436,6 +436,54 @@ public sealed class PurchasingServiceTests
         Assert.Equal(PurchaseOrderStatus.Draft, stored.Status);
     }
 
+    [Fact]
+    public async Task Approving_an_order_that_is_no_longer_a_draft_is_a_conflict_that_changes_nothing()
+    {
+        await using var harness = await HarnessAsync();
+
+        var approved = await CreateApprovedOrderAsync(harness);
+
+        // A second approval must neither renumber the order nor restamp its approval.
+        var again = await harness.Service.ApproveOrderAsync(approved.Id, Context, CancellationToken.None);
+
+        Assert.False(again.Succeeded);
+        Assert.Equal(ApplicationErrorType.Conflict, again.ErrorType);
+
+        var draft = await CreateOrderAsync(harness);
+
+        var cancelled = await harness.Service.CancelOrderAsync(
+            draft.Id,
+            new CancelPurchaseOrderRequest("Besoin couvert ailleurs"),
+            Context,
+            CancellationToken.None);
+
+        Assert.True(cancelled.Succeeded, cancelled.Error);
+
+        // A cancelled order never comes back as approved.
+        var revived = await harness.Service.ApproveOrderAsync(draft.Id, Context, CancellationToken.None);
+
+        Assert.False(revived.Succeeded);
+        Assert.Equal(ApplicationErrorType.Conflict, revived.ErrorType);
+
+        harness.DbContext.ChangeTracker.Clear();
+
+        var storedApproved = await harness.DbContext.Set<PurchaseOrder>()
+            .AsNoTracking()
+            .SingleAsync(current => current.Id == approved.Id);
+
+        Assert.Equal(approved.Number, storedApproved.Number);
+        Assert.Equal(PurchaseOrderStatus.Approved, storedApproved.Status);
+
+        var storedCancelled = await harness.DbContext.Set<PurchaseOrder>()
+            .AsNoTracking()
+            .SingleAsync(current => current.Id == draft.Id);
+
+        Assert.Equal(PurchaseOrderStatus.Cancelled, storedCancelled.Status);
+        Assert.Null(storedCancelled.Number);
+
+        Assert.Equal(1, await harness.DbContext.AuditLogs.CountAsync(log => log.Action == "purchasing.order.approved"));
+    }
+
     private static PurchaseOrderLineResponse LineOf(PurchaseOrderResponse order, string itemCode)
     {
         return order.Lines.Single(line => line.ItemCode == itemCode);

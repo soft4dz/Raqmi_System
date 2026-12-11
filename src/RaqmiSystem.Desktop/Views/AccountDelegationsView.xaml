@@ -1,0 +1,221 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.AccountDelegationsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <UserControl.Resources>
+        <Style x:Key="FieldHintText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Mes delegations (module 1.9, domaine 01 Mon espace).
+
+         UNE DELEGATION PRETE UN ROLE DE VALIDATION, PAS UN ACCES. Le delegataire decide les etapes
+         qui exigent le role prete, depuis « Workflows & validations », avec ses propres droits de
+         lecture. Rien d'autre ne lui est ouvert.
+
+         Le formulaire n'est actif que pour qui detient un role de validation EN PROPRE : un role
+         recu par delegation ne se delegue pas. Les delegations recues s'affichent quand meme. -->
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
+                      Stroke="{DynamicResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Mes délégations" Style="{StaticResource PageTitleText}" />
+                    <TextBlock x:Name="SubtitleText" Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Pendant une absence, confiez vos validations à un collègue : il décide les étapes qui exigent vos rôles, et seulement celles-là, dans « Workflows &amp; validations »." />
+                </StackPanel>
+
+                <TextBlock x:Name="CountText"
+                           Grid.Column="2"
+                           Style="{StaticResource SubtitleText}"
+                           VerticalAlignment="Top"
+                           Margin="16,4,0,0"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" MinWidth="300" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ===================== Nouvelle delegation ===================== -->
+                <Border Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Nouvelle délégation" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock x:Name="RulesText"
+                                   Style="{StaticResource FieldHintText}" Margin="0,4,0,12"
+                                   Text="Le délégataire doit pouvoir décider des validations et voir toutes vos unités. Une délégation reçue ne se délègue pas à son tour." />
+
+                        <TextBlock x:Name="NoRoleText"
+                                   Style="{StaticResource WarningBannerText}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,12"
+                                   Visibility="Collapsed"
+                                   Text="Vous ne détenez aucun rôle de validation en propre : vous n'avez rien à déléguer. Les délégations qu'on vous confie s'affichent ci-contre." />
+
+                        <StackPanel x:Name="FormPanel">
+                            <StackPanel x:Name="DelegatorPanel" Visibility="Collapsed" Margin="0,0,0,10">
+                                <TextBlock Text="Délégant" Style="{StaticResource LabelText}" />
+                                <ComboBox x:Name="DelegatorComboBox"
+                                          DisplayMemberPath="Display"
+                                          IsTextSearchEnabled="True"
+                                          TextSearch.TextPath="Display"
+                                          SelectionChanged="DelegatorComboBox_SelectionChanged"
+                                          AutomationProperties.Name="Délégant" />
+                                <TextBlock Text="Vous gérez les délégations des autres : choisissez le compte absent dont les validations sont confiées."
+                                           Style="{StaticResource FieldHintText}" Margin="0,4,0,0" />
+                            </StackPanel>
+
+                            <TextBlock Text="Délégataire" Style="{StaticResource LabelText}" />
+                            <ComboBox x:Name="DelegateComboBox"
+                                      DisplayMemberPath="Display"
+                                      IsTextSearchEnabled="True"
+                                      TextSearch.TextPath="Display"
+                                      SelectionChanged="FormField_Changed"
+                                      AutomationProperties.Name="Délégataire" />
+
+                            <TextBlock Text="Rôle délégué" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                            <ComboBox x:Name="RoleComboBox"
+                                      DisplayMemberPath="Label"
+                                      SelectionChanged="FormField_Changed"
+                                      AutomationProperties.Name="Rôle délégué" />
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Du" Style="{StaticResource LabelText}" />
+                                    <DatePicker x:Name="StartDatePicker"
+                                                SelectedDateChanged="DatePicker_SelectedDateChanged"
+                                                AutomationProperties.Name="Premier jour de la délégation" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Au (inclus)" Style="{StaticResource LabelText}" />
+                                    <DatePicker x:Name="EndDatePicker"
+                                                SelectedDateChanged="DatePicker_SelectedDateChanged"
+                                                AutomationProperties.Name="Dernier jour de la délégation, inclus" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock x:Name="PeriodText"
+                                       Style="{StaticResource FieldHintText}"
+                                       Margin="0,4,0,0"
+                                       AutomationProperties.LiveSetting="Polite" />
+
+                            <TextBlock Text="Motif (facultatif)" Style="{StaticResource LabelText}" Margin="0,10,0,0" />
+                            <TextBox x:Name="ReasonTextBox"
+                                     MaxLength="200"
+                                     Tag="ex. congé annuel, mission à l'étranger"
+                                     AutomationProperties.Name="Motif de la délégation" />
+
+                            <Button x:Name="CreateButton"
+                                    Content="Déléguer"
+                                    Style="{StaticResource PrimaryButton}"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,14,0,0"
+                                    Click="CreateClick" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===================== Les delegations ===================== -->
+                <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Délégations données et reçues" Style="{StaticResource SectionTitleText}" />
+                            <CheckBox x:Name="ShowPastCheckBox"
+                                      Grid.Column="1"
+                                      Content="Afficher l'historique"
+                                      VerticalAlignment="Center"
+                                      Click="ShowPastCheckBox_Click"
+                                      AutomationProperties.Name="Afficher les délégations terminées et révoquées" />
+                        </Grid>
+                        <TextBlock x:Name="ListHintText"
+                                   Style="{StaticResource FieldHintText}" Margin="0,4,0,10"
+                                   Text="Les délégations en cours et à venir. Une délégation se révoque à tout moment ; elle ne se modifie pas." />
+
+                        <Grid MinHeight="160">
+                            <DataGrid x:Name="DelegationsDataGrid"
+                                      SelectionChanged="DelegationsDataGrid_SelectionChanged"
+                                      AutomationProperties.Name="Délégations">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Sens" Binding="{Binding Direction}" Width="90" />
+                                    <DataGridTextColumn Header="Délégant" Binding="{Binding Delegator}" Width="*" />
+                                    <DataGridTextColumn Header="Délégataire" Binding="{Binding Delegate}" Width="*" />
+                                    <DataGridTextColumn Header="Rôle" Binding="{Binding RoleDisplay}" Width="150" />
+                                    <DataGridTextColumn Header="Du" Binding="{Binding StartsDisplay}" Width="90"
+                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                    <DataGridTextColumn Header="Au" Binding="{Binding EndsDisplay}" Width="90"
+                                                        ElementStyle="{StaticResource MutedCellText}" />
+                                    <DataGridTextColumn Header="Statut" Binding="{Binding StatusLabel}" Width="130" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <StackPanel HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Margin="0,40,0,0"
+                                        IsHitTestVisible="False">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Items.Count, ElementName=DelegationsDataGrid}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Text="Aucune délégation" Style="{StaticResource EmptyStateTitleText}" />
+                                <TextBlock Text="Les délégations que vous donnez et celles qu'on vous confie apparaîtront ici."
+                                           Style="{StaticResource EmptyStateHintText}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock x:Name="DetailText"
+                                   Style="{StaticResource FieldHintText}"
+                                   Margin="0,10,0,0"
+                                   AutomationProperties.LiveSetting="Polite" />
+
+                        <Button x:Name="RevokeButton"
+                                Content="Révoquer"
+                                Style="{StaticResource SecondaryButton}"
+                                HorizontalAlignment="Left"
+                                Margin="0,10,0,0"
+                                Click="RevokeClick" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

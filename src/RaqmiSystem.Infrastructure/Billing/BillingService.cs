@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Billing;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
@@ -10,6 +10,7 @@ using RaqmiSystem.Application.Treasury;
 using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Fiscalite;
 using RaqmiSystem.Domain.Organization;
+using RaqmiSystem.Infrastructure.Fiscalite;
 using RaqmiSystem.Infrastructure.Persistence;
 using System.Data;
 using System.Text.Json;
@@ -42,6 +43,12 @@ public sealed class BillingService(
     private const string PaidWithoutReceiptNotice =
         "Facture marquee payee sans encaissement en tresorerie : precisez le mode de paiement " +
         "(et la caisse ou le compte bancaire encaisseur) pour que le reglement cree l'encaissement.";
+
+    /// <summary>
+    /// Enregistrements tentes pour numeroter une facture quand des emissions concurrentes de la
+    /// meme serie se heurtent a l'index unique : chaque tour en fait aboutir au moins une.
+    /// </summary>
+    private const int MaxNumberAllocationAttempts = 5;
 
     public async Task<IReadOnlyCollection<CustomerResponse>> ListCustomersAsync(
         string? search,
@@ -519,13 +526,29 @@ public sealed class BillingService(
             return ApplicationResult<InvoiceResponse>.Validation(missingIssuerIdentity);
         }
 
+        // Serie de l'etablissement de la facture (voir DocumentNumbering) : son prefixe est
+        // resolu, et un prefixe partage refuse, AVANT toute mutation, comme les controles ci-dessus.
+        var (numberPrefix, prefixFailure) = await DocumentNumbering.ResolvePrefixAsync(
+            dbContext,
+            invoice.HotelUnitCode,
+            cancellationToken);
+
+        if (prefixFailure is not null)
+        {
+            return ApplicationResult<InvoiceResponse>.Validation(prefixFailure);
+        }
+
+        // Bareme du droit de timbre (P1-3) : lu avant toute mutation, applique si la facture est
+        // declaree payable en especes.
+        var stampDutySchedule = await StampDutyScheduleReader.LoadOrDefaultAsync(dbContext, cancellationToken);
+
         var now = DateTimeOffset.UtcNow;
 
         // The legal numbering follows the ISSUE date, not the (backdatable) invoice date:
-        // FAC-{year}- sequences are per issuance year, so an invoice antedated to a previous
-        // year still consumes a number in the year it is actually issued. This matches the
-        // norm that the chronological, gapless numbering tracks emission.
-        var year = now.Year;
+        // FAC-{prefix}-{year}- sequences are per establishment and issuance year, so an invoice
+        // antedated to a previous year still consumes a number in the year it is actually issued.
+        // This matches the norm that the chronological, gapless numbering tracks emission.
+        var year = BusinessClock.DateOf(now).Year;
 
         try
         {
@@ -550,11 +573,16 @@ public sealed class BillingService(
                 settings.CompanyNis,
                 settings.CompanyAddress);
 
+            // Droit de timbre : une facture declaree payable en especes le porte des son emission,
+            // fige avec elle (ligne distincte, hors TVA, hors registre TVA).
+            invoice.DeclareSettlementMethod(request?.SettlementMethod, stampDutySchedule);
+
             invoice.Issue(
                 year,
-                await NextIssueSequenceAsync(year, cancellationToken),
+                await DocumentNumbering.NextInvoiceSequenceAsync(dbContext, invoice.HotelUnitCode, year, cancellationToken),
                 context.UserName,
-                now);
+                now,
+                numberPrefix);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException or InvalidOperationException)
         {
@@ -565,11 +593,13 @@ public sealed class BillingService(
 
         if (stockLines.Count > 0)
         {
-            // Facture ET sortie de stock dans une seule transaction (voir IssueWithStockOutflowAsync).
+            // Facture, sortie de stock et ligne du registre TVA dans une seule transaction (voir
+            // IssueWithStockOutflowAsync).
             var outflowFailure = await IssueWithStockOutflowAsync(
                 invoice,
                 warehouseCode!,
                 stockLines,
+                now,
                 context,
                 cancellationToken);
 
@@ -580,11 +610,13 @@ public sealed class BillingService(
         }
         else
         {
-            // The number is allocated as SELECT max(sequence)+1 protected by the unique index
-            // ux_invoices_issued_year_sequence. If a concurrent issue won the race, the save throws
-            // a unique-violation DbUpdateException and we retry exactly once with a freshly computed
-            // sequence; a second collision surfaces as a 409. Only unique violations are treated as
-            // sequence collisions - any other DbUpdateException keeps propagating.
+            // The number is allocated as SELECT max(sequence)+1 over the establishment's series,
+            // protected by the unique index ux_invoices_unit_year_sequence. If a concurrent issue
+            // won the race, the save throws a unique-violation DbUpdateException and we retry with
+            // a freshly computed sequence, up to MaxNumberAllocationAttempts saves in all (several
+            // cashiers of the same establishment issuing at once each win one round); beyond, a
+            // 409. Only unique violations are treated as sequence collisions - any other
+            // DbUpdateException keeps propagating.
             //
             // Note on optimistic concurrency: Invoice carries no rowversion/xmin token (the
             // Npgsql-specific xmin mapping would break the SQLite test provider - same constraint
@@ -592,60 +624,54 @@ public sealed class BillingService(
             // neutralized by the unique index plus the DB status re-check below: when the unique
             // violation was caused by the same invoice having been issued by a concurrent request,
             // we return a clean 409 instead of silently burning a second legal number.
-            try
-            {
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException ex) when (ex.IsUniqueViolation())
-            {
-                var statusInDatabase = await dbContext.Set<Invoice>()
-                    .AsNoTracking()
-                    .Where(current => current.Id == id)
-                    .Select(current => current.Status)
-                    .SingleAsync(cancellationToken);
+            //
+            // The whole issuance - invoice, VAT sales register line, audit - is ONE transaction:
+            // an issued invoice is in the register, or nothing is written. The retry stays
+            // possible inside it on PostgreSQL because EF Core wraps each SaveChanges of a running
+            // transaction in a savepoint and rolls back to it on failure, so the failed insert
+            // does not abort the transaction. Any refusal below returns before the commit: the
+            // transaction is disposed, rolled back, and the invoice stays a Draft.
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-                if (statusInDatabase != InvoiceStatus.Draft)
-                {
-                    return ApplicationResult<InvoiceResponse>.Conflict(
-                        "The invoice has already been issued by a concurrent operation.");
-                }
-
+            for (var attempt = 1; ; attempt++)
+            {
                 try
                 {
-                    invoice.ReassignIssueNumber(year, await NextIssueSequenceAsync(year, cancellationToken));
                     await dbContext.SaveChangesAsync(cancellationToken);
+                    break;
                 }
-                catch (DbUpdateException retryEx) when (retryEx.IsUniqueViolation())
+                catch (DbUpdateException ex) when (ex.IsUniqueViolation())
                 {
-                    return ApplicationResult<InvoiceResponse>.Conflict(
-                        "Invoice number allocation conflict. Please retry the operation.");
+                    var statusInDatabase = await dbContext.Set<Invoice>()
+                        .AsNoTracking()
+                        .Where(current => current.Id == id)
+                        .Select(current => current.Status)
+                        .SingleAsync(cancellationToken);
+
+                    if (statusInDatabase != InvoiceStatus.Draft)
+                    {
+                        return ApplicationResult<InvoiceResponse>.Conflict(
+                            "The invoice has already been issued by a concurrent operation.");
+                    }
+
+                    if (attempt >= MaxNumberAllocationAttempts)
+                    {
+                        return ApplicationResult<InvoiceResponse>.Conflict(
+                            "Invoice number allocation conflict. Please retry the operation.");
+                    }
+
+                    invoice.ReassignIssueNumber(
+                        year,
+                        await DocumentNumbering.NextInvoiceSequenceAsync(dbContext, invoice.HotelUnitCode, year, cancellationToken));
                 }
             }
+
+            // The number is final only now (the retry may have reassigned it): the register
+            // line is written after it, still inside the transaction.
+            await RecordIssuanceAsync(invoice, now, context, cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
-
-        // Registre TVA ventes : ecrit une fois le numero definitif de la facture connu (les deux
-        // branches ci-dessus l'ont deja committe), pour ne jamais figer un numero qui serait
-        // ensuite reassigne par la reprise sur collision.
-        await vatRegisterService.RegisterSaleAsync(
-            new RegisterVatSaleRequest(
-                invoice.Id,
-                invoice.Number!,
-                DateOnly.FromDateTime(now.UtcDateTime),
-                VatMovementType.Vente,
-                invoice.CustomerNameSnapshot ?? invoice.CustomerCode,
-                invoice.CustomerNifSnapshot,
-                invoice.TotalExclVat,
-                invoice.TotalVat),
-            context,
-            cancellationToken);
-
-        await WriteAuditAsync(
-            "finance.invoice.issued",
-            "finance.invoices",
-            invoice.Id,
-            context,
-            new { invoice.Number, invoice.CustomerCode, invoice.TotalInclVat },
-            cancellationToken);
 
         return ApplicationResult<InvoiceResponse>.Success(
             Map(invoice, await LoadCustomerNameAsync(invoice.CustomerCode, cancellationToken)));
@@ -708,6 +734,20 @@ public sealed class BillingService(
 
             var now = DateTimeOffset.UtcNow;
 
+            // Droit de timbre (P1-3) : un reglement en especes le porte (fige a l'emission, ou
+            // calcule maintenant sur le reste du) ; un autre mode est refuse sur une facture emise
+            // payable en especes avec un droit, qu'il ferait mentir. Constate AVANT tout ecrit.
+            var stampDutySchedule = await StampDutyScheduleReader.LoadOrDefaultAsync(dbContext, cancellationToken);
+
+            try
+            {
+                invoice.RecordSettlement(request.Method.Value, stampDutySchedule);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return ApplicationResult<InvoicePaymentResponse>.Validation(ex.Message);
+            }
+
             if (!await TryClaimInvoiceStatusAsync(invoice.Id, InvoiceStatus.Issued, now, cancellationToken))
             {
                 return ApplicationResult<InvoicePaymentResponse>.Conflict(
@@ -719,16 +759,22 @@ public sealed class BillingService(
             // ici comme au guichet, et un refus est rendu tel quel. Reference = la piece du
             // paiement quand il y en a une, sinon le numero de la facture ; la facture reglee est
             // toujours nommee dans les notes : c'est le lien lisible de la caisse vers la facture.
+            var stampDutyNotice = invoice.StampDutyDue > 0m
+                ? $" Dont droit de timbre : {invoice.StampDutyDue.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}."
+                : string.Empty;
+
             var notes = string.IsNullOrWhiteSpace(request.Notes)
-                ? $"Reglement de la facture {invoice.Number}."
-                : $"Reglement de la facture {invoice.Number}. {request.Notes.Trim()}";
+                ? $"Reglement de la facture {invoice.Number}.{stampDutyNotice}"
+                : $"Reglement de la facture {invoice.Number}.{stampDutyNotice} {request.Notes.Trim()}";
 
             var created = await treasuryService.CreateReceiptAsync(
                 new CreateCashReceiptRequest(
-                    request.ReceiptDate ?? DateOnly.FromDateTime(now.UtcDateTime),
+                    request.ReceiptDate ?? BusinessClock.DateOf(now),
                     invoice.HotelUnitCode,
                     request.Method.Value,
-                    invoice.TotalInclVat,
+                    // Le reste du, pas le TTC : un avoir partiel deja emis a diminue la creance. Plus
+                    // le droit de timbre encore du : le client le verse avec le reglement en especes.
+                    invoice.AmountDueWithStampDuty,
                     string.IsNullOrWhiteSpace(request.Reference) ? invoice.Number : request.Reference,
                     request.BankAccountCode,
                     notes),
@@ -773,7 +819,9 @@ public sealed class BillingService(
                     Status = invoice.Status.ToString(),
                     invoice.CashReceiptId,
                     Method = request.Method.Value.ToString(),
-                    invoice.TotalInclVat
+                    invoice.TotalInclVat,
+                    invoice.StampDutyAmount,
+                    invoice.StampDutyAppliedAtPayment
                 },
                 cancellationToken);
 
@@ -842,6 +890,212 @@ public sealed class BillingService(
             "finance.invoice.cancelled",
             invoice => invoice.Cancel(request.Reason, context.UserName, DateTimeOffset.UtcNow),
             cancellationToken);
+    }
+
+    /// <summary>
+    /// FACTURE D'AVOIR. Tout tient dans UNE transaction Serializable : l'avoir et son numero, le
+    /// cumul credite (et le statut) de la facture, la ligne <c>Avoir</c> du registre TVA ventes et
+    /// la trace d'audit - un avoir emis figure au registre, ou rien n'est ecrit.
+    ///
+    /// Concurrence : deux avoirs simultanes sur la meme facture liraient le meme reste a crediter.
+    /// Le claim conditionnel sur le statut de la facture (meme motif que le reglement) les fait
+    /// ecrire la meme ligne : PostgreSQL refuse le second en erreur de serialisation, SQLite en base
+    /// verrouillee, rendus en 409 rejouable. Comme pour l'emission avec sortie de stock, une
+    /// collision de numero n'est pas retentee dans la transaction : 409 rejouable, rien d'ecrit.
+    ///
+    /// Ce que l'avoir NE fait PAS (limites documentees dans la fiche du module) : il ne reintegre
+    /// pas le stock sorti a l'emission et ne cree aucun decaissement de remboursement.
+    /// </summary>
+    public async Task<ApplicationResult<CreditNoteResponse>> IssueCreditNoteAsync(
+        Guid invoiceId,
+        IssueCreditNoteRequest request,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
+        if (request is null)
+        {
+            return ApplicationResult<CreditNoteResponse>.Validation("Le motif de l'avoir est obligatoire.");
+        }
+
+        try
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+            var invoice = await dbContext.Set<Invoice>()
+                .Include(current => current.Lines)
+                .SingleOrDefaultAsync(current => current.Id == invoiceId, cancellationToken);
+
+            if (invoice is null)
+            {
+                return ApplicationResult<CreditNoteResponse>.NotFound("Invoice was not found.");
+            }
+
+            var previouslyCredited = await dbContext.Set<CreditNote>()
+                .AsNoTracking()
+                .Where(note => note.OriginalInvoiceId == invoiceId)
+                .SelectMany(note => note.Lines)
+                .ToArrayAsync(cancellationToken);
+
+            // L'avoir se numerote dans la serie des avoirs de l'etablissement de la facture.
+            var (numberPrefix, prefixFailure) = await DocumentNumbering.ResolvePrefixAsync(
+                dbContext,
+                invoice.HotelUnitCode,
+                cancellationToken);
+
+            if (prefixFailure is not null)
+            {
+                return ApplicationResult<CreditNoteResponse>.Validation(prefixFailure);
+            }
+
+            var statusBefore = invoice.Status;
+            var now = DateTimeOffset.UtcNow;
+
+            // Meme regle que la facture : numero par annee d'EMISSION, date de piece = jour
+            // d'emission (c'est aussi la date de la ligne au registre TVA).
+            var year = BusinessClock.DateOf(now).Year;
+            var creditNoteDate = BusinessClock.DateOf(now);
+
+            // Bareme du droit de timbre, pour contre-passer la part du droit que l'avoir annule.
+            var stampDutySchedule = await StampDutyScheduleReader.LoadOrDefaultAsync(dbContext, cancellationToken);
+
+            CreditNote creditNote;
+
+            try
+            {
+                creditNote = CreditNote.IssueAgainst(
+                    invoice,
+                    previouslyCredited,
+                    request.Lines?
+                        .Select(line => new CreditedQuantity(line.InvoiceLineNumber, line.Quantity))
+                        .ToArray(),
+                    request.Reason,
+                    creditNoteDate,
+                    year,
+                    await DocumentNumbering.NextCreditNoteSequenceAsync(dbContext, invoice.HotelUnitCode, year, cancellationToken),
+                    context.UserName,
+                    now,
+                    numberPrefix,
+                    stampDutySchedule);
+            }
+            catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException or InvalidOperationException)
+            {
+                return ApplicationResult<CreditNoteResponse>.Validation(ex.Message);
+            }
+
+            if (!await TryClaimInvoiceStatusAsync(invoice.Id, statusBefore, now, cancellationToken))
+            {
+                return ApplicationResult<CreditNoteResponse>.Conflict(
+                    "Cette facture vient d'etre modifiee par une operation concurrente : rien n'a ete ecrit. Reessayez.");
+            }
+
+            invoice.MarkUpdated(context.UserName, now);
+            dbContext.Set<CreditNote>().Add(creditNote);
+
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+            {
+                return ApplicationResult<CreditNoteResponse>.Conflict(
+                    "Conflit d'attribution du numero d'avoir : rien n'a ete ecrit. Reessayez.");
+            }
+
+            // Ligne du registre TVA ventes, type Avoir : montants positifs, le TYPE porte le signe
+            // (VatSalesTotals la retranche de la base et de la TVA collectee). Rattachee a la
+            // facture d'origine (cle etrangere invoice_id), sous le numero de l'avoir.
+            await vatRegisterService.RegisterSaleAsync(
+                new RegisterVatSaleRequest(
+                    invoice.Id,
+                    creditNote.Number,
+                    creditNote.CreditNoteDate,
+                    VatMovementType.Avoir,
+                    creditNote.CustomerNameSnapshot,
+                    creditNote.CustomerNifSnapshot,
+                    creditNote.TotalExclVat,
+                    creditNote.TotalVat),
+                context,
+                cancellationToken);
+
+            await WriteAuditAsync(
+                "finance.credit_note.issued",
+                "finance.credit_notes",
+                creditNote.Id,
+                context,
+                new
+                {
+                    creditNote.Number,
+                    OriginalInvoiceId = invoice.Id,
+                    creditNote.OriginalInvoiceNumber,
+                    creditNote.CustomerCode,
+                    creditNote.Reason,
+                    creditNote.FullyCreditsInvoice,
+                    creditNote.TotalExclVat,
+                    creditNote.TotalVat,
+                    creditNote.TotalInclVat,
+                    creditNote.StampDutyAmount,
+                    InvoiceStatus = invoice.Status.ToString()
+                },
+                cancellationToken);
+
+            await SaveAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return ApplicationResult<CreditNoteResponse>.Success(Map(creditNote));
+        }
+        catch (Exception ex) when (ex.IsSerializationFailure())
+        {
+            return ApplicationResult<CreditNoteResponse>.Conflict(
+                "Une autre operation ecrivait cette facture au meme instant : l'avoir n'a pas ete emis et rien " +
+                "n'a ete ecrit. Reessayez.");
+        }
+    }
+
+    public async Task<ApplicationResult<IReadOnlyCollection<CreditNoteResponse>>> ListCreditNotesForInvoiceAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken)
+    {
+        var exists = await dbContext.Set<Invoice>()
+            .AsNoTracking()
+            .AnyAsync(invoice => invoice.Id == invoiceId, cancellationToken);
+
+        if (!exists)
+        {
+            return ApplicationResult<IReadOnlyCollection<CreditNoteResponse>>.NotFound("Invoice was not found.");
+        }
+
+        var notes = await dbContext.Set<CreditNote>()
+            .AsNoTracking()
+            .Include(note => note.Lines)
+            .Where(note => note.OriginalInvoiceId == invoiceId)
+            .ToArrayAsync(cancellationToken);
+
+        // Tri en memoire par le numero (annee puis sequence) : SQLite ne sait pas ordonner sur un
+        // DateTimeOffset, et la sequence dit deja l'ordre d'emission. Les avoirs de l'ancienne serie
+        // unique (sans prefixe) precedent tous ceux de la serie de l'etablissement, qui l'a suivie.
+        return ApplicationResult<IReadOnlyCollection<CreditNoteResponse>>.Success(
+            notes
+                .OrderBy(note => note.NumberPrefix is not null)
+                .ThenBy(note => note.IssuedYear)
+                .ThenBy(note => note.IssuedSequence)
+                .Select(Map)
+                .ToArray());
+    }
+
+    public async Task<ApplicationResult<CreditNoteResponse>> GetCreditNoteAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var note = await dbContext.Set<CreditNote>()
+            .AsNoTracking()
+            .Include(current => current.Lines)
+            .SingleOrDefaultAsync(current => current.Id == id, cancellationToken);
+
+        return note is null
+            ? ApplicationResult<CreditNoteResponse>.NotFound("La facture d'avoir est introuvable.")
+            : ApplicationResult<CreditNoteResponse>.Success(Map(note));
     }
 
     /// <summary>
@@ -929,15 +1183,6 @@ public sealed class BillingService(
 
         return ApplicationResult<InvoiceResponse>.Success(
             Map(invoice, await LoadCustomerNameAsync(invoice.CustomerCode, cancellationToken)));
-    }
-
-    private async Task<int> NextIssueSequenceAsync(int year, CancellationToken cancellationToken)
-    {
-        var maxSequence = await dbContext.Set<Invoice>()
-            .Where(invoice => invoice.IssuedYear == year)
-            .MaxAsync(invoice => (int?)invoice.IssuedSequence, cancellationToken);
-
-        return (maxSequence ?? 0) + 1;
     }
 
     /// <summary>
@@ -1069,6 +1314,7 @@ public sealed class BillingService(
         Invoice invoice,
         string warehouseCode,
         IReadOnlyList<StockExitLine> stockLines,
+        DateTimeOffset now,
         OperationContext context,
         CancellationToken cancellationToken)
     {
@@ -1098,9 +1344,12 @@ public sealed class BillingService(
                 };
             }
 
-            // La sortie a vidange la facture emise avec ses mouvements (meme DbContext) ; quand la
-            // vente etait deja enregistree sous ce numero, elle n'a rien ecrit et la facture
-            // attend encore : cette vidange couvre les deux cas.
+            // Ligne du registre TVA et trace d'emission dans la MEME transaction (le numero ne
+            // change plus sur ce chemin, faute de retentative). La sortie a vidange la facture
+            // emise avec ses mouvements (meme DbContext) ; quand la vente etait deja enregistree
+            // sous ce numero, elle n'a rien ecrit et la facture attend encore : cette vidange
+            // couvre les deux cas.
+            await RecordIssuanceAsync(invoice, now, context, cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
@@ -1124,6 +1373,40 @@ public sealed class BillingService(
                 "Une autre operation ecrivait le meme stock au meme instant : l'emission a ete annulee " +
                 "et rien n'a ete ecrit. Reessayez.");
         }
+    }
+
+    /// <summary>
+    /// Ligne du registre TVA ventes et trace d'emission, ecrites par l'appelant DANS la
+    /// transaction de l'emission, une fois le numero definitif connu : une facture emise figure
+    /// au registre, ou rien n'est ecrit. Auparavant la ligne suivait le commit de la facture, et
+    /// un echec entre les deux laissait une facture emise absente du registre, sans reprise.
+    /// </summary>
+    private async Task RecordIssuanceAsync(
+        Invoice invoice,
+        DateTimeOffset now,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
+        await vatRegisterService.RegisterSaleAsync(
+            new RegisterVatSaleRequest(
+                invoice.Id,
+                invoice.Number!,
+                BusinessClock.DateOf(now),
+                VatMovementType.Vente,
+                invoice.CustomerNameSnapshot ?? invoice.CustomerCode,
+                invoice.CustomerNifSnapshot,
+                invoice.TotalExclVat,
+                invoice.TotalVat),
+            context,
+            cancellationToken);
+
+        await WriteAuditAsync(
+            "finance.invoice.issued",
+            "finance.invoices",
+            invoice.Id,
+            context,
+            new { invoice.Number, invoice.CustomerCode, invoice.TotalInclVat },
+            cancellationToken);
     }
 
     private async Task<string?> LoadCustomerNameAsync(string customerCode, CancellationToken cancellationToken)
@@ -1227,7 +1510,63 @@ public sealed class BillingService(
             invoice.CreatedBy,
             invoice.UpdatedAt,
             invoice.UpdatedBy,
-            invoice.CashReceiptId);
+            invoice.CashReceiptId,
+            invoice.CreditedTotalInclVat,
+            invoice.AmountDue,
+            invoice.SettlementMethod,
+            invoice.StampDutyBase,
+            invoice.StampDutyAmount,
+            invoice.CreditedStampDuty);
+    }
+
+    private static CreditNoteResponse Map(CreditNote note)
+    {
+        var lines = note.Lines
+            .OrderBy(line => line.LineNumber)
+            .Select(line => new CreditNoteLineResponse(
+                line.Id,
+                line.LineNumber,
+                line.OriginalLineNumber,
+                line.Designation,
+                line.ArticleCode,
+                line.Quantity,
+                line.UnitPrice,
+                line.VatRate,
+                line.LineTotalExclVat,
+                line.VatAmount,
+                line.LineTotalInclVat))
+            .ToArray();
+
+        return new CreditNoteResponse(
+            note.Id,
+            note.Number,
+            note.OriginalInvoiceId,
+            note.OriginalInvoiceNumber,
+            note.OriginalInvoiceDate,
+            note.CustomerCode,
+            note.CustomerNameSnapshot,
+            note.HotelUnitCode,
+            note.CreditNoteDate,
+            note.Reason,
+            note.FullyCreditsInvoice,
+            note.TotalExclVat,
+            note.TotalVat,
+            note.TotalInclVat,
+            lines,
+            note.IssuedAt,
+            note.IssuedBy,
+            note.CustomerNifSnapshot,
+            note.CustomerRcSnapshot,
+            note.CustomerAiSnapshot,
+            note.CustomerNisSnapshot,
+            note.CustomerAddressSnapshot,
+            note.IssuerNameSnapshot,
+            note.IssuerNifSnapshot,
+            note.IssuerRcSnapshot,
+            note.IssuerAiSnapshot,
+            note.IssuerNisSnapshot,
+            note.IssuerAddressSnapshot,
+            note.StampDutyAmount);
     }
 
     private static string NormalizeCodeOrEmpty(string code)

@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Lodging;
 using RaqmiSystem.Domain.Identity;
 
@@ -45,7 +46,7 @@ internal static class LodgingOperationsEndpoints
 
             var result = await service.GetForecastAsync(
                 hotelUnitCode,
-                from ?? DateOnly.FromDateTime(DateTime.UtcNow),
+                from ?? BusinessClock.Today(),
                 days ?? 30,
                 cancellationToken);
 
@@ -64,7 +65,7 @@ internal static class LodgingOperationsEndpoints
                 return Results.BadRequest(new ErrorResponse("Le code de l'unite hoteliere est requis."));
             }
 
-            var start = from ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var start = from ?? BusinessClock.Today();
 
             var result = await service.GetTapeChartAsync(
                 hotelUnitCode,

@@ -173,11 +173,11 @@ public sealed class KpiCatalogTests
 
     /// <summary>
     /// Scinder le catalogue en socle et pack hotelier n'a le droit de rien changer a ce que les
-    /// ecrans montrent : memes 86 fiches, memes codes, meme ordre. Cette liste EST l'ordre
+    /// ecrans montrent : memes fiches, memes codes, meme ordre (87 depuis l'ajout du taux d'encaissement). Cette liste EST l'ordre
     /// historique ; une fiche ajoutee ou deplacee se declare ici, en connaissance de cause.
     /// </summary>
     [Fact]
-    public void The_split_kept_the_86_definitions_in_their_historical_order()
+    public void The_split_kept_the_87_definitions_in_their_historical_order()
     {
         string[] historicalOrder =
         [
@@ -191,7 +191,7 @@ public sealed class KpiCatalogTests
             KpiCodes.RevenueTotal, KpiCodes.RevenueAccommodation, KpiCodes.RevenueFood, KpiCodes.RevenueBeverage,
             KpiCodes.RevenueOther, KpiCodes.RevenueBudgetVariance, KpiCodes.RevenueBudgetAchievement,
             KpiCodes.GrossOperatingProfit, KpiCodes.Ebitda, KpiCodes.GrossMarginRate, KpiCodes.OperatingMarginRate,
-            KpiCodes.CashIn, KpiCodes.CashOut, KpiCodes.OperatingCashFlow, KpiCodes.CashBalance,
+            KpiCodes.CashIn, KpiCodes.CollectionRate, KpiCodes.CashOut, KpiCodes.OperatingCashFlow, KpiCodes.CashBalance,
             KpiCodes.CommittedOutflow7D, KpiCodes.CommittedOutflow30D, KpiCodes.CommittedOutflow90D, KpiCodes.Dso,
             KpiCodes.ReceivablesTotal, KpiCodes.ReceivablesOver90, KpiCodes.ReceivablesOverdueRate,
             // Restauration et boissons
@@ -216,7 +216,7 @@ public sealed class KpiCatalogTests
             KpiCodes.WaterPerGuestNight
         ];
 
-        Assert.Equal(86, historicalOrder.Length);
+        Assert.Equal(87, historicalOrder.Length);
         Assert.Equal(historicalOrder, KpiCatalog.All.Select(definition => definition.Code).ToArray());
     }
 
@@ -267,13 +267,13 @@ public sealed class KpiCatalogTests
 
     /// <summary>
     /// La repartition declaree : 45 fiches n'existent que pour l'hotellerie et la restauration,
-    /// 41 parlent a toute entreprise. Un chiffre qui bouge ici est un choix de produit, pas un
+    /// 42 parlent a toute entreprise. Un chiffre qui bouge ici est un choix de produit, pas un
     /// effet de bord.
     /// </summary>
     [Theory]
     [InlineData(ModulePack.Hospitality, 30)]
     [InlineData(ModulePack.FoodBeverage, 15)]
-    [InlineData(ModulePack.Finance, 19)]
+    [InlineData(ModulePack.Finance, 20)]
     [InlineData(ModulePack.HumanResources, 9)]
     [InlineData(ModulePack.Core, 6)]
     [InlineData(ModulePack.Crm, 3)]

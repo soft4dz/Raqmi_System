@@ -88,6 +88,11 @@ public partial class MainWindow : Window
 
         InitializeComponent();
 
+        // Version du client dans la barre de titre (P1-11) : lue dans l'assembly, gravee depuis
+        // Directory.Build.props, SHA du commit compris. C'est le premier endroit ou un support
+        // regarde pour savoir quel livrable tourne sur ce poste.
+        Title = $"Raqmi System — {StationIdentity.Product.Display}";
+
         // Aligne les StringFormat du XAML (montants N2, dates) sur la culture du
         // poste : sans cela WPF formate en en-US pendant que le code-behind formate
         // en culture courante, et deux formats coexistent sur le meme ecran.
@@ -137,7 +142,6 @@ public partial class MainWindow : Window
     private void InitializeDefaults()
     {
         BusinessDatePicker.SelectedDate = DateTime.Today;
-        DashboardDatePicker.SelectedDate = DateTime.Today;
         RevenueEntryItemsControl.ItemsSource = revenueEntryFields;
         UnitTypeComboBox.ItemsSource = Enum.GetValues<HotelUnitType>();
         UnitSectorComboBox.ItemsSource = Enum.GetValues<BusinessSector>();
@@ -170,6 +174,51 @@ public partial class MainWindow : Window
     // que le reglage n'a pas pris.
     private void SettingsView_StationUnitChanged()
     {
+        HomeView.InvalidateWorkQueues();
+    }
+
+    // ==================== Mes preferences ====================
+
+    // Les ecrans heberges par les onglets : certains posent leur propre langue a la
+    // construction, et le format des nombres du compte doit les atteindre aussi.
+    private IEnumerable<FrameworkElement> ModuleViewElements() =>
+        MainTabs.Items.OfType<TabItem>().Select(tab => tab.Content).OfType<FrameworkElement>();
+
+    // AU MIEUX : un serveur plus ancien (route absente), un profil sans la cle de Mon espace ou
+    // un reseau capricieux laissent le poste a ses propres reglages, sans bloquer la connexion.
+    private async Task LoadAccountPreferencesAsync()
+    {
+        if (!HasModulePermission(PermissionCatalog.WorkspaceRead))
+        {
+            AccountPreferenceSession.Reset(this, ModuleViewElements());
+            return;
+        }
+
+        try
+        {
+            ApplyAccountPreferences(await apiClient.GetMyPreferencesAsync(ApiBaseUrlTextBox.Text));
+        }
+        catch (Exception exception) when (exception is ApiRequestFailedException
+            or System.Net.Http.HttpRequestException
+            or TaskCanceledException)
+        {
+            AccountPreferenceSession.Reset(this, ModuleViewElements());
+        }
+    }
+
+    private void ApplyAccountPreferences(AccountPreferencesResponse preferences)
+    {
+        AccountPreferenceSession.Apply(preferences, this, ModuleViewElements());
+
+        // L'icone de bascule de l'en-tete doit suivre le theme que le compte vient d'imposer.
+        RefreshApparenceToggle();
+    }
+
+    private void AccountPreferencesView_PreferencesSaved(object? sender, AccountPreferencesResponse preferences)
+    {
+        ApplyAccountPreferences(preferences);
+
+        // L'accueil d'un poste sans unite suit l'unite par defaut du compte : elle a pu changer.
         HomeView.InvalidateWorkQueues();
     }
 
@@ -274,7 +323,16 @@ public partial class MainWindow : Window
             // aucun appel reseau tant que l'onglet correspondant n'est pas ouvert.
             InitializeModuleViews();
 
-            // La session s'ouvre toujours sur l'ecran d'accueil.
+            // « Mes préférences » du compte, AVANT les premiers chargements : le format des
+            // nombres et l'unite par defaut doivent valoir des le premier ecran rempli.
+            await LoadAccountPreferencesAsync();
+
+            // « Mes favoris » du compte : la barre laterale et l'accueil les montrent des le
+            // premier affichage.
+            await LoadAccountFavoritesAsync();
+
+            // La session s'ouvre sur l'accueil ; l'ecran choisi dans « Mes préférences » est
+            // ouvert a la fin, une fois la connexion terminee (voir plus bas).
             NavigateToModule(HomeTabIndex);
 
             SetStatus("Connexion réussie. Chargement des données...");
@@ -289,11 +347,6 @@ public partial class MainWindow : Window
             if (HasModulePermission(PermissionCatalog.RevenueRead))
             {
                 await LoadDailyRevenueAsync();
-            }
-
-            if (HasModulePermission(PermissionCatalog.DashboardRead))
-            {
-                await LoadUnitDashboardAsync();
             }
 
             SetStatus("Données chargées.");
@@ -316,7 +369,24 @@ public partial class MainWindow : Window
         // ses cartes se remplissent au fil des reponses.
         if (apiClient.IsAuthenticated)
         {
-            await HomeView.LoadAsync();
+            if (AccountPreferenceSession.Current?.HomeTabIndex is { } homeTab
+                && homeTab != HomeTabIndex
+                && CanOpenModule(homeTab))
+            {
+                // L'ecran d'accueil choisi dans « Mes préférences » : la selection declenche son
+                // chargement, exactement comme un clic dans la barre laterale.
+                NavigateToModule(homeTab);
+            }
+            else
+            {
+                await HomeView.LoadAsync();
+            }
+
+            // Compteur de la messagerie interne : un premier relevé, puis toutes les 60 s.
+            StartMessagingUnreadPolling();
+
+            // Rappels d'agenda dus : même relevé léger, même cadence.
+            StartAgendaReminderPolling();
         }
     }
 
@@ -330,6 +400,11 @@ public partial class MainWindow : Window
 
         ShowChangePasswordDialog(isMandatory: false);
     }
+
+    // « Ma securite » ne possede pas le changement de mot de passe : meme fenetre, memes
+    // consequences sur le poste que le bouton de l'en-tete.
+    private void AccountSecurityView_ChangePasswordRequested(object? sender, EventArgs e) =>
+        ChangePasswordButton_Click(this, new RoutedEventArgs());
 
     /// <summary>
     /// Ouvre la fenetre de changement de mot de passe et tire les consequences de son
@@ -385,7 +460,8 @@ public partial class MainWindow : Window
             SetStatus,
             RunApiActionAsync,
             HasModulePermission,
-            () => currentUserId);
+            () => currentUserId,
+            NavigateToModule);
 
         ClosingView.Initialize(context);
         TreasuryView.Initialize(context);
@@ -403,10 +479,40 @@ public partial class MainWindow : Window
         BackupView.Initialize(context);
         SyncView.Initialize(context);
         MiceView.Initialize(context);
-        GroupDashboardView.Initialize(context);
+        DirectionalDashboardView.Initialize(context);
+        GroupDashboardView.Initialize(context, CanOpenCockpitModule);
         KpiView.Initialize(context);
         PmsView.Initialize(context);
         FiscaliteView.Initialize(context);
+        PosView.Initialize(context);
+        TechnicalMaintenanceView.Initialize(context);
+        ChecklistsView.Initialize(context);
+        MarinaView.Initialize(context);
+        RegulatoryView.Initialize(context);
+        DirectiveView.Initialize(context);
+        TimeClockView.Initialize(context);
+        DataProtectionView.Initialize(context);
+        AnomalyView.Initialize(context);
+        FixedAssetView.Initialize(context);
+        SupplierContractView.Initialize(context);
+        SupplierInvoiceView.Initialize(context);
+        RolesView.Initialize(context);
+        TendersView.Initialize(context);
+        DevicesView.Initialize(context);
+        AccountSecurityView.Initialize(context);
+        AccountPreferencesView.Initialize(context);
+        AccountFavoritesView.Initialize(context, CanOpenModule);
+        AccountDelegationsView.Initialize(context);
+        MessagingView.Initialize(context, ApplyMessagingUnread);
+        AgendaView.Initialize(context, RequestAgendaReminderRefresh);
+        CashSessionView.Initialize(context);
+        OpportunityView.Initialize(context);
+        AccountingFeedView.Initialize(context);
+        HotelComplianceView.Initialize(context);
+        QualityView.Initialize(context);
+        GedView.Initialize(context);
+        AlertsView.Initialize(context);
+        WorkspaceView.Initialize(context);
         DecCockpitView.Initialize(context);
         HousekeepingView.Initialize(context);
         HumanResourcesView.Initialize(context);
@@ -424,6 +530,16 @@ public partial class MainWindow : Window
         DecCockpitView.NavigateRequested -= DecCockpitView_NavigateRequested;
         DecCockpitView.NavigateRequested += DecCockpitView_NavigateRequested;
 
+        // Le cockpit du PDG demande d'ouvrir le module d'une decision (tresorerie, validations,
+        // budget, cloture, recettes) ; la fenetre seule sait le faire, sous la garde de permission.
+        GroupDashboardView.OpenModuleRequested -= GroupDashboardView_OpenModuleRequested;
+        GroupDashboardView.OpenModuleRequested += GroupDashboardView_OpenModuleRequested;
+
+        // Le tableau directionnel demande d'ouvrir Recettes sur une unite et une date (detail
+        // d'unite) ; meme regle de desabonnement que le cockpit DEC.
+        DirectionalDashboardView.OpenRevenueRequested -= DirectionalDashboardView_OpenRevenueRequested;
+        DirectionalDashboardView.OpenRevenueRequested += DirectionalDashboardView_OpenRevenueRequested;
+
         // Mon Espace suit la meme regle : il compose ses files des seules cles du jeton,
         // demande la navigation, et delegue « Ma sécurité » a la boite deja existante.
         HomeView.Initialize(context);
@@ -435,13 +551,30 @@ public partial class MainWindow : Window
         SettingsView.StationUnitChanged -= SettingsView_StationUnitChanged;
         SettingsView.StationUnitChanged += SettingsView_StationUnitChanged;
 
+        // Le changement de mot de passe appartient a la fenetre (elle efface les identifiants
+        // memorises du poste) : Ma securite le lui demande.
+        AccountSecurityView.ChangePasswordRequested -= AccountSecurityView_ChangePasswordRequested;
+        AccountSecurityView.ChangePasswordRequested += AccountSecurityView_ChangePasswordRequested;
+
+        // Les preferences enregistrees s'appliquent aussitot sur ce poste : c'est la fenetre qui
+        // possede la langue des ecrans et le theme.
+        AccountPreferencesView.PreferencesSaved -= AccountPreferencesView_PreferencesSaved;
+        AccountPreferencesView.PreferencesSaved += AccountPreferencesView_PreferencesSaved;
+
+        // Ranger ses favoris dans leur ecran met aussitot a jour la barre laterale, l'accueil et
+        // l'etoile, que la fenetre possede.
+        AccountFavoritesView.FavoritesChanged -= AccountFavoritesView_FavoritesChanged;
+        AccountFavoritesView.FavoritesChanged += AccountFavoritesView_FavoritesChanged;
+
         // Nouvelle session : aucune vue n'a encore charge ses donnees.
         loadedModuleTabs.Clear();
     }
 
-    private void LogoutButton_Click(object sender, RoutedEventArgs e)
+    private async void LogoutButton_Click(object sender, RoutedEventArgs e)
     {
-        apiClient.Logout();
+        // Ferme la session cote serveur (au mieux, cinq secondes au plus) puis localement : le
+        // poste quitte disparait aussitot de « Ma securite » sur les autres postes du compte.
+        await apiClient.LogoutAsync(ApiBaseUrlTextBox.Text);
         CurrentUserTextBlock.Text = "Non connecté";
         PasswordBox.Password = string.Empty;
 
@@ -462,7 +595,6 @@ public partial class MainWindow : Window
         UnitsDataGrid.ItemsSource = null;
         RevenueUnitComboBox.ItemsSource = null;
         DailyRevenueDataGrid.ItemsSource = null;
-        UnitDashboardDataGrid.ItemsSource = null;
         AuditDataGrid.ItemsSource = null;
 
         SummaryTotalTextBlock.Text = "0";
@@ -470,12 +602,6 @@ public partial class MainWindow : Window
         SummarySubmittedTextBlock.Text = "0";
         SummaryValidatedTextBlock.Text = "0";
         SummaryRejectedTextBlock.Text = "0";
-
-        DashboardTotalUnitsTextBlock.Text = "0";
-        DashboardWithEntryTextBlock.Text = "0";
-        DashboardMissingTextBlock.Text = "0";
-        DashboardPendingValidationTextBlock.Text = "0";
-        DashboardGrandTotalTextBlock.Text = "0";
 
         AuditResultCountTextBlock.Text = string.Empty;
 
@@ -500,10 +626,42 @@ public partial class MainWindow : Window
         MiceView.ResetState();
         PmsView.ResetState();
         FiscaliteView.ResetState();
+        PosView.ResetState();
+        TechnicalMaintenanceView.ResetState();
+        ChecklistsView.ResetState();
+        MarinaView.ResetState();
+        RegulatoryView.ResetState();
+        DirectiveView.ResetState();
+        TimeClockView.ResetState();
+        DataProtectionView.ResetState();
+        AnomalyView.ResetState();
+        FixedAssetView.ResetState();
+        SupplierContractView.ResetState();
+        SupplierInvoiceView.ResetState();
+        RolesView.ResetState();
+        TendersView.ResetState();
+        DevicesView.ResetState();
+        AccountSecurityView.ResetState();
+        AccountPreferencesView.ResetState();
+        AccountFavoritesView.ResetState();
+        AccountDelegationsView.ResetState();
+        MessagingView.ResetState();
+        StopMessagingUnreadPolling();
+        AgendaView.ResetState();
+        CashSessionView.ResetState();
+        StopAgendaReminderPolling();
+        OpportunityView.ResetState();
+        AccountingFeedView.ResetState();
+        HotelComplianceView.ResetState();
+        QualityView.ResetState();
+        GedView.ResetState();
+        AlertsView.ResetState();
+        WorkspaceView.ResetState();
 
         // Remis a zero pour que la prochaine session batte immediatement : le registre doit
         // refleter le NOUVEL utilisateur du poste sans attendre cinq minutes.
         lastHeartbeatUtc = DateTimeOffset.MinValue;
+        DirectionalDashboardView.ResetState();
         GroupDashboardView.ResetState();
         DecCockpitView.ResetState();
         HousekeepingView.ResetState();
@@ -524,6 +682,13 @@ public partial class MainWindow : Window
         currentUserPermissions = null;
         currentUserId = null;
         HomeView.ResetState();
+
+        // Le compte suivant n'herite pas du format de nombres du precedent : le poste retrouve
+        // celui de Windows. L'apparence, elle, reste : elle est memorisee pour le poste.
+        AccountPreferenceSession.Reset(this, ModuleViewElements());
+
+        // Les favoris sont ceux du compte qui part : ni la barre laterale ni l'etoile ne les gardent.
+        ApplyAccountFavorites(null);
         ApplyModulePermissions();
 
         // A la reconnexion, la session reprendra sur l'ecran d'accueil.
@@ -548,15 +713,6 @@ public partial class MainWindow : Window
         {
             await LoadDailyRevenueAsync();
             SetStatus("Liste des recettes actualisée.");
-        });
-    }
-
-    private async void RefreshDashboardButton_Click(object sender, RoutedEventArgs e)
-    {
-        await RunApiActionAsync(async () =>
-        {
-            await LoadUnitDashboardAsync();
-            SetStatus("Tableau de bord actualisé.");
         });
     }
 
@@ -614,7 +770,10 @@ public partial class MainWindow : Window
 
         if (RevenueUnitComboBox.SelectedItem is null && activeUnits.Length > 0)
         {
-            RevenueUnitComboBox.SelectedIndex = 0;
+            // L'unite par defaut du compte (« Mes préférences »), sinon la premiere de la liste.
+            RevenueUnitComboBox.SelectedItem = activeUnits.FirstOrDefault(unit =>
+                    string.Equals(unit.Code, AccountPreferenceSession.DefaultUnitCode, StringComparison.OrdinalIgnoreCase))
+                ?? activeUnits[0];
         }
     }
 
@@ -655,58 +814,6 @@ public partial class MainWindow : Window
         SummaryValidatedTextBlock.Text = summary.ValidatedCount.ToString(CultureInfo.CurrentCulture);
         SummaryRejectedTextBlock.Text = summary.RejectedCount.ToString(CultureInfo.CurrentCulture);
     }
-
-    private async Task LoadUnitDashboardAsync()
-    {
-        var businessDate = DashboardDatePicker.SelectedDate.HasValue
-            ? DateOnly.FromDateTime(DashboardDatePicker.SelectedDate.Value)
-            : DateOnly.FromDateTime(DateTime.Today);
-
-        var dashboard = await apiClient.GetUnitDashboardAsync(ApiBaseUrlTextBox.Text, businessDate);
-
-        UnitDashboardDataGrid.ItemsSource = dashboard.Units
-            .Select(ToDashboardRowView)
-            .ToArray();
-
-        DashboardTotalUnitsTextBlock.Text = dashboard.TotalUnits.ToString(CultureInfo.CurrentCulture);
-        DashboardWithEntryTextBlock.Text = dashboard.UnitsWithEntry.ToString(CultureInfo.CurrentCulture);
-        DashboardMissingTextBlock.Text = dashboard.UnitsMissing.ToString(CultureInfo.CurrentCulture);
-        DashboardPendingValidationTextBlock.Text = dashboard.UnitsPendingValidation.ToString(CultureInfo.CurrentCulture);
-        DashboardGrandTotalTextBlock.Text = dashboard.GrandTotal.ToString("N2", CultureInfo.CurrentCulture);
-    }
-
-    // Projects the API row into a display-friendly shape so a missing entry renders as an
-    // explicit "Non saisi" label in the "A saisi" column rather than an ambiguous empty cell.
-    private static UnitDashboardRowView ToDashboardRowView(UnitDashboardRow row)
-    {
-        // Les libelles de statut viennent de DailyRevenueStatusDisplay, source
-        // unique de la traduction (grille des recettes, impression et CSV rendent
-        // le meme mot, accords au feminin compris). Seule la mention "en attente
-        // de validation" est un complement propre au tableau de bord.
-        var entryStatusText = !row.HasEntry
-            ? "Non saisi"
-            : row.Status is not { } status
-                ? "Saisi"
-                : status == DailyRevenueStatus.Submitted
-                    ? $"{DailyRevenueStatusDisplay.ToFrench(status)} — en attente de validation"
-                    : DailyRevenueStatusDisplay.ToFrench(status);
-
-        return new UnitDashboardRowView(
-            row.HotelUnitCode,
-            row.HotelUnitName,
-            entryStatusText,
-            row.Total,
-            row.SubmittedAt,
-            row.ValidatedAt);
-    }
-
-    private sealed record UnitDashboardRowView(
-        string HotelUnitCode,
-        string HotelUnitName,
-        string EntryStatusText,
-        decimal? Total,
-        DateTimeOffset? SubmittedAt,
-        DateTimeOffset? ValidatedAt);
 
     private async void RefreshAuditButton_Click(object sender, RoutedEventArgs e)
     {
@@ -1465,7 +1572,6 @@ public partial class MainWindow : Window
         ChangePasswordButton.IsEnabled = !isBusy;
         RefreshUnitsButton.IsEnabled = !isBusy;
         RefreshRevenueButton.IsEnabled = !isBusy;
-        RefreshDashboardButton.IsEnabled = !isBusy;
         RefreshAuditButton.IsEnabled = !isBusy;
         NewUnitButton.IsEnabled = !isBusy;
 
@@ -1493,8 +1599,8 @@ public partial class MainWindow : Window
     private void SetStatus(string message, bool isError = false)
     {
         StatusTextBlock.Text = message;
-        StatusTextBlock.Foreground = (Brush)FindResource(isError ? "DangerBrush" : "TextSecondaryBrush");
-        SessionStatusDot.Fill = (Brush)FindResource(isError ? "DangerBrush" : "AccentBrush");
+        StatusTextBlock.SetResourceReference(TextBlock.ForegroundProperty, isError ? "DangerBrush" : "TextSecondaryBrush");
+        SessionStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, isError ? "DangerBrush" : "AccentBrush");
         FlashSessionStrip(isError);
 
         // Sur la carte de connexion, le message est presente dans un encart stylise

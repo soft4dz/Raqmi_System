@@ -136,7 +136,7 @@ public sealed class LodgingServiceTests
     {
         await using var harness = await HarnessAsync();
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
         var created = await CreateReservationAsync(harness, today, today.AddDays(3));
         Assert.True(created.Succeeded, created.Error);
 
@@ -174,7 +174,7 @@ public sealed class LodgingServiceTests
         await using var harness = await HarnessAsync();
 
         // Arrival the day after tomorrow: outside the one-day timezone tolerance, refused.
-        var dayAfterTomorrow = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2);
+        var dayAfterTomorrow = BusinessClock.Today().AddDays(2);
         var created = await CreateReservationAsync(harness, dayAfterTomorrow, dayAfterTomorrow.AddDays(2));
         Assert.True(created.Succeeded, created.Error);
 
@@ -195,7 +195,7 @@ public sealed class LodgingServiceTests
 
         // Arrival tomorrow (UTC): a guest east of UTC arriving just after local midnight on the
         // arrival day is still on today's UTC date - the eve - and must be let in.
-        var tomorrow = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+        var tomorrow = BusinessClock.Today().AddDays(1);
         var created = await CreateReservationAsync(harness, tomorrow, tomorrow.AddDays(2));
         Assert.True(created.Succeeded, created.Error);
 
@@ -212,7 +212,7 @@ public sealed class LodgingServiceTests
 
         // A stale Booked stay whose whole period is behind us: checking it in would open a
         // folio billing every original night months after the fact.
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
         var created = await CreateReservationAsync(harness, today.AddDays(-10), today.AddDays(-7));
         Assert.True(created.Succeeded, created.Error);
 
@@ -229,7 +229,7 @@ public sealed class LodgingServiceTests
     {
         await using var harness = await HarnessAsync();
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
         var created = await CreateReservationAsync(harness, today, today.AddDays(2));
         Assert.True(created.Succeeded, created.Error);
 
@@ -295,7 +295,7 @@ public sealed class LodgingServiceTests
     {
         await using var harness = await HarnessAsync();
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         // Arrival today: the guest may still arrive tonight, so no-show is premature.
         var arrivingToday = await CreateReservationAsync(harness, today, today.AddDays(1));
@@ -549,7 +549,7 @@ public sealed class LodgingServiceTests
     {
         await using var harness = await HarnessAsync();
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         // Three nights, three different prices (a boundary plus a one-night event rate).
         var scriptedRates = new Dictionary<DateOnly, decimal>

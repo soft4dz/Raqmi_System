@@ -14,7 +14,7 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         {
             table.HasCheckConstraint(
                 "ck_invoices_status",
-                "status IN ('Draft', 'Issued', 'Paid', 'Cancelled')");
+                "status IN ('Draft', 'Issued', 'Paid', 'Cancelled', 'Credited')");
         });
 
         builder.HasKey(invoice => invoice.Id);
@@ -28,6 +28,10 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(invoice => invoice.Number)
             .HasColumnName("number")
             .HasMaxLength(30);
+
+        builder.Property(invoice => invoice.NumberPrefix)
+            .HasColumnName("number_prefix")
+            .HasMaxLength(HotelUnit.DocumentPrefixMaxLength);
 
         builder.Property(invoice => invoice.IssuedYear)
             .HasColumnName("issued_year");
@@ -127,7 +131,39 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(invoice => invoice.CancelledBy).HasColumnName("cancelled_by").HasMaxLength(160);
         builder.Property(invoice => invoice.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(500);
 
+        // Cumul TTC des factures d'avoir emises contre la facture (0 sans avoir).
+        builder.Property(invoice => invoice.CreditedTotalInclVat)
+            .HasColumnName("credited_total_incl_vat")
+            .HasPrecision(18, 2);
+
+        // Droit de timbre (P1-3) : mode de reglement retenu et droit determine, hors TVA.
+        builder.Property(invoice => invoice.SettlementMethod)
+            .HasColumnName("settlement_method")
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        builder.Property(invoice => invoice.StampDutyBase)
+            .HasColumnName("stamp_duty_base")
+            .HasPrecision(18, 2);
+
+        builder.Property(invoice => invoice.StampDutyAmount)
+            .HasColumnName("stamp_duty_amount")
+            .HasPrecision(18, 2);
+
+        builder.Property(invoice => invoice.CreditedStampDuty)
+            .HasColumnName("credited_stamp_duty")
+            .HasPrecision(18, 2);
+
+        builder.Property(invoice => invoice.StampDutyAppliedAtPayment)
+            .HasColumnName("stamp_duty_applied_at_payment");
+
+        builder.Ignore(invoice => invoice.StampDutyDue);
+        builder.Ignore(invoice => invoice.TotalToPay);
+        builder.Ignore(invoice => invoice.AmountDueWithStampDuty);
+
         builder.Ignore(invoice => invoice.CanEdit);
+        builder.Ignore(invoice => invoice.AmountDue);
+        builder.Ignore(invoice => invoice.CanReceiveCreditNote);
 
         // Drafts carry NULL number/year/sequence; both PostgreSQL and SQLite treat NULLs as
         // distinct in unique indexes, so only issued invoices are constrained.
@@ -135,11 +171,21 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .IsUnique()
             .HasDatabaseName("ux_invoices_number");
 
-        // The concurrency guard behind the issue-time number allocation: two concurrent issues
-        // computing the same next sequence collide here and one of them retries.
+        // The concurrency guard behind the issue-time number allocation: one series per
+        // establishment and issuance year, so two concurrent issues of the same establishment
+        // computing the same next sequence collide here and one of them retries. Only invoices of
+        // the per-establishment series (number_prefix set) are constrained here.
+        builder.HasIndex(invoice => new { invoice.HotelUnitCode, invoice.IssuedYear, invoice.IssuedSequence })
+            .IsUnique()
+            .HasFilter("number_prefix IS NOT NULL")
+            .HasDatabaseName("ux_invoices_unit_year_sequence");
+
+        // Invoices issued before the per-establishment series keep their number and the guarantee
+        // they were issued under: a single gapless series per year, all establishments together.
         builder.HasIndex(invoice => new { invoice.IssuedYear, invoice.IssuedSequence })
             .IsUnique()
-            .HasDatabaseName("ux_invoices_issued_year_sequence");
+            .HasFilter("number_prefix IS NULL")
+            .HasDatabaseName("ux_invoices_legacy_year_sequence");
 
         builder.HasIndex(invoice => invoice.Status)
             .HasDatabaseName("ix_invoices_status");
@@ -161,6 +207,11 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .HasPrincipalKey(unit => unit.Code)
             .HasForeignKey(invoice => invoice.HotelUnitCode)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Index de la cle etrangere, declare explicitement (meme nom que celui de la convention,
+        // IX_invoices_hotel_unit_code) : ux_invoices_unit_year_sequence commence par la meme
+        // colonne, et la convention retirerait sinon l'index qu'elle avait cree.
+        builder.HasIndex(invoice => invoice.HotelUnitCode);
 
         // Un encaissement solde UNE facture : l'index unique (les NULL restent distincts sur les
         // deux fournisseurs) est la garantie en base de ce que le domaine promet en memoire.

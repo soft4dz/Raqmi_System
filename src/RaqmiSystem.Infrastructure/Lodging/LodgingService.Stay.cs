@@ -77,7 +77,7 @@ public sealed partial class LodgingService
 
             // Le jour metier suit UTC quand aucune cloture n'a encore eu lieu, comme toute decision
             // basee sur UtcNow dans ce depot (annee d'emission des factures, dates de cloture).
-            var today = DateOnly.FromDateTime(now.UtcDateTime);
+            var today = BusinessClock.DateOf(now);
 
             try
             {
@@ -274,11 +274,6 @@ public sealed partial class LodgingService
 
             if (posted > 0)
             {
-                foreach (var folio in folios)
-                {
-                    folio.MarkUpdated(context.UserName, now);
-                }
-
                 AddJournalEntry(
                     reservation,
                     ReservationEventKind.FolioCharged,
@@ -288,6 +283,19 @@ public sealed partial class LodgingService
                     businessDay.Date);
             }
 
+            // LA TAXE DE SEJOUR, D'OFFICE, apres les nuitees : la note est complete avant que le
+            // client paie. Idempotent - une taxe deja liquidee n'est pas reposee.
+            var taxed = await ApplyTouristTaxAsync(
+                reservation, folios, guestFolio, businessDay.Date, context, now, cancellationToken);
+
+            if (posted > 0 || taxed is not null)
+            {
+                foreach (var folio in folios)
+                {
+                    folio.MarkUpdated(context.UserName, now);
+                }
+            }
+
             await SaveAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
@@ -295,6 +303,12 @@ public sealed partial class LodgingService
         }
         catch (Exception exception) when (exception.IsSerializationFailure())
         {
+            return ApplicationResult<IReadOnlyCollection<FolioResponse>>.Conflict(
+                ConcurrentReservationMutationRefused);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            // Une liquidation manuelle de la taxe a gagne la course : rien n'est pose deux fois.
             return ApplicationResult<IReadOnlyCollection<FolioResponse>>.Conflict(
                 ConcurrentReservationMutationRefused);
         }
@@ -463,7 +477,7 @@ public sealed partial class LodgingService
                 "Depart enregistre.",
                 context,
                 now,
-                DateOnly.FromDateTime(now.UtcDateTime),
+                BusinessClock.DateOf(now),
                 ReservationStatus.CheckedIn.ToString(),
                 ReservationStatus.CheckedOut.ToString());
 
@@ -613,7 +627,7 @@ public sealed partial class LodgingService
                 }
 
                 reservation.ApplyCancellationFee(fee);
-                reservation.MarkNoShow(DateOnly.FromDateTime(now.UtcDateTime), context.UserName, now);
+                reservation.MarkNoShow(BusinessClock.DateOf(now), context.UserName, now);
 
                 return new MutationOutcome(
                     fee > 0m

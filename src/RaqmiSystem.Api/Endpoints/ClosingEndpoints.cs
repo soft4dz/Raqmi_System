@@ -27,13 +27,16 @@ internal static class ClosingEndpoints
             return Results.Ok(result);
         }).RequireAuthorization(PermissionCatalog.LodgingClosingRead);
 
-        closing.MapGet("/{businessDate}/{unitCode}", async (
+        // Le segment d'unite s'appelle hotelUnitCode, le seul nom que lit UnitScopeEndpointFilter :
+        // nomme unitCode, il laissait un compte restreint lire la cloture de n'importe quelle unite.
+        // L'URL ne change pas (le nom d'un parametre de route n'en fait pas partie).
+        closing.MapGet("/{businessDate}/{hotelUnitCode}", async (
             DateOnly businessDate,
-            string unitCode,
+            string hotelUnitCode,
             IDailyClosingService service,
             CancellationToken cancellationToken) =>
         {
-            var result = await service.GetAsync(businessDate, unitCode, cancellationToken);
+            var result = await service.GetAsync(businessDate, hotelUnitCode, cancellationToken);
             return result.ToHttpResult();
         }).RequireAuthorization(PermissionCatalog.LodgingClosingRead);
 

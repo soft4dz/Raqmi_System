@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -65,7 +66,7 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
         using var factory = CreateHousekeepingFactory();
         using var client = await LoginAsync(factory, "hk.generate");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         await CreateRoomTypeAsync(client, unit, "DBL", "Chambre double", 2);
 
@@ -120,7 +121,7 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
         using var factory = CreateHousekeepingFactory();
         using var client = await LoginAsync(factory, "hk.outoforder");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         await CreateRoomTypeAsync(client, unit, "DBL", "Chambre double", 2);
         var room = await CreateRoomAsync(client, unit, "201", "DBL");
@@ -172,7 +173,7 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
         using var factory = CreateHousekeepingFactory();
         using var client = await LoginAsync(factory, "hk.cycle");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         await CreateRoomTypeAsync(client, unit, "DBL", "Chambre double", 2);
         var room = await CreateRoomAsync(client, unit, "301", "DBL");
@@ -267,7 +268,7 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
         using var factory = CreateHousekeepingFactory();
         using var client = await LoginAsync(factory, "hk.minibar");
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         await CreateRoomTypeAsync(client, unit, "DBL", "Chambre double", 2);
         var room = await CreateRoomAsync(client, unit, "401", "DBL");
@@ -363,10 +364,16 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
             "Agent Housekeeping",
             HousekeepingRead, HousekeepingWrite);
 
+        await CreateHousekeepingUserAsync(
+            "hk.setup",
+            "hk.setup@example.com",
+            "Parametrage chambres",
+            LodgingRead, LodgingWrite);
+
         using var factory = CreateHousekeepingFactory();
 
         using var viewer = await LoginAsync(factory, "hk.viewer");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = BusinessClock.Today();
 
         // Reading is allowed...
         var board = await viewer.GetAsync(
@@ -395,6 +402,77 @@ public sealed class HousekeepingEndpointTests : IClassFixture<RaqmiApiFactory>
             new InspectHousekeepingTaskRequest(Accepted: true),
             RaqmiApiFactory.JsonOptions);
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenInspection.StatusCode);
+
+        // Nor through the room-condition route: declaring a room Inspected is the same verdict.
+        // Any other condition stays open to housekeeping.write.
+        using var setup = await LoginAsync(factory, "hk.setup");
+        await CreateRoomTypeAsync(setup, unit, "SGL", "Chambre simple", 1);
+        var roomId = (await CreateRoomAsync(setup, unit, "301", "SGL")).Id;
+
+        var forbiddenCondition = await attendant.PostAsJsonAsync(
+            $"/api/v1/housekeeping/rooms/{roomId}/condition",
+            new SetRoomConditionRequest(RoomConditionStatus.Inspected),
+            RaqmiApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenCondition.StatusCode);
+
+        var allowedCondition = await attendant.PostAsJsonAsync(
+            $"/api/v1/housekeeping/rooms/{roomId}/condition",
+            new SetRoomConditionRequest(RoomConditionStatus.Clean),
+            RaqmiApiFactory.JsonOptions);
+        Assert.True(allowedCondition.IsSuccessStatusCode, await allowedCondition.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Duplicate_task_is_a_409_and_leaves_no_audit_entry_behind()
+    {
+        var unit = await _factory.CreateHotelUnitAsync("HKDUP", "Housekeeping Duplicate");
+
+        await CreateHousekeepingUserAsync(
+            "hk.duplicate",
+            "hk.duplicate@example.com",
+            "Gouvernante Doublon",
+            HousekeepingRead, HousekeepingWrite, LodgingRead, LodgingWrite);
+
+        using var factory = CreateHousekeepingFactory();
+        using var client = await LoginAsync(factory, "hk.duplicate");
+
+        var today = BusinessClock.Today();
+
+        await CreateRoomTypeAsync(client, unit, "DBL", "Chambre double", 2);
+        var room = await CreateRoomAsync(client, unit, "301", "DBL");
+
+        var request = new CreateHousekeepingTaskRequest(room.Id, today, HousekeepingTaskType.DeepClean);
+
+        var first = await client.PostAsJsonAsync("/api/v1/housekeeping/tasks", request, RaqmiApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var created = await first.Content.ReadFromJsonAsync<HousekeepingTaskResponse>(RaqmiApiFactory.JsonOptions);
+
+        // Same room, same day, same type: ux_housekeeping_tasks_room_date_type refuses it. That
+        // is an expected outcome (409), not a server fault (500)...
+        var duplicate = await client.PostAsJsonAsync("/api/v1/housekeeping/tasks", request, RaqmiApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+
+        // ...and the refused creation must not leave an audit line claiming a task was created.
+        using var scope = _factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<RaqmiDbContext>();
+
+        var auditEntries = await dbContext.AuditLogs
+            .AsNoTracking()
+            .Where(entry => entry.Action == "housekeeping.task.created")
+            .ToArrayAsync();
+
+        var forThisUnit = auditEntries
+            .Where(entry => entry.DetailsJson is not null && entry.DetailsJson.Contains("\"HKDUP\"", StringComparison.Ordinal))
+            .ToArray();
+
+        var single = Assert.Single(forThisUnit);
+        Assert.Equal(created!.Id.ToString(), single.EntityId);
+
+        Assert.Equal(
+            1,
+            await dbContext.Set<HousekeepingTask>()
+                .AsNoTracking()
+                .CountAsync(task => task.RoomId == room.Id && task.ServiceDate == today));
     }
 
     // ------------------------------------------------------------------------------ helpers

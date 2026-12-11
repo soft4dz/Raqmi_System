@@ -25,6 +25,17 @@
          chiffre d'affaires annuel de l'exploitant reste sous 1 M$ - condition documentee dans
          docs/modules/documents.md. Aucune dependance NuGet : les natifs Skia sont embarques. -->
     <PackageVersion Include="QuestPDF" Version="2024.10.3" />
+    <!-- GED (module 27) : lecture de la COUCHE TEXTE d'un PDF, pour rendre les pieces deposees
+         cherchables par leur contenu. Apache-2.0, entierement manage, AUCUN binaire natif - c'est
+         ce qui la distingue des autres bibliotheques PDF et ce qui permet de la deployer sans
+         toucher a l'image Docker. Elle LIT seulement : le rendu reste a QuestPDF. -->
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
+    <!-- GED (module 27) : OCR des images deposees (photo d'un contrat, scan). Apache-2.0.
+         CONTRAIREMENT A PdfPig, ce paquet porte des binaires NATIFS et exige des fichiers de
+         langue (.traineddata) hors NuGet. Le moteur degrade proprement : sans natif ni donnees de
+         langue, il rend "format non pris en charge" au lieu de casser - voir
+         docs/modules/gestion-documentaire.md. -->
+    <PackageVersion Include="Tesseract" Version="5.2.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />

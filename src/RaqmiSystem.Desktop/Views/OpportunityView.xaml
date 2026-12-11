@@ -1,0 +1,369 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.OpportunityView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:desktop="clr-namespace:RaqmiSystem.Desktop"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <!-- Pipeline de prospection (module 20.2).
+
+         GAGNER ET PERDRE SONT DEUX BOUTONS A PART, jamais un choix dans la liste des etapes : ce
+         sont des fermetures definitives, et perdre exige un motif. Les mettre dans la meme liste
+         deroulante aurait permis de clore une affaire d'un clic sans dire pourquoi - ce qui vide
+         le pipeline de son seul interet retrospectif. -->
+
+    <UserControl.Resources>
+        <desktop:ModuleEnumLabelConverter x:Key="EnumLabel" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="14" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.Commercial}"
+                      Stroke="{DynamicResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Pipeline de prospection" Style="{StaticResource PageTitleText}" />
+                    <TextBlock Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Les affaires avant qu'elles ne deviennent des clients. Perdre exige un motif : c'est la seule information exploitable d'une perte. Gagner ne crée aucune fiche client — la suite reste un geste humain." />
+                </StackPanel>
+
+                <Button Grid.Column="2" Content="Actualiser"
+                        Style="{StaticResource SecondaryButton}"
+                        VerticalAlignment="Top"
+                        Click="RefreshClick" />
+
+                <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                        Style="{StaticResource SubtleCardBorder}" Margin="0,16,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="AFFAIRES OUVERTES" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricOpenText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="1" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="MONTANT DU PIPELINE" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricAmountText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0"
+                                       ToolTip="Somme estimée des affaires ouvertes : une estimation, pas un carnet de commandes" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="3" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="EN NÉGOCIATION" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricLateStageText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Rectangle Grid.Column="5" Style="{StaticResource MetricSeparator}" Margin="16,2" />
+
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="SANS RELANCE PRÉVUE" Style="{StaticResource MetricLabelText}" />
+                            <TextBlock x:Name="MetricStaleText" Text="—" Style="{StaticResource MetricValueText}" Margin="0,3,0,0"
+                                       ToolTip="Une affaire que personne ne relance meurt sans qu'on le voie" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ============================== Nouvelle affaire ============================== -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}" x:Name="OpportunityFormPanel">
+            <StackPanel>
+                <TextBlock Text="Ouvrir une affaire" Style="{StaticResource SectionTitleText}" />
+                <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                           Text="Le code client est facultatif : une affaire naît souvent avant la fiche client, et l'exiger obligerait à créer des fiches pour des prospects qui ne signeront jamais." />
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Objet de l'affaire *" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="TitleBox" MaxLength="200" ToolTip="Séminaire, contrat corporate, partenariat agence…" AutomationProperties.Name="Objet de l'affaire" AutomationProperties.IsRequiredForForm="True"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Prospect *" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="ProspectBox" MaxLength="200" AutomationProperties.Name="Prospect" AutomationProperties.IsRequiredForForm="True"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Code client" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="CustomerCodeBox" MaxLength="40" ToolTip="S'il est déjà client" AutomationProperties.Name="Code client"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="6">
+                        <TextBlock Text="Montant estimé" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="AmountBox" Style="{StaticResource AmountTextBox}" AutomationProperties.Name="Montant estimé"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="8">
+                        <TextBlock Text="Signature espérée" Style="{StaticResource LabelText}" />
+                        <DatePicker x:Name="ExpectedPicker" AutomationProperties.Name="Signature espérée"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="10">
+                        <TextBlock Text="Responsable *" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="OwnerBox" MaxLength="160" AutomationProperties.Name="Responsable" AutomationProperties.IsRequiredForForm="True"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="12">
+                        <TextBlock Text="Unité" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="UnitBox" MaxLength="32" ToolTip="Vide = plusieurs unités" AutomationProperties.Name="Unité"/>
+                    </StackPanel>
+
+                    <Button x:Name="CreateButton" Grid.Column="14"
+                            Content="Ouvrir"
+                            Style="{StaticResource PrimaryButton}"
+                            VerticalAlignment="Bottom"
+                            Click="CreateClick" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- ================================ Entonnoir ================================ -->
+        <Border Grid.Row="4" Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Entonnoir" Style="{StaticResource SectionTitleText}" />
+                    <Border Style="{StaticResource CountPill}">
+                        <TextBlock Text="{Binding Items.Count, ElementName=OpportunitiesGrid}" />
+                    </Border>
+                    <CheckBox x:Name="ShowClosedBox"
+                              Content="Inclure les affaires gagnées et perdues"
+                              VerticalAlignment="Center" Margin="18,0,0,0"
+                              Click="ShowClosedClick" />
+                </StackPanel>
+
+                <Grid Grid.Row="2">
+                    <DataGrid x:Name="OpportunitiesGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                              SelectionMode="Single" SelectionChanged="OpportunitySelected">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Référence" Binding="{Binding Reference}" Width="120" />
+                            <DataGridTextColumn Header="Affaire" Binding="{Binding Title}" Width="*" />
+                            <DataGridTextColumn Header="Prospect" Binding="{Binding ProspectName}" Width="*" />
+
+                            <DataGridTemplateColumn Header="Étape" Width="125" SortMemberPath="Stage">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Pill" Style="{StaticResource StatusPill}">
+                                            <TextBlock x:Name="PillText"
+                                                       Text="{Binding Stage, Converter={StaticResource EnumLabel}}" />
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <!-- Seules les etapes qui ENGAGENT sont peintes : une
+                                                 proposition envoyee et une negociation en cours
+                                                 appellent une action, « nouveau » non. -->
+                                            <DataTrigger Binding="{Binding Stage}" Value="Proposition">
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Stage}" Value="Negociation">
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource AccentActionBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Stage}" Value="Gagne">
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Stage}" Value="Perdu">
+                                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
+                                                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Depuis" Binding="{Binding DaysInStage, StringFormat={}{0} j}" Width="80"
+                                                ElementStyle="{StaticResource AmountCellText}"
+                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                            <DataGridTextColumn Header="Montant" Binding="{Binding EstimatedAmount, StringFormat={}{0:N2}}" Width="130"
+                                                ElementStyle="{StaticResource AmountCellText}"
+                                                HeaderStyle="{StaticResource RightAlignedColumnHeader}" />
+                            <DataGridTextColumn Header="Responsable" Binding="{Binding Owner}" Width="150" />
+
+                            <DataGridTemplateColumn Header="Prochaine relance" Width="*" SortMemberPath="NextActionOn">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse x:Name="Dot" Width="7" Height="7" Margin="0,0,7,0"
+                                                     Fill="{DynamicResource StatusValidatedForegroundBrush}" />
+                                            <TextBlock x:Name="ActionText" Text="{Binding NextAction}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsStale}" Value="True">
+                                                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource DangerBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding NextActionOn}" Value="{x:Null}">
+                                                <Setter TargetName="ActionText" Property="Text" Value="Aucune relance prévue" />
+                                                <Setter TargetName="ActionText" Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Le" Binding="{Binding NextActionOn, StringFormat={}{0:dd/MM/yyyy}}" Width="95"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                            <DataGridTextColumn Header="Motif de la perte" Binding="{Binding LostReason}" Width="*"
+                                                ElementStyle="{StaticResource MutedCellText}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Items.Count, ElementName=OpportunitiesGrid}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Path Data="{StaticResource ModuleGroupIcon.Commercial}"
+                              Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                              Width="46" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                        <TextBlock Text="Aucune affaire en cours" Style="{StaticResource EmptyStateTitleText}" />
+                        <TextBlock Text="Ouvrez la première ci-dessus : le pipeline ne vaut que par ce qu'on y met avant de signer."
+                                   Style="{StaticResource EmptyStateHintText}" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Grid.Row="3" Style="{StaticResource SubtleCardBorder}" Margin="0,14,0,0" x:Name="ActionsPanel">
+                    <StackPanel>
+                        <TextBlock x:Name="SelectionHeaderText"
+                                   Style="{StaticResource MetricLabelText}"
+                                   Text="FAIRE AVANCER L'AFFAIRE SÉLECTIONNÉE" />
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="Étape" Style="{StaticResource LabelText}" />
+                                <ComboBox x:Name="StageBox" DisplayMemberPath="Label" AutomationProperties.Name="Étape"/>
+                            </StackPanel>
+
+                            <Button x:Name="MoveButton" Grid.Column="2"
+                                    Content="Déplacer"
+                                    Style="{StaticResource SecondaryButton}"
+                                    VerticalAlignment="Bottom"
+                                    ToolTip="Reculer est permis : une négociation qui retombe en proposition est un fait commercial courant"
+                                    Click="MoveClick" />
+
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Prochaine relance" Style="{StaticResource LabelText}" />
+                                <TextBox x:Name="NextActionBox" MaxLength="1000" AutomationProperties.Name="Prochaine relance"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="Le" Style="{StaticResource LabelText}" />
+                                <DatePicker x:Name="NextActionPicker" AutomationProperties.Name="Le"/>
+                            </StackPanel>
+
+                            <Button x:Name="PlanButton" Grid.Column="8"
+                                    Content="Planifier"
+                                    Style="{StaticResource SecondaryButton}"
+                                    VerticalAlignment="Bottom"
+                                    Click="PlanClick" />
+                        </Grid>
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button x:Name="WinButton"
+                                    Content="Affaire gagnée"
+                                    Style="{StaticResource PrimaryButton}"
+                                    VerticalAlignment="Bottom"
+                                    ToolTip="Définitif : une affaire qui repart est une nouvelle affaire"
+                                    Click="WinClick" />
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Motif de la perte *" Style="{StaticResource LabelText}" />
+                                <TextBox x:Name="LostReasonBox" MaxLength="1000"
+                                         ToolTip="Prix, délai, concurrence, sans réponse — ils ne se corrigent pas au même endroit" AutomationProperties.Name="Motif de la perte" AutomationProperties.IsRequiredForForm="True"/>
+                            </StackPanel>
+
+                            <Button x:Name="LoseButton" Grid.Column="4"
+                                    Content="Affaire perdue"
+                                    Style="{StaticResource DangerButton}"
+                                    VerticalAlignment="Bottom"
+                                    Click="LoseClick" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

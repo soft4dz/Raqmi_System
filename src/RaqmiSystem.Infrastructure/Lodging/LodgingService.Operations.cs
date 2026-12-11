@@ -36,7 +36,7 @@ public sealed partial class LodgingService
 
         DateOnly? lastClosed = closings.Length == 0 ? null : closings.Max();
 
-        return BusinessDay.Resolve(lastClosed, DateOnly.FromDateTime(DateTime.UtcNow));
+        return BusinessDay.Resolve(lastClosed, BusinessClock.Today());
     }
 
     public async Task<ApplicationResult<BusinessDateResponse>> GetBusinessDateAsync(

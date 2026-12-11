@@ -1,0 +1,142 @@
+<Window x:Class="RaqmiSystem.Desktop.Views.DirectionalUnitDetailWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:RaqmiSystem.Desktop.Controls"
+        Title="Détail de l'unité"
+        Width="760"
+        Height="640"
+        MinWidth="620"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource AppBackgroundBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+
+    <!-- Detail d'une unite du tableau directionnel : la recette de la date ventilee par
+         categorie, occupation / ADR / RevPAR du jour, et 30 jours de CA valide et
+         d'occupation. Lecture pure ; « Ouvrir dans Recettes » rend la main a l'ecran
+         principal, qui ouvre l'onglet Recettes sur l'unite et la date. -->
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="14" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="14" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleText}" />
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <Border x:Name="StatusPill"
+                        Style="{StaticResource StatusPill}"
+                        Background="{DynamicResource StatusDraftBackgroundBrush}"
+                        Margin="0,0,10,0">
+                    <TextBlock x:Name="StatusText" Foreground="{DynamicResource StatusDraftForegroundBrush}" />
+                </Border>
+                <TextBlock x:Name="EntryTotalText"
+                           Style="{StaticResource BodyText}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock x:Name="RejectionText"
+                       Style="{StaticResource CaptionText}"
+                       Foreground="{DynamicResource StatusRejectedForegroundBrush}"
+                       TextWrapping="Wrap"
+                       Margin="0,6,0,0"
+                       Visibility="Collapsed" />
+        </StackPanel>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource SubtleCardBorder}">
+                <StackPanel>
+                    <TextBlock Text="Recette du jour par catégorie" Style="{StaticResource MetricLabelText}" />
+                    <ItemsControl x:Name="CategoriesItemsControl" Focusable="False" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,2,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource BodyText}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding AmountText}" Style="{StaticResource BodyText}" FontWeight="SemiBold" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="NoCategoryText"
+                               Text="Aucune recette saisie à cette date."
+                               Style="{StaticResource CaptionText}"
+                               Margin="0,6,0,0"
+                               Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource SubtleCardBorder}">
+                <StackPanel x:Name="KpiPanel">
+                    <TextBlock Text="Hébergement du jour (moteur KPI)" Style="{StaticResource MetricLabelText}" />
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Occupation" Style="{StaticResource CaptionText}" />
+                            <TextBlock x:Name="OccupancyText" Style="{StaticResource MetricValueText}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="ADR" Style="{StaticResource CaptionText}" />
+                            <TextBlock x:Name="AdrText" Style="{StaticResource MetricValueText}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="RevPAR" Style="{StaticResource CaptionText}" />
+                            <TextBlock x:Name="RevParText" Style="{StaticResource MetricValueText}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="4" Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="CA validé — 30 jours" Style="{StaticResource SectionTitleText}" />
+                <controls:TrendChart x:Name="RevenueChart" Grid.Row="1" ShowAxis="True" MinHeight="110" Margin="0,6,0,0" />
+
+                <TextBlock Grid.Row="3" Text="Occupation (%) — 30 jours" Style="{StaticResource SectionTitleText}" />
+                <controls:TrendChart x:Name="OccupancyChart" Grid.Row="4" ShowAxis="True" MinHeight="90" ValueFormat="N0" Margin="0,6,0,0" />
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Fermer"
+                    Style="{StaticResource SecondaryButton}"
+                    IsCancel="True"
+                    MinWidth="100"
+                    Margin="0,0,10,0" />
+            <Button Content="Ouvrir dans Recettes"
+                    Style="{StaticResource PrimaryButton}"
+                    IsDefault="True"
+                    MinWidth="160"
+                    ToolTip="Ouvre l'onglet Recettes journalières sur cette unité et cette date"
+                    Click="OpenRevenueButton_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

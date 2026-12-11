@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Lodging;
 using RaqmiSystem.Application.Mice;
@@ -145,6 +145,13 @@ public sealed partial class MiceService
 
         allotment.MarkCreated(context.UserName, DateTimeOffset.UtcNow);
         dbContext.RoomAllotments.Add(allotment);
+        await WriteAuditAsync(
+            "mice.allotment.created",
+            RoomAllotmentsEntity,
+            allotment.Id,
+            context,
+            AllotmentDetails(allotment),
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<RoomAllotmentResponse>.Success(await MapAsync(allotment, cancellationToken));
@@ -194,6 +201,13 @@ public sealed partial class MiceService
         }
 
         allotment.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
+        await WriteAuditAsync(
+            "mice.allotment.updated",
+            RoomAllotmentsEntity,
+            allotment.Id,
+            context,
+            AllotmentDetails(allotment),
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<RoomAllotmentResponse>.Success(await MapAsync(allotment, cancellationToken));
@@ -206,6 +220,7 @@ public sealed partial class MiceService
     {
         return TransitionAsync(
             id,
+            "mice.allotment.confirmed",
             (allotment, userName, nowUtc) => allotment.Confirm(userName, nowUtc),
             context,
             cancellationToken);
@@ -218,6 +233,7 @@ public sealed partial class MiceService
     {
         return TransitionAsync(
             id,
+            "mice.allotment.released",
             (allotment, userName, nowUtc) => allotment.Release(userName, nowUtc),
             context,
             cancellationToken);
@@ -264,6 +280,13 @@ public sealed partial class MiceService
         }
 
         allotment.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
+        await WriteAuditAsync(
+            "mice.allotment.cancelled",
+            RoomAllotmentsEntity,
+            allotment.Id,
+            context,
+            new { allotment.HotelUnitCode, allotment.Reference, Reason = allotment.CancelReason },
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<RoomAllotmentResponse>.Success(await MapAsync(allotment, cancellationToken));
@@ -373,6 +396,7 @@ public sealed partial class MiceService
 
     private async Task<ApplicationResult<RoomAllotmentResponse>> TransitionAsync(
         Guid id,
+        string auditAction,
         Action<RoomAllotment, string, DateTimeOffset> transition,
         OperationContext context,
         CancellationToken cancellationToken)
@@ -397,9 +421,32 @@ public sealed partial class MiceService
         }
 
         allotment.MarkUpdated(context.UserName, nowUtc);
+        await WriteAuditAsync(
+            auditAction,
+            RoomAllotmentsEntity,
+            allotment.Id,
+            context,
+            new { allotment.HotelUnitCode, allotment.Reference, Status = allotment.Status.ToString() },
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ApplicationResult<RoomAllotmentResponse>.Success(await MapAsync(allotment, cancellationToken));
+    }
+
+    /// <summary>Ce qui definit un bloc, tel qu'il est trace au journal a chaque ecriture.</summary>
+    private static object AllotmentDetails(RoomAllotment allotment)
+    {
+        return new
+        {
+            allotment.HotelUnitCode,
+            allotment.Reference,
+            allotment.CustomerCode,
+            allotment.RoomTypeCode,
+            allotment.ArrivalDate,
+            allotment.DepartureDate,
+            allotment.RoomsHeld,
+            allotment.ReleaseDate
+        };
     }
 
     /// <summary>

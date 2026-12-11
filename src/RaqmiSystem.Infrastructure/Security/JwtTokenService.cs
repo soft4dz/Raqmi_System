@@ -18,7 +18,8 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : ITokenServic
         IReadOnlyCollection<string> roles,
         IReadOnlyCollection<string> permissions,
         IUnitScope unitScope,
-        string refreshToken)
+        string refreshToken,
+        Guid sessionId)
     {
         var now = DateTimeOffset.UtcNow;
         var expiresAt = now.AddMinutes(_options.AccessTokenMinutes);
@@ -28,7 +29,8 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : ITokenServic
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.UserName),
             new(ClaimTypes.Email, user.Email),
-            new("display_name", user.DisplayName)
+            new("display_name", user.DisplayName),
+            new(SecurityClaimTypes.Session, sessionId.ToString())
         };
 
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));

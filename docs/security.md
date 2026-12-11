@@ -22,7 +22,24 @@ The repository now contains the first security foundation:
 - Passwords are hashed with PBKDF2-SHA256 and a per-password salt.
 - JWT signing requires a key of at least 32 bytes.
 - Every authentication attempt is written to the audit log.
+- A locked-out account can no longer renew a session it already had open: `POST /api/v1/auth/refresh`
+  refuses it (`auth.refresh.failed`, reason `locked_out`) and the presented token is consumed.
 - Permissions are checked server-side through JWT claims and authorization policies.
+- Sign-in is limited per client address (`POST /api/v1/auth/login`, 20 attempts per minute by
+  default, answer `429` with `Retry-After`). It complements the per-account lockout (5 failures,
+  15 minutes), which does nothing against one password tried on every account or against unknown
+  user names. The client address is the workstation's own, also behind a declared proxy (see
+  "Adresse cliente et noms d'hôte" below); behind a proxy that is NOT declared, the limit is shared
+  by the whole site: declare the proxy, or raise the limit.
+- The client address written to the audit log, the session history and used by the sign-in limit
+  comes from `X-Forwarded-For` only when the connection comes from a declared proxy; a client that
+  sends the header itself keeps its real address.
+- In production the API answers only to the host names of `AllowedHosts` (`RAQMI_ALLOWEDHOSTS`,
+  written by the installation scripts); any other `Host` gets `400`.
+- The audit purge (`POST /api/v1/audit/purge`) refuses a retention outside the bounds of the
+  retention setting (`ApplicationSettings.MinimumAuditRetentionDays` to
+  `MaximumAuditRetentionDays`, 30 to 3,650 days) and records itself (`audit.purged` on
+  `audit.audit_logs`: who, from where, threshold, count) in the same transaction as the deletion.
 
 ## Environment variables
 
@@ -39,6 +56,19 @@ RAQMI_JWT__ISSUER=RaqmiSystem
 RAQMI_JWT__AUDIENCE=RaqmiSystem.Client
 RAQMI_JWT__SIGNINGKEY=replace-with-a-random-secret-of-at-least-32-bytes
 RAQMI_JWT__ACCESSTOKENMINUTES=60
+
+# Optional - sign-in rate limit per client address (defaults shown)
+RAQMI_SECURITY__LOGINRATELIMIT__PERMITLIMIT=20
+RAQMI_SECURITY__LOGINRATELIMIT__WINDOWSECONDS=60
+
+# Optional - proxies whose X-Forwarded-For / X-Forwarded-Proto are trusted, in addition to the
+# loopback (127.0.0.0/8, ::1). One address or CIDR network per index.
+RAQMI_SECURITY__FORWARDEDHEADERS__KNOWNPROXIES__0=10.0.0.5
+RAQMI_SECURITY__FORWARDEDHEADERS__KNOWNNETWORKS__0=172.30.80.0/24
+
+# Host names the API answers to, separated by ";" ("*" = any, the value of
+# appsettings.Production.json when the variable is absent)
+RAQMI_ALLOWEDHOSTS=localhost;127.0.0.1;raqmi-srv;192.168.1.10
 ~~~
 
 ## Database preparation
@@ -118,6 +148,32 @@ email/SMTP infrastructure in this repository yet). It is never written to the au
 | POST /api/v1/security/users/{id}/unlock | users.write |
 | POST /api/v1/security/users/{id}/reset-password | users.write |
 | POST /api/v1/auth/refresh | Public (valid refresh token required) |
+| POST /api/v1/account/change-password | Authenticated (own account) |
+| GET /api/v1/account/security | workspace.self.read (own account) |
+| GET /api/v1/account/sessions | workspace.self.read (own account) |
+| POST /api/v1/account/sessions/{id}/revoke | workspace.self.read (own sessions only) |
+| POST /api/v1/account/sessions/revoke-others | workspace.self.read (own account) |
+| POST /api/v1/account/sessions/current/revoke | Authenticated (logout) |
+| GET /api/v1/account/preferences | workspace.self.read (own account) |
+| PUT /api/v1/account/preferences | workspace.self.read (own account) |
+| GET /api/v1/account/favorites | workspace.self.read (own account) |
+| PUT /api/v1/account/favorites | workspace.self.read (own account) |
+| GET /api/v1/approvals/delegations | workspace.self.read (own delegations; all with workflow.delegation.manage) |
+| POST /api/v1/approvals/delegations | workspace.self.read (own account; another delegator requires workflow.delegation.manage) |
+| POST /api/v1/approvals/delegations/{id}/revoke | workspace.self.read (delegator, or workflow.delegation.manage) |
+| GET /api/v1/messaging/conversations | messaging.conversation.use (own conversations only) |
+| POST /api/v1/messaging/conversations | messaging.conversation.use (active recipients; linked dossier must be in every recipient's unit scope) |
+| GET /api/v1/messaging/conversations/{id}/messages | messaging.conversation.use (participants only, administrators included: 404 otherwise) |
+| POST /api/v1/messaging/conversations/{id}/messages | messaging.conversation.use (participants only) |
+| POST /api/v1/messaging/conversations/{id}/messages/{messageId}/withdraw | messaging.conversation.use (author only) |
+| POST /api/v1/messaging/conversations/{id}/read | messaging.conversation.use (participants only) |
+| GET /api/v1/messaging/unread-count | messaging.conversation.use (own account) |
+| GET /api/v1/messaging/recipients | messaging.conversation.use (active accounts) |
+| GET /api/v1/workspace/agenda?from=&to= | workspace.agenda.use (own events; each ERP deadline source also needs its module's read key and the unit in scope; 93 days at most) |
+| POST /api/v1/workspace/agenda/events | workspace.agenda.use (own account) |
+| PUT /api/v1/workspace/agenda/events/{id} | workspace.agenda.use (author only, administrators included: 404 otherwise) |
+| DELETE /api/v1/workspace/agenda/events/{id} | workspace.agenda.use (author only, administrators included: 404 otherwise) |
+| GET /api/v1/workspace/agenda/reminders/due-count | workspace.agenda.use (own account) |
 | GET /api/v1/audit | audit.read |
 | POST /api/v1/audit/purge | security.seed |
 | GET /api/v1/revenue/sample-summary | revenue.read |
@@ -208,6 +264,32 @@ historiques la couvre — équivalence stricte, aucune extension, et les clés h
 accordées. Les clés cibles sont des lignes de `security.permissions` insérées par le seeder sur une base
 déjà en service (aucune migration de schéma) ; un second passage ne change rien. La règle
 `RoleCatalog.ApprovalDeciderRoles` tient sur `approvals.decide` et sur `workflow.request.decide`.
+
+`workflow.delegation.manage` (01, lot « Mes délégations ») est une clé cible **sans clé historique** :
+aucun rôle système ne la reçoit par équivalence, seul le profil administrateur (toutes les clés) la
+détient. Elle permet de créer la délégation de validation d'un absent et de révoquer celle de
+n'importe quel compte ([fiche](modules/mes-delegations.md)).
+
+`messaging.conversation.use` (01, lot « Messagerie interne ») est elle aussi une clé cible **sans
+clé historique**, mais **semée dans tous les profils** : chacun peut écrire à un collègue. Elle
+n'ouvre la lecture que des conversations dont le compte est participant ; aucune clé, pas même
+celles de l'administrateur, ne lit les messages des autres. Le journal d'audit n'en garde jamais
+le texte ([fiche](modules/messagerie-interne.md)).
+
+`workspace.agenda.use` (01, lot « Mon agenda ») est de la même sorte : clé cible sans clé
+historique, semée dans tous les profils. Elle n'ouvre que les événements personnels du compte —
+aucune clé, pas même celles de l'administrateur, ne lit l'agenda d'un autre — et **n'ouvre aucune
+échéance de l'ERP par elle-même** : chaque source exige encore la clé de lecture de son module et
+l'unité dans le périmètre. Le journal d'audit ne garde ni le titre, ni le lieu, ni la note d'un
+événement ([fiche](modules/mon-agenda.md)).
+
+Les quatre clés des **sessions de caisse** (03, point P1-13) sont des clés cibles sans clé
+historique, semées par profil : `finance.cash_session.read` (caissier, responsable d'unité,
+exploitation et contrôle, direction), `finance.cash_session.operate` (caissier, responsable
+d'unité), `finance.cash_session.validate` (responsable d'unité, exploitation et contrôle) et
+`finance.cash_register.manage` (responsable d'unité). La réception n'en reçoit aucune. Le caissier
+ne valide jamais sa propre session, ce que la base tient aussi (`ck_cash_sessions_validator`)
+([fiche](modules/sessions-de-caisse.md)).
 
 ### Rôles personnalisés : rapport puis migration
 
@@ -308,6 +390,15 @@ corps) :
 1. **Une liste appelée sans paramètre d'unité n'est pas filtrée.** `GET /api/v1/revenue/daily` sans
    `hotelUnitCode` rend aujourd'hui toutes les unités, à un compte restreint comme à un compte global. Le
    filtre refuse ce qui est *demandé* hors périmètre ; il ne restreint pas ce qui n'est pas précisé.
+   **Levée le 2026-12-10 pour les tableaux de bord directionnel et PDG** :
+   `GET /api/v1/pilotage/directional-dashboard` (et son détail et son export),
+   `GET /api/v1/revenue/daily/dashboard`, `GET /api/v1/pilotage/group-dashboard/v2` (et son détail et
+   son export) et la première route `GET /api/v1/pilotage/group-dashboard` lisent le périmètre du jeton
+   (`IUnitScope`) dans le service et ne rendent que les unités autorisées, même sans `hotelUnitCode`
+   (`DirectionalDashboardEndpointTests`, `GroupOverviewEndpointTests`) ; les totaux du PDG ne
+   comptent que ces unités, et les indicateurs sans unité (décaissements, sorties engagées, GOP)
+   n'y sont calculés que pour un compte global. **Restent non filtrés** : le cockpit DEC
+   (`/pilotage/dec-cockpit`) et les listes ci-dessus.
 2. **Une route qui n'identifie l'unité qu'après chargement n'est pas couverte.** Tout ce qui est adressé
    par identifiant — `/lodging/reservations/{id}/…` (arrivée, départ, annulation, folio),
    `/billing/invoices/{id}/…`, `/treasury/receipts/{id}`, `/revenue/daily/{id}` (dont soumission et
@@ -368,10 +459,61 @@ Chaque appel du client est borné à **30 secondes** (`RaqmiApiClient.DefaultReq
 par la variable `RAQMI_DESKTOP_HTTP_TIMEOUT_SECONDS`, de 5 à 300 s) : une coupure réseau est annoncée à
 l'opérateur en une demi-minute au lieu des 100 secondes par défaut de `HttpClient`.
 
-La déconnexion (`Logout`) reste locale : l'API n'expose pas de route de révocation, le jeton de
-rafraîchissement reste valable côté serveur jusqu'à son expiration ou sa rotation. Le changement de mot
-de passe révoque toutes les sessions du compte, y compris celle du poste qui le demande : elle prend fin
-au plus tard à l'expiration de son jeton d'accès.
+Ce délai est appliqué **par appel** (`RequestDeadline`, `HttpClient.Timeout` étant laissé infini) et
+non comme plafond global : une seule exception l'utilise, le déclenchement d'une sauvegarde
+(`POST /maintenance/backups/trigger`), qui attend `BackupPolicy.TriggerRequestTimeout` (17 minutes,
+soit les 15 minutes que le serveur accorde à `pg_dump` plus deux de marge). Un poste qui raccrochait
+au bout de 30 s coupait la requête, et le serveur tuait alors le dump en cours.
+
+**Sessions.** Chaque jeton de rafraîchissement porte sa session (`session_id`, héritée à chaque
+rotation) et le poste déclaré à la connexion (clé d'installation, nom de machine, version) ; chaque
+jeton d'accès porte la session dans le claim `session_id`. « Ma sécurité » (module 1.6,
+`docs/modules/ma-securite.md`) liste les sessions du compte et en ferme une, ou toutes sauf la
+courante. Fermer une session révoque sa famille de jetons : le poste ne peut plus renouveler, et son
+jeton d'accès en cours reste valable jusqu'à son expiration.
+
+La déconnexion (`LogoutAsync`) ferme la session côté serveur (`POST /account/sessions/current/revoke`,
+cinq secondes au plus, échec ignoré) puis localement. Le changement de mot de passe révoque toutes les
+sessions du compte, y compris celle du poste qui le demande : elle prend fin au plus tard à
+l'expiration de son jeton d'accès.
+
+## Adresse cliente et noms d'hôte (P1-14, P1-10)
+
+**Adresse cliente.** `UseForwardedHeaders` est le premier middleware de l'API
+(`Security/ForwardedHeadersSetup.cs`). Il remplace l'adresse de la connexion par celle de
+`X-Forwarded-For`, et le schéma par celui de `X-Forwarded-Proto`, **seulement** quand la connexion
+vient d'un proxy de confiance : le bouclage local (`127.0.0.0/8`, `::1`, valeurs d'ASP.NET Core)
+plus les adresses de `Security:ForwardedHeaders:KnownProxies` et les réseaux CIDR de
+`Security:ForwardedHeaders:KnownNetworks`. Conséquences :
+
+- derrière Caddy (pile Docker), le journal d'audit, l'historique des connexions, les sessions et la
+  limite de connexion voient l'adresse du poste, et la limite compte chaque poste à part ;
+- un poste qui joint l'API directement et envoie lui-même `X-Forwarded-For` n'est pas cru : il ne
+  peut ni signer l'audit d'une autre adresse, ni changer d'adresse à chaque essai pour échapper à la
+  limite ;
+- `ForwardLimit = 1` : seule la dernière adresse de la chaîne, celle qu'a ajoutée le proxy de
+  confiance, est retenue ; ce qu'un client a glissé avant est ignoré. Caddy écarte de toute façon
+  l'en-tête reçu d'un client tant que `trusted_proxies` n'est pas réglé (`deploy/Caddyfile`) ;
+- `X-Forwarded-Host` n'est pas traité : le nom d'hôte reste celui que filtre `AllowedHosts` ;
+- une entrée illisible dans ces listes arrête le démarrage au lieu d'être ignorée.
+
+Pile Docker : le réseau `edge` de `docker-compose.prod.yml` ne porte que Caddy et l'API, sur un
+sous-réseau fixe (`RAQMI_PROXY_SUBNET`, par défaut `172.30.80.0/24`) déclaré à l'API ; la passerelle
+Docker de ce réseau (l'hôte) en fait partie, comme le bouclage en installation sur site. Installation
+sur site : pas de proxy, l'en-tête est donc ignoré ; un proxy sur une autre machine se déclare par
+`RAQMI_SECURITY__FORWARDEDHEADERS__KNOWNPROXIES__0`.
+
+**Noms d'hôte.** `appsettings.Production.json` garde `AllowedHosts: "*"` pour ne casser aucune
+installation : la valeur restrictive dépend de chaque hôtel et vient de l'installation.
+`deploy/onpremise/install-server.ps1` écrit `RAQMI_ALLOWEDHOSTS` dans `raqmi.env.ps1` (localhost,
+nom et adresses IPv4 du serveur, nom DNS complet en domaine, plus `-AllowedHosts` pour un alias) ;
+`update-server.ps1 -AllowedHosts auto` l'ajoute à un serveur déjà installé ; la pile Docker le lit
+dans `RAQMI_ALLOWED_HOSTS` (`.env`). Un `Host` hors liste reçoit `400 Invalid Hostname`. Détails :
+`docs/deployment-onpremise.md` et `docs/deployment.md`.
+
+Tests : `ForwardedHeadersTests` (adresse retenue par l'audit et par la limite derrière un proxy de
+confiance, réseau déclaré, bouclage, en-tête d'un client direct ignoré, chaîne d'adresses, entrée
+invalide).
 
 ## Next security tasks
 
@@ -379,5 +521,3 @@ au plus tard à l'expiration de son jeton d'accès.
   paramètre d'unité, routes adressées par identifiant), en s'appuyant sur `IUnitScopeProvider`.
 - Retaguer les domaines hors P0 (socle, CRM, MICE, Housekeeping, F&B, Pilotage, Système) vers les clés
   cibles, puis faire évaluer les clés cibles par le client WPF.
-- Exposer une route de révocation du jeton de rafraîchissement pour que `Logout` ferme aussi la session
-  côté serveur.

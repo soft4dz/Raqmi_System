@@ -60,7 +60,7 @@
 
                             <StackPanel>
                                 <TextBlock Text="Période" Style="{StaticResource LabelText}" />
-                                <DatePicker x:Name="SalesRegisterPeriodDatePicker" />
+                                <DatePicker x:Name="SalesRegisterPeriodDatePicker" AutomationProperties.Name="Période"/>
                             </StackPanel>
 
                             <TextBlock Grid.Column="2"
@@ -119,7 +119,7 @@
 
                             <StackPanel>
                                 <TextBlock Text="Période" Style="{StaticResource LabelText}" />
-                                <DatePicker x:Name="PurchaseRegisterPeriodDatePicker" />
+                                <DatePicker x:Name="PurchaseRegisterPeriodDatePicker" AutomationProperties.Name="Période"/>
                             </StackPanel>
 
                             <TextBlock Grid.Column="2"
@@ -162,23 +162,23 @@
 
                             <StackPanel>
                                 <TextBlock Text="Fournisseur (écriture manuelle)" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="NewPurchaseEntrySupplierTextBox" />
+                                <TextBox x:Name="NewPurchaseEntrySupplierTextBox" AutomationProperties.Name="Fournisseur (écriture manuelle)"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="NIF" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="NewPurchaseEntrySupplierNifTextBox" />
+                                <TextBox x:Name="NewPurchaseEntrySupplierNifTextBox" AutomationProperties.Name="NIF"/>
                             </StackPanel>
                             <StackPanel Grid.Column="4">
                                 <TextBlock Text="Date" Style="{StaticResource LabelText}" />
-                                <DatePicker x:Name="NewPurchaseEntryDateDatePicker" />
+                                <DatePicker x:Name="NewPurchaseEntryDateDatePicker" AutomationProperties.Name="Date"/>
                             </StackPanel>
                             <StackPanel Grid.Column="6">
                                 <TextBlock Text="Base HT" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="NewPurchaseEntryBaseHtTextBox" />
+                                <TextBox x:Name="NewPurchaseEntryBaseHtTextBox" AutomationProperties.Name="Base HT"/>
                             </StackPanel>
                             <StackPanel Grid.Column="8">
                                 <TextBlock Text="TVA" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="NewPurchaseEntryVatAmountTextBox" />
+                                <TextBox x:Name="NewPurchaseEntryVatAmountTextBox" AutomationProperties.Name="TVA"/>
                             </StackPanel>
                             <Button Grid.Column="10"
                                     x:Name="AddPurchaseEntryButton"
@@ -228,7 +228,7 @@
 
                             <StackPanel>
                                 <TextBlock Text="Période" Style="{StaticResource LabelText}" />
-                                <DatePicker x:Name="DeclarationPeriodDatePicker" />
+                                <DatePicker x:Name="DeclarationPeriodDatePicker" AutomationProperties.Name="Période"/>
                             </StackPanel>
 
                             <TextBlock Grid.Column="2"
@@ -319,7 +319,7 @@
 
                             <StackPanel>
                                 <TextBlock Text="Période" Style="{StaticResource LabelText}" />
-                                <DatePicker x:Name="TeleDeclarationPeriodDatePicker" />
+                                <DatePicker x:Name="TeleDeclarationPeriodDatePicker" AutomationProperties.Name="Période"/>
                             </StackPanel>
 
                             <TextBlock Grid.Column="2"
@@ -347,7 +347,7 @@
 
                             <StackPanel>
                                 <TextBlock Text="Référence DGI (après dépôt sur le portail)" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="DgiReferenceTextBox" />
+                                <TextBox x:Name="DgiReferenceTextBox" AutomationProperties.Name="Référence DGI (après dépôt sur le portail)"/>
                             </StackPanel>
 
                             <Button Grid.Column="2"
@@ -399,19 +399,19 @@
 
                             <StackPanel>
                                 <TextBlock Text="Fournisseur" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="WithholdingSupplierTextBox" />
+                                <TextBox x:Name="WithholdingSupplierTextBox" AutomationProperties.Name="Fournisseur"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Base HT" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="WithholdingBaseHtTextBox" />
+                                <TextBox x:Name="WithholdingBaseHtTextBox" AutomationProperties.Name="Base HT"/>
                             </StackPanel>
                             <StackPanel Grid.Column="4">
                                 <TextBlock Text="Taux (%)" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="WithholdingRateTextBox" Text="15" />
+                                <TextBox x:Name="WithholdingRateTextBox" Text="15" AutomationProperties.Name="Taux (%)"/>
                             </StackPanel>
                             <StackPanel Grid.Column="6">
                                 <TextBlock Text="Date" Style="{StaticResource LabelText}" />
-                                <DatePicker x:Name="WithholdingDateDatePicker" />
+                                <DatePicker x:Name="WithholdingDateDatePicker" AutomationProperties.Name="Date"/>
                             </StackPanel>
                             <Button Grid.Column="8"
                                     x:Name="AddWithholdingButton"
@@ -461,7 +461,7 @@
 
                             <StackPanel>
                                 <TextBlock Text="Exercice" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="FiscalReturnYearTextBox" />
+                                <TextBox x:Name="FiscalReturnYearTextBox" AutomationProperties.Name="Exercice"/>
                             </StackPanel>
 
                             <TextBlock Grid.Column="2"
@@ -575,7 +575,7 @@
 
                             <StackPanel>
                                 <TextBlock Text="Identifiant de facture (GUID)" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="SifecInvoiceIdTextBox" />
+                                <TextBox x:Name="SifecInvoiceIdTextBox" AutomationProperties.Name="Identifiant de facture (GUID)"/>
                             </StackPanel>
 
                             <Button Grid.Column="2"
@@ -621,19 +621,19 @@
                                    Text="Le mode Sandbox simule systématiquement une acceptation, à des fins de test et de certification. Le mode Production n'a aucune intégration DGI réelle dans cette version : toute transmission ou test de connexion y échoue explicitement." />
 
                         <TextBlock Text="Mode" Style="{StaticResource LabelText}" />
-                        <ComboBox x:Name="SifecModeComboBox" Margin="0,0,0,12">
+                        <ComboBox x:Name="SifecModeComboBox" Margin="0,0,0,12" AutomationProperties.Name="Mode">
                             <ComboBoxItem Content="Sandbox" />
                             <ComboBoxItem Content="Production" />
                         </ComboBox>
 
                         <TextBlock Text="URL API DGI" Style="{StaticResource LabelText}" />
-                        <TextBox x:Name="SifecApiUrlTextBox" Margin="0,0,0,12" />
+                        <TextBox x:Name="SifecApiUrlTextBox" Margin="0,0,0,12" AutomationProperties.Name="URL API DGI"/>
 
                         <TextBlock Text="Référence de la clé API (coffre de secrets)" Style="{StaticResource LabelText}" />
-                        <TextBox x:Name="SifecApiKeyReferenceTextBox" Margin="0,0,0,12" />
+                        <TextBox x:Name="SifecApiKeyReferenceTextBox" Margin="0,0,0,12" AutomationProperties.Name="Référence de la clé API (coffre de secrets)"/>
 
                         <TextBlock Text="NIF déclarant" Style="{StaticResource LabelText}" />
-                        <TextBox x:Name="SifecDeclarantNifTextBox" Margin="0,0,0,12" />
+                        <TextBox x:Name="SifecDeclarantNifTextBox" Margin="0,0,0,12" AutomationProperties.Name="NIF déclarant"/>
 
                         <CheckBox x:Name="SifecIsActiveCheckBox" Content="Connecteur actif" Margin="0,0,0,16" />
 

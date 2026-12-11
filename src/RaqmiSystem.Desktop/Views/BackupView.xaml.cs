@@ -277,8 +277,8 @@ public partial class BackupView : UserControl
     private void SetAgeBadge(string text, string statusKey)
     {
         AgeBadgeTextBlock.Text = text;
-        AgeBadgeBorder.Background = (Brush)FindResource(statusKey + "BackgroundBrush");
-        AgeBadgeTextBlock.Foreground = (Brush)FindResource(statusKey + "ForegroundBrush");
+        AgeBadgeBorder.SetResourceReference(Border.BackgroundProperty, statusKey + "BackgroundBrush");
+        AgeBadgeTextBlock.SetResourceReference(TextBlock.ForegroundProperty, statusKey + "ForegroundBrush");
     }
 
     private static string DescribeAge(double ageHours)

@@ -373,6 +373,31 @@ public sealed class KitchenServiceTests
     }
 
     /// <summary>
+    /// A reading transcribed from a paper log arrives with the workstation's offset (+01:00 in
+    /// Algiers). It must be stored at offset 0 - the same instant - because Npgsql refuses a
+    /// non-zero offset on a timestamptz column (SQLite accepts it, hence the explicit check).
+    /// </summary>
+    [Fact]
+    public async Task A_transcribed_reading_with_a_local_offset_is_stored_as_the_same_instant_in_utc()
+    {
+        await using var harness = await HarnessAsync();
+
+        await CreateCheckpointAsync(harness, "CF-01", 0m, 4m);
+        // Deux heures plus tot, exprime a l'heure d'Alger, a la minute (comme le saisit l'ecran).
+        var local = DateTimeOffset.UtcNow.AddHours(-2).ToOffset(TimeSpan.FromHours(1));
+        var algiersTime = new DateTimeOffset(local.Year, local.Month, local.Day, local.Hour, local.Minute, 0, local.Offset);
+
+        var result = await harness.Service.CreateReadingAsync(
+            new CreateTemperatureReadingRequest("CF-01", 2m, algiersTime, null),
+            Context,
+            CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(TimeSpan.Zero, result.Value!.MeasuredAt.Offset);
+        Assert.Equal(algiersTime.UtcDateTime, result.Value.MeasuredAt.UtcDateTime);
+    }
+
+    /// <summary>
     /// Period and non-compliance filtering of the HACCP log. Also a regression guard on the
     /// SQLite provider: a DateTimeOffset bound written with the comparison operators (or an
     /// ORDER BY pushed to the database) does not translate there and would make this test throw.

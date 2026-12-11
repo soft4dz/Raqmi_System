@@ -73,6 +73,55 @@ public sealed class PayrollParameterSetConfiguration : IEntityTypeConfiguration<
             .HasColumnName("minimum_wage")
             .HasPrecision(18, 2);
 
+        // Règles IRG de l'article 104 (migration 20261211000300_PayrollIrg). Les multiplicateurs
+        // de lissage sont des fractions publiées (137/51, 93/61) : douze décimales gardent l'IRG
+        // exact au centime ; les déductions (27 925/8, 81 213/41) en gardent six.
+        builder.Property(set => set.IrgBaseRoundingStep)
+            .HasColumnName("irg_base_rounding_step")
+            .HasPrecision(18, 2);
+
+        builder.Property(set => set.IrgTaxAbatementRate)
+            .HasColumnName("irg_tax_abatement_rate")
+            .HasPrecision(6, 5);
+
+        builder.Property(set => set.IrgTaxAbatementMinimum)
+            .HasColumnName("irg_tax_abatement_minimum")
+            .HasPrecision(18, 2);
+
+        builder.Property(set => set.IrgTaxAbatementMaximum)
+            .HasColumnName("irg_tax_abatement_maximum")
+            .HasPrecision(18, 2);
+
+        builder.Property(set => set.IrgExemptionThreshold)
+            .HasColumnName("irg_exemption_threshold")
+            .HasPrecision(18, 2);
+
+        builder.Property(set => set.IrgSmoothingUpperBound)
+            .HasColumnName("irg_smoothing_upper_bound")
+            .HasPrecision(18, 2);
+
+        builder.Property(set => set.IrgSmoothingMultiplier)
+            .HasColumnName("irg_smoothing_multiplier")
+            .HasPrecision(18, 12);
+
+        builder.Property(set => set.IrgSmoothingDeduction)
+            .HasColumnName("irg_smoothing_deduction")
+            .HasPrecision(18, 6);
+
+        builder.Property(set => set.IrgSpecialSmoothingUpperBound)
+            .HasColumnName("irg_special_smoothing_upper_bound")
+            .HasPrecision(18, 2);
+
+        builder.Property(set => set.IrgSpecialSmoothingMultiplier)
+            .HasColumnName("irg_special_smoothing_multiplier")
+            .HasPrecision(18, 12);
+
+        builder.Property(set => set.IrgSpecialSmoothingDeduction)
+            .HasColumnName("irg_special_smoothing_deduction")
+            .HasPrecision(18, 6);
+
+        builder.Ignore(set => set.IncomeTaxRules);
+
         // One version per effective period: two sets starting the same month would make the
         // resolution "the most recent set at or before this period" ambiguous, and the payroll of
         // a whole month would depend on which row the database returned first.

@@ -51,6 +51,15 @@ public sealed class UnitDashboardCalculator
             rows.Count(row => row.HasEntry),
             rows.Count(row => !row.HasEntry),
             rows.Count(row => row.Status == DailyRevenueStatus.Submitted),
-            rows.Sum(row => row.Total ?? 0m));
+            rows.Sum(row => row.Total ?? 0m),
+            SumOf(rows, DailyRevenueStatus.Validated),
+            SumOf(rows, DailyRevenueStatus.Submitted));
+    }
+
+    // Le realise (validees) et le provisoire (soumises), separes du volume saisi : seules ces
+    // deux sommes se lisent comme du chiffre d'affaires, chacune avec son statut.
+    private static decimal SumOf(IEnumerable<UnitDashboardRow> rows, DailyRevenueStatus status)
+    {
+        return rows.Where(row => row.Status == status).Sum(row => row.Total ?? 0m);
     }
 }

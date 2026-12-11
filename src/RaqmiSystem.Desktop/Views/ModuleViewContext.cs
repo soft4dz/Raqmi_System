@@ -16,7 +16,8 @@ public sealed class ModuleViewContext(
     Action<string, bool> setStatus,
     Func<Func<Task>, Task> runApiActionAsync,
     Func<string, bool> hasPermission,
-    Func<Guid?> currentUserIdProvider)
+    Func<Guid?> currentUserIdProvider,
+    Action<int> navigateToTab)
 {
     public RaqmiApiClient ApiClient { get; } = apiClient;
 
@@ -41,6 +42,20 @@ public sealed class ModuleViewContext(
     /// qu'un confort d'interface, jamais une mesure de securite.
     /// </summary>
     public bool HasPermission(string permission) => hasPermission(permission);
+
+    /// <summary>
+    /// Ouvre l'onglet d'un autre module.
+    ///
+    /// AJOUTE POUR LES ALERTES (module 25.2), ET UTILE A ELLES SEULES POUR L'INSTANT. Une alerte
+    /// qui dit « ce préavis tombe dans 12 jours » sans mener au contrat dit qu'il y a un problème
+    /// sans dire où - et l'opérateur doit alors retrouver l'écran à la main, ce que personne ne
+    /// fait deux fois.
+    ///
+    /// Passe par le MEME chemin que la barre latérale et les cartes d'accueil
+    /// (<c>NavigateToModule</c>) : une seconde façon de changer d'onglet désynchroniserait la
+    /// barre latérale de l'écran affiché.
+    /// </summary>
+    public void NavigateTo(int tabIndex) => navigateToTab(tabIndex);
 
     /// <summary>Affiche un message dans le bandeau de session de la fenetre.</summary>
     public void SetStatus(string message, bool isError = false) => setStatus(message, isError);

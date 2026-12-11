@@ -90,8 +90,7 @@
 
                         <TextBlock x:Name="FormTitleTextBlock"
                                    Text="Nouveau client"
-                                   Style="{StaticResource SectionTitleText}"
-                                   FontSize="14"
+                                   Style="{StaticResource SubsectionTitleText}"
                                    Margin="0,0,0,4" />
 
                         <!-- Identite -->
@@ -108,14 +107,14 @@
                                 <TextBlock Text="Code" Style="{StaticResource LabelText}" />
                                 <TextBox x:Name="CustomerCodeTextBox"
                                          Tag="ex. CLI-0001"
-                                         MaxLength="40" />
+                                         MaxLength="40" AutomationProperties.Name="Code"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Nom" Style="{StaticResource LabelText}" />
                                 <TextBox x:Name="CustomerNameTextBox"
                                          Tag="Raison sociale ou nom du client"
-                                         MaxLength="200" />
+                                         MaxLength="200" AutomationProperties.Name="Nom"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="4">
@@ -123,7 +122,7 @@
                                 <ComboBox x:Name="CustomerTypeComboBox"
                                           DisplayMemberPath="Label"
                                           SelectedValuePath="Value"
-                                          SelectionChanged="CustomerTypeComboBox_SelectionChanged" />
+                                          SelectionChanged="CustomerTypeComboBox_SelectionChanged" AutomationProperties.Name="Type de client"/>
                                 <TextBlock x:Name="IndividualHintTextBlock"
                                            Text="Les identifiants fiscaux ne s'appliquent pas à un particulier."
                                            Style="{StaticResource FieldHintText}"
@@ -150,7 +149,7 @@
                                 <TextBox x:Name="CustomerNifTextBox"
                                          Tag="Numéro d'identification fiscale"
                                          ToolTip="Numéro d'identification fiscale : exactement 15 chiffres"
-                                         MaxLength="15" />
+                                         MaxLength="15" AutomationProperties.Name="NIF"/>
                                 <TextBlock Text="Facultatif — s'il est renseigné, exactement 15 chiffres."
                                            Style="{StaticResource FieldHintText}" />
                             </StackPanel>
@@ -159,21 +158,21 @@
                                 <TextBlock Text="RC" Style="{StaticResource LabelText}" />
                                 <TextBox x:Name="CustomerRcTextBox"
                                          Tag="Registre du commerce"
-                                         MaxLength="20" />
+                                         MaxLength="20" AutomationProperties.Name="RC"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="4">
                                 <TextBlock Text="AI" Style="{StaticResource LabelText}" />
                                 <TextBox x:Name="CustomerAiTextBox"
                                          Tag="Article d'imposition"
-                                         MaxLength="20" />
+                                         MaxLength="20" AutomationProperties.Name="AI"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="6">
                                 <TextBlock Text="NIS" Style="{StaticResource LabelText}" />
                                 <TextBox x:Name="CustomerNisTextBox"
                                          Tag="Identification statistique"
-                                         MaxLength="20" />
+                                         MaxLength="20" AutomationProperties.Name="NIS"/>
                             </StackPanel>
                         </Grid>
 
@@ -193,24 +192,24 @@
                                 <TextBlock Text="Adresse" Style="{StaticResource LabelText}" />
                                 <TextBox x:Name="CustomerAddressTextBox"
                                          Tag="Adresse du client"
-                                         MaxLength="200" />
+                                         MaxLength="200" AutomationProperties.Name="Adresse"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Ville" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="CustomerCityTextBox" MaxLength="80" />
+                                <TextBox x:Name="CustomerCityTextBox" MaxLength="80" AutomationProperties.Name="Ville"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="4">
                                 <TextBlock Text="Téléphone" Style="{StaticResource LabelText}" />
-                                <TextBox x:Name="CustomerPhoneTextBox" MaxLength="40" />
+                                <TextBox x:Name="CustomerPhoneTextBox" MaxLength="40" AutomationProperties.Name="Téléphone"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="6">
                                 <TextBlock Text="Courriel" Style="{StaticResource LabelText}" />
                                 <TextBox x:Name="CustomerEmailTextBox"
                                          Tag="contact@exemple.dz"
-                                         MaxLength="160" />
+                                         MaxLength="160" AutomationProperties.Name="Courriel"/>
                             </StackPanel>
                         </Grid>
 
@@ -294,22 +293,16 @@
                             <DataGridTemplateColumn Header="Actif" Width="110" SortMemberPath="IsActive">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border x:Name="ActiveBadge"
-                                                CornerRadius="10"
-                                                Padding="10,3"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Center"
-                                                Background="{StaticResource StatusValidatedBackgroundBrush}">
+                                        <Border x:Name="ActiveBadge" Style="{StaticResource StatusPill}"
+                                                Background="{DynamicResource StatusValidatedBackgroundBrush}">
                                             <TextBlock x:Name="ActiveBadgeText"
                                                        Text="Actif"
-                                                       FontSize="11.5"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{StaticResource StatusValidatedForegroundBrush}" />
+                                                       Foreground="{DynamicResource StatusValidatedForegroundBrush}" />
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsActive}" Value="False">
-                                                <Setter TargetName="ActiveBadge" Property="Background" Value="{StaticResource StatusDraftBackgroundBrush}" />
-                                                <Setter TargetName="ActiveBadgeText" Property="Foreground" Value="{StaticResource StatusDraftForegroundBrush}" />
+                                                <Setter TargetName="ActiveBadge" Property="Background" Value="{DynamicResource StatusDraftBackgroundBrush}" />
+                                                <Setter TargetName="ActiveBadgeText" Property="Foreground" Value="{DynamicResource StatusDraftForegroundBrush}" />
                                                 <Setter TargetName="ActiveBadgeText" Property="Text" Value="Inactif" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
@@ -334,7 +327,7 @@
                             </Style>
                         </StackPanel.Style>
                         <Path Data="{StaticResource ModuleGroupIcon.RessourcesHumaines}"
-                              Stroke="{StaticResource BorderStrongBrush}"
+                              Stroke="{DynamicResource BorderStrongBrush}"
                               StrokeThickness="1.5"
                               StrokeLineJoin="Round"
                               Width="46"

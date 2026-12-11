@@ -34,7 +34,7 @@
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="itemBorder"
                                 Background="Transparent"
-                                BorderBrush="{StaticResource PanelBorderBrush}"
+                                BorderBrush="{DynamicResource PanelBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="8"
                                 Padding="12,9">
@@ -42,11 +42,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="itemBorder" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="itemBorder" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="itemBorder" Property="Background" Value="{StaticResource AccentSelectionBrush}" />
-                                <Setter TargetName="itemBorder" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="itemBorder" Property="Background" Value="{DynamicResource AccentSelectionBrush}" />
+                                <Setter TargetName="itemBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -116,7 +116,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding Title}"
                                                FontWeight="SemiBold"
-                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
                                     <TextBlock Text="{Binding Description}"
                                                Style="{StaticResource CaptionText}"
                                                TextWrapping="Wrap"
@@ -132,8 +132,7 @@
                         <StackPanel>
                             <TextBlock x:Name="ParametersTitleTextBlock"
                                        Text="Paramètres"
-                                       Style="{StaticResource SectionTitleText}"
-                                       FontSize="14"
+                                       Style="{StaticResource SubsectionTitleText}"
                                        Margin="0,0,0,8" />
 
                             <TextBlock x:Name="NoReportSelectedTextBlock"
@@ -205,7 +204,7 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsTotal}" Value="True">
                                                 <Setter Property="FontWeight" Value="SemiBold" />
-                                                <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                                <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -227,7 +226,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="{StaticResource ModuleGroupIcon.Pilotage}"
-                                      Stroke="{StaticResource BorderStrongBrush}"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
                                       StrokeThickness="1.5"
                                       StrokeLineJoin="Round"
                                       Width="46"
@@ -307,7 +306,7 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <Path Data="{StaticResource ModuleGroupIcon.Controle}"
-                                      Stroke="{StaticResource BorderStrongBrush}"
+                                      Stroke="{DynamicResource BorderStrongBrush}"
                                       StrokeThickness="1.5"
                                       StrokeLineJoin="Round"
                                       Width="40"

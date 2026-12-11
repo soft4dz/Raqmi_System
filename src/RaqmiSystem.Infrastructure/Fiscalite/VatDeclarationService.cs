@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -135,13 +136,9 @@ public sealed class VatDeclarationService(RaqmiDbContext dbContext, IAuditLogWri
 
         var (start, end) = PeriodBounds(year, month);
 
-        var baseHtVentes = await dbContext.Set<VatSalesRegisterEntry>()
-            .Where(entry => entry.PieceDate >= start && entry.PieceDate <= end)
-            .SumAsync(entry => (decimal?)entry.BaseHt, cancellationToken) ?? 0m;
-
-        var tvaCollectee = await dbContext.Set<VatSalesRegisterEntry>()
-            .Where(entry => entry.PieceDate >= start && entry.PieceDate <= end)
-            .SumAsync(entry => (decimal?)entry.VatAmount, cancellationToken) ?? 0m;
+        // Signe applique : un avoir du registre diminue la base et la TVA collectee.
+        var (baseHtVentes, tvaCollectee) = await VatSalesTotals.SumAsync(
+            dbContext.Set<VatSalesRegisterEntry>(), start, end, cancellationToken);
 
         var tvaDeductible = await dbContext.Set<VatPurchaseRegisterEntry>()
             .Where(entry => entry.PieceDate >= start && entry.PieceDate <= end)
@@ -177,18 +174,24 @@ public sealed class VatDeclarationService(RaqmiDbContext dbContext, IAuditLogWri
         return ApplicationResult<VatDeclaration>.Success(declaration);
     }
 
-    /// <summary>Fixed 6-field format, a preparation of the G50 form - not a direct electronic deposit.</summary>
+    /// <summary>
+    /// Fixed 5-field format, a preparation of the G50 form - not a direct electronic deposit.
+    /// Amounts are written with the INVARIANT culture: the file is comma-separated, and a server
+    /// running in fr-FR would otherwise write "1234,56" and shift every column.
+    /// </summary>
     private static string BuildG50Csv(VatDeclaration declaration)
     {
         var builder = new StringBuilder();
         builder.AppendLine("BASE_HT_VENTES,TVA_COLLECTEE,TVA_DEDUCTIBLE,CREDIT_ANTERIEUR,SOLDE_A_PAYER");
         builder.AppendLine(string.Join(',',
-            declaration.BaseHtVentes.ToString("F2"),
-            declaration.TvaCollectee.ToString("F2"),
-            declaration.TvaDeductible.ToString("F2"),
-            declaration.CreditAnterieur.ToString("F2"),
-            declaration.Solde.ToString("F2")));
+            Amount(declaration.BaseHtVentes),
+            Amount(declaration.TvaCollectee),
+            Amount(declaration.TvaDeductible),
+            Amount(declaration.CreditAnterieur),
+            Amount(declaration.Solde)));
         return builder.ToString();
+
+        static string Amount(decimal value) => value.ToString("F2", CultureInfo.InvariantCulture);
     }
 
     private static (DateOnly Start, DateOnly End) PeriodBounds(int year, int month)

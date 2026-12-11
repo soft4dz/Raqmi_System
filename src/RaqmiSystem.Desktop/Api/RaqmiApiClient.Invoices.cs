@@ -113,6 +113,21 @@ public sealed partial class RaqmiApiClient
         return await ReadResponseAsync<InvoiceResponse>(response, cancellationToken);
     }
 
+    // Facture d'avoir : une facture emise ne s'annule pas, elle se corrige par un avoir (total
+    // quand la requete ne precise aucune ligne).
+    public async Task<CreditNoteResponse> IssueCreditNoteAsync(
+        string apiBaseUrl,
+        Guid invoiceId,
+        IssueCreditNoteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureAuthenticated();
+
+        var response = await SendAsync(apiBaseUrl, HttpMethod.Post, $"/api/v1/billing/invoices/{invoiceId}/credit-notes", request, includeAuthorization: true, cancellationToken);
+
+        return await ReadResponseAsync<CreditNoteResponse>(response, cancellationToken);
+    }
+
     private static string BuildInvoiceQuery(
         DateOnly? from,
         DateOnly? to,

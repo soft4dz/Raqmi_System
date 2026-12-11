@@ -59,13 +59,9 @@ public sealed class FiscalReturnService(RaqmiDbContext dbContext, IAuditLogWrite
         var yearStart = new DateOnly(year, 1, 1);
         var yearEnd = new DateOnly(year, 12, 31);
 
-        var caHt = await dbContext.Set<VatSalesRegisterEntry>()
-            .Where(entry => entry.PieceDate >= yearStart && entry.PieceDate <= yearEnd)
-            .SumAsync(entry => (decimal?)entry.BaseHt, cancellationToken) ?? 0m;
-
-        var tvaCollectee = await dbContext.Set<VatSalesRegisterEntry>()
-            .Where(entry => entry.PieceDate >= yearStart && entry.PieceDate <= yearEnd)
-            .SumAsync(entry => (decimal?)entry.VatAmount, cancellationToken) ?? 0m;
+        // Meme lecture signee que la declaration mensuelle : un avoir diminue le CA et la TVA.
+        var (caHt, tvaCollectee) = await VatSalesTotals.SumAsync(
+            dbContext.Set<VatSalesRegisterEntry>(), yearStart, yearEnd, cancellationToken);
 
         var achatsHt = await dbContext.Set<VatPurchaseRegisterEntry>()
             .Where(entry => entry.PieceDate >= yearStart && entry.PieceDate <= yearEnd)

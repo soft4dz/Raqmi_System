@@ -137,7 +137,8 @@ public sealed record HomeSourceRoute(HomeSource Source, string Route, string Rea
 /// jours » que le serveur calcule lui-même.
 ///
 /// Ce qui n'y figure pas, et n'y sera jamais présenté comme une fonction : tâches transverses,
-/// notifications, messagerie, agenda, favoris, demandes, délégations — aucune route serveur.
+/// notifications, messagerie, agenda, demandes, délégations — aucune route serveur. Les favoris du
+/// compte (module 1.8) ont leur propre section sur l'accueil, hors des files de travail.
 /// </remarks>
 public static class HomeWorkQueueCatalog
 {

@@ -67,6 +67,16 @@ public sealed class DesktopSettings
     public string? Densite { get; set; }
 
     /// <summary>
+    /// Apparence du DERNIER COMPTE connecte sur ce poste (« Mes préférences »), relue au
+    /// demarrage quand le poste ne force rien (<see cref="Apparence"/> absente). Ce n'est qu'un
+    /// souvenir : la connexion suivante applique la preference du compte qui se connecte.
+    /// </summary>
+    public string? CompteApparence { get; set; }
+
+    /// <summary>Densite du dernier compte connecte, meme role que <see cref="CompteApparence"/>.</summary>
+    public string? CompteDensite { get; set; }
+
+    /// <summary>
     /// Code de l'unite hoteliere a laquelle ce POSTE est rattache (« ALG-CEN »).
     ///
     /// Per-poste et non per-compte, comme l'apparence : un comptoir de reception appartient
@@ -88,8 +98,8 @@ public sealed class DesktopSettings
     /// <summary>
     /// Derniers onglets ouverts sur ce poste, du plus recent au plus ancien, six au plus.
     /// « Ce poste » est dans le libelle de l'accueil : sur un comptoir partage, ce sont les
-    /// ecrans du poste, pas ceux de la personne. Ce ne sont pas des favoris par compte -
-    /// il n'en existe pas cote serveur, et en simuler serait mentir.
+    /// ecrans du poste, pas ceux de la personne. Ce ne sont pas les favoris du
+    /// compte (module 1.8) : ceux-la vivent sur le serveur et suivent la personne.
     /// </summary>
     public int[]? RecentTabs { get; set; }
 
@@ -131,30 +141,68 @@ public sealed class DesktopSettings
             : settings.ApiBaseUrl.Trim();
     }
 
-    /// <summary>Apparence enregistree sur ce poste, « Systeme » a defaut.</summary>
+    /// <summary>
+    /// Apparence a appliquer au demarrage : celle que le POSTE force, sinon celle du dernier
+    /// compte connecte ici (« Mes préférences »), sinon « Systeme ». Le compte ne peut etre lu
+    /// qu'apres la connexion, or le theme doit etre pose AVANT la premiere fenetre (voir
+    /// ThemeManager) : d'ou ce souvenir du dernier compte, corrige a la connexion suivante.
+    /// </summary>
     public static ApparenceMode LoadApparence()
     {
-        var stored = ReadFile().Apparence;
+        var settings = ReadFile();
 
-        return Enum.TryParse<ApparenceMode>(stored, ignoreCase: true, out var mode)
-            ? mode
-            : ApparenceMode.Systeme;
+        return ParseApparence(settings.Apparence)
+            ?? ParseApparence(settings.CompteApparence)
+            ?? ApparenceMode.Systeme;
     }
 
-    /// <summary>Densite enregistree sur ce poste, « Confortable » a defaut.</summary>
+    /// <summary>Apparence forcee par ce poste, ou null quand le poste suit le compte.</summary>
+    public static ApparenceMode? LoadStationApparence() => ParseApparence(ReadFile().Apparence);
+
+    /// <summary>Densite a appliquer : celle du poste, sinon celle du dernier compte, sinon « Confortable ».</summary>
     public static ApparenceDensite LoadDensite()
     {
-        return Enum.TryParse<ApparenceDensite>(ReadFile().Densite, ignoreCase: true, out var densite)
-            ? densite
-            : ApparenceDensite.Confortable;
+        var settings = ReadFile();
+
+        return ParseDensite(settings.Densite)
+            ?? ParseDensite(settings.CompteDensite)
+            ?? ApparenceDensite.Confortable;
     }
 
-    public static void SaveDensite(ApparenceDensite densite)
+    /// <summary>Densite forcee par ce poste, ou null quand le poste suit le compte.</summary>
+    public static ApparenceDensite? LoadStationDensite() => ParseDensite(ReadFile().Densite);
+
+    /// <summary>Force la densite sur ce poste ; null rend la main au compte.</summary>
+    public static void SaveDensite(ApparenceDensite? densite)
     {
         var settings = ReadFile();
-        settings.Densite = densite.ToString();
+        settings.Densite = densite?.ToString();
         WriteFile(settings);
     }
+
+    /// <summary>
+    /// Memorise l'apparence et la densite du compte qui vient de se connecter, pour le prochain
+    /// demarrage de ce poste. Null = le compte n'impose rien.
+    /// </summary>
+    public static void SaveCompteApparence(ApparenceMode? apparence, ApparenceDensite? densite)
+    {
+        var settings = ReadFile();
+
+        if (settings.CompteApparence == apparence?.ToString() && settings.CompteDensite == densite?.ToString())
+        {
+            return;
+        }
+
+        settings.CompteApparence = apparence?.ToString();
+        settings.CompteDensite = densite?.ToString();
+        WriteFile(settings);
+    }
+
+    private static ApparenceMode? ParseApparence(string? stored) =>
+        Enum.TryParse<ApparenceMode>(stored, ignoreCase: true, out var mode) && Enum.IsDefined(mode) ? mode : null;
+
+    private static ApparenceDensite? ParseDensite(string? stored) =>
+        Enum.TryParse<ApparenceDensite>(stored, ignoreCase: true, out var densite) && Enum.IsDefined(densite) ? densite : null;
 
     /// <summary>Unite de ce poste, ou null quand le poste n'est rattache a aucune unite.</summary>
     public static string? LoadStationUnitCode()
@@ -221,12 +269,13 @@ public sealed class DesktopSettings
         WriteFile(settings);
     }
 
-    public static void SaveApparence(ApparenceMode mode)
+    /// <summary>Force l'apparence sur ce poste ; null rend la main au compte.</summary>
+    public static void SaveApparence(ApparenceMode? mode)
     {
         // Load-modify-write, comme partout ici : enregistrer l'apparence ne doit effacer ni
         // l'URL du serveur, ni les identifiants memorises, ni la clef du poste.
         var settings = ReadFile();
-        settings.Apparence = mode.ToString();
+        settings.Apparence = mode?.ToString();
         WriteFile(settings);
     }
 

@@ -1,0 +1,181 @@
+<UserControl x:Class="RaqmiSystem.Desktop.Views.AccountPreferencesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AppFontFamily}">
+
+    <UserControl.Resources>
+        <Style x:Key="FieldHintText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Mes preferences (module 1.7, domaine 01 Mon espace).
+
+         CE QUI SUIT LE COMPTE D'UN POSTE A L'AUTRE. Les reglages propres au poste (adresse du
+         serveur, unite du poste) restent dans Parametrage global ; ceux-ci vivent sur le serveur.
+
+         L'ECRAN NE PROPOSE QUE CE QUE LE SERVEUR ACCEPTE : les ecrans permis, les unites du
+         perimetre, les natures d'alerte que le compte recoit. Les listes viennent de la meme
+         reponse que les valeurs. -->
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ========================= En-tete d'ecran ========================= -->
+        <Border Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Path Data="{StaticResource ModuleGroupIcon.MonEspace}"
+                      Stroke="{DynamicResource AccentActionBrush}"
+                      StrokeThickness="1.4" StrokeLineJoin="Round"
+                      Width="26" Height="26" Stretch="Uniform"
+                      VerticalAlignment="Top" Margin="0,2,14,0" />
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Mes préférences" Style="{StaticResource PageTitleText}" />
+                    <TextBlock x:Name="SubtitleText" Style="{StaticResource SubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Ce qui vous suit d'un poste à l'autre : écran d'accueil, unité par défaut, apparence, format des nombres et alertes." />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button x:Name="SaveButton"
+                            Content="Enregistrer"
+                            Style="{StaticResource PrimaryButton}"
+                            Margin="0,0,10,0"
+                            Click="SaveClick" />
+                    <Button x:Name="ReloadButton"
+                            Content="Annuler les modifications"
+                            Style="{StaticResource SecondaryButton}"
+                            Click="ReloadClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ===================== Colonne de gauche ===================== -->
+                <StackPanel>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Écran d'accueil" Style="{StaticResource SectionTitleText}" />
+                            <TextBlock Text="L'écran ouvert juste après la connexion, sur tous les postes."
+                                       Style="{StaticResource FieldHintText}" Margin="0,4,0,10" />
+                            <ComboBox x:Name="HomeScreenComboBox"
+                                      DisplayMemberPath="Display"
+                                      SelectionChanged="FieldChanged"
+                                      AutomationProperties.Name="Écran d'accueil" />
+                            <TextBlock x:Name="HomeScreenNoticeText"
+                                       Style="{StaticResource WarningBannerText}"
+                                       Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Unité par défaut" Style="{StaticResource SectionTitleText}" />
+                            <TextBlock Text="Présélectionnée dans la saisie des recettes, et utilisée par l'accueil d'un poste qui n'est rattaché à aucune unité. Seules vos unités actives sont proposées."
+                                       Style="{StaticResource FieldHintText}" Margin="0,4,0,10" TextWrapping="Wrap" />
+                            <ComboBox x:Name="UnitComboBox"
+                                      DisplayMemberPath="Display"
+                                      SelectionChanged="FieldChanged"
+                                      AutomationProperties.Name="Unité par défaut" />
+                            <TextBlock x:Name="UnitNoticeText"
+                                       Style="{StaticResource WarningBannerText}"
+                                       Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Format des nombres" Style="{StaticResource SectionTitleText}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <RadioButton x:Name="NumberWindowsRadio"
+                                             Style="{StaticResource FilterChip}"
+                                             GroupName="NumberFormat"
+                                             Content="Selon Windows"
+                                             ToolTip="Chaque poste suit ses réglages régionaux de Windows"
+                                             Checked="FieldChanged" />
+                                <RadioButton x:Name="NumberStandardRadio"
+                                             Style="{StaticResource FilterChip}"
+                                             GroupName="NumberFormat"
+                                             Content="1 234,56 sur tous les postes"
+                                             ToolTip="Le même montant s'affiche et se saisit pareil partout"
+                                             Checked="FieldChanged" />
+                            </StackPanel>
+                            <TextBlock Text="« 1 234,56 » ignore les réglages de Windows : virgule décimale, espace entre les milliers, partout. D'autres séparateurs ne sont pas proposés : une partie des écrans ne saurait pas les appliquer, et un même écran montrerait deux formats."
+                                       Style="{StaticResource FieldHintText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ===================== Colonne de droite ===================== -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Text="Apparence" Style="{StaticResource SectionTitleText}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <RadioButton x:Name="AppearanceNoneRadio" Style="{StaticResource FilterChip}" GroupName="Appearance"
+                                             Content="Aucune préférence" ToolTip="Chaque poste garde son apparence" Checked="FieldChanged" />
+                                <RadioButton x:Name="AppearanceSystemRadio" Style="{StaticResource FilterChip}" GroupName="Appearance"
+                                             Content="Système" ToolTip="Suivre le réglage clair/sombre de Windows" Checked="FieldChanged" />
+                                <RadioButton x:Name="AppearanceLightRadio" Style="{StaticResource FilterChip}" GroupName="Appearance"
+                                             Content="Clair" Checked="FieldChanged" />
+                                <RadioButton x:Name="AppearanceDarkRadio" Style="{StaticResource FilterChip}" GroupName="Appearance"
+                                             Content="Sombre" Checked="FieldChanged" />
+                            </StackPanel>
+
+                            <TextBlock Text="Densité des tableaux" Style="{StaticResource LabelText}" Margin="0,16,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                <RadioButton x:Name="DensityNoneRadio" Style="{StaticResource FilterChip}" GroupName="Density"
+                                             Content="Aucune préférence" ToolTip="Chaque poste garde sa densité" Checked="FieldChanged" />
+                                <RadioButton x:Name="DensityComfortableRadio" Style="{StaticResource FilterChip}" GroupName="Density"
+                                             Content="Confortable" ToolTip="Lignes de 40 px" Checked="FieldChanged" />
+                                <RadioButton x:Name="DensityCompactRadio" Style="{StaticResource FilterChip}" GroupName="Density"
+                                             Content="Compact" ToolTip="Lignes de 32 px" Checked="FieldChanged" />
+                            </StackPanel>
+                            <TextBlock Text="S'applique sur les postes réglés sur « Selon mon compte » (Paramétrage global, réglage par défaut). Un poste peut forcer son apparence, par exemple une réception de nuit. Une apparence changée en cours de session s'applique aussitôt à tous les écrans."
+                                       Style="{StaticResource FieldHintText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Alertes que je ne veux plus recevoir" Style="{StaticResource SectionTitleText}" />
+                            <TextBlock Text="Les alertes urgentes (échéance du jour ou dépassée) restent toujours affichées. Les autres restent consultables dans « Mes alertes » en cochant « Voir aussi les alertes écartées »."
+                                       Style="{StaticResource FieldHintText}" Margin="0,4,0,10" TextWrapping="Wrap" />
+                            <ItemsControl x:Name="MutedKindsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox Content="{Binding Label}"
+                                                  IsChecked="{Binding IsMuted, Mode=TwoWay}"
+                                                  Margin="0,0,0,8" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="NoMuteableKindsText"
+                                       Text="Votre profil ne reçoit aucune alerte d'échéance."
+                                       Style="{StaticResource FieldHintText}" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="UpdatedText" Style="{StaticResource FieldHintText}" Margin="4,12,0,0" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

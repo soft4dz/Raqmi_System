@@ -2,6 +2,14 @@
 # Caddy requests and renews the Let's Encrypt certificate automatically for
 # whichever domain is configured here, as long as it resolves to this host
 # and ports 80/443 are reachable from the internet.
+#
+# Client address (P1-14): reverse_proxy sends X-Forwarded-For (the address of
+# the browser or workstation) and X-Forwarded-Proto (https) by default. Without
+# a `trusted_proxies` setting, Caddy DISCARDS any X-Forwarded-For a client sent
+# itself and writes the real address alone. The API trusts these headers only
+# from the `edge` network of docker-compose.prod.yml (RAQMI_PROXY_SUBNET), so
+# keep this Caddy on that network and do not add `trusted_proxies` unless
+# another proxy really sits in front of it.
 raqmi.example.com {
 	reverse_proxy api:8080
 }

@@ -2,6 +2,150 @@
 
 public static class PermissionCatalog
 {
+    public const string PosRead = "fnb.pos.read";
+    public const string PosManage = "fnb.pos.manage";
+    public const string PosPrepare = "fnb.pos.prepare";
+    public const string PosConfigure = "fnb.pos.configure";
+
+    // Encaisser et tenir la caisse sont SEPARES de la prise de commande, parce que c'est la
+    // separation des taches reelle en restauration : un serveur saisit, un caissier encaisse, un
+    // responsable ouvre et cloture le tiroir. Donner les trois a la meme cle viderait la cloture
+    // de caisse de son sens - celui qui encaisse ne doit pas etre celui qui declare l'ecart.
+    public const string PosSettle = "fnb.pos.settle";
+    public const string PosCashSession = "fnb.cash_session.manage";
+
+    // ---- Lot « modules autonomes » : PortMaster, veille juridique, instructions, pointeuses,
+    // protection des donnees. Une cle de lecture et une cle d'ecriture par module, plus les
+    // gestes qui engagent : signer un contrat d'amarrage, accuser reception d'une instruction.
+    public const string MarinaRead = "marina.berth.read";
+    public const string MarinaManage = "marina.berth.manage";
+    public const string MarinaContract = "marina.contract.manage";
+    public const string RegulatoryRead = "legal.watch.read";
+    public const string RegulatoryManage = "legal.watch.manage";
+    public const string InstructionRead = "quality.instruction.read";
+    public const string InstructionManage = "quality.instruction.manage";
+    public const string InstructionAcknowledge = "quality.instruction.acknowledge";
+    public const string ClockingRead = "integration.clocking.read";
+    public const string ClockingManage = "integration.clocking.manage";
+
+    // Materiels declares (module 13.5). DEUX CLEFS SEULEMENT : ce module tient un registre et une
+    // main courante, il ne pilote aucun equipement - il n'y a donc aucun geste engageant a
+    // separer d'une simple saisie.
+    public const string DeviceRead = "integration.device.read";
+    public const string DeviceManage = "integration.device.manage";
+    public const string PrivacyRead = "legal.privacy.read";
+    public const string PrivacyManage = "legal.privacy.manage";
+
+    // ---- Lot « registres autonomes » : anomalies, immobilisations, contrats fournisseurs,
+    // prospection. Une cle de lecture et une cle d'ecriture par module, plus CLOTURER une
+    // anomalie - separee de « corriger » a dessein : celui qui repare declare la correction,
+    // quelqu'un d'autre constate qu'elle tient. Le module ne bloque pas le cas ou c'est la meme
+    // personne (ingerable a dix salaries), il le rend visible : deux noms, deux dates, deux cles.
+    public const string AnomalyRead = "quality.anomaly.read";
+    public const string AnomalyManage = "quality.anomaly.manage";
+    public const string AnomalyClose = "quality.anomaly.close";
+    public const string FixedAssetRead = "maintenance.asset.read";
+    public const string FixedAssetManage = "maintenance.asset.manage";
+    public const string SupplierContractRead = "legal.contract.read";
+    public const string SupplierContractManage = "legal.contract.manage";
+    public const string OpportunityRead = "commercial.opportunity.read";
+    public const string OpportunityManage = "commercial.opportunity.manage";
+
+    // ---- Alimentation comptable. CONFIGURER et EXECUTER sont separes a dessein : le schema
+    // decide QUELS COMPTES recoivent le chiffre d'affaires - c'est une decision de comptable,
+    // prise une fois - tandis que centraliser une journee est un geste d'exploitation, repete.
+    // Donner les deux a la meme cle laisserait un opérateur de nuit rerouter les ventes.
+    public const string PostingRead = "finance.posting.read";
+    public const string PostingConfigure = "finance.posting.configure";
+    public const string PostingRun = "finance.posting.run";
+
+    // ---- Conformite hoteliere. Tenir le registre est un geste de RECEPTION, repete a chaque
+    // arrivee. Liquider la taxe TOUCHE LA NOTE d'un client. Definir le bareme est une decision de
+    // direction, prise une fois par exercice : la donner au comptoir laisserait rerouter le
+    // montant que paient tous les clients.
+    public const string PoliceRegisterRead = "legal.police_register.read";
+    public const string PoliceRegisterManage = "legal.police_register.manage";
+
+    // Imprimer une fiche ou exporter le registre fait SORTIR des pieces d'identite du systeme, sur
+    // papier ou dans un fichier. Ce n'est pas le geste de consultation : il a sa propre cle, et
+    // chaque sortie est tracee au journal - sans jamais y recopier une donnee d'identite.
+    public const string PoliceRegisterExport = "legal.police_register.export";
+    public const string TouristTaxAssess = "legal.tourist_tax.assess";
+    public const string TouristTaxConfigure = "legal.tourist_tax.configure";
+
+    // ---- Reclamations clients. Meme decoupage qu'au journal des anomalies, et pour la meme
+    // raison : celui qui repond au client declare que c'est traite, quelqu'un d'autre constate que
+    // la reponse a tenu. Le module ne bloque pas le cas ou c'est la meme personne - ingerable a
+    // dix salaries - il le rend visible : deux noms, deux dates, deux cles.
+    public const string ComplaintRead = "quality.complaint.read";
+    public const string ComplaintManage = "quality.complaint.manage";
+    public const string ComplaintClose = "quality.complaint.close";
+
+    // ---- Gestion documentaire. QUATRE CLES, parce que quatre gestes de nature differente.
+    // Consulter et deposer sont des gestes d'exploitation, repetes. SCELLER pose un gel legal :
+    // la piece ne recoit plus de version et ne se retire plus, c'est une decision qu'on ne defait
+    // pas. FORCER UNE RESERVATION reprend une piece detenue par quelqu'un d'autre - indispensable
+    // quand un collaborateur part en conge avec un contrat bloque, et exactement le geste qu'on ne
+    // veut pas voir dans les mains de tout le monde.
+    //
+    // CES CLES NE SUFFISENT PAS A ELLES SEULES : joindre une piece a une anomalie exige AUSSI la
+    // cle des anomalies. Sans ce cumul, la GED serait une porte derobee vers les modules metier.
+    public const string DocumentRead = "document.file.read";
+    public const string DocumentManage = "document.file.manage";
+    public const string DocumentSeal = "document.file.seal";
+    public const string DocumentForceCheckIn = "document.file.force_checkin";
+
+    // ---- Alertes et notifications. DEUX CLES SEULEMENT, et la premiere a vocation a etre dans
+    // TOUS les profils : une boite d'alertes que la moitie du personnel ne peut pas ouvrir ne
+    // previent personne. Ce qu'elle montre reste borne par les cles des modules d'origine - la
+    // boite agrege sept sources, et chacune est retiree a qui n'a pas le droit de la lire.
+    //
+    // REGLER LES DELAIS est une decision de direction, prise une fois : le delai de prevenance
+    // d'un preavis de contrat engage l'etablissement, et le baisser silencieusement ferait rater
+    // des denonciations sans que personne comprenne pourquoi.
+    public const string AlertRead = "notification.inbox.read";
+    public const string AlertConfigure = "notification.alert.configure";
+
+    // ---- Mon espace. UNE SEULE CLE, dans tous les profils : cet ecran ne montre QUE ce qui est
+    // deja accessible a celui qui le lit, regroupe par lui-meme au lieu de par module. La borner
+    // reviendrait a cacher a quelqu'un ce qu'on attend de lui.
+    public const string WorkspaceRead = "workspace.self.read";
+
+    // Messagerie interne (module 1.10). UNE CLE, semee dans TOUS les profils comme la boite
+    // d'alertes : une messagerie que la moitie du personnel ne peut pas ouvrir ne sert a
+    // personne. Le cahier des charges la nomme « messaging.use » ; le registre exige la forme
+    // domaine.ressource.action, d'ou « messaging.conversation.use ». Elle ne donne a personne -
+    // administrateur compris - la lecture des conversations des autres (decision 5).
+    public const string MessagingUse = "messaging.conversation.use";
+
+    // Mon agenda (module 1.11). UNE CLE, semee dans TOUS les profils comme la messagerie : chacun
+    // tient ses propres rendez-vous. Elle n'ouvre que SES evenements (404 pour ceux des autres,
+    // administrateur compris) ; les echeances de l'ERP qui s'y ajoutent restent bornees, source
+    // par source, par la cle de lecture du module d'origine et par le perimetre d'unites.
+    public const string AgendaUse = "workspace.agenda.use";
+    // ---- Factures fournisseurs et rapprochement a trois voies. TROIS CLES, et la separation qui
+    // compte est entre SAISIR et APPROUVER. Saisir une facture d'apres le papier est un geste de
+    // comptabilite fournisseurs, repete tous les jours ; APPROUVER dit « bon a payer » et engage
+    // l'etablissement. Donner les deux a la meme cle laisserait la personne qui saisit une facture
+    // decider seule qu'on la paie - et, quand le rapprochement montre un ecart, se donner a
+    // elle-meme le motif qui le justifie.
+    public const string SupplierInvoiceRead = "purchasing.invoice.read";
+    public const string SupplierInvoiceManage = "purchasing.invoice.manage";
+    public const string SupplierInvoiceApprove = "purchasing.invoice.approve";
+
+    // Appels d'offres (module 12.5). QUATRE CLEFS, ET LA SEPARATION EST TOUT L'INTERET : celui qui
+    // enregistre les plis ne doit pas etre celui qui les ouvre - sinon il connait les montants
+    // avant tout le monde et peut en deposer un de plus. Et celui qui ouvre n'est pas forcement
+    // celui qui attribue : depouiller est un constat, attribuer est une decision.
+    public const string TenderRead = "purchasing.tender.read";
+    public const string TenderManage = "purchasing.tender.manage";
+    public const string TenderOpen = "purchasing.tender.open";
+    public const string TenderAward = "purchasing.tender.award";
+
+    public const string TechnicalMaintenanceRead = "maintenance.intervention.read";
+    public const string TechnicalMaintenanceManage = "maintenance.intervention.manage";
+    public const string ChecklistsRead = "quality.checklist.read";
+    public const string ChecklistsWrite = "quality.checklist.manage";
     public const string UsersRead = "users.read";
     public const string UsersWrite = "users.write";
     public const string RolesRead = "roles.read";
@@ -133,6 +277,16 @@ public static class PermissionCatalog
     public const string FinanceReceiptManage = "finance.receipt.manage";
     public const string FinancePaymentOrderManage = "finance.payment_order.manage";
     public const string FinancePaymentOrderApprove = "finance.payment_order.approve";
+
+    // Sessions de caisse (P1-13). QUATRE CLES, parce que ce sont quatre gestes distincts : LIRE
+    // les sessions (et ouvrir l'ecran), TENIR une caisse (ouvrir sa session, encaisser, la
+    // cloturer), VALIDER la cloture d'un autre (le responsable qui accepte l'ecart) et
+    // PARAMETRER les caisses et leur seuil d'ecart. Celui qui tient la caisse ne valide jamais
+    // son propre ecart : la regle est dans le domaine, la separation des cles la rend lisible.
+    public const string CashSessionRead = "finance.cash_session.read";
+    public const string CashSessionOperate = "finance.cash_session.operate";
+    public const string CashSessionValidate = "finance.cash_session.validate";
+    public const string CashRegisterManage = "finance.cash_register.manage";
     public const string FinanceAccountingRead = "finance.accounting.read";
     public const string FinanceChartManage = "finance.chart.manage";
     public const string FinanceEntryManage = "finance.entry.manage";
@@ -223,6 +377,11 @@ public static class PermissionCatalog
     public const string WorkflowRequestRead = "workflow.request.read";
     public const string WorkflowCircuitManage = "workflow.circuit.manage";
     public const string WorkflowRequestDecide = "workflow.request.decide";
+
+    // Mes délégations (module 1.9). Se déléguer ses propres validations ne demande aucune clé de
+    // plus que Mon espace ; CETTE clé sert à agir pour un autre - créer la délégation d'un absent,
+    // révoquer celle de n'importe quel compte. Elle n'est semée que chez l'administrateur système.
+    public const string WorkflowDelegationManage = "workflow.delegation.manage";
 
     // 20 Pilotage, KPI & BI
     public const string PilotageDashboardRead = "pilotage.dashboard.read";

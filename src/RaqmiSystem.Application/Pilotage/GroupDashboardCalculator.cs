@@ -111,8 +111,8 @@ public sealed class GroupDashboardCalculator
 
         var variations = new GroupKpiVariations(
             Percentage(previousKpis.ValidatedRevenue, kpis.ValidatedRevenue - previousKpis.ValidatedRevenue),
-            Percentage(previousKpis.ConfirmedReceipts, kpis.ConfirmedReceipts - previousKpis.ConfirmedReceipts),
-            Percentage(previousKpis.OutstandingReceivables, kpis.OutstandingReceivables - previousKpis.OutstandingReceivables),
+            Variation(previousKpis.ConfirmedReceipts, kpis.ConfirmedReceipts),
+            Variation(previousKpis.OutstandingReceivables, kpis.OutstandingReceivables),
             previousKpis.OccupancyRatePercent is null or 0m || kpis.OccupancyRatePercent is null
                 ? null
                 : Percentage(previousKpis.OccupancyRatePercent.Value, kpis.OccupancyRatePercent.Value - previousKpis.OccupancyRatePercent.Value));
@@ -319,7 +319,7 @@ public sealed class GroupDashboardCalculator
     {
         var blockingStays = stays
             .Where(stay => stay.HotelUnitCode == hotelUnitCode
-                && stay.Status is not (ReservationStatus.Cancelled or ReservationStatus.NoShow))
+                && stay.Status.Blocks())
             .ToArray();
 
         if (blockingStays.Length == 0)
@@ -354,11 +354,11 @@ public sealed class GroupDashboardCalculator
 
     /// <summary>
     /// Days of [from, to] that are already past (strictly before <paramref name="today"/>, the
-    /// UTC business day - the codebase's convention for every UtcNow-based decision) and have no
+    /// business day in Algiers, see BusinessClock) and have no
     /// closing at status Closed. The bounds are exact: the running day is never counted, and a
     /// period entirely in the future has zero unclosed days.
     /// </summary>
-    private static int CountUnclosedDays(
+    internal static int CountUnclosedDays(
         DateOnly from,
         DateOnly to,
         DateOnly today,
@@ -444,6 +444,18 @@ public sealed class GroupDashboardCalculator
     /// Taken verbatim from BudgetVarianceCalculator.Percentage; see that method's comment for
     /// the full reasoning behind the null.
     /// </summary>
+    /// <summary>
+    /// Variation N/N-1 d'un chiffre que le calculateur renseigne toujours, mais que le contrat
+    /// declare nullable (chiffre retenu faute de permission) : sans l'une des deux valeurs, il
+    /// n'y a pas de variation.
+    /// </summary>
+    private static decimal? Variation(decimal? previous, decimal? current)
+    {
+        return previous is { } reference && current is { } value
+            ? Percentage(reference, value - reference)
+            : null;
+    }
+
     private static decimal? Percentage(decimal reference, decimal difference)
     {
         if (reference == 0m)

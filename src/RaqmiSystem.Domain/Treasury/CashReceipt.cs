@@ -56,6 +56,23 @@ public sealed class CashReceipt : AuditableEntity
 
     public bool CanEdit => Status == ReceiptStatus.Draft;
 
+    /// <summary>
+    /// Session de caisse sous laquelle l'encaissement a ete fait (P1-13). Nulle pour un
+    /// encaissement anterieur au controle de caisse, d'une unite sans caisse, d'un tiroir POS
+    /// (qui a sa propre session) ou d'un mode autre que les especes saisi hors session.
+    /// </summary>
+    public Guid? CashSessionId { get; private set; }
+
+    public void AttachToCashSession(Guid cashSessionId)
+    {
+        if (CashSessionId is not null && CashSessionId != cashSessionId)
+        {
+            throw new InvalidOperationException("Cet encaissement est déjà rattaché à une autre session de caisse.");
+        }
+
+        CashSessionId = cashSessionId;
+    }
+
     public void Update(
         DateOnly receiptDate,
         string hotelUnitCode,

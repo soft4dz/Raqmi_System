@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Pilotage;
+using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Budgeting;
 using RaqmiSystem.Domain.Closing;
@@ -36,6 +37,7 @@ public sealed class GroupDashboardService(RaqmiDbContext dbContext) : IGroupDash
     public async Task<ApplicationResult<GroupDashboardResponse>> GetGroupDashboardAsync(
         DateOnly from,
         DateOnly to,
+        IUnitScope scope,
         CancellationToken cancellationToken)
     {
         if (to < from)
@@ -129,23 +131,42 @@ public sealed class GroupDashboardService(RaqmiDbContext dbContext) : IGroupDash
                     line.AmountTarget))
             .ToArrayAsync(cancellationToken);
 
-        // "Today" is the UTC business day - the codebase's convention for every UtcNow-based
-        // decision (see Reservation.CheckIn) - and bounds the unclosed-days count.
+        // "Today" is the business day in Algiers (BusinessClock, P1-12) and bounds the
+        // unclosed-days count: between midnight and 1 a.m. the UTC date is still yesterday.
         var nowUtc = DateTimeOffset.UtcNow;
-        var today = DateOnly.FromDateTime(nowUtc.UtcDateTime);
+        var today = BusinessClock.DateOf(nowUtc);
 
         var response = new GroupDashboardCalculator().Calculate(
             from,
             to,
             today,
             nowUtc,
-            unitInfos,
-            currentFacts,
-            previousFacts,
-            budgetTargets,
-            closedDays);
+            unitInfos.Where(unit => scope.Allows(unit.Code)).ToArray(),
+            ScopeFacts(currentFacts, scope),
+            ScopeFacts(previousFacts, scope),
+            budgetTargets.Where(target => scope.Allows(target.HotelUnitCode)).ToArray(),
+            closedDays.Where(closing => scope.Allows(closing.HotelUnitCode)).ToArray());
 
         return ApplicationResult<GroupDashboardResponse>.Success(response);
+    }
+
+    /// <summary>
+    /// Restreint les faits d'une periode au perimetre de l'appelant : le calculateur additionne les
+    /// faits qu'il recoit pour les totaux du groupe, une recette d'une unite hors perimetre ne doit
+    /// donc jamais lui parvenir.
+    /// </summary>
+    private static GroupPeriodFacts ScopeFacts(GroupPeriodFacts facts, IUnitScope scope)
+    {
+        if (scope.IsGlobal)
+        {
+            return facts;
+        }
+
+        return new GroupPeriodFacts(
+            facts.Revenues.Where(revenue => scope.Allows(revenue.HotelUnitCode)).ToArray(),
+            facts.Receipts.Where(receipt => scope.Allows(receipt.HotelUnitCode)).ToArray(),
+            facts.Invoices.Where(invoice => scope.Allows(invoice.HotelUnitCode)).ToArray(),
+            facts.Stays.Where(stay => scope.Allows(stay.HotelUnitCode)).ToArray());
     }
 
     private async Task<GroupPeriodFacts> LoadPeriodFactsAsync(
@@ -194,10 +215,12 @@ public sealed class GroupDashboardService(RaqmiDbContext dbContext) : IGroupDash
 
         // Blocking stays overlapping the window (half-open [arrival, departure): the departure
         // day's night is not part of the stay) - the same filter as
-        // LodgingService.GetOccupancyAsync.
+        // LodgingService.GetOccupancyAsync. A simple request (Inquiry) holds no room
+        // (ReservationStatuses.Blocks): no more occupancy here than in the PMS.
         var stays = await dbContext.Set<Reservation>()
             .AsNoTracking()
-            .Where(reservation => reservation.Status != ReservationStatus.Cancelled
+            .Where(reservation => reservation.Status != ReservationStatus.Inquiry
+                && reservation.Status != ReservationStatus.Cancelled
                 && reservation.Status != ReservationStatus.NoShow
                 && reservation.ArrivalDate <= to
                 && reservation.DepartureDate > from)

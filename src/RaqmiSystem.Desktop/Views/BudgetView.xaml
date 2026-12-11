@@ -20,7 +20,7 @@
              en-tetes (le panneau lateral est l'unique navigation de
              l'application), cet ecran a donc besoin de son propre gabarit. -->
         <Style x:Key="SectionTabItem" TargetType="TabItem">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
@@ -47,19 +47,19 @@
                             <Rectangle x:Name="tabIndicator"
                                        Grid.Row="1"
                                        Height="2.5"
-                                       Fill="{StaticResource AccentBrush}"
+                                       Fill="{DynamicResource AccentBrush}"
                                        Opacity="0" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="tabBackground" Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+                                <Setter TargetName="tabBackground" Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="tabIndicator" Property="Opacity" Value="1" />
-                                <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -80,7 +80,7 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <Border BorderBrush="{StaticResource PanelBorderBrush}"
+                            <Border BorderBrush="{DynamicResource PanelBorderBrush}"
                                     BorderThickness="0,0,0,1">
                                 <TabPanel IsItemsHost="True" HorizontalAlignment="Left" />
                             </Border>
@@ -111,30 +111,30 @@
         <!-- Bandeau d'information : une regle que le lecteur doit connaitre pour
              comprendre les chiffres affiches juste en dessous. -->
         <Style x:Key="NoticeBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusSubmittedBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusSubmittedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,10" />
         </Style>
 
         <Style x:Key="NoticeText" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusSubmittedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusSubmittedForegroundBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
         <!-- Bandeau d'un budget fige : l'information est ecrite, pas seulement
              traduite par des champs grises. -->
         <Style x:Key="FrozenBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource StatusValidatedBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource StatusValidatedForegroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource StatusValidatedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusValidatedForegroundBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,10" />
         </Style>
 
         <Style x:Key="FrozenText" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
-            <Setter Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
@@ -146,7 +146,7 @@
             <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextAlignment" Value="Right" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
 
         <!-- Ecart : la couleur porte le sens. Un ecart defavorable (realise
@@ -154,14 +154,14 @@
              theme, un ecart favorable celle de validation ; un ecart nul reste
              neutre. Aucune couleur n'est ecrite en dur. -->
         <Style x:Key="VarianceCellText" TargetType="TextBlock" BasedOn="{StaticResource AmountCellText}">
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsUnfavourable}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource StatusRejectedForegroundBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource StatusRejectedForegroundBrush}" />
                     <Setter Property="FontWeight" Value="SemiBold" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsFavourable}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource StatusValidatedForegroundBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource StatusValidatedForegroundBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -175,7 +175,7 @@
             <Setter Property="Margin" Value="0,2" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsUnfavourable}" Value="True">
-                    <Setter Property="Background" Value="{StaticResource StatusRejectedBackgroundBrush}" />
+                    <Setter Property="Background" Value="{DynamicResource StatusRejectedBackgroundBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -242,7 +242,7 @@
                         <TextBlock Text="Année" Style="{StaticResource LabelText}" />
                         <ComboBox x:Name="YearComboBox"
                                   ToolTip="Exercice budgétaire"
-                                  SelectionChanged="Filter_SelectionChanged" />
+                                  SelectionChanged="Filter_SelectionChanged" AutomationProperties.Name="Année"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
@@ -250,7 +250,7 @@
                         <ComboBox x:Name="UnitComboBox"
                                   DisplayMemberPath="Label"
                                   ToolTip="Unité dont le budget est piloté"
-                                  SelectionChanged="Filter_SelectionChanged" />
+                                  SelectionChanged="Filter_SelectionChanged" AutomationProperties.Name="Unité hôtelière"/>
                     </StackPanel>
 
                     <!-- Etat du plan de l'exercice : c'est lui qui commande la
@@ -259,16 +259,11 @@
                     <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
                         <TextBlock Text="Plan de l'exercice" Style="{StaticResource LabelText}" />
                         <StackPanel Orientation="Horizontal">
-                            <Border x:Name="PlanStatusBadge"
-                                    CornerRadius="10"
-                                    Padding="12,4"
-                                    VerticalAlignment="Center"
-                                    Background="{StaticResource StatusDraftBackgroundBrush}">
+                            <Border x:Name="PlanStatusBadge" Style="{StaticResource StatusPill}"
+                                    Background="{DynamicResource StatusDraftBackgroundBrush}">
                                 <TextBlock x:Name="PlanStatusBadgeText"
                                            Text="Aucun plan"
-                                           FontSize="11.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource StatusDraftForegroundBrush}" />
+                                           Foreground="{DynamicResource StatusDraftForegroundBrush}" />
                             </Border>
                             <TextBlock x:Name="PlanSummaryTextBlock"
                                        Text="Sélectionnez une année et une unité, puis actualisez."
@@ -354,7 +349,7 @@
                                     <TextBox x:Name="PlanLabelTextBox"
                                              MaxLength="160"
                                              Tag="Budget 2026 — unité principale"
-                                             ToolTip="Intitulé du plan budgétaire (160 caractères au maximum)" />
+                                             ToolTip="Intitulé du plan budgétaire (160 caractères au maximum)" AutomationProperties.Name="Libellé du plan"/>
                                 </StackPanel>
 
                                 <Button x:Name="CreatePlanButton"
@@ -463,7 +458,7 @@
                                     <TextBlock x:Name="PlanGrandTotalTextBlock"
                                                Text="0,00"
                                                Style="{StaticResource TotalValueText}"
-                                               Foreground="{StaticResource PrimaryBrush}" />
+                                               Foreground="{DynamicResource PrimaryBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>

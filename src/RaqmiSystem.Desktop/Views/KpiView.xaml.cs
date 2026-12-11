@@ -6,6 +6,7 @@ using System.Windows.Media;
 using RaqmiSystem.Application.Kpi;
 using RaqmiSystem.Domain.Identity;
 using RaqmiSystem.Domain.Kpi;
+using static RaqmiSystem.Desktop.KpiDisplay;
 
 namespace RaqmiSystem.Desktop.Views;
 
@@ -153,9 +154,9 @@ public partial class KpiView : UserControl
                 measure.ShortName,
                 FormatValue(measure.Value, measure.Unit, culture),
                 BuildTrendText(measure, culture),
-                ResolveTrendBrush(measure),
+                ResolveTrendBrushKey(measure),
                 BuildHealthLabel(measure.Health),
-                ResolveHealthBrush(measure.Health),
+                ResolveHealthBrushKey(measure.Health),
                 BuildMeasureTooltip(measure)))
             .ToArray();
     }
@@ -178,7 +179,7 @@ public partial class KpiView : UserControl
                         FormatValue(measure.BudgetValue, measure.Unit, culture),
                         FormatValue(measure.TargetValue, measure.Unit, culture),
                         BuildHealthLabel(measure.Health),
-                        ResolveHealthBrush(measure.Health),
+                        ResolveHealthBrushKey(measure.Health),
                         BuildQualityLabel(measure.Quality),
                         string.Join(Environment.NewLine, measure.MissingData),
                         BuildMeasureTooltip(measure)))
@@ -268,7 +269,7 @@ public partial class KpiView : UserControl
         AlertsDataGrid.ItemsSource = dashboard.Alerts
             .Select(alert => new AlertRow(
                 alert.Severity == KpiAlertSeverity.Critical ? "Critique" : "Vigilance",
-                ResolveHealthBrush(alert.Severity == KpiAlertSeverity.Critical
+                ResolveHealthBrushKey(alert.Severity == KpiAlertSeverity.Critical
                     ? KpiHealth.Critical
                     : KpiHealth.Watch),
                 alert.KpiName,
@@ -500,73 +501,6 @@ public partial class KpiView : UserControl
 
     // ------------------------------------------------------------------ Mise en forme
 
-    /// <summary>
-    /// Le formatage suit l'unite declaree par le catalogue - et une valeur absente est TOUJOURS
-    /// un tiret, jamais un zero : zero signifie "mesuré et nul", le tiret "la question ne se
-    /// pose pas ou il manque une donnée", et les confondre est exactement ce que le moteur
-    /// s'interdit.
-    /// </summary>
-    private static string FormatValue(decimal? value, KpiUnit unit, CultureInfo culture)
-    {
-        if (value is null)
-        {
-            return "—";
-        }
-
-        return unit switch
-        {
-            KpiUnit.Currency => value.Value.ToString("N2", culture),
-            KpiUnit.Percentage => string.Format(culture, "{0:N1} %", value.Value),
-            KpiUnit.Count or KpiUnit.Nights => value.Value.ToString("N0", culture),
-            KpiUnit.Days or KpiUnit.Hours or KpiUnit.Score => value.Value.ToString("N1", culture),
-            _ => value.Value.ToString("N2", culture)
-        };
-    }
-
-    private static string FormatSignedPercent(decimal? value, CultureInfo culture)
-    {
-        return value is null
-            ? "—"
-            : string.Format(culture, "{0}{1:N1} %", value.Value > 0 ? "+" : string.Empty, value.Value);
-    }
-
-    private static string BuildTrendText(KpiMeasureResponse measure, CultureInfo culture)
-    {
-        var glyph = measure.Trend switch
-        {
-            KpiTrend.Up => "▲",
-            KpiTrend.Down => "▼",
-            KpiTrend.Flat => "▬",
-            _ => string.Empty
-        };
-
-        return measure.PreviousVariancePercent is null
-            ? glyph
-            : $"{glyph} {FormatSignedPercent(measure.PreviousVariancePercent, culture)} vs N-1";
-    }
-
-    private static string BuildHealthLabel(KpiHealth health)
-    {
-        return health switch
-        {
-            KpiHealth.Favorable => "Favorable",
-            KpiHealth.Watch => "Vigilance",
-            KpiHealth.Critical => "Critique",
-            _ => string.Empty
-        };
-    }
-
-    private static string BuildQualityLabel(KpiQuality quality)
-    {
-        return quality switch
-        {
-            KpiQuality.Valid => "Complète",
-            KpiQuality.Partial => "Partielle",
-            KpiQuality.MissingData => "Donnée manquante",
-            _ => "Sans objet"
-        };
-    }
-
     private static string BuildRankingLabel(KpiRankingKind kind)
     {
         return kind switch
@@ -590,63 +524,6 @@ public partial class KpiView : UserControl
             KpiAccountGroup.FinancialResult => "Résultat financier",
             _ => "Impôts sur le résultat"
         };
-    }
-
-    /// <summary>
-    /// L'infobulle qui rend un chiffre discutable : la formule, ce qui est compte exactement,
-    /// et - quand la valeur manque - la raison, telle que le serveur l'a donnee.
-    /// </summary>
-    private static string BuildMeasureTooltip(KpiMeasureResponse measure)
-    {
-        var parts = new List<string>
-        {
-            measure.Name,
-            "Formule : " + measure.Formula,
-            "Compté : " + measure.SourceDetail
-        };
-
-        if (measure.MissingData.Count > 0)
-        {
-            parts.Add(string.Join(Environment.NewLine, measure.MissingData));
-        }
-
-        return string.Join(Environment.NewLine + Environment.NewLine, parts);
-    }
-
-    /// <summary>
-    /// La couleur d'une tendance depend du SENS DE LECTURE de l'indicateur : un food cost qui
-    /// monte est une fleche rouge, une occupation qui monte une fleche verte. La combinaison
-    /// est faite ici, sur la polarite renvoyee par le serveur - jamais devinee du nom.
-    /// </summary>
-    private Brush ResolveTrendBrush(KpiMeasureResponse measure)
-    {
-        if (measure.Trend is KpiTrend.Unknown or KpiTrend.Flat
-            || measure.Polarity == KpiPolarity.Neutral)
-        {
-            return FindBrush("TextMutedBrush", Brushes.Gray);
-        }
-
-        var improving = (measure.Trend == KpiTrend.Up) == (measure.Polarity == KpiPolarity.HigherIsBetter);
-
-        return improving
-            ? FindBrush("StatusValidatedForegroundBrush", Brushes.Green)
-            : FindBrush("StatusRejectedForegroundBrush", Brushes.Firebrick);
-    }
-
-    private Brush ResolveHealthBrush(KpiHealth health)
-    {
-        return health switch
-        {
-            KpiHealth.Favorable => FindBrush("StatusValidatedForegroundBrush", Brushes.Green),
-            KpiHealth.Watch => FindBrush("StatusSubmittedForegroundBrush", Brushes.DarkOrange),
-            KpiHealth.Critical => FindBrush("StatusRejectedForegroundBrush", Brushes.Firebrick),
-            _ => FindBrush("TextMutedBrush", Brushes.Gray)
-        };
-    }
-
-    private Brush FindBrush(string resourceKey, Brush fallback)
-    {
-        return TryFindResource(resourceKey) as Brush ?? fallback;
     }
 
     private static bool TryParseOptionalDecimal(string? text, out decimal? value)
@@ -674,9 +551,9 @@ public partial class KpiView : UserControl
         string Label,
         string ValueText,
         string TrendText,
-        Brush TrendBrush,
+        string TrendBrushKey,
         string HealthText,
-        Brush HealthBrush,
+        string HealthBrushKey,
         string Tooltip);
 
     private sealed record SectionItem(string Label, IReadOnlyList<MeasureRow> Rows);
@@ -689,7 +566,7 @@ public partial class KpiView : UserControl
         string BudgetText,
         string TargetText,
         string HealthText,
-        Brush HealthBrush,
+        string HealthBrushKey,
         string QualityText,
         string QualityTooltip,
         string Tooltip);
@@ -705,7 +582,7 @@ public partial class KpiView : UserControl
 
     private sealed record AlertRow(
         string SeverityLabel,
-        Brush SeverityBrush,
+        string SeverityBrushKey,
         string KpiName,
         string ScopeLabel,
         string ValueText,

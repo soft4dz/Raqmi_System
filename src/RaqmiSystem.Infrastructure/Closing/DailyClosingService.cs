@@ -4,7 +4,9 @@ using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Domain.Closing;
 using RaqmiSystem.Domain.Organization;
+using RaqmiSystem.Domain.Pos;
 using RaqmiSystem.Domain.Revenue;
+using RaqmiSystem.Domain.Treasury;
 using RaqmiSystem.Infrastructure.Persistence;
 using System.Text.Json;
 
@@ -97,8 +99,8 @@ public sealed class DailyClosingService(
             return ApplicationResult<DailyClosingResponse>.Validation("Hotel unit code is required.");
         }
 
-        // A business day that has not happened yet (UTC) cannot be officially closed.
-        if (request.BusinessDate > DateOnly.FromDateTime(DateTime.UtcNow))
+        // A business day that has not happened yet (Algiers calendar) cannot be officially closed.
+        if (request.BusinessDate > BusinessClock.Today())
         {
             return ApplicationResult<DailyClosingResponse>.Validation("A business day in the future cannot be closed.");
         }
@@ -156,6 +158,34 @@ public sealed class DailyClosingService(
         {
             return ApplicationResult<DailyClosingResponse>.Validation(
                 "The business day cannot be closed while revenue entries are still Draft or Submitted.");
+        }
+
+        // P1-13 : une journee ne se clot pas avec des caisses encore ouvertes - sessions de caisse
+        // de la reception comme tiroirs des points de vente de l'unite, ouverts ce jour-la ou
+        // avant. Leurs encaissements ne sont pas encore comptes : fermer le jour les figerait
+        // sans controle.
+        var openCashSessions = await dbContext.Set<CashSession>()
+            .AsNoTracking()
+            .CountAsync(
+                session => session.HotelUnitCode == normalizedUnitCode
+                    && session.Status == CashSessionStatus.Open
+                    && session.BusinessDate <= request.BusinessDate,
+                cancellationToken);
+
+        var openPosSessions = await dbContext.Set<PosCashSession>()
+            .AsNoTracking()
+            .Where(session => session.Status == PosCashSessionStatus.Open && session.BusinessDate <= request.BusinessDate)
+            .Join(
+                dbContext.Set<PosOutlet>().AsNoTracking().Where(outlet => outlet.HotelUnitCode == normalizedUnitCode),
+                session => session.OutletId,
+                outlet => outlet.Id,
+                (session, outlet) => session.Id)
+            .CountAsync(cancellationToken);
+
+        if (openCashSessions + openPosSessions > 0)
+        {
+            return ApplicationResult<DailyClosingResponse>.Validation(
+                $"La journée ne peut pas être clôturée : {openCashSessions + openPosSessions} session(s) de caisse sont encore ouvertes pour cette unité. Clôturez-les d'abord.");
         }
 
         var now = DateTimeOffset.UtcNow;

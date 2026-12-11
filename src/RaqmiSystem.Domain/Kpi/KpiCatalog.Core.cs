@@ -331,6 +331,27 @@ public static partial class KpiCatalog
             [PermissionCatalog.TreasuryRead]),
 
         new KpiDefinition(
+            KpiCodes.CollectionRate,
+            "Taux d'encaissement",
+            "Taux enc.",
+            KpiCategory.Finance,
+            ModulePack.Finance,
+            "Part du chiffre d'affaires valide de la periode effectivement encaissee sur la meme "
+            + "periode. Un taux durablement bas signale du credit client non suivi ou des "
+            + "encaissements non saisis ; au-dessus de cent pour cent, la periode encaisse des "
+            + "ventes anterieures ou des arrhes.",
+            "Encaissements confirmes / Chiffre d'affaires valide x 100",
+            KpiUnit.Percentage,
+            KpiPolarity.HigherIsBetter,
+            KpiAggregation.RatioOfSums,
+            KpiRefreshTrigger.OnDemand | KpiRefreshTrigger.Daily | KpiRefreshTrigger.OnDailyClosing,
+            KpiSourceModule.Treasury,
+            "Numerateur : encaissements au statut Confirme dates dans la periode ; denominateur : "
+            + "recettes journalieres au statut Validee de la meme periode et du meme perimetre. "
+            + "Sans chiffre d'affaires valide, l'indicateur est indisponible, jamais zero.",
+            [PermissionCatalog.TreasuryRead, PermissionCatalog.RevenueRead]),
+
+        new KpiDefinition(
             KpiCodes.CashOut,
             "Decaissements",
             "Decaissements",

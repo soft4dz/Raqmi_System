@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Domain.Kpi;
 using RaqmiSystem.Domain.Revenue;
 
@@ -20,7 +21,7 @@ namespace RaqmiSystem.Application.Kpi;
 /// existe, mesure exactement le poids des gratuites. Le test
 /// <c>RevPar_equals_adr_times_sold_occupancy</c> epingle cette identite.
 ///
-/// LA CAPACITE. Les nuitees disponibles ne sont pas "chambres x jours" : ce sont les chambres
+/// LA CAPACITE. Les nuitées disponibles ne sont pas "chambres x jours" : ce sont les chambres
 /// ACTIVES, moins celles retirees de la vente cette nuit-la. Une chambre en travaux n'est pas
 /// une chambre vide, et la compter comme disponible ferait porter a l'exploitation la
 /// responsabilite d'un probleme technique.
@@ -28,17 +29,28 @@ namespace RaqmiSystem.Application.Kpi;
 public sealed class LodgingKpiCalculator
 {
     private const string NoCapacity =
-        "Aucune nuitee disponible sur la periode : l'unite n'a pas de chambre active, ou toutes "
+        "Aucune nuitée disponible sur la période : l'unité n'a pas de chambre active, ou toutes "
         + "ses chambres sont indisponibles.";
 
     private const string NoSoldNight =
-        "Aucune nuitee vendue sur la periode : le prix moyen n'a pas d'objet.";
+        "Aucune nuitée vendue sur la période : le prix moyen n'a pas d'objet.";
 
-    private const string NoStay = "Aucun sejour sur la periode.";
+    private const string NoStay = "Aucun séjour sur la période.";
 
-    private const string NoReservation = "Aucune reservation attendue sur la periode.";
+    private const string NoReservation = "Aucune réservation attendue sur la période.";
 
-    private const string NoGuestNight = "Aucune nuitee client sur la periode.";
+    private const string NoGuestNight = "Aucune nuitée client sur la période.";
+
+    private const string NoValidatedRevenue =
+        "Aucune recette validée sur la période alors que des chambres sont occupées : le revenu "
+        + "n'est pas encore connu, la valeur ne peut pas valoir zéro.";
+    // Miroir de NoValidatedRevenue : la recette d'hebergement est declaree mais aucun sejour
+    // n'occupe de chambre. Les sejours ne sont pas tenus dans l'hebergement (unite qui ne saisit
+    // que ses recettes, ou reservations pas encore reprises) : un taux de 0 % contredirait un
+    // RevPAR positif calcule sur la meme periode. Le taux n'est pas mesurable, il ne vaut pas zero.
+    private const string NoStayRecorded =
+        "Recette d'hébergement validée sur la période, mais aucun séjour enregistré dans "
+        + "l'hébergement : le taux d'occupation n'est pas mesurable.";
 
     public IEnumerable<KpiMeasure> Compute(KpiPeriod period, string? unitCode, KpiFactSet facts)
     {
@@ -62,6 +74,29 @@ public sealed class LodgingKpiCalculator
         var roomRevenue = validated.Sum(revenue => revenue.Accommodation);
         var totalRevenue = validated.Sum(revenue => revenue.Total);
 
+        // Les ratios de revenu rapportent des RECETTES VALIDEES a des NUITS. Les nuits sont
+        // connues des la reservation, les recettes seulement a la validation : sur un mois en
+        // cours, ou sur une journee pas encore validee, le numerateur s'arrete avant le
+        // denominateur et le ratio est mecaniquement sous-estime. Le moteur le dit au lieu de
+        // publier un prix moyen faux avec la mention "validé".
+        var hasActivity = occupiedNights > 0;
+        var missingRevenueDays = CountUnitDaysWithoutValidatedRevenue(period, activeRooms, validated);
+
+        KpiMeasure RevenueRatio(KpiMeasure measure)
+        {
+            if (validated.Length == 0 && hasActivity)
+            {
+                return KpiMeasure.Missing(measure.Code, unitCode, NoValidatedRevenue);
+            }
+
+            return missingRevenueDays == 0
+                ? measure
+                : measure.WithWarning(
+                    $"{missingRevenueDays} journée(s) d'unité sans recette validée sur la période "
+                    + "(non saisie, en attente de validation ou à venir) : leur revenu n'est pas "
+                    + "compté, la valeur est sous-estimée.");
+        }
+
         yield return KpiMeasure.Amount(KpiCodes.PhysicalRooms, unitCode, facts.Rooms.Count);
         yield return KpiMeasure.Amount(KpiCodes.RoomsAvailable, unitCode, availableNights);
         yield return KpiMeasure.Amount(KpiCodes.RoomsOutOfOrder, unitCode, unavailableNights);
@@ -70,20 +105,22 @@ public sealed class LodgingKpiCalculator
         yield return KpiMeasure.Amount(KpiCodes.RoomsSold, unitCode, soldNights);
         yield return KpiMeasure.Amount(KpiCodes.GuestNights, unitCode, guestNights);
 
-        yield return KpiMeasure.Ratio(
-            KpiCodes.OccupancyRate, unitCode, occupiedNights, availableNights, KpiMath.Percent, NoCapacity);
+        yield return occupiedNights == 0 && roomRevenue > 0m && availableNights > 0
+            ? KpiMeasure.Missing(KpiCodes.OccupancyRate, unitCode, NoStayRecorded)
+            : KpiMeasure.Ratio(
+                KpiCodes.OccupancyRate, unitCode, occupiedNights, availableNights, KpiMath.Percent, NoCapacity);
 
-        yield return KpiMeasure.Ratio(
-            KpiCodes.Adr, unitCode, roomRevenue, soldNights, KpiMath.Divide, NoSoldNight);
+        yield return RevenueRatio(KpiMeasure.Ratio(
+            KpiCodes.Adr, unitCode, roomRevenue, soldNights, KpiMath.Divide, NoSoldNight));
 
-        yield return KpiMeasure.Ratio(
-            KpiCodes.RevPar, unitCode, roomRevenue, availableNights, KpiMath.Divide, NoCapacity);
+        yield return RevenueRatio(KpiMeasure.Ratio(
+            KpiCodes.RevPar, unitCode, roomRevenue, availableNights, KpiMath.Divide, NoCapacity));
 
-        yield return KpiMeasure.Ratio(
-            KpiCodes.TRevPar, unitCode, totalRevenue, availableNights, KpiMath.Divide, NoCapacity);
+        yield return RevenueRatio(KpiMeasure.Ratio(
+            KpiCodes.TRevPar, unitCode, totalRevenue, availableNights, KpiMath.Divide, NoCapacity));
 
-        yield return KpiMeasure.Ratio(
-            KpiCodes.RevenuePerGuest, unitCode, totalRevenue, guestNights, KpiMath.Divide, NoGuestNight);
+        yield return RevenueRatio(KpiMeasure.Ratio(
+            KpiCodes.RevenuePerGuest, unitCode, totalRevenue, guestNights, KpiMath.Divide, NoGuestNight));
 
         foreach (var measure in ComputeStayMeasures(period, unitCode, facts))
         {
@@ -161,7 +198,7 @@ public sealed class LodgingKpiCalculator
             unitCode,
             leadTimeStays.Sum(stay => Math.Max(
                 0,
-                stay.ArrivalDate.DayNumber - DateOnly.FromDateTime(stay.CreatedAt.UtcDateTime).DayNumber)),
+                stay.ArrivalDate.DayNumber - BusinessClock.DateOf(stay.CreatedAt).DayNumber)),
             leadTimeStays.Length,
             KpiMath.Divide,
             NoReservation);
@@ -181,6 +218,36 @@ public sealed class LodgingKpiCalculator
     /// parce que deux blocages peuvent se chevaucher sur la meme chambre et que la soustraction
     /// retirerait alors deux fois la meme nuit.
     /// </summary>
+    /// <summary>
+    /// Les journees ou une unite qui a des chambres actives n'a pas de recette VALIDEE : non
+    /// saisie, soumise, rejetee, ou simplement pas encore arrivee. Compte unite par unite, jour
+    /// par jour : deux unites sans recette le meme jour font deux journees manquantes.
+    /// </summary>
+    private static int CountUnitDaysWithoutValidatedRevenue(
+        KpiPeriod period,
+        IReadOnlyCollection<KpiRoomFact> activeRooms,
+        IReadOnlyCollection<KpiRevenueFact> validated)
+    {
+        var units = activeRooms.Select(room => room.HotelUnitCode).Distinct().ToArray();
+        var covered = validated
+            .Select(revenue => (revenue.HotelUnitCode, revenue.BusinessDate))
+            .ToHashSet();
+        var missing = 0;
+
+        foreach (var unit in units)
+        {
+            for (var day = period.From; day <= period.To; day = day.AddDays(1))
+            {
+                if (!covered.Contains((unit, day)))
+                {
+                    missing++;
+                }
+            }
+        }
+
+        return missing;
+    }
+
     private static int CountAvailableNights(
         KpiPeriod period,
         IReadOnlyCollection<KpiRoomFact> activeRooms,

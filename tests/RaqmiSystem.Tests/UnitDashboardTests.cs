@@ -37,6 +37,11 @@ public sealed class UnitDashboardTests
         Assert.Equal(1, result.UnitsMissing);
         Assert.Equal(1, result.UnitsPendingValidation);
         Assert.Equal(draftRevenue.Total + submittedRevenue.Total + validatedRevenue.Total, result.GrandTotal);
+
+        // Seules les validées sont du réalisé ; les soumises sont du provisoire ; le brouillon
+        // n'entre dans aucun des deux.
+        Assert.Equal(validatedRevenue.Total, result.ValidatedTotal);
+        Assert.Equal(submittedRevenue.Total, result.SubmittedTotal);
         Assert.Equal(4, result.Units.Count);
 
         var missingRow = result.Units.Single(row => row.HotelUnitCode == missingUnit.Code);
@@ -55,6 +60,29 @@ public sealed class UnitDashboardTests
         var validatedRow = result.Units.Single(row => row.HotelUnitCode == validatedUnit.Code);
         Assert.Equal(DailyRevenueStatus.Validated, validatedRow.Status);
         Assert.NotNull(validatedRow.ValidatedAt);
+    }
+
+    [Fact]
+    public void A_rejected_entry_stays_in_the_entered_volume_but_is_neither_realised_nor_provisional()
+    {
+        var calculator = new UnitDashboardCalculator();
+
+        var rejectedUnit = new HotelUnit("EL-MANAR", "Hotel El Manar", HotelUnitType.Hotel, 1);
+        var validatedUnit = new HotelUnit("EL-MARSA", "Hotel El Marsa", HotelUnitType.Hotel, 2);
+
+        var rejected = new DailyRevenue(BusinessDate, rejectedUnit.Code, 500m, 0m, 0m, 0m);
+        rejected.Submit("controller", DateTimeOffset.UtcNow);
+        rejected.Reject("Montant hébergement à revoir.", "director", DateTimeOffset.UtcNow);
+
+        var validated = new DailyRevenue(BusinessDate, validatedUnit.Code, 300m, 0m, 0m, 0m);
+        validated.Submit("controller", DateTimeOffset.UtcNow);
+        validated.Validate("director", DateTimeOffset.UtcNow);
+
+        var result = calculator.Build(BusinessDate, [rejectedUnit, validatedUnit], [rejected, validated]);
+
+        Assert.Equal(rejected.Total + validated.Total, result.GrandTotal);
+        Assert.Equal(validated.Total, result.ValidatedTotal);
+        Assert.Equal(0m, result.SubmittedTotal);
     }
 
     [Fact]

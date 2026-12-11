@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -149,6 +150,26 @@ public sealed class UnitScopeEndpointFilterTests : IClassFixture<RaqmiApiFactory
             RaqmiApiFactory.JsonOptions);
 
         Assert.True(accepted.IsSuccessStatusCode, await accepted.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task The_daily_closing_of_a_unit_outside_the_scope_cannot_be_read_by_its_route()
+    {
+        // Le segment d'unite de cette route s'appelait unitCode : le filtre ne le lisait pas, et un
+        // compte restreint a FLTA lisait la cloture de FLTB.
+        using var client = await CreateAdminClientAsync("filter.closing", null, AllowedUnit);
+        var businessDate = BusinessClock.Today().ToString("yyyy-MM-dd");
+
+        var refused = await client.GetAsync($"/api/v1/closing/daily/{businessDate}/{ForbiddenUnit}");
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+
+        var error = await refused.Content.ReadFromJsonAsync<ApiError>(RaqmiApiFactory.JsonOptions);
+        Assert.Contains(ForbiddenUnit, error!.Message);
+
+        // Sa propre unite passe le filtre : aucune cloture n'existe ce jour-la, d'ou un 404 du
+        // service, jamais un 403.
+        var own = await client.GetAsync($"/api/v1/closing/daily/{businessDate}/{AllowedUnit}");
+        Assert.NotEqual(HttpStatusCode.Forbidden, own.StatusCode);
     }
 
     [Fact]

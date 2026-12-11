@@ -18,11 +18,13 @@ public partial class App : System.Windows.Application
     {
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
-        // Avant la premiere fenetre, et c'est une condition et non un confort : le theme
-        // remplace les entrees du dictionnaire de ressources, or une reference
-        // {StaticResource} deja resolue garde l'objet qu'elle a capture. Pose ici, aucune
-        // couleur n'a encore ete resolue, donc le theme choisi s'applique entierement.
-        // Voir l'en-tete de ThemeManager pour le detail du mecanisme.
+        // La culture de Windows, relevee avant toute preference de compte : c'est elle que le
+        // poste retrouve a la deconnexion (voir AccountPreferenceSession).
+        AccountPreferenceSession.CaptureStartupCulture();
+
+        // Avant la premiere fenetre : elle s'ouvre ainsi directement dans l'apparence choisie,
+        // sans eclair de l'autre. Une bascule en cours de session repeint ensuite tout a
+        // chaud (couleurs en DynamicResource, voir ThemeManager).
         ThemeManager.Appliquer(Resources, DesktopSettings.LoadApparence());
         ThemeManager.AppliquerDensite(Resources, DesktopSettings.LoadDensite());
 

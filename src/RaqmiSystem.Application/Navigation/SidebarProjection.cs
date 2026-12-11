@@ -1,21 +1,11 @@
 namespace RaqmiSystem.Application.Navigation;
 
 /// <summary>
-/// Une rangée de la barre latérale sous un en-tête de domaine : un libellé de section
-/// (<see cref="SidebarSectionRow"/>) ou un écran ouvrable (<see cref="SidebarScreenRow"/>).
-/// Le module d'origine est porté par chaque rangée : le client n'a pas à le retrouver.
+/// Une rangée de la barre latérale sous un en-tête de domaine : un écran ouvrable
+/// (<see cref="SidebarScreenRow"/>). Le module d'origine est porté par chaque rangée : le
+/// client n'a pas à le retrouver.
 /// </summary>
 public abstract record SidebarRow(ModuleNode Module);
-
-/// <summary>
-/// Libellé de section : le nom d'un module qui regroupe au moins deux écrans retenus. Il
-/// n'est pas cliquable ; il ne sert qu'à séparer (« DASHBOARDS » au-dessus des trois tableaux
-/// de bord). Un module à écran unique n'en produit jamais : son écran est rendu à plat.
-/// </summary>
-public sealed record SidebarSectionRow(ModuleNode Module) : SidebarRow(Module)
-{
-    public string Label => Module.Label;
-}
 
 /// <summary>
 /// Un écran ouvrable, à plat sous son domaine. <see cref="TabIndex"/> est garanti : la
@@ -81,9 +71,6 @@ public static class SidebarProjection
     /// <summary>Domaine épinglé en pied de panneau : on l'ouvre rarement, jamais dans le flux de la journée.</summary>
     public const string PinnedDomainId = "22";
 
-    /// <summary>Nombre d'écrans à partir duquel un module mérite un libellé de section.</summary>
-    public const int SectionLabelThreshold = 2;
-
     public static bool IsHome(string domainId) => string.Equals(domainId, HomeDomainId, StringComparison.Ordinal);
 
     public static bool IsPinned(string domainId) => string.Equals(domainId, PinnedDomainId, StringComparison.Ordinal);
@@ -131,8 +118,7 @@ public static class SidebarProjection
 
     /// <summary>
     /// Aplatit un domaine élagué en rangées : pour chaque module, ses écrans dans l'ordre de
-    /// l'arbre, précédés d'un libellé de section seulement si le module en retient au moins
-    /// <see cref="SectionLabelThreshold"/>. Le sous-module n'apparaît jamais : il vit dans le
+    /// l'arbre, à plat. Ni le module ni le sous-module n'apparaissent : ils vivent dans le
     /// fil d'Ariane. Un onglet n'est listé qu'une fois par domaine, même si l'arbre reçu garde
     /// des alias : une barre qui montrerait deux fois le même écran tromperait.
     /// </summary>
@@ -158,11 +144,6 @@ public static class SidebarProjection
             if (screens.Count == 0)
             {
                 continue;
-            }
-
-            if (screens.Count >= SectionLabelThreshold)
-            {
-                rows.Add(new SidebarSectionRow(module));
             }
 
             rows.AddRange(screens);

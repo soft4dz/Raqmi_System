@@ -33,6 +33,8 @@ namespace RaqmiSystem.Desktop.Views;
 public partial class WorkQueuesView : UserControl
 {
     private const int SettingsTab = 9;
+    private const int AccountSecurityTab = 54;
+    private const int AccountPreferencesTab = 55;
     private static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(5);
 
     private readonly ObservableCollection<HomeCardModel> overdueCards = [];
@@ -43,7 +45,13 @@ public partial class WorkQueuesView : UserControl
     private Func<IReadOnlySet<string>> grantedKeys = () => new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private Func<int, bool> canOpenModule = _ => false;
 
+    // « Mes favoris » du compte, poses par la fenetre (onglets, dans l'ordre choisi).
+    private IReadOnlyList<int> favoriteTabs = [];
+
     private string? stationUnitCode;
+
+    // Vrai quand l'unite vient de « Mes préférences » du compte, le poste n'en ayant aucune.
+    private bool unitFromAccount;
     private string? currencyLabel;
     private DateTimeOffset? lastLoadedUtc;
     private bool isLoading;
@@ -119,13 +127,18 @@ public partial class WorkQueuesView : UserControl
 
         try
         {
-            stationUnitCode = DesktopSettings.LoadStationUnitCode();
+            // Poste sans unite : l'unite par defaut du compte (« Mes préférences ») prend le
+            // relais. L'unite du POSTE reste prioritaire - un comptoir appartient a son hotel.
+            var stationCode = DesktopSettings.LoadStationUnitCode();
+            stationUnitCode = stationCode ?? AccountPreferenceSession.DefaultUnitCode;
+            unitFromAccount = stationCode is null && stationUnitCode is not null;
 
             var layout = HomeComposer.Compose(grantedKeys(), stationUnitCode is not null);
             var results = new HomeSourceResults();
             var cards = RenderSkeleton(layout);
 
             RefreshBanner(layout);
+            RefreshFavoriteScreens();
             RefreshRecentScreens();
             RefreshProductCard();
 
@@ -229,6 +242,9 @@ public partial class WorkQueuesView : UserControl
         BusinessDatePanel.Visibility = Visibility.Collapsed;
         UnitMissingBanner.Visibility = Visibility.Collapsed;
         FailedSourcesBanner.Visibility = Visibility.Collapsed;
+        FavoriteScreensPanel.Visibility = Visibility.Collapsed;
+        FavoriteScreensItemsControl.ItemsSource = null;
+        favoriteTabs = [];
         RecentScreensPanel.Visibility = Visibility.Collapsed;
         FreshnessTextBlock.Text = string.Empty;
 
@@ -383,14 +399,17 @@ public partial class WorkQueuesView : UserControl
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
 
-        row.Children.Add(new Ellipse
+        // Couleurs posees par reference au theme, jamais copiees : l'accueil suit une
+        // bascule clair / sombre sans etre reconstruit.
+        var dot = new Ellipse
         {
             Width = 8,
             Height = 8,
-            Fill = BandBrushKey(band),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0)
-        });
+        };
+        dot.SetResourceReference(Shape.FillProperty, BandBrushKey(band));
+        row.Children.Add(dot);
 
         var label = new TextBlock
         {
@@ -406,20 +425,22 @@ public partial class WorkQueuesView : UserControl
 
         if (cards.Count > 0)
         {
+            var pillText = new TextBlock
+            {
+                Text = FileCountLabel(cards.Count),
+                FontSize = 11
+            };
+            pillText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+
             var pill = new Border
             {
-                Background = TryFindResource("SurfaceSubtleBrush") as System.Windows.Media.Brush,
                 CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(8, 1, 8, 1),
                 Margin = new Thickness(10, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock
-                {
-                    Text = FileCountLabel(cards.Count),
-                    FontSize = 11,
-                    Foreground = TryFindResource("TextSecondaryBrush") as System.Windows.Media.Brush
-                }
+                Child = pillText
             };
+            pill.SetResourceReference(Border.BackgroundProperty, "SurfaceSubtleBrush");
 
             row.Children.Add(pill);
         }
@@ -440,11 +461,11 @@ public partial class WorkQueuesView : UserControl
         return row;
     }
 
-    private System.Windows.Media.Brush? BandBrushKey(HomeBand band) => band switch
+    private static string BandBrushKey(HomeBand band) => band switch
     {
-        HomeBand.Overdue => TryFindResource("StatusSubmittedForegroundBrush") as System.Windows.Media.Brush,
-        HomeBand.Today => TryFindResource("AccentBrush") as System.Windows.Media.Brush,
-        _ => TryFindResource("TextMutedBrush") as System.Windows.Media.Brush
+        HomeBand.Overdue => "StatusSubmittedForegroundBrush",
+        HomeBand.Today => "AccentBrush",
+        _ => "TextMutedBrush"
     };
 
     // Des files ont ete lues et le serveur n'a rien a signaler : la bande peut enfin le
@@ -481,9 +502,8 @@ public partial class WorkQueuesView : UserControl
             TextWrapping = TextWrapping.Wrap
         });
 
-        return new Border
+        var box = new Border
         {
-            BorderBrush = TryFindResource("PanelBorderBrush") as System.Windows.Media.Brush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(20, 18, 20, 18),
@@ -491,6 +511,8 @@ public partial class WorkQueuesView : UserControl
             IsHitTestVisible = false,
             Child = panel
         };
+        box.SetResourceReference(Border.BorderBrushProperty, "PanelBorderBrush");
+        return box;
     }
 
     // Apres projection seulement on sait DEUX choses : quelles cartes sont masquees (zero hors
@@ -635,8 +657,10 @@ public partial class WorkQueuesView : UserControl
         StationUnitPanel.Visibility = layout.ShowUnitLine ? Visibility.Visible : Visibility.Collapsed;
         StationUnitTextBlock.Text = stationUnitCode is null
             ? "Unité du poste : — non définie"
-            : $"Unité du poste : {stationUnitCode}";
-        ChangeStationUnitButton.Content = stationUnitCode is null ? "Définir" : "Changer";
+            : unitFromAccount
+                ? $"Unité par défaut de votre compte : {stationUnitCode}"
+                : $"Unité du poste : {stationUnitCode}";
+        ChangeStationUnitButton.Content = stationUnitCode is null || unitFromAccount ? "Définir" : "Changer";
 
         // Le reglage s'ecrit dans « Paramétrage global › Poste de travail », et nulle part
         // ailleurs : un bouton qui n'y mene pas serait une promesse creuse, et un second
@@ -721,8 +745,8 @@ public partial class WorkQueuesView : UserControl
     private void SetBusinessDatePill(string text, bool validated)
     {
         BusinessDatePillText.Text = text;
-        BusinessDatePill.Background = TryFindResource(validated ? "StatusValidatedBackgroundBrush" : "StatusSubmittedBackgroundBrush") as System.Windows.Media.Brush;
-        BusinessDatePillText.Foreground = TryFindResource(validated ? "StatusValidatedForegroundBrush" : "StatusSubmittedForegroundBrush") as System.Windows.Media.Brush;
+        BusinessDatePill.SetResourceReference(Border.BackgroundProperty, validated ? "StatusValidatedBackgroundBrush" : "StatusSubmittedBackgroundBrush");
+        BusinessDatePillText.SetResourceReference(TextBlock.ForegroundProperty, validated ? "StatusValidatedForegroundBrush" : "StatusSubmittedForegroundBrush");
     }
 
     private void RefreshSummary(HomeLayout layout, Dictionary<string, HomeCardModel> cards)
@@ -774,6 +798,27 @@ public partial class WorkQueuesView : UserControl
         FreshnessTextBlock.Text = lastLoadedUtc is null
             ? string.Empty
             : $"actualisé à {lastLoadedUtc.Value.ToLocalTime():HH:mm}";
+    }
+
+    // ================================= Mes favoris =================================
+
+    /// <summary>Les favoris du compte, dans leur ordre : la fenetre les pose a chaque changement.</summary>
+    public void ShowFavorites(IReadOnlyList<int> tabIndexes)
+    {
+        favoriteTabs = tabIndexes;
+        RefreshFavoriteScreens();
+    }
+
+    private void RefreshFavoriteScreens()
+    {
+        var favorites = favoriteTabs
+            .Where(canOpenModule)
+            .Select(BuildRecentScreen)
+            .Where(screen => screen is not null)
+            .ToList();
+
+        FavoriteScreensItemsControl.ItemsSource = favorites;
+        FavoriteScreensPanel.Visibility = favorites.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ============================ Derniers écrans ouverts ============================
@@ -843,9 +888,22 @@ public partial class WorkQueuesView : UserControl
 
     private void Profile_Click(object sender, RoutedEventArgs e) => NavigateRequested?.Invoke(SettingsTab);
 
-    private void Preferences_Click(object sender, RoutedEventArgs e) => NavigateRequested?.Invoke(SettingsTab);
+    // Les ecrans du compte quand le profil peut les ouvrir (cle de Mon espace, semee partout) ;
+    // sinon les chemins d'avant leur livraison : Parametrage global, la boite du mot de passe.
+    private void Preferences_Click(object sender, RoutedEventArgs e) =>
+        NavigateRequested?.Invoke(canOpenModule(AccountPreferencesTab) ? AccountPreferencesTab : SettingsTab);
 
-    private void Security_Click(object sender, RoutedEventArgs e) => ChangePasswordRequested?.Invoke();
+    private void Security_Click(object sender, RoutedEventArgs e)
+    {
+        if (canOpenModule(AccountSecurityTab))
+        {
+            NavigateRequested?.Invoke(AccountSecurityTab);
+        }
+        else
+        {
+            ChangePasswordRequested?.Invoke();
+        }
+    }
 
     private void OpenCatalog_Click(object sender, RoutedEventArgs e) => OpenCatalogRequested?.Invoke();
 

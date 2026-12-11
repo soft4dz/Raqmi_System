@@ -1,3 +1,4 @@
+using RaqmiSystem.Application.Common;
 using RaqmiSystem.Domain.Organization;
 using System.Globalization;
 using RaqmiSystem.Application.Revenue;
@@ -61,6 +62,7 @@ internal static class RevenueEndpoints
 
         revenue.MapGet("/dashboard", async (
             string? date,
+            System.Security.Claims.ClaimsPrincipal user,
             IDailyRevenueService service,
             CancellationToken cancellationToken) =>
         {
@@ -69,7 +71,8 @@ internal static class RevenueEndpoints
                 return Results.BadRequest(new ErrorResponse(error));
             }
 
-            var result = await service.GetUnitDashboardAsync(businessDate, cancellationToken);
+            // Restreint au perimetre d'unites de l'appelant (Mon Espace lit cette route).
+            var result = await service.GetUnitDashboardAsync(businessDate, cancellationToken, user.GetUnitScope());
             return Results.Ok(result);
         }).RequireAuthorization(PermissionCatalog.DashboardRead);
 
@@ -260,7 +263,7 @@ internal static class RevenueEndpoints
 
         if (string.IsNullOrWhiteSpace(date))
         {
-            businessDate = DateOnly.FromDateTime(DateTime.UtcNow);
+            businessDate = BusinessClock.Today();
             return true;
         }
 

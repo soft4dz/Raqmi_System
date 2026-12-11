@@ -1,4 +1,5 @@
 using System.Reflection;
+using RaqmiSystem.Application.Common;
 
 namespace RaqmiSystem.Desktop;
 
@@ -37,27 +38,16 @@ public static class StationIdentity
     /// </summary>
     public static string AppVersion => LazyAppVersion.Value;
 
-    private static string ResolveAppVersion()
-    {
-        var assembly = Assembly.GetExecutingAssembly();
+    /// <summary>
+    /// Version complete du client, SHA du commit compris quand la compilation l'a connu :
+    /// c'est elle que l'ecran affiche (barre de titre, Parametres).
+    /// </summary>
+    public static ProductVersion Product { get; } = ProductVersion.Of(Assembly.GetExecutingAssembly());
 
-        // On prefere la version informationnelle (qui porte le suffixe de build quand il existe)
-        // et on retombe sur la version d'assembly. Le suffixe de metadonnees ajoute par le SDK
-        // apres un '+' n'apporte rien a l'ecran et est retire.
-        var informational = assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
-            .InformationalVersion;
-
-        if (!string.IsNullOrWhiteSpace(informational))
-        {
-            var plus = informational.IndexOf('+');
-            var trimmed = plus > 0 ? informational[..plus] : informational;
-
-            return Shorten(trimmed);
-        }
-
-        return Shorten(assembly.GetName().Version?.ToString() ?? "inconnue");
-    }
+    // Version gravee depuis Directory.Build.props (voir ProductVersion) ; la metadonnee de build
+    // (SHA du commit, apres le '+') n'est pas transmise au serveur : la colonne est courte et le
+    // registre des postes compare des numeros de version, pas des commits.
+    private static string ResolveAppVersion() => Shorten(Product.Version);
 
     // La colonne serveur est bornee a 32 caracteres : on tronque ici plutot que de laisser le
     // serveur le faire, pour que l'ecran affiche exactement ce qui est stocke.

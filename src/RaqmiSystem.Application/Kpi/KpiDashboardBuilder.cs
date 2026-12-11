@@ -235,7 +235,7 @@ public sealed class KpiDashboardBuilder
                     strongest.Row.HotelUnitName,
                     strongest.Measure!.Value,
                     strongest.Measure.PreviousVariancePercent,
-                    $"Plus forte progression sur {definition.Name} par rapport a la periode equivalente un an plus tot."));
+                    $"Plus forte progression sur {definition.Name} par rapport à la période équivalente un an plus tôt."));
             }
 
             // Ecart budget : en valeur ABSOLUE. Un depassement et un manque de meme ampleur
@@ -257,7 +257,7 @@ public sealed class KpiDashboardBuilder
                     largest.Row.HotelUnitName,
                     largest.Measure!.Value,
                     largest.Measure.BudgetVarianceAmount,
-                    $"Plus fort ecart au budget sur {definition.Name}, a la hausse comme a la baisse."));
+                    $"Plus fort écart au budget sur {definition.Name}, à la hausse comme à la baisse."));
             }
         }
 
@@ -375,38 +375,38 @@ public sealed class KpiDashboardBuilder
     private static KpiBasis BuildBasis(KpiQuery query)
     {
         return new KpiBasis(
-            "Seules les recettes journalieres au statut Validee sont comptees ; brouillons, "
-            + "recettes soumises et rejetees n'en font pas partie.",
-            "Une nuitee est occupee quand un sejour tenant l'inventaire couvre la chambre cette "
-            + "nuit-la, gratuites comprises. Les nuitees disponibles sont les chambres actives "
-            + "moins les chambres retirees de la vente, nuit par nuit. L'ADR, lui, divise par les "
-            + "nuitees VENDUES : les gratuites en sont exclues.",
-            "Seules les factures au statut Emise, datees au plus tard a la fin de periode, sont "
-            + "dues ; leur age court depuis la date de facture, faute d'echeance dans le systeme.",
-            "Seuls les bulletins de paie valides comptent, et le cout retenu est le cout employeur "
-            + "complet imprime sur le bulletin. Un mois de paie que la periode touche compte en "
+            "Seules les recettes journalières au statut Validée sont comptées ; brouillons, "
+            + "recettes soumises et rejetées n'en font pas partie.",
+            "Une nuitée est occupée quand un séjour tenant l'inventaire couvre la chambre cette "
+            + "nuit-là, gratuites comprises. Les nuitées disponibles sont les chambres actives "
+            + "moins les chambres retirées de la vente, nuit par nuit. L'ADR, lui, divise par les "
+            + "nuitées VENDUES : les gratuites en sont exclues.",
+            "Seules les factures au statut Émise, datées au plus tard à la fin de période, sont "
+            + "dues ; leur âge court depuis la date de facture, faute d'échéance dans le système.",
+            "Seuls les bulletins de paie validés comptent, et le coût retenu est le coût employeur "
+            + "complet imprimé sur le bulletin. Un mois de paie que la période touche compte en "
             + "entier.",
-            "Le cout matiere est une SORTIE de stock valorisee, pas un achat : seuls les "
-            + "mouvements de consommation comptent. Une sortie sans cout unitaire est signalee "
-            + "comme donnee manquante, jamais comptee pour zero.",
-            "Le resultat d'exploitation est reconstruit sur les ecritures comptabilisees, selon le "
-            + "rattachement de comptes configure par l'etablissement. Sans ce rattachement, GOP, "
-            + "EBE et marges repondent \"donnee manquante\" plutot que d'afficher le resultat "
+            "Le coût matière est une SORTIE de stock valorisée, pas un achat : seuls les "
+            + "mouvements de consommation comptent. Une sortie sans coût unitaire est signalée "
+            + "comme donnée manquante, jamais comptée pour zéro.",
+            "Le résultat d'exploitation est reconstruit sur les écritures comptabilisées, selon le "
+            + "rattachement de comptes configuré par l'établissement. Sans ce rattachement, GOP, "
+            + "EBE et marges répondent \"donnée manquante\" plutôt que d'afficher le résultat "
             + "comptable complet sous le nom de GOP.",
             query.CompareToBudget
-                ? "L'objectif d'une periode est la somme des objectifs MENSUELS des plans "
-                    + "budgetaires figes que la periode touche, un mois partiellement couvert "
-                    + "comptant en entier. Le module Budget ne budgete que des recettes : les "
+                ? "L'objectif d'une période est la somme des objectifs MENSUELS des plans "
+                    + "budgétaires figés que la période touche, un mois partiellement couvert "
+                    + "comptant en entier. Le module Budget ne budgète que des recettes : les "
                     + "autres indicateurs n'ont pas de colonne budget, seulement un objectif "
                     + "saisi avec leurs seuils."
-                : "Comparaison au budget desactivee pour cette requete.",
-            "Un taux ne se moyenne jamais entre unites : la valeur du groupe est calculee "
-            + "directement sur les faits du groupe, ce qui equivaut a la somme des numerateurs "
-            + "divisee par la somme des denominateurs. Les indicateurs issus de la comptabilite "
-            + "et des ordres de paiement n'existent qu'au niveau groupe : ces donnees ne portent "
-            + "pas d'unite hoteliere.",
-            "Un indicateur sans valeur affiche un tiret et la raison, jamais un zero. Zero "
-            + "signifie \"mesure et nul\" ; l'absence de valeur signifie \"la question ne se pose "
-            + "pas\" ou \"il manque une donnee\", et les deux sont distingues.");
+                : "Comparaison au budget désactivée pour cette requête.",
+            "Un taux ne se moyenne jamais entre unités : la valeur du groupe est calculée "
+            + "directement sur les faits du groupe, ce qui équivaut à la somme des numérateurs "
+            + "divisée par la somme des dénominateurs. Les indicateurs issus de la comptabilité "
+            + "et des ordres de paiement n'existent qu'au niveau groupe : ces données ne portent "
+            + "pas d'unité hôtelière.",
+            "Un indicateur sans valeur affiche un tiret et la raison, jamais un zéro. Zéro "
+            + "signifie \"mesuré et nul\" ; l'absence de valeur signifie \"la question ne se pose "
+            + "pas\" ou \"il manque une donnée\", et les deux sont distingués.");
     }
 }

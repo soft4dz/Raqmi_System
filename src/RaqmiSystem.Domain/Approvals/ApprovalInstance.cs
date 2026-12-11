@@ -102,14 +102,21 @@ public sealed class ApprovalInstance : AuditableEntity
     /// <summary>
     /// Records the decision on the CURRENT step - callers never choose a step, which is what
     /// enforces the in-order rule. <paramref name="deciderRoles"/> are the system roles the
-    /// decider carries (from the authenticated principal's role claims).
+    /// decider carries (from the authenticated principal's role claims) - or, for a decision
+    /// taken by delegation, the role the delegation lends, with <paramref name="onBehalfOf"/>
+    /// naming the delegator.
+    ///
+    /// The one who opened the request never decides it (decision 4 of
+    /// docs/reorganisation/14): neither directly, nor as a delegate, nor through someone who
+    /// decides on their behalf - otherwise a single person could both ask and grant.
     /// </summary>
     public void Decide(
         string deciderUserName,
         IReadOnlyCollection<string> deciderRoles,
         bool approved,
         string? comment,
-        DateTimeOffset utcNow)
+        DateTimeOffset utcNow,
+        string? onBehalfOf = null)
     {
         ArgumentNullException.ThrowIfNull(deciderRoles);
 
@@ -121,6 +128,18 @@ public sealed class ApprovalInstance : AuditableEntity
 
         var currentStep = CurrentStep
             ?? throw new InvalidOperationException("This approval instance has no pending step left.");
+
+        if (IsOpenedBy(deciderUserName))
+        {
+            throw new InvalidOperationException(
+                "Vous avez ouvert cette demande : un autre décideur doit la valider, directement ou par délégation.");
+        }
+
+        if (IsOpenedBy(onBehalfOf))
+        {
+            throw new InvalidOperationException(
+                $"Cette demande a été ouverte par {CreatedBy} : elle ne peut pas être validée pour son compte.");
+        }
 
         if (!deciderRoles.Contains(currentStep.RequiredRole, StringComparer.OrdinalIgnoreCase))
         {
@@ -135,7 +154,8 @@ public sealed class ApprovalInstance : AuditableEntity
             deciderUserName,
             approved,
             comment,
-            utcNow));
+            utcNow,
+            onBehalfOf));
 
         if (!approved)
         {
@@ -150,6 +170,18 @@ public sealed class ApprovalInstance : AuditableEntity
         {
             Close(ApprovalInstanceStatus.Approved, deciderUserName, utcNow);
         }
+    }
+
+    /// <summary>
+    /// Is this account the one that opened the request? Compared without case, like every
+    /// user name of the system. An instance opened by the system itself (no human author)
+    /// excludes no one.
+    /// </summary>
+    public bool IsOpenedBy(string? userName)
+    {
+        return !string.IsNullOrWhiteSpace(userName)
+            && !string.Equals(CreatedBy, "system", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(CreatedBy, userName.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     private void Close(ApprovalInstanceStatus finalStatus, string userName, DateTimeOffset utcNow)

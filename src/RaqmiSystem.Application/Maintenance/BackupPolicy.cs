@@ -19,6 +19,24 @@ public static class BackupPolicy
     public static readonly TimeSpan OverdueThreshold = TimeSpan.FromHours(26);
 
     /// <summary>
+    /// Duree maximale accordee a pg_dump par le serveur. Genereuse : un dump local de la base
+    /// pilote se compte en secondes, mais une base devenue volumineuse ou un disque lent ne doivent
+    /// pas transformer une sauvegarde legitime en echec. Au-dela, le processus est tue et le
+    /// fichier partiel supprime.
+    /// </summary>
+    public static readonly TimeSpan DumpTimeout = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// Delai d'attente du poste client sur POST /maintenance/backups/trigger : la duree du dump
+    /// plus deux minutes (demarrage de pg_dump, renommage, audit, aller-retour reseau). Le poste
+    /// doit attendre AU MOINS aussi longtemps que le serveur travaille : s'il abandonne avant, la
+    /// requete est coupee, le serveur voit l'annulation, tue pg_dump et supprime le fichier - une
+    /// sauvegarde legitime de plus de 30 s (delai general du client) n'aboutissait donc jamais
+    /// depuis l'ecran. Ce delai s'applique a CET appel seulement ; les autres gardent le leur.
+    /// </summary>
+    public static readonly TimeSpan TriggerRequestTimeout = DumpTimeout + TimeSpan.FromMinutes(2);
+
+    /// <summary>
     /// Les trois sous-dossiers de retention crees par les scripts serveur, dans l'ordre
     /// de frequence. Les noms sont ceux des dossiers sur disque, jamais traduits ici :
     /// la traduction est une affaire d'affichage.

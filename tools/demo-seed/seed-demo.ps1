@@ -75,6 +75,15 @@ function Get-RandomInt {
     return $script:Random.Next($Minimum, $Maximum + 1)
 }
 
+# Identifiants a 10 chiffres ou plus (NIN, securite sociale, compte bancaire) : ils debordent un
+# Int32, donc Get-RandomInt ne peut pas les tirer. On les compose chiffre par chiffre.
+function Get-RandomDigits {
+    param([int]$Length)
+    $digits = (Get-RandomInt 1 9).ToString()
+    for ($index = 1; $index -lt $Length; $index++) { $digits += (Get-RandomInt 0 9).ToString() }
+    return $digits
+}
+
 function Get-RandomPick {
     param([object[]]$Values)
     return $Values[$script:Random.Next(0, $Values.Length)]
@@ -118,12 +127,21 @@ function Invoke-Api {
                 -Body $bytes -ContentType 'application/json; charset=utf-8' -TimeoutSec 90
         }
 
+        if ($Method -eq 'POST' -or $Method -eq 'PUT') {
+            # Sans -ContentType, PowerShell 5.1 envoie un POST vide en
+            # application/x-www-form-urlencoded : les actions a corps facultatif (emettre ou payer
+            # une facture) repondent 415, et le jeu laissait toutes ses factures en brouillon.
+            return Invoke-RestMethod -Method $Method -Uri $uri -Headers $headers `
+                -ContentType 'application/json; charset=utf-8' -TimeoutSec 90
+        }
+
         return Invoke-RestMethod -Method $Method -Uri $uri -Headers $headers -TimeoutSec 90
     }
     catch {
         $script:Failures++
 
-        if (-not $Quiet) {
+        # RAQMI_SEED_SHOW_QUIET=1 affiche aussi les refus des appels -Quiet (diagnostic du jeu).
+        if (-not $Quiet -or $env:RAQMI_SEED_SHOW_QUIET -eq '1') {
             $detail = ''
             try {
                 $response = $_.Exception.Response

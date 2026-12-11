@@ -33,8 +33,8 @@ public sealed class KpiEngine
     private readonly GuestExperienceKpiCalculator guestExperience = new();
 
     private const string GroupOnlyReason =
-        "Indicateur disponible au niveau groupe uniquement : sa donnee source ne porte pas "
-        + "d'unite hoteliere dans Raqmi System.";
+        "Indicateur disponible au niveau groupe uniquement : sa donnée source ne porte pas "
+        + "d'unité hôtelière dans Raqmi System.";
 
     public KpiComputation Compute(
         KpiPeriod period,
@@ -59,7 +59,7 @@ public sealed class KpiEngine
 
     /// <summary>
     /// Toutes les mesures d'un perimetre : celles que les calculateurs produisent, puis les
-    /// mesures "sans objet" de tout ce que le catalogue declare et que ce perimetre ne peut pas
+    /// mesures "sans objet" de tout ce que le catalogue declare et que ce périmètre ne peut pas
     /// rendre. Renvoie la capacite du perimetre, que l'appelant conserve pour le groupe.
     ///
     /// L'hebergement est calcule EN PREMIER et sa capacite est pretee aux autres familles : le
@@ -115,7 +115,7 @@ public sealed class KpiEngine
         if (definition.Availability == KpiAvailability.AwaitingSource)
         {
             return definition.MissingSource
-                ?? "La donnee source de cet indicateur n'existe pas encore dans Raqmi System.";
+                ?? "La donnée source de cet indicateur n'existe pas encore dans Raqmi System.";
         }
 
         if (definition.ScopeLevel == KpiScopeLevel.GroupOnly && unitCode is not null)
@@ -123,7 +123,7 @@ public sealed class KpiEngine
             return GroupOnlyReason;
         }
 
-        return "Cet indicateur n'a pas ete calcule sur ce perimetre.";
+        return "Cet indicateur n'a pas été calculé sur ce périmètre.";
     }
 
     /// <summary>

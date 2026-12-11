@@ -61,8 +61,11 @@ public sealed class EventBookingConfiguration : IEntityTypeConfiguration<EventBo
         // decalage a porter. Ce choix rend aussi la comparaison traduisible par le fournisseur
         // SQLite du harnais de test, qui refuse de comparer un DateTimeOffset - or c'est exactement
         // sur ces deux colonnes que le garde anti-double-reservation compare.
-        builder.Property(booking => booking.OccupiedFrom).HasColumnName("occupied_from").IsRequired();
-        builder.Property(booking => booking.OccupiedTo).HasColumnName("occupied_to").IsRequired();
+        // Heure murale de l'hotel (DateTime sans fuseau, voir EventBooking) : colonne sans fuseau.
+        // En timestamptz, Npgsql refusait d'ecrire un DateTime Unspecified et toute creation
+        // d'evenement tombait en 500 sur PostgreSQL.
+        builder.Property(booking => booking.OccupiedFrom).HasColumnName("occupied_from").HasColumnType("timestamp without time zone").IsRequired();
+        builder.Property(booking => booking.OccupiedTo).HasColumnName("occupied_to").HasColumnType("timestamp without time zone").IsRequired();
 
         builder.Property(booking => booking.SetupStyle)
             .HasColumnName("setup_style")

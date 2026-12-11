@@ -24,6 +24,8 @@ public sealed class DocumentService(
 {
     public const string InvoiceRenderedAuditAction = "documents.invoice.rendered";
 
+    public const string CreditNoteRenderedAuditAction = "documents.credit_note.rendered";
+
     public async Task<ApplicationResult<DocumentContentResponse>> GetInvoiceDocumentAsync(
         Guid invoiceId,
         OperationContext context,
@@ -80,29 +82,125 @@ public sealed class DocumentService(
                 "Un brouillon n'a pas de document legal : la facture doit d'abord etre emise.");
         }
 
-        var archived = await archive.FindAsync(DocumentType.Invoice, invoice.Number, cancellationToken);
+        return await ServeOrRenderAsync(
+            DocumentType.Invoice,
+            invoice.Number,
+            InvoiceRenderedAuditAction,
+            invoiceId,
+            async () =>
+            {
+                // Premier rendu. La fiche client peut manquer (client desactive, code orphelin) :
+                // le document s'imprime alors avec la raison sociale figee sur la facture et sans
+                // adresse, plutot que de refuser une piece legale deja emise.
+                var customerResult = await billingService.GetCustomerAsync(invoice.CustomerCode, cancellationToken);
+                var settings = await applicationSettingsService.GetAsync(cancellationToken);
+
+                return InvoiceDocumentModelBuilder.Build(
+                    invoice,
+                    customerResult.Succeeded ? customerResult.Value : null,
+                    settings);
+            },
+            context,
+            cancellationToken);
+    }
+
+    public async Task<ApplicationResult<DocumentContentResponse>> GetCreditNoteDocumentAsync(
+        Guid creditNoteId,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
+        var result = await GetOrRenderCreditNoteDocumentAsync(creditNoteId, context, cancellationToken);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            return Propagate<DocumentContentResponse>(result);
+        }
+
+        return ApplicationResult<DocumentContentResponse>.Success(
+            new DocumentContentResponse(DocumentMetadataResponse.From(result.Value), result.Value.Content));
+    }
+
+    public async Task<ApplicationResult<DocumentMetadataResponse>> GetCreditNoteDocumentMetadataAsync(
+        Guid creditNoteId,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
+        var result = await GetOrRenderCreditNoteDocumentAsync(creditNoteId, context, cancellationToken);
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            return Propagate<DocumentMetadataResponse>(result);
+        }
+
+        return ApplicationResult<DocumentMetadataResponse>.Success(DocumentMetadataResponse.From(result.Value));
+    }
+
+    /// <summary>
+    /// La facture d'avoir : meme chaine que la facture (lue par IBillingService, archivee sous son
+    /// numero AV-..., jamais re-rendue), meme gabarit avec le titre « FACTURE D'AVOIR ». Un avoir
+    /// est emis des sa creation : il a toujours un document.
+    /// </summary>
+    private async Task<ApplicationResult<RenderedDocument>> GetOrRenderCreditNoteDocumentAsync(
+        Guid creditNoteId,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var creditNoteResult = await billingService.GetCreditNoteAsync(creditNoteId, cancellationToken);
+
+        if (!creditNoteResult.Succeeded || creditNoteResult.Value is null)
+        {
+            return ApplicationResult<RenderedDocument>.NotFound(creditNoteResult.Error ?? "La facture d'avoir est introuvable.");
+        }
+
+        var creditNote = creditNoteResult.Value;
+
+        return await ServeOrRenderAsync(
+            DocumentType.CreditNote,
+            creditNote.Number,
+            CreditNoteRenderedAuditAction,
+            creditNoteId,
+            async () =>
+            {
+                var customerResult = await billingService.GetCustomerAsync(creditNote.CustomerCode, cancellationToken);
+                var settings = await applicationSettingsService.GetAsync(cancellationToken);
+
+                return InvoiceDocumentModelBuilder.BuildCreditNote(
+                    creditNote,
+                    customerResult.Succeeded ? customerResult.Value : null,
+                    settings);
+            },
+            context,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// L'archive si elle existe ; sinon rendu, archivage et audit de la remise. Commun a la facture
+    /// et a l'avoir : seuls le type, la reference et le modele changent.
+    /// </summary>
+    private async Task<ApplicationResult<RenderedDocument>> ServeOrRenderAsync(
+        DocumentType type,
+        string reference,
+        string auditAction,
+        Guid sourceId,
+        Func<Task<InvoiceDocumentModel>> buildModel,
+        OperationContext context,
+        CancellationToken cancellationToken)
+    {
+        var archived = await archive.FindAsync(type, reference, cancellationToken);
 
         if (archived is not null)
         {
             return ApplicationResult<RenderedDocument>.Success(archived);
         }
 
-        // Premier rendu. La fiche client peut manquer (client desactive, code orphelin) : le
-        // document s'imprime alors avec la raison sociale figee sur la facture et sans adresse,
-        // plutot que de refuser une piece legale deja emise.
-        var customerResult = await billingService.GetCustomerAsync(invoice.CustomerCode, cancellationToken);
-        var settings = await applicationSettingsService.GetAsync(cancellationToken);
-
-        var model = InvoiceDocumentModelBuilder.Build(
-            invoice,
-            customerResult.Succeeded ? customerResult.Value : null,
-            settings);
-
+        var model = await buildModel();
         var content = invoiceRenderer.Render(model);
 
         var rendered = RenderedDocument.Create(
-            DocumentType.Invoice,
-            invoice.Number,
+            type,
+            reference,
             invoiceRenderer.TemplateVersion,
             content,
             context.UserName,
@@ -114,22 +212,33 @@ public sealed class DocumentService(
         // ecrit gagne) n'a rien produit de durable et ne doit pas apparaitre comme une remise.
         if (ReferenceEquals(stored, rendered))
         {
+            object details = type == DocumentType.Invoice
+                ? new
+                {
+                    invoiceId = sourceId,
+                    number = reference,
+                    sha256 = stored.Sha256,
+                    templateVersion = stored.TemplateVersion,
+                    sizeBytes = stored.SizeBytes
+                }
+                : new
+                {
+                    creditNoteId = sourceId,
+                    number = reference,
+                    sha256 = stored.Sha256,
+                    templateVersion = stored.TemplateVersion,
+                    sizeBytes = stored.SizeBytes
+                };
+
             await auditLogWriter.WriteAsync(
                 new AuditLogEntry(
                     context.UserId,
                     context.UserName,
-                    InvoiceRenderedAuditAction,
+                    auditAction,
                     nameof(RenderedDocument),
                     stored.Id.ToString(),
                     context.IpAddress,
-                    JsonSerializer.Serialize(new
-                    {
-                        invoiceId,
-                        number = invoice.Number,
-                        sha256 = stored.Sha256,
-                        templateVersion = stored.TemplateVersion,
-                        sizeBytes = stored.SizeBytes
-                    })),
+                    JsonSerializer.Serialize(details)),
                 cancellationToken);
         }
 

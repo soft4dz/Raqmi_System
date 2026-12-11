@@ -196,10 +196,14 @@ public sealed class WithholdingTaxEntry : AuditableEntity
     public decimal MontantRetenu { get; private set; }
     public DateOnly Date { get; private set; }
 
-    /// <summary>Single source of truth for the calculation: round(baseHt x rate) / 100.</summary>
+    /// <summary>
+    /// Single source of truth for the calculation: round(baseHt x rate / 100) to the centime.
+    /// The division comes BEFORE the rounding: rounding first then dividing by 100 left up to four
+    /// decimals (33.33 x 15 % gave 4.9995 instead of 5.00), a figure no payslip or G50 can carry.
+    /// </summary>
     public static decimal ComputeAmount(decimal baseHt, decimal rate)
     {
-        return Math.Round(baseHt * rate, 2, MidpointRounding.AwayFromZero) / 100m;
+        return Math.Round(baseHt * rate / 100m, 2, MidpointRounding.AwayFromZero);
     }
 }
 

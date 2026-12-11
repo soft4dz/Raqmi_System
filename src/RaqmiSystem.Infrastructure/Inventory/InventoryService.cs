@@ -1167,7 +1167,7 @@ public sealed class InventoryService(
                 movements.Add(StockMovement.PurchaseEntry(
                     request.WarehouseCode,
                     line.ItemCode,
-                    DateOnly.FromDateTime(DateTime.UtcNow),
+                    BusinessClock.Today(),
                     line.Quantity,
                     line.UnitCost,
                     request.Reference,
@@ -1280,7 +1280,7 @@ public sealed class InventoryService(
                 movements.Add(StockMovement.Sale(
                     request.WarehouseCode,
                     line.ItemCode,
-                    DateOnly.FromDateTime(DateTime.UtcNow),
+                    BusinessClock.Today(),
                     line.Quantity,
                     request.Reference));
             }

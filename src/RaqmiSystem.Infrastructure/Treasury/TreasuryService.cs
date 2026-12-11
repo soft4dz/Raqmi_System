@@ -1,9 +1,11 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using RaqmiSystem.Application.Approvals;
 using RaqmiSystem.Application.Common;
 using RaqmiSystem.Application.Security;
 using RaqmiSystem.Application.Treasury;
 using RaqmiSystem.Domain.Approvals;
+using RaqmiSystem.Domain.Billing;
 using RaqmiSystem.Domain.Organization;
 using RaqmiSystem.Domain.Treasury;
 using RaqmiSystem.Infrastructure.Persistence;
@@ -234,7 +236,8 @@ public sealed class TreasuryService(
     public async Task<ApplicationResult<CashReceiptResponse>> CreateReceiptAsync(
         CreateCashReceiptRequest request,
         OperationContext context,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        CashSessionPolicy cashSessionPolicy = CashSessionPolicy.CashierSession)
     {
         var unitCheck = await CheckHotelUnitAsync<CashReceiptResponse>(request.HotelUnitCode, cancellationToken);
 
@@ -248,6 +251,26 @@ public sealed class TreasuryService(
         if (accountCheck is not null)
         {
             return accountCheck;
+        }
+
+        // P1-13 : la session de caisse de celui qui encaisse. Refus en especes sans elle dans
+        // une unite sous controle de caisse ; rattachement de tout mode quand elle est ouverte.
+        CashSession? cashSession = null;
+
+        if (cashSessionPolicy == CashSessionPolicy.CashierSession)
+        {
+            var (resolved, sessionError) = await new CashSessionGuard(dbContext).ResolveAsync(
+                request.HotelUnitCode,
+                request.Method,
+                context.UserName,
+                cancellationToken);
+
+            if (sessionError is not null)
+            {
+                return ApplicationResult<CashReceiptResponse>.Validation(sessionError);
+            }
+
+            cashSession = resolved;
         }
 
         CashReceipt receipt;
@@ -269,20 +292,45 @@ public sealed class TreasuryService(
         }
 
         receipt.MarkCreated(context.UserName, DateTimeOffset.UtcNow);
+
+        if (cashSession is not null)
+        {
+            receipt.AttachToCashSession(cashSession.Id);
+            cashSession.Touch();
+        }
+
         dbContext.Set<CashReceipt>().Add(receipt);
 
-        await WriteAuditAsync(
-            "finance.cash_receipt.created",
-            CashReceiptEntityName,
-            receipt.Id,
-            context,
-            new { receipt.ReceiptDate, receipt.HotelUnitCode, Method = receipt.Method.ToString(), receipt.Amount },
-            cancellationToken);
+        try
+        {
+            await WriteAuditAsync(
+                "finance.cash_receipt.created",
+                CashReceiptEntityName,
+                receipt.Id,
+                context,
+                new { receipt.ReceiptDate, receipt.HotelUnitCode, Method = receipt.Method.ToString(), receipt.Amount, receipt.CashSessionId },
+                cancellationToken);
 
-        await SaveAsync(cancellationToken);
+            await SaveAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return CashSessionMoved();
+        }
 
         return ApplicationResult<CashReceiptResponse>.Success(
             await MapWithUnitNameAsync(receipt, cancellationToken));
+    }
+
+    /// <summary>
+    /// La session de caisse a change pendant l'operation (cloture concurrente, autre
+    /// encaissement) : le jeton de concurrence a refuse l'ecriture, rien n'est enregistre.
+    /// </summary>
+    private ApplicationResult<CashReceiptResponse> CashSessionMoved()
+    {
+        dbContext.ChangeTracker.Clear();
+        return ApplicationResult<CashReceiptResponse>.Conflict(
+            "La session de caisse vient d'être modifiée (clôture ou autre encaissement simultané) : rien n'a été écrit, recommencez.");
     }
 
     public async Task<ApplicationResult<CashReceiptResponse>> UpdateReceiptAsync(
@@ -318,6 +366,39 @@ public sealed class TreasuryService(
             return accountCheck;
         }
 
+        // P1-13 : un brouillon rattache reste dans sa session (ouverte, meme unite) ; un brouillon
+        // libre suit la regle d'un nouvel encaissement avec ses nouvelles valeurs.
+        var guard = new CashSessionGuard(dbContext);
+        var (cashSession, attachedError) = await guard.LoadAttachedAsync(receipt.CashSessionId, cancellationToken);
+
+        if (attachedError is not null)
+        {
+            return ApplicationResult<CashReceiptResponse>.Validation(attachedError);
+        }
+
+        if (cashSession is not null
+            && !string.Equals(cashSession.HotelUnitCode, request.HotelUnitCode.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return ApplicationResult<CashReceiptResponse>.Validation(
+                "Cet encaissement appartient à une session de caisse de l'unité " + cashSession.HotelUnitCode + " : il ne change pas d'unité.");
+        }
+
+        if (receipt.CashSessionId is null)
+        {
+            var (resolved, sessionError) = await guard.ResolveAsync(
+                request.HotelUnitCode,
+                request.Method,
+                context.UserName,
+                cancellationToken);
+
+            if (sessionError is not null)
+            {
+                return ApplicationResult<CashReceiptResponse>.Validation(sessionError);
+            }
+
+            cashSession = resolved;
+        }
+
         try
         {
             receipt.Update(
@@ -336,15 +417,28 @@ public sealed class TreasuryService(
 
         receipt.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
 
-        await WriteAuditAsync(
-            "finance.cash_receipt.updated",
-            CashReceiptEntityName,
-            receipt.Id,
-            context,
-            new { receipt.ReceiptDate, receipt.HotelUnitCode, Method = receipt.Method.ToString(), receipt.Amount },
-            cancellationToken);
+        if (cashSession is not null)
+        {
+            receipt.AttachToCashSession(cashSession.Id);
+            cashSession.Touch();
+        }
 
-        await SaveAsync(cancellationToken);
+        try
+        {
+            await WriteAuditAsync(
+                "finance.cash_receipt.updated",
+                CashReceiptEntityName,
+                receipt.Id,
+                context,
+                new { receipt.ReceiptDate, receipt.HotelUnitCode, Method = receipt.Method.ToString(), receipt.Amount, receipt.CashSessionId },
+                cancellationToken);
+
+            await SaveAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return CashSessionMoved();
+        }
 
         return ApplicationResult<CashReceiptResponse>.Success(
             await MapWithUnitNameAsync(receipt, cancellationToken));
@@ -363,18 +457,119 @@ public sealed class TreasuryService(
             cancellationToken);
     }
 
+    /// <summary>
+    /// Annule un encaissement. S'il soldait une facture (reglement par la facturation), la
+    /// facture redevient Emise dans la MEME transaction : sans cela elle restait Payee sans
+    /// argent en face, hors de la balance agee, et l'encaissement disparaissait de la synthese.
+    /// Serializable, comme le reglement : une annulation et un reglement concurrents de la meme
+    /// facture ne peuvent pas aboutir tous les deux.
+    /// </summary>
     public async Task<ApplicationResult<CashReceiptResponse>> CancelReceiptAsync(
         Guid id,
         CancelCashReceiptRequest request,
         OperationContext context,
         CancellationToken cancellationToken)
     {
-        return await ChangeReceiptStatusAsync(
-            id,
-            context,
-            "finance.cash_receipt.cancelled",
-            receipt => receipt.Cancel(request.Reason, context.UserName, DateTimeOffset.UtcNow),
-            cancellationToken);
+        try
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+            var receipt = await dbContext.Set<CashReceipt>()
+                .SingleOrDefaultAsync(current => current.Id == id, cancellationToken);
+
+            if (receipt is null)
+            {
+                return ApplicationResult<CashReceiptResponse>.NotFound("Cash receipt was not found.");
+            }
+
+            // P1-13 : un encaissement d'une session de caisse close est fige avec elle ; dans une
+            // session ouverte, son annulation « touche » la session (comptage en cours).
+            var (cashSession, sessionError) = await new CashSessionGuard(dbContext)
+                .LoadAttachedAsync(receipt.CashSessionId, cancellationToken);
+
+            if (sessionError is not null)
+            {
+                return ApplicationResult<CashReceiptResponse>.Validation(sessionError);
+            }
+
+            var now = DateTimeOffset.UtcNow;
+
+            try
+            {
+                receipt.Cancel(request.Reason, context.UserName, now);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return ApplicationResult<CashReceiptResponse>.Validation(ex.Message);
+            }
+
+            receipt.MarkUpdated(context.UserName, now);
+            cashSession?.Touch();
+
+            var settledInvoice = await dbContext.Set<Invoice>()
+                .SingleOrDefaultAsync(invoice => invoice.CashReceiptId == receipt.Id, cancellationToken);
+
+            if (settledInvoice is not null)
+            {
+                try
+                {
+                    settledInvoice.ReopenAfterReceiptCancelled(receipt.Id);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    return ApplicationResult<CashReceiptResponse>.Validation(ex.Message);
+                }
+
+                settledInvoice.MarkUpdated(context.UserName, now);
+
+                await WriteAuditAsync(
+                    "finance.invoice.reopened",
+                    "finance.invoices",
+                    settledInvoice.Id,
+                    context,
+                    new
+                    {
+                        settledInvoice.Number,
+                        Status = settledInvoice.Status.ToString(),
+                        CancelledReceiptId = receipt.Id,
+                        receipt.CancelReason
+                    },
+                    cancellationToken);
+            }
+
+            await WriteAuditAsync(
+                "finance.cash_receipt.cancelled",
+                CashReceiptEntityName,
+                receipt.Id,
+                context,
+                new
+                {
+                    receipt.ReceiptDate,
+                    receipt.HotelUnitCode,
+                    receipt.Amount,
+                    Status = receipt.Status.ToString(),
+                    receipt.CancelReason,
+                    ReopenedInvoiceId = settledInvoice?.Id
+                },
+                cancellationToken);
+
+            await SaveAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return ApplicationResult<CashReceiptResponse>.Success(
+                await MapWithUnitNameAsync(receipt, cancellationToken));
+        }
+        catch (Exception ex) when (ex.IsSerializationFailure())
+        {
+            return ApplicationResult<CashReceiptResponse>.Conflict(
+                "Cet encaissement ou sa facture a ete modifie par une operation concurrente : rien n'a ete ecrit, recommencez.");
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return CashSessionMoved();
+        }
     }
 
     public async Task<ApplicationResult<CashReceiptSummaryResponse>> GetReceiptSummaryAsync(
@@ -637,6 +832,15 @@ public sealed class TreasuryService(
             return ApplicationResult<CashReceiptResponse>.NotFound("Cash receipt was not found.");
         }
 
+        // P1-13 : confirmer un brouillon d'une session close changerait un comptage fige.
+        var (cashSession, sessionError) = await new CashSessionGuard(dbContext)
+            .LoadAttachedAsync(receipt.CashSessionId, cancellationToken);
+
+        if (sessionError is not null)
+        {
+            return ApplicationResult<CashReceiptResponse>.Validation(sessionError);
+        }
+
         try
         {
             change(receipt);
@@ -648,15 +852,24 @@ public sealed class TreasuryService(
 
         receipt.MarkUpdated(context.UserName, DateTimeOffset.UtcNow);
 
-        await WriteAuditAsync(
-            auditAction,
-            CashReceiptEntityName,
-            receipt.Id,
-            context,
-            new { receipt.ReceiptDate, receipt.HotelUnitCode, receipt.Amount, Status = receipt.Status.ToString(), receipt.CancelReason },
-            cancellationToken);
+        cashSession?.Touch();
 
-        await SaveAsync(cancellationToken);
+        try
+        {
+            await WriteAuditAsync(
+                auditAction,
+                CashReceiptEntityName,
+                receipt.Id,
+                context,
+                new { receipt.ReceiptDate, receipt.HotelUnitCode, receipt.Amount, Status = receipt.Status.ToString(), receipt.CancelReason },
+                cancellationToken);
+
+            await SaveAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return CashSessionMoved();
+        }
 
         return ApplicationResult<CashReceiptResponse>.Success(
             await MapWithUnitNameAsync(receipt, cancellationToken));

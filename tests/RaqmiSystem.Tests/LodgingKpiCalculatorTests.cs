@@ -196,6 +196,58 @@ public sealed class LodgingKpiCalculatorTests
     }
 
     [Fact]
+    public void Revenue_ratios_are_unknown_not_zero_while_no_revenue_is_validated()
+    {
+        // Des chambres occupees, une recette seulement soumise : le prix moyen n'est pas zero,
+        // il n'est pas encore connu.
+        var facts = Facts(
+            rooms: Rooms(2),
+            stays: [Stay(0, Jan1, Jan1.AddDays(2))],
+            revenues: [Revenue(Jan1, accommodation: 900m, status: DailyRevenueStatus.Submitted)]);
+
+        var measures = Compute(facts, KpiPeriod.Create(Jan1, Jan1));
+
+        Assert.Equal(1m, measures[KpiCodes.RoomsSold].Value);
+        Assert.Null(measures[KpiCodes.Adr].Value);
+        Assert.Equal(KpiQuality.MissingData, measures[KpiCodes.Adr].Quality);
+        Assert.Null(measures[KpiCodes.RevPar].Value);
+        Assert.Null(measures[KpiCodes.TRevPar].Value);
+        Assert.Null(measures[KpiCodes.RevenuePerGuest].Value);
+    }
+
+    [Fact]
+    public void Revenue_ratios_are_partial_and_say_how_many_days_lack_a_validated_revenue()
+    {
+        // Deux nuits vendues, une seule journee validee : l'ADR vaut 500 sur ce qui est connu,
+        // et il le dit.
+        var facts = Facts(
+            rooms: Rooms(1),
+            stays: [Stay(0, Jan1, Jan1.AddDays(2))],
+            revenues: [Revenue(Jan1, accommodation: 1_000m)]);
+
+        var adr = Compute(facts, KpiPeriod.Create(Jan1, Jan1.AddDays(1)))[KpiCodes.Adr];
+
+        Assert.Equal(500m, adr.Value);
+        Assert.Equal(KpiQuality.Partial, adr.Quality);
+        Assert.Contains(adr.MissingData, reason => reason.StartsWith("1 journée(s)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_fully_validated_period_keeps_its_revenue_ratios_valid()
+    {
+        var facts = Facts(
+            rooms: Rooms(1),
+            stays: [Stay(0, Jan1, Jan1.AddDays(1))],
+            revenues: [Revenue(Jan1, accommodation: 1_000m)]);
+
+        var measures = Compute(facts, KpiPeriod.Create(Jan1, Jan1));
+
+        Assert.Equal(1_000m, measures[KpiCodes.Adr].Value);
+        Assert.Equal(KpiQuality.Valid, measures[KpiCodes.Adr].Quality);
+        Assert.Equal(KpiQuality.Valid, measures[KpiCodes.RevPar].Quality);
+    }
+
+    [Fact]
     public void Alos_counts_the_whole_stay_even_when_it_overflows_the_period()
     {
         // Un sejour du 28 janvier au 4 fevrier dure 7 nuits, dont 4 seulement en janvier.
@@ -302,6 +354,22 @@ public sealed class LodgingKpiCalculatorTests
 
         Assert.Null(measures[KpiCodes.Alos].Value);
         Assert.Null(measures[KpiCodes.CancellationRate].Value);
+    }
+
+    [Fact]
+    public void Room_revenue_without_any_recorded_stay_makes_occupancy_unmeasurable_not_zero()
+    {
+        // L'unite declare sa recette d'hebergement mais ne tient pas ses sejours dans Raqmi :
+        // afficher 0 % a cote d'un RevPAR positif serait contradictoire.
+        var measures = Compute(Facts(
+            rooms: Rooms(3),
+            revenues: [Revenue(Jan1, accommodation: 90_000m)]));
+
+        Assert.Null(measures[KpiCodes.OccupancyRate].Value);
+        Assert.Equal(KpiQuality.MissingData, measures[KpiCodes.OccupancyRate].Quality);
+        Assert.Contains(measures[KpiCodes.OccupancyRate].MissingData,
+            reason => reason.Contains("aucun séjour enregistré", StringComparison.Ordinal));
+        Assert.NotNull(measures[KpiCodes.RevPar].Value);
     }
 
     [Fact]

@@ -1140,9 +1140,10 @@ public partial class LodgingView : UserControl
 
     private void AddPlanningHeader()
     {
+        // Couleurs posees par reference au theme (SetResourceReference), jamais copiees :
+        // le planning suit une bascule clair / sombre sans etre reconstruit.
         var cornerCell = new Border
         {
-            BorderBrush = (Brush)FindResource("PanelBorderBrush"),
             BorderThickness = new Thickness(0, 0, 1, 1),
             Padding = new Thickness(10, 0, 0, 0),
             Child = new TextBlock
@@ -1152,6 +1153,7 @@ public partial class LodgingView : UserControl
                 VerticalAlignment = VerticalAlignment.Center
             }
         };
+        cornerCell.SetResourceReference(Border.BorderBrushProperty, "PanelBorderBrush");
         Grid.SetRow(cornerCell, 0);
         Grid.SetColumn(cornerCell, 0);
         PlanningGrid.Children.Add(cornerCell);
@@ -1181,8 +1183,8 @@ public partial class LodgingView : UserControl
 
             if (isToday)
             {
-                dayName.Foreground = (Brush)FindResource("PrimaryBrush");
-                dayDate.Foreground = (Brush)FindResource("PrimaryBrush");
+                dayName.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryBrush");
+                dayDate.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryBrush");
             }
 
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -1192,12 +1194,10 @@ public partial class LodgingView : UserControl
             // AUJOURD'HUI est marque par un liseret accent sous son en-tete.
             var headerCell = new Border
             {
-                BorderBrush = isToday
-                    ? (Brush)FindResource("AccentBrush")
-                    : (Brush)FindResource("PanelBorderBrush"),
                 BorderThickness = isToday ? new Thickness(0, 0, 1, 2.5) : new Thickness(0, 0, 1, 1),
                 Child = stack
             };
+            headerCell.SetResourceReference(Border.BorderBrushProperty, isToday ? "AccentBrush" : "PanelBorderBrush");
 
             Grid.SetRow(headerCell, 0);
             Grid.SetColumn(headerCell, day + 1);
@@ -1227,14 +1227,16 @@ public partial class LodgingView : UserControl
         labelStack.Children.Add(numberText);
         labelStack.Children.Add(typeText);
 
+        var cellBackgroundKey = isAltRow ? "RowAltBrush" : "SurfaceBrush";
+
         var labelCell = new Border
         {
-            Background = isAltRow ? (Brush)FindResource("RowAltBrush") : (Brush)FindResource("SurfaceBrush"),
-            BorderBrush = (Brush)FindResource("PanelBorderBrush"),
             BorderThickness = new Thickness(0, 0, 1, 1),
             Padding = new Thickness(10, 0, 0, 0),
             Child = labelStack
         };
+        labelCell.SetResourceReference(Border.BackgroundProperty, cellBackgroundKey);
+        labelCell.SetResourceReference(Border.BorderBrushProperty, "PanelBorderBrush");
         Grid.SetRow(labelCell, gridRow);
         Grid.SetColumn(labelCell, 0);
         PlanningGrid.Children.Add(labelCell);
@@ -1243,10 +1245,10 @@ public partial class LodgingView : UserControl
         {
             var dayCell = new Border
             {
-                Background = isAltRow ? (Brush)FindResource("RowAltBrush") : (Brush)FindResource("SurfaceBrush"),
-                BorderBrush = (Brush)FindResource("PanelBorderBrush"),
                 BorderThickness = new Thickness(0, 0, 1, 1)
             };
+            dayCell.SetResourceReference(Border.BackgroundProperty, cellBackgroundKey);
+            dayCell.SetResourceReference(Border.BorderBrushProperty, "PanelBorderBrush");
             Grid.SetRow(dayCell, gridRow);
             Grid.SetColumn(dayCell, day + 1);
             PlanningGrid.Children.Add(dayCell);
@@ -1267,9 +1269,9 @@ public partial class LodgingView : UserControl
 
         var highlight = new Border
         {
-            Background = (Brush)FindResource("AccentSelectionBrush"),
             IsHitTestVisible = false
         };
+        highlight.SetResourceReference(Border.BackgroundProperty, "AccentSelectionBrush");
         Grid.SetRow(highlight, 1);
         Grid.SetRowSpan(highlight, Math.Max(1, planningRooms.Count));
         Grid.SetColumn(highlight, todayIndex + 1);
@@ -1340,19 +1342,17 @@ public partial class LodgingView : UserControl
         {
             Text = reservation.CustomerCode,
             Style = (Style)FindResource("CaptionText"),
-            Foreground = (Brush)FindResource(foregroundKey),
             FontWeight = FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(8, 0, 6, 0)
         };
+        text.SetResourceReference(TextBlock.ForegroundProperty, foregroundKey);
 
         var bar = new Border
         {
             Height = 28,
             VerticalAlignment = VerticalAlignment.Center,
-            Background = (Brush)FindResource(backgroundKey),
-            BorderBrush = (Brush)FindResource(foregroundKey),
             BorderThickness = new Thickness(1),
             // Coins arrondis, aplatis du cote ou le sejour continue hors fenetre.
             CornerRadius = new CornerRadius(
@@ -1372,6 +1372,8 @@ public partial class LodgingView : UserControl
                 $"Nuitée d'arrivée : {FormatAmount(reservation.NightlyRateSnapshot)} — plan {reservation.RatePlanCodeSnapshot}\n" +
                 $"Statut : {label} — cliquez pour ouvrir la carte de séjour (solde inclus)"
         };
+        bar.SetResourceReference(Border.BackgroundProperty, backgroundKey);
+        bar.SetResourceReference(Border.BorderBrushProperty, foregroundKey);
 
         if (reservation.Status == ReservationStatus.CheckedOut)
         {
@@ -1416,12 +1418,12 @@ public partial class LodgingView : UserControl
         if (selectedPlanningBar is not null && selectedPlanningBar.Tag is ReservationResponse previous)
         {
             var (_, _, foregroundKey) = DescribeStatus(previous.Status);
-            selectedPlanningBar.BorderBrush = (Brush)FindResource(foregroundKey);
+            selectedPlanningBar.SetResourceReference(Border.BorderBrushProperty, foregroundKey);
             selectedPlanningBar.BorderThickness = new Thickness(1);
         }
 
         selectedPlanningBar = bar;
-        bar.BorderBrush = (Brush)FindResource("AccentBrush");
+        bar.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
         bar.BorderThickness = new Thickness(2);
     }
 
@@ -1457,8 +1459,8 @@ public partial class LodgingView : UserControl
 
         var (label, backgroundKey, foregroundKey) = DescribeStatus(stay.Status);
         StayStatusBadgeTextBlock.Text = label;
-        StayStatusBadgeBorder.Background = (Brush)FindResource(backgroundKey);
-        StayStatusBadgeTextBlock.Foreground = (Brush)FindResource(foregroundKey);
+        StayStatusBadgeBorder.SetResourceReference(Border.BackgroundProperty, backgroundKey);
+        StayStatusBadgeTextBlock.SetResourceReference(TextBlock.ForegroundProperty, foregroundKey);
 
         StayBalanceTextBlock.Text = "—";
         StayBalanceHintTextBlock.Text = stay.Status is ReservationStatus.CheckedIn or ReservationStatus.CheckedOut

@@ -37,9 +37,21 @@ Les règles qui tiennent l'écran :
 - **Un appel par source, une `RunAsync` par appel** (charte § 3.1), de la plus légère à la plus lourde.
   Une source en échec bascule *ses* cartes en « Indisponible » sans arrêter les suivantes ; un encart
   agrégé nomme les écrans concernés et `F5` relance tout.
-- **Rien qui n'existe pas côté serveur.** Tâches transverses, notifications, messagerie, agenda,
-  favoris, documents, demandes et délégations restent des nœuds « Planifié » de l'arbre : visibles avec
-  leur badge dans le catalogue, jamais présentés comme une fonction.
+- **Rien qui n'existe pas côté serveur.** Tâches transverses, notifications, documents et
+  demandes restent des nœuds « Planifié » de l'arbre : visibles avec leur badge dans le
+  catalogue, jamais présentés comme une fonction. Les délégations de validation sont livrées
+  (module 1.9, [fiche](modules/mes-delegations.md)) : un écran à part, pas une carte de
+  l'accueil. La messagerie interne aussi (module 1.10, [fiche](modules/messagerie-interne.md)) ;
+  son compteur de non-lus apparaît dans la barre latérale, sous les sections, seulement quand des
+  messages attendent. Mon agenda de même (module 1.11, [fiche](modules/mon-agenda.md)) : son
+  compteur de rappels dus suit celui de la messagerie, seulement quand un rappel est dû.
+- **Deux relevés, assumés.** Le compteur de la messagerie et celui des rappels d'agenda sont
+  relevés toutes les 60 s, chacun par un `DispatcherTimer` (décision 2 du cahier des charges de
+  Mon espace) : une seule route chacun (`/messaging/unread-count`,
+  `/workspace/agenda/reminders/due-count`), jamais pendant un appel de l'opérateur, jamais hors
+  session, et un échec est avalé sans message.
+- **Mes favoris** du compte (module 1.8, [fiche](modules/mes-favoris.md)) : une section au-dessus des
+  derniers écrans ouverts, dans l'ordre choisi, la même sur tous les postes.
 
 ### Quand il se charge
 
@@ -63,8 +75,8 @@ comme l'apparence et la densité — jamais par compte :
   événements) répondraient zéro. D'où la liste dès que `units.read` est détenue, et l'avertissement de
   l'écran de paramétrage quand elle ne l'est pas.
 - `RecentTabs` : les six derniers onglets ouverts sur ce poste. Sur un comptoir partagé ce sont les
-  écrans du poste et non ceux de la personne — le libellé « (ce poste) » le dit. Ce ne sont pas des
-  favoris par compte : il n'en existe pas côté serveur.
+  écrans du poste et non ceux de la personne — le libellé « (ce poste) » le dit. Ce ne sont pas les
+  favoris du compte (module 1.8), affichés juste au-dessus et identiques sur tous les postes.
 
 ### Raccourcis
 
@@ -89,7 +101,7 @@ dans le client.
 |---|---|---|
 | **Mon Espace** | rangée du domaine 01 (retour à l'onglet 0, état actif quand on y est), puis ses écrans ouvrables (« Workflows & validations » si `approvals.read`) ; le domaine 01 n'apparaît pas une seconde fois dans la liste | non |
 | **Recherche** | « Rechercher un écran… » : nom, description, famille, numéro d'ordre et libellé court, sans accent ni casse ; `Échap` efface, `Entrée` ouvre le premier résultat ; sans résultat, un bouton « Ouvrir le catalogue » | non |
-| **Domaines 02 → 21** puis, en pied, **22 Administration Système** épinglée | un en-tête par domaine (icône, libellé court, chevron) et, déplié, ses écrans **à plat** — deux niveaux, Domaine › Écran ; le libellé de module ne subsiste que comme séparateur d'un module qui regroupe au moins deux écrans, le sous-module vit dans le fil d'Ariane. Le pied n'existe que pour les profils qui détiennent un écran du domaine 22 | oui (la liste seule) |
+| **Domaines 02 → 21** puis, en pied, **22 Administration Système** épinglée | un en-tête par domaine (icône, libellé court, chevron) et, déplié, ses écrans **à plat** — deux niveaux, Domaine › Écran ; ni le module ni le sous-module n'y paraissent, ils vivent dans le fil d'Ariane. Le pied n'existe que pour les profils qui détiennent un écran du domaine 22 | oui (la liste seule) |
 
 Le vocabulaire est celui des cartes de l'accueil et du fil d'Ariane : `ShortLabel` est une contraction
 du nom officiel portée par le catalogue (« Admin & Socle ERP », « Revenue Management », « Groupes &
@@ -115,7 +127,7 @@ comptoir partagé, l'état laissé par l'équipe du matin s'applique au soir. L'
 la fin de la recherche écrit une fois l'état restauré) ; au démarrage, un identifiant inconnu est
 ignoré, un domaine sans écran ouvrable pour le profil reste masqué (son état déplié est inerte), puis
 le domaine de l'écran courant est ouvert en plus, sans replier les autres. La densité Compact
-(Paramétrage global › Poste de travail) ramène les rangées à 32 px et le séparateur de module à 22 px.
+(Paramétrage global › Poste de travail) ramène les rangées à 32 px.
 
 ### Info-bulle de permission
 
