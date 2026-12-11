@@ -36,6 +36,12 @@ public partial class GroupSectionsPanel : UserControl
             return;
         }
 
+        // Le taux d'encaissement (section Tresorerie) se lit aussi en sous-ligne des tuiles CA et
+        // Encaissements ; retenu sans droit de lecture de la tresorerie, il n'apparait nulle part.
+        var collection = overview.Sections
+            .SelectMany(section => section.Indicators)
+            .FirstOrDefault(indicator => indicator.Code == KpiCodes.CollectionRate && !indicator.Withheld);
+
         var withheldTitles = overview.Sections.Where(section => section.Withheld).Select(section => section.Title).ToArray();
 
         SectionsItemsControl.ItemsSource = overview.Sections
@@ -44,7 +50,7 @@ public partial class GroupSectionsPanel : UserControl
                 section.Code,
                 section.Title,
                 SectionCaption(section.Code, overview),
-                section.Indicators.Select(BuildTile).ToArray(),
+                section.Indicators.Select(indicator => BuildTile(indicator, collection)).ToArray(),
                 !collapsedSections.Contains(section.Code)))
             .ToArray();
 
@@ -91,7 +97,7 @@ public partial class GroupSectionsPanel : UserControl
         };
     }
 
-    internal static TileDisplay BuildTile(GroupIndicator indicator)
+    internal static TileDisplay BuildTile(GroupIndicator indicator, GroupIndicator? collectionRate = null)
     {
         var culture = CultureInfo.CurrentCulture;
 
@@ -151,6 +157,16 @@ public partial class GroupSectionsPanel : UserControl
         if (indicator.SharePercent is { } share)
         {
             secondary.Add(string.Format(culture, "{0:N1} % du CA", share));
+        }
+
+        if (collectionRate is not null && indicator.Code is KpiCodes.RevenueTotal or KpiCodes.CashIn)
+        {
+            secondary.Add("Taux d'encaissement : " + KpiDisplay.FormatValue(collectionRate.Value, KpiUnit.Percentage, culture));
+        }
+
+        if (indicator.Code == KpiCodes.CollectionRate)
+        {
+            tooltip.Insert(0, string.Format(culture, "Encaissements confirmés / CA validé × 100 ; alerte au-delà de {0:N0} % d'écart.", CollectionRateRules.GapAlertThresholdPercent));
         }
 
         return new TileDisplay(

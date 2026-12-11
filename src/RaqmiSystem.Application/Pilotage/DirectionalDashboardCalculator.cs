@@ -61,13 +61,16 @@ public sealed class DirectionalDashboardCalculator
             .Select(unit => unit.Code)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var tiles = BuildTiles(facts, scopeCodes, activeCodes, current, comparison, previousYear, today);
+        var tiles = BuildTiles(facts, scopeCodes, activeCodes, current, comparison, previousYear, today, out var collectionRate, out var revenueNow);
+        var budgetToDate = PilotageBudgetToDate.Build(
+            revenueNow,
+            PilotageBudgetToDate.TargetFor(facts.Recent.BudgetTargets, scopeCodes, current));
 
         var rows = units
             .Select(unit => BuildUnitRow(unit, date, today, current, comparison, budgetMonth, series, facts))
             .ToArray();
 
-        var alerts = BuildAlerts(date, today, current, units, facts);
+        var alerts = BuildAlerts(date, today, current, units, facts, rows, collectionRate);
 
         var chart = BuildGroupSeries(series, scopeCodes, facts);
 
@@ -89,7 +92,9 @@ public sealed class DirectionalDashboardCalculator
             alerts,
             rows,
             chart,
-            new DirectionalBudgetMonth(budgetMonth.From, date.Day, daysInMonth, date.Day == daysInMonth));
+            new DirectionalBudgetMonth(budgetMonth.From, date.Day, daysInMonth, date.Day == daysInMonth),
+            collectionRate,
+            budgetToDate);
     }
 
     /// <summary>Le detail d'une unite a la date : indicateurs du jour et serie de 30 jours.</summary>
@@ -140,7 +145,9 @@ public sealed class DirectionalDashboardCalculator
         DirectionalWindow current,
         DirectionalWindow comparison,
         DirectionalWindow previousYear,
-        DateOnly today)
+        DateOnly today,
+        out PilotageRatio collectionRate,
+        out KpiMeasure revenue)
     {
         var now = Measure(Slice(facts.Recent, scopeCodes, current), null, current, today);
         var before = Measure(Slice(facts.Recent, scopeCodes, comparison), null, comparison, today);
@@ -149,6 +156,14 @@ public sealed class DirectionalDashboardCalculator
         var revenueNow = ValidatedRevenue(facts.Recent, scopeCodes, activeCodes, current);
         var revenueBefore = ValidatedRevenue(facts.Recent, scopeCodes, activeCodes, comparison);
         var revenueLastYear = ValidatedRevenue(facts.PreviousYear, scopeCodes, activeCodes, previousYear);
+
+        // Taux d'encaissement du moteur sur les memes faits que les tuiles, avec ses comparaisons.
+        collectionRate = CollectionRateRules.ToRatio(now[KpiCodes.CollectionRate], revenueNow) with
+        {
+            ComparisonValue = before[KpiCodes.CollectionRate].Value,
+            PreviousYearValue = lastYear[KpiCodes.CollectionRate].Value
+        };
+        revenue = revenueNow;
 
         return
         [
@@ -276,6 +291,9 @@ public sealed class DirectionalDashboardCalculator
             ? KpiMath.Round(total - gap)
             : null;
 
+        // Budget a date de la fenetre affichee (regle du cockpit), pour la jauge et le rapport J-1.
+        var budgetToDate = PilotageBudgetToDate.TargetFor(facts.Recent.BudgetTargets, codes, current);
+
         var occupancy = measures[KpiCodes.OccupancyRate];
         var adr = measures[KpiCodes.Adr];
         var revPar = measures[KpiCodes.RevPar];
@@ -296,7 +314,11 @@ public sealed class DirectionalDashboardCalculator
             target,
             target is null ? null : monthRevenue.Value,
             target is null ? null : achievement.Value,
-            BuildUnitSeries(unit.Code, series, facts.Recent, today));
+            BuildUnitSeries(unit.Code, series, facts.Recent, today),
+            measures[KpiCodes.CashIn].Value,
+            measures[KpiCodes.CollectionRate].Value,
+            budgetToDate,
+            budgetToDate is > 0m && validated is { } done ? KpiMath.Percent(done, budgetToDate.Value) : null);
     }
 
     private IReadOnlyCollection<DirectionalSeriesPoint> BuildUnitSeries(
@@ -350,7 +372,9 @@ public sealed class DirectionalDashboardCalculator
         DateOnly today,
         DirectionalWindow current,
         IReadOnlyCollection<DirectionalUnitInfo> units,
-        DirectionalDashboardFacts facts)
+        DirectionalDashboardFacts facts,
+        IReadOnlyCollection<DirectionalUnitRow> rows,
+        PilotageRatio collectionRate)
     {
         var alerts = new List<DirectionalAlert>();
         var weekBefore = date.AddDays(-DirectionalWindows.WeekShiftDays);
@@ -449,6 +473,30 @@ public sealed class DirectionalDashboardCalculator
                         null));
                 }
             }
+        }
+
+        // 5. Ecart CA valide / encaissements de plus de 25 % (regle CollectionRateRules) : chaque
+        // unite dont le taux est mesurable, puis le perimetre entier quand il compte plusieurs unites.
+        foreach (var row in rows.Where(row => CollectionRateRules.IsGapAlert(row.CollectionRatePercent)))
+        {
+            alerts.Add(new DirectionalAlert(
+                DirectionalAlertType.CollectionGap,
+                row.HotelUnitCode,
+                row.HotelUnitName,
+                CollectionRateRules.GapMessage(row.CollectionRatePercent!.Value, row.ValidatedRevenue, row.ConfirmedReceipts),
+                null,
+                CollectionRateRules.GapPercent(row.CollectionRatePercent)));
+        }
+
+        if (units.Count > 1 && CollectionRateRules.IsGapAlert(collectionRate.Value))
+        {
+            alerts.Add(new DirectionalAlert(
+                DirectionalAlertType.CollectionGap,
+                null,
+                null,
+                CollectionRateRules.GapMessage(collectionRate.Value!.Value, collectionRate.Denominator, collectionRate.Numerator),
+                null,
+                CollectionRateRules.GapPercent(collectionRate.Value)));
         }
 
         return alerts

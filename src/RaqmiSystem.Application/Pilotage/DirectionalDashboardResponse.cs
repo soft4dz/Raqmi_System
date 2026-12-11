@@ -25,7 +25,9 @@ public sealed record DirectionalDashboardResponse(
     IReadOnlyCollection<DirectionalAlert> Alerts,
     IReadOnlyCollection<DirectionalUnitRow> Units,
     IReadOnlyCollection<DirectionalChartPoint> GroupSeries,
-    DirectionalBudgetMonth BudgetMonth);
+    DirectionalBudgetMonth BudgetMonth,
+    PilotageRatio? CollectionRate = null,
+    PilotageBudgetToDate? BudgetToDate = null);
 
 /// <summary>Codes stables des six tuiles, dans leur ordre d'affichage.</summary>
 public static class DirectionalTileCodes
@@ -102,7 +104,11 @@ public sealed record DirectionalUnitRow(
     decimal? BudgetMonthTarget,
     decimal? BudgetMonthRevenue,
     decimal? BudgetAchievementPercent,
-    IReadOnlyCollection<DirectionalSeriesPoint> Sparkline);
+    IReadOnlyCollection<DirectionalSeriesPoint> Sparkline,
+    decimal? ConfirmedReceipts = null,
+    decimal? CollectionRatePercent = null,
+    decimal? BudgetToDateTarget = null,
+    decimal? BudgetToDateAchievementPercent = null);
 
 /// <summary>Un jour d'une serie d'unite : CA valide (null sans recette validee) et occupation.</summary>
 public sealed record DirectionalSeriesPoint(
@@ -139,14 +145,19 @@ public enum DirectionalAlertType
 
     RejectedRevenue = 3,
 
-    UnclosedDays = 4
+    UnclosedDays = 4,
+
+    CollectionGap = 5
 }
 
-/// <summary>Une alerte du jour, toujours rattachee a une unite et dite en clair.</summary>
+/// <summary>
+/// Une alerte du jour, dite en clair, rattachee a une unite - ou au perimetre entier
+/// (<see cref="HotelUnitCode"/> null : ecart CA / encaissements du perimetre).
+/// </summary>
 public sealed record DirectionalAlert(
     DirectionalAlertType Type,
-    string HotelUnitCode,
-    string HotelUnitName,
+    string? HotelUnitCode,
+    string? HotelUnitName,
     string Message,
     int? Count,
     decimal? VariancePercent);

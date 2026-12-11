@@ -28,6 +28,9 @@ public sealed class FinanceKpiCalculator
 {
     private const string NoRevenue = "Aucun chiffre d'affaires validé sur la période.";
 
+    private const string NoRevenueToCollect =
+        "Aucun chiffre d'affaires validé sur la période : le taux d'encaissement n'a pas d'objet.";
+
     private const string NoBudget =
         "Aucun budget figé (approuvé ou clôturé) ne couvre cette période pour ce périmètre.";
 
@@ -67,12 +70,23 @@ public sealed class FinanceKpiCalculator
             yield return measure;
         }
 
-        yield return KpiMeasure.Amount(
-            KpiCodes.CashIn,
+        var cashIn = facts.Receipts
+            .Where(receipt => receipt.Status == ReceiptStatus.Confirmed)
+            .Sum(receipt => receipt.Amount);
+
+        yield return KpiMeasure.Amount(KpiCodes.CashIn, unitCode, cashIn);
+
+        // Taux d'encaissement : encaissements confirmes rapportes au CA VALIDE des memes faits
+        // (meme fenetre, meme perimetre). Sans CA valide, l'indicateur est indisponible.
+        yield return KpiMeasure.Ratio(
+            KpiCodes.CollectionRate,
             unitCode,
-            facts.Receipts
-                .Where(receipt => receipt.Status == ReceiptStatus.Confirmed)
-                .Sum(receipt => receipt.Amount));
+            cashIn,
+            facts.Revenues
+                .Where(revenue => revenue.Status == DailyRevenueStatus.Validated)
+                .Sum(revenue => revenue.Total),
+            KpiMath.Percent,
+            NoRevenueToCollect);
 
         // Au-dela d'ici, tout est GROUPE : ni les ordres de paiement ni les ecritures comptables
         // ne portent d'unite hoteliere. L'appelant n'invoque donc cette partie que pour le

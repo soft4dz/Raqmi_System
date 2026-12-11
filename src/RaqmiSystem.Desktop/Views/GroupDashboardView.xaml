@@ -540,7 +540,7 @@
             <StackPanel Margin="0,8,10,0">
                 <Expander x:Name="AlertsExpander" Header="Alertes de direction" Style="{StaticResource FoldExpander}">
                 <StackPanel>
-                    <TextBlock Text="Constats issus des règles du serveur : journées non clôturées, recettes soumises depuis plus de 48 h, factures de plus de 60 jours, budget en retard de plus de 10 points sur le temps écoulé, CA en baisse de plus de 15 % sur N-1, DSO au-dessus du seuil, sorties engagées à 30 jours supérieures aux encaissements attendus."
+                    <TextBlock Text="Constats issus des règles du serveur : journées non clôturées, recettes soumises depuis plus de 48 h, factures de plus de 60 jours, budget en retard de plus de 10 points sur le temps écoulé, CA en baisse de plus de 15 % sur N-1, DSO au-dessus du seuil, sorties engagées à 30 jours supérieures aux encaissements attendus, écart de plus de 25 % entre CA validé et encaissements."
                                Style="{StaticResource CaptionText}"
                                TextWrapping="Wrap"
                                Margin="0,3,0,8" />
@@ -709,6 +709,13 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding ReceiptsText}" Style="{StaticResource AmountCellText}" ToolTip="{Binding ReceiptsTooltip}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Taux enc." Width="80" SortMemberPath="CollectionSort" HeaderStyle="{StaticResource RightAlignedColumnHeader}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding CollectionText}" Style="{StaticResource AmountCellText}" local:ThemeKey.Foreground="{Binding CollectionBrushKey}" ToolTip="{Binding CollectionTooltip}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

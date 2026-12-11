@@ -23,6 +23,7 @@ public static class GroupAlertDisplay
             GroupOverviewAlertType.RevenueDecline => "CA en baisse vs N-1",
             GroupOverviewAlertType.DsoAboveThreshold => "DSO au-dessus du seuil",
             GroupOverviewAlertType.CommittedOutflowAboveInflow => "Sorties engagées > encaissements attendus",
+            GroupOverviewAlertType.CollectionGap => "Écart CA / encaissements > 25 %",
             _ => type.ToString()
         };
     }

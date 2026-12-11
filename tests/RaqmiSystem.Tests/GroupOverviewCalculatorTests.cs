@@ -505,6 +505,43 @@ public sealed class GroupOverviewCalculatorTests
         Assert.DoesNotContain(restricted.Alerts, item => item.Type == GroupOverviewAlertType.CommittedOutflowAboveInflow);
     }
 
+    [Fact]
+    public void Collection_rate_is_a_cash_indicator_a_unit_column_and_a_gap_alert()
+    {
+        var current = Facts(
+            revenues: [Validated("H1", NovemberFirst, 1000m, 0m, 0m, 0m), Validated("H2", NovemberFirst, 1000m, 0m, 0m, 0m)],
+            receipts:
+            [
+                new KpiReceiptFact("H1", NovemberFirst, 950m, ReceiptStatus.Confirmed),
+                new KpiReceiptFact("H2", NovemberFirst, 300m, ReceiptStatus.Confirmed),
+                new KpiReceiptFact("H2", NovemberFirst, 9000m, ReceiptStatus.Draft)
+            ],
+            budget: [new KpiBudgetTargetFact("H1", 2026, 11, 3000m), new KpiBudgetTargetFact("H2", 2026, 11, 3000m)]);
+
+        var overview = Calculate(current, [Unit("H1"), Unit("H2")]);
+
+        var rate = Indicator(overview, GroupSectionCodes.Cash, KpiCodes.CollectionRate);
+        Assert.Equal(62.5m, rate.Value);
+        Assert.Equal(GroupFigureSource.Treasury, rate.Source);
+
+        Assert.Equal(95m, Assert.Single(overview.Units, row => row.HotelUnitCode == "H1").CollectionRatePercent);
+        Assert.Equal(30m, Assert.Single(overview.Units, row => row.HotelUnitCode == "H2").CollectionRatePercent);
+
+        var gaps = overview.Alerts.Where(alert => alert.Type == GroupOverviewAlertType.CollectionGap).ToArray();
+        Assert.Equal(2, gaps.Length);
+        Assert.Contains(gaps, alert => alert.HotelUnitCode == "H2" && alert.Value == 70m);
+        Assert.Contains(gaps, alert => alert.HotelUnitCode is null && alert.Value == 37.5m);
+
+        // Novembre entier : budget a date = objectif du mois (6 000) ; 2 000 realises.
+        Assert.Equal(6000m, overview.BudgetToDate!.Target);
+        Assert.Equal(33.33m, overview.BudgetToDate.AchievementPercent);
+
+        var restricted = new PilotageFigureAccess(false, true).Apply(overview);
+        Assert.True(Indicator(restricted, GroupSectionCodes.Cash, KpiCodes.CollectionRate).Withheld);
+        Assert.All(restricted.Units, row => Assert.Null(row.CollectionRatePercent));
+        Assert.DoesNotContain(restricted.Alerts, alert => alert.Type == GroupOverviewAlertType.CollectionGap);
+    }
+
     // ------------------------------------------------------------------ Droits
 
     [Fact]

@@ -160,8 +160,20 @@
                                        Style="{StaticResource CaptionText}"
                                        Foreground="{DynamicResource TextMutedBrush}"
                                        Margin="0,2,0,0" />
+                            <!-- Sous-ligne : taux d'encaissement (tuiles CA et Encaissements). -->
+                            <TextBlock x:Name="SubLineText"
+                                       Text="{Binding SubLineText}"
+                                       Style="{StaticResource CaptionText}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       ToolTip="{Binding SubLineTooltip}"
+                                       Margin="0,2,0,0" />
                         </StackPanel>
                     </Border>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding HasSubLine}" Value="False">
+                            <Setter TargetName="SubLineText" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -354,6 +366,17 @@
                                                     <Setter TargetName="BudgetBar" Property="Visibility" Value="Collapsed" />
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Taux enc." Width="80" SortMemberPath="CollectionSort"
+                                                        HeaderStyle="{StaticResource RightAlignedColumnHeader}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding CollectionText}"
+                                                       Style="{StaticResource AmountCellText}"
+                                                       local:ThemeKey.Foreground="{Binding CollectionBrushKey}"
+                                                       ToolTip="{Binding CollectionTooltip}" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>

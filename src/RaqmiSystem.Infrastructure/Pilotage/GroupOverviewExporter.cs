@@ -120,6 +120,7 @@ public sealed class GroupOverviewExporter : IGroupOverviewExporter
             XlsxCell.Header("Objectif"),
             XlsxCell.Header("Budget réalisé %"),
             XlsxCell.Header("Encaissements"),
+            XlsxCell.Header("Taux d'encaissement %"),
             XlsxCell.Header("Jours non clôturés"));
 
         foreach (var unit in dashboard.Units)
@@ -137,6 +138,7 @@ public sealed class GroupOverviewExporter : IGroupOverviewExporter
                 XlsxCell.Amount(unit.BudgetTarget),
                 XlsxCell.Decimal(unit.BudgetAchievementPercent),
                 XlsxCell.Amount(unit.ConfirmedReceipts),
+                XlsxCell.Decimal(unit.CollectionRatePercent),
                 XlsxCell.Decimal(unit.UnclosedDayCount));
         }
 
@@ -266,11 +268,12 @@ public sealed class GroupOverviewExporter : IGroupOverviewExporter
                             columns.RelativeColumn(2);
                             columns.RelativeColumn(1.6f);
                             columns.RelativeColumn(2.2f);
+                            columns.RelativeColumn(1.4f);
                         });
 
                         table.Header(header =>
                         {
-                            foreach (var title in new[] { "Unité", "CA validé", "Part", "vs N-1", "Occ.", "ADR", "RevPAR", "Budget", "Encaissements" })
+                            foreach (var title in new[] { "Unité", "CA validé", "Part", "vs N-1", "Occ.", "ADR", "RevPAR", "Budget", "Encaissements", "Taux enc." })
                             {
                                 header.Cell().BorderBottom(1).BorderColor(rule).PaddingVertical(2).Text(title).Bold();
                             }
@@ -287,6 +290,7 @@ public sealed class GroupOverviewExporter : IGroupOverviewExporter
                             table.Cell().PaddingVertical(1.5f).AlignRight().Text(FormatAmount(unit.RevPar));
                             table.Cell().PaddingVertical(1.5f).AlignRight().Text(FormatPercent(unit.BudgetAchievementPercent));
                             table.Cell().PaddingVertical(1.5f).AlignRight().Text(FormatAmount(unit.ConfirmedReceipts));
+                            table.Cell().PaddingVertical(1.5f).AlignRight().Text(FormatPercent(unit.CollectionRatePercent));
                         }
                     });
 

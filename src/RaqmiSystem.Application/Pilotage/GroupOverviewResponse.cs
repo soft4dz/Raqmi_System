@@ -32,7 +32,8 @@ public sealed record GroupOverviewResponse(
     IReadOnlyCollection<GroupOverviewUnitRow> Units,
     IReadOnlyCollection<GroupOverviewAlert> Alerts,
     GroupOverviewCharts Charts,
-    GroupBudgetElapsed Budget);
+    GroupBudgetElapsed Budget,
+    PilotageBudgetToDate? BudgetToDate = null);
 
 /// <summary>Codes stables des sections, dans leur ordre d'affichage.</summary>
 public static class GroupSectionCodes
@@ -118,7 +119,8 @@ public sealed record GroupOverviewUnitRow(
     decimal? BudgetAchievementPercent,
     decimal? ConfirmedReceipts,
     int UnclosedDayCount,
-    IReadOnlyCollection<string> Notes);
+    IReadOnlyCollection<string> Notes,
+    decimal? CollectionRatePercent = null);
 
 public enum GroupOverviewAlertType
 {
@@ -134,7 +136,9 @@ public enum GroupOverviewAlertType
 
     DsoAboveThreshold = 6,
 
-    CommittedOutflowAboveInflow = 7
+    CommittedOutflowAboveInflow = 7,
+
+    CollectionGap = 8
 }
 
 /// <summary>

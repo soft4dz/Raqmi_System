@@ -141,7 +141,8 @@ public sealed class GroupOverviewCalculator
             rows,
             alerts,
             charts,
-            elapsed);
+            elapsed,
+            PilotageBudgetToDate.Build(revenueNow, PilotageBudgetToDate.TargetFor(facts.Current.BudgetTargets, codes, analysis)));
     }
 
     // ------------------------------------------------------------------ Sections
@@ -218,6 +219,10 @@ public sealed class GroupOverviewCalculator
         var cash = new GroupSection(GroupSectionCodes.Cash, "Trésorerie et créances",
         [
             Simple(KpiCodes.CashIn, "Encaissements", GroupFigureSource.Treasury),
+            Simple(KpiCodes.CollectionRate, "Taux d'encaissement", GroupFigureSource.Treasury) with
+            {
+                Notes = CollectionRateRules.ToRatio(Now(KpiCodes.CollectionRate), revenueNow).Notes
+            },
             Simple(KpiCodes.CashOut, "Décaissements", GroupFigureSource.Treasury),
             Simple(KpiCodes.OperatingCashFlow, "Flux net de trésorerie", GroupFigureSource.Treasury),
             Simple(KpiCodes.CommittedOutflow7D, "Sorties engagées à 7 jours", GroupFigureSource.Treasury),
@@ -375,7 +380,8 @@ public sealed class GroupOverviewCalculator
                     new[] { occupancy, adr, revPar, tRevPar }
                         .SelectMany(measure => measure.MissingData)
                         .Distinct(StringComparer.Ordinal)
-                        .ToArray());
+                        .ToArray(),
+                    measures[KpiCodes.CollectionRate].Value);
             })
             .OrderByDescending(row => row.ValidatedRevenue ?? decimal.MinValue)
             .ThenBy(row => row.HotelUnitCode, StringComparer.Ordinal)
@@ -577,6 +583,20 @@ public sealed class GroupOverviewCalculator
             }
         }
 
+        // 8. Ecart CA valide / encaissements de plus de 25 % (CollectionRateRules) : chaque unite dont
+        // le taux est mesurable, puis le perimetre entier quand il compte plusieurs unites.
+        foreach (var row in rows.Where(row => CollectionRateRules.IsGapAlert(row.CollectionRatePercent)))
+        {
+            alerts.Add(CollectionGapAlert(row.HotelUnitCode, row.HotelUnitName, row.CollectionRatePercent!.Value, row.ValidatedRevenue, row.ConfirmedReceipts));
+        }
+
+        if (rows.Count > 1
+            && now.TryGetValue(KpiCodes.CollectionRate, out var collection)
+            && CollectionRateRules.IsGapAlert(collection.Value))
+        {
+            alerts.Add(CollectionGapAlert(null, null, collection.Value!.Value, collection.Denominator, collection.Numerator));
+        }
+
         return alerts
             .OrderByDescending(alert => alert.Severity)
             .ThenBy(alert => alert.Type)
@@ -601,6 +621,18 @@ public sealed class GroupOverviewCalculator
                 elapsed.ElapsedSharePercent - achievement),
             null,
             achievement);
+    }
+
+    private static GroupOverviewAlert CollectionGapAlert(string? code, string? name, decimal rate, decimal? revenue, decimal? receipts)
+    {
+        return new GroupOverviewAlert(
+            GroupOverviewAlertType.CollectionGap,
+            GroupAlertSeverity.Attention,
+            code,
+            name,
+            CollectionRateRules.GapMessage(rate, revenue, receipts),
+            null,
+            CollectionRateRules.GapPercent(rate));
     }
 
     private static GroupOverviewAlert DeclineAlert(string? code, string? name, decimal change, decimal? current, decimal? previous)

@@ -88,6 +88,18 @@ public sealed class DirectionalDashboardExporter : IDirectionalDashboardExporter
                 XlsxCell.Of(TileRemark(tile)));
         }
 
+        if (dashboard.CollectionRate is { } collection)
+        {
+            sheet.AddRow(
+                XlsxCell.Of("Taux d'encaissement %"),
+                XlsxCell.Decimal(collection.Value),
+                XlsxCell.Decimal(collection.ComparisonValue),
+                XlsxCell.Of(string.Empty),
+                XlsxCell.Decimal(collection.PreviousYearValue),
+                XlsxCell.Of(string.Empty),
+                XlsxCell.Of(CollectionRemark(collection)));
+        }
+
         sheet.AddEmptyRow();
         sheet.AddRow(XlsxCell.Header("Alertes du jour"));
 
@@ -98,7 +110,7 @@ public sealed class DirectionalDashboardExporter : IDirectionalDashboardExporter
 
         foreach (var alert in dashboard.Alerts)
         {
-            sheet.AddRow(XlsxCell.Of(alert.HotelUnitCode + " · " + alert.HotelUnitName), XlsxCell.Of(alert.Message));
+            sheet.AddRow(XlsxCell.Of(AlertSubject(alert)), XlsxCell.Of(alert.Message));
         }
 
         sheet.AddEmptyRow();
@@ -114,7 +126,9 @@ public sealed class DirectionalDashboardExporter : IDirectionalDashboardExporter
             XlsxCell.Header("Écart " + dashboard.ComparisonLabel + " %"),
             XlsxCell.Header("Objectif du mois"),
             XlsxCell.Header("CA du mois"),
-            XlsxCell.Header("Budget réalisé %"));
+            XlsxCell.Header("Budget réalisé %"),
+            XlsxCell.Header("Encaissements"),
+            XlsxCell.Header("Taux d'encaissement %"));
 
         foreach (var unit in dashboard.Units)
         {
@@ -130,7 +144,9 @@ public sealed class DirectionalDashboardExporter : IDirectionalDashboardExporter
                 XlsxCell.Decimal(unit.ComparisonVariancePercent),
                 XlsxCell.Amount(unit.BudgetMonthTarget),
                 XlsxCell.Amount(unit.BudgetMonthRevenue),
-                XlsxCell.Decimal(unit.BudgetAchievementPercent));
+                XlsxCell.Decimal(unit.BudgetAchievementPercent),
+                XlsxCell.Amount(unit.ConfirmedReceipts),
+                XlsxCell.Decimal(unit.CollectionRatePercent));
         }
 
         if (!dashboard.BudgetMonth.IsComplete)
@@ -201,6 +217,15 @@ public sealed class DirectionalDashboardExporter : IDirectionalDashboardExporter
                             table.Cell().PaddingVertical(2).Text(FormatVariance(tile.PreviousYearVariancePercent)).FontColor(muted);
                             table.Cell().PaddingVertical(2).Text(TileRemark(tile)).FontColor(muted).FontSize(8);
                         }
+
+                        if (dashboard.CollectionRate is { } collection)
+                        {
+                            table.Cell().PaddingVertical(2).Text("Taux d'encaissement");
+                            table.Cell().PaddingVertical(2).Text(FormatPercent(collection.Value)).Bold();
+                            table.Cell().PaddingVertical(2).Text(FormatPercent(collection.ComparisonValue));
+                            table.Cell().PaddingVertical(2).Text(FormatPercent(collection.PreviousYearValue)).FontColor(muted);
+                            table.Cell().PaddingVertical(2).Text(CollectionRemark(collection)).FontColor(muted).FontSize(8);
+                        }
                     });
 
                     column.Item().Text("Alertes du jour").FontSize(11).Bold();
@@ -217,7 +242,7 @@ public sealed class DirectionalDashboardExporter : IDirectionalDashboardExporter
                             {
                                 alerts.Item().Text(text =>
                                 {
-                                    text.Span(alert.HotelUnitCode + " · " + alert.HotelUnitName + " — ").Bold();
+                                    text.Span(AlertSubject(alert) + " — ").Bold();
                                     text.Span(alert.Message);
                                 });
                             }
@@ -238,11 +263,12 @@ public sealed class DirectionalDashboardExporter : IDirectionalDashboardExporter
                             columns.RelativeColumn(2);
                             columns.RelativeColumn(2);
                             columns.RelativeColumn(2);
+                            columns.RelativeColumn(1.5f);
                         });
 
                         table.Header(header =>
                         {
-                            foreach (var title in new[] { "Unité", "Saisie", "CA validé", "Occ.", "ADR", "RevPAR", "Écart " + dashboard.ComparisonLabel, "Budget du mois" })
+                            foreach (var title in new[] { "Unité", "Saisie", "CA validé", "Occ.", "ADR", "RevPAR", "Écart " + dashboard.ComparisonLabel, "Budget du mois", "Taux enc." })
                             {
                                 header.Cell().BorderBottom(1).BorderColor(rule).PaddingVertical(3).Text(title).Bold();
                             }
@@ -258,6 +284,7 @@ public sealed class DirectionalDashboardExporter : IDirectionalDashboardExporter
                             table.Cell().PaddingVertical(2).AlignRight().Text(FormatAmount(unit.RevPar));
                             table.Cell().PaddingVertical(2).AlignRight().Text(FormatVariance(unit.ComparisonVariancePercent));
                             table.Cell().PaddingVertical(2).AlignRight().Text(FormatPercent(unit.BudgetAchievementPercent));
+                            table.Cell().PaddingVertical(2).AlignRight().Text(FormatPercent(unit.CollectionRatePercent));
                         }
                     });
 
@@ -327,6 +354,16 @@ public sealed class DirectionalDashboardExporter : IDirectionalDashboardExporter
     private static string TileLabel(DirectionalTile tile)
     {
         return tile.Kind == DirectionalValueKind.Days ? tile.Label + " (jours)" : tile.Label;
+    }
+
+    private static string AlertSubject(DirectionalAlert alert) =>
+        alert.HotelUnitCode is null ? "Périmètre" : alert.HotelUnitCode + " · " + alert.HotelUnitName;
+
+    private static string CollectionRemark(PilotageRatio collection)
+    {
+        return collection.Withheld
+            ? "Non communiqué : droit de lecture de la trésorerie requis."
+            : "Encaissements confirmés / CA validé. " + string.Join(" ", collection.Notes);
     }
 
     private static string TileRemark(DirectionalTile tile)

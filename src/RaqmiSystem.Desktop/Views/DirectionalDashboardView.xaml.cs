@@ -295,10 +295,10 @@ public partial class DirectionalDashboardView : UserControl
             ToDateTime(dashboard.PreviousYearFrom),
             ToDateTime(dashboard.PreviousYearTo));
 
-        TilesItemsControl.ItemsSource = dashboard.Tiles.Select(tile => BuildTile(tile, dashboard.ComparisonLabel)).ToArray();
+        TilesItemsControl.ItemsSource = dashboard.Tiles.Select(tile => BuildTile(tile, dashboard.ComparisonLabel, dashboard.CollectionRate)).ToArray();
 
         var alerts = dashboard.Alerts
-            .Select(alert => new AlertDisplay(alert.HotelUnitCode + " · " + alert.HotelUnitName, alert.Message))
+            .Select(alert => new AlertDisplay(alert.HotelUnitCode is null ? "Périmètre" : alert.HotelUnitCode + " · " + alert.HotelUnitName, alert.Message))
             .ToArray();
 
         AlertsItemsControl.ItemsSource = alerts;
@@ -372,9 +372,12 @@ public partial class DirectionalDashboardView : UserControl
 
     // ------------------------------------------------------------------ Mise en forme
 
-    private static TileDisplay BuildTile(DirectionalTile tile, string comparisonLabel)
+    private static TileDisplay BuildTile(DirectionalTile tile, string comparisonLabel, PilotageRatio? collectionRate)
     {
         var culture = CultureInfo.CurrentCulture;
+        var (subLine, subLineTooltip) = tile.Code is DirectionalTileCodes.Revenue or DirectionalTileCodes.CashIn
+            ? CollectionSubLine(collectionRate, comparisonLabel)
+            : (string.Empty, null);
 
         if (tile.Withheld)
         {
@@ -384,7 +387,9 @@ public partial class DirectionalDashboardView : UserControl
                 string.Empty,
                 "TextMutedBrush",
                 string.Empty,
-                "Non communiqué : ce chiffre exige le droit de lecture du module source (trésorerie ou créances).");
+                "Non communiqué : ce chiffre exige le droit de lecture du module source (trésorerie ou créances).",
+                subLine,
+                subLineTooltip);
         }
 
         var tooltip = new List<string> { TileDefinition(tile.Code) };
@@ -413,7 +418,33 @@ public partial class DirectionalDashboardView : UserControl
                 : KpiDisplay.FormatSignedPercent(tile.ComparisonVariancePercent, culture) + " vs " + comparisonLabel,
             VarianceBrushKey(tile.ComparisonVariancePercent, tile.Polarity),
             "N-1 : " + KpiDisplay.FormatSignedPercent(tile.PreviousYearVariancePercent, culture),
-            string.Join(Environment.NewLine, tooltip));
+            string.Join(Environment.NewLine, tooltip),
+            subLine,
+            subLineTooltip);
+    }
+
+    /// <summary>
+    /// La sous-ligne « Taux d'encaissement » des tuiles CA et Encaissements : la valeur du serveur
+    /// (encaissements confirmes / CA valide), rien sans droit de lecture de la tresorerie.
+    /// </summary>
+    internal static (string Text, string? Tooltip) CollectionSubLine(PilotageRatio? rate, string comparisonLabel)
+    {
+        if (rate is null || rate.Withheld)
+        {
+            return (string.Empty, null);
+        }
+
+        var culture = CultureInfo.CurrentCulture;
+        var tooltip = new List<string>
+        {
+            "Taux d'encaissement = encaissements confirmés / CA validé × 100, même période, même périmètre.",
+            string.Format(culture, "{0} encaissés pour {1} de CA validé.", FormatAmount(rate.Numerator), FormatAmount(rate.Denominator)),
+            string.Format(culture, "{0} : {1} · N-1 : {2}", comparisonLabel, KpiDisplay.FormatValue(rate.ComparisonValue, KpiUnit.Percentage, culture), KpiDisplay.FormatValue(rate.PreviousYearValue, KpiUnit.Percentage, culture)),
+            string.Format(culture, "Alerte au-delà de {0:N0} % d'écart entre CA validé et encaissements.", CollectionRateRules.GapAlertThresholdPercent)
+        };
+        tooltip.AddRange(rate.Notes);
+
+        return ("Taux d'encaissement : " + KpiDisplay.FormatValue(rate.Value, KpiUnit.Percentage, culture), string.Join(Environment.NewLine, tooltip));
     }
 
     private static string TileDefinition(string code)
@@ -479,6 +510,12 @@ public partial class DirectionalDashboardView : UserControl
             ComparisonSort = row.ComparisonVariancePercent ?? decimal.MinValue,
             ComparisonBrushKey = VarianceBrushKey(row.ComparisonVariancePercent, KpiPolarity.HigherIsBetter),
             ComparisonTooltip = string.Format(culture, "CA validé {0} : {1}", comparisonLabel, FormatAmount(row.ComparisonValidatedRevenue)),
+            CollectionText = KpiDisplay.FormatValue(row.CollectionRatePercent, KpiUnit.Percentage, culture),
+            CollectionSort = row.CollectionRatePercent ?? decimal.MinValue,
+            CollectionBrushKey = CollectionRateRules.IsGapAlert(row.CollectionRatePercent) ? "StatusRejectedForegroundBrush" : "TextSecondaryBrush",
+            CollectionTooltip = row.CollectionRatePercent is null
+                ? "Pas de taux : aucun CA validé sur la période, ou encaissements non communiqués (droit de lecture de la trésorerie)."
+                : string.Format(culture, "{0} encaissés pour {1} de CA validé.", FormatAmount(row.ConfirmedReceipts), FormatAmount(row.ValidatedRevenue)),
             HasBudget = hasBudget,
             BudgetText = row.BudgetAchievementPercent is null ? "—" : string.Format(culture, "{0:N1} %", row.BudgetAchievementPercent.Value),
             BudgetSort = row.BudgetAchievementPercent ?? decimal.MinValue,
@@ -549,7 +586,12 @@ public partial class DirectionalDashboardView : UserControl
         string ComparisonText,
         string ComparisonBrushKey,
         string PreviousYearText,
-        string Tooltip);
+        string Tooltip,
+        string SubLineText = "",
+        string? SubLineTooltip = null)
+    {
+        public bool HasSubLine => SubLineText.Length > 0;
+    }
 
     private sealed record AlertDisplay(string UnitText, string Message);
 
@@ -604,5 +646,13 @@ public partial class DirectionalDashboardView : UserControl
         public IReadOnlyList<TrendChartSeries> Sparkline { get; init; } = [];
 
         public string SparklineTooltip { get; init; } = string.Empty;
+
+        public string CollectionText { get; init; } = "—";
+
+        public decimal CollectionSort { get; init; }
+
+        public string CollectionBrushKey { get; init; } = "TextMutedBrush";
+
+        public string? CollectionTooltip { get; init; }
     }
 }

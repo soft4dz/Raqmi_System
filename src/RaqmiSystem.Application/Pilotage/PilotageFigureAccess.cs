@@ -76,12 +76,12 @@ public sealed record PilotageFigureAccess(
             Sections = sections,
             Units = CanReadTreasury
                 ? dashboard.Units
-                : dashboard.Units.Select(row => row with { ConfirmedReceipts = null }).ToArray(),
+                : dashboard.Units.Select(row => row with { ConfirmedReceipts = null, CollectionRatePercent = null }).ToArray(),
             Alerts = dashboard.Alerts
                 .Where(alert => alert.Type switch
                 {
                     GroupOverviewAlertType.OverdueInvoices or GroupOverviewAlertType.DsoAboveThreshold => CanReadReceivables,
-                    GroupOverviewAlertType.CommittedOutflowAboveInflow => CanReadTreasury,
+                    GroupOverviewAlertType.CommittedOutflowAboveInflow or GroupOverviewAlertType.CollectionGap => CanReadTreasury,
                     _ => true
                 })
                 .ToArray()
@@ -259,9 +259,21 @@ public sealed record PilotageFigureAccess(
                     DirectionalTileCodes.Dso when !CanReadReceivables => Withhold(tile),
                     _ => tile
                 })
-                .ToArray()
+                .ToArray(),
+
+            // Le taux d'encaissement et l'alerte d'ecart lisent les encaissements : tresorerie.
+            CollectionRate = CanReadTreasury ? dashboard.CollectionRate : dashboard.CollectionRate?.Withhold(TreasuryWithheld),
+            Units = CanReadTreasury
+                ? dashboard.Units
+                : dashboard.Units.Select(row => row with { ConfirmedReceipts = null, CollectionRatePercent = null }).ToArray(),
+            Alerts = CanReadTreasury
+                ? dashboard.Alerts
+                : dashboard.Alerts.Where(alert => alert.Type != DirectionalAlertType.CollectionGap).ToArray()
         };
     }
+
+    private static readonly string TreasuryWithheld =
+        string.Format(System.Globalization.CultureInfo.InvariantCulture, WithheldReason, "trésorerie");
 
     private static DirectionalTile Withhold(DirectionalTile tile)
     {

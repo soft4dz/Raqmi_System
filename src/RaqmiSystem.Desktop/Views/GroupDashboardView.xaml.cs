@@ -992,6 +992,12 @@ public partial class GroupDashboardView : UserControl
             ReceiptsTooltip = row.ConfirmedReceipts is null
                 ? "Non communiqué : ce chiffre exige le droit de lecture de la trésorerie."
                 : "Encaissements confirmés de la période.",
+            CollectionText = KpiDisplay.FormatValue(row.CollectionRatePercent, KpiUnit.Percentage, culture),
+            CollectionSort = row.CollectionRatePercent ?? decimal.MinValue,
+            CollectionBrushKey = CollectionRateRules.IsGapAlert(row.CollectionRatePercent) ? "StatusRejectedForegroundBrush" : "TextSecondaryBrush",
+            CollectionTooltip = row.CollectionRatePercent is null
+                ? "Pas de taux : aucun CA validé sur la période, ou encaissements non communiqués (droit de lecture de la trésorerie)."
+                : "Encaissements confirmés / CA validé de la période (alerte au-delà de 25 % d'écart).",
             UnclosedDayCount = row.UnclosedDayCount,
             UnclosedBrushKey = row.UnclosedDayCount > 0 ? "StatusRejectedForegroundBrush" : "TextPrimaryBrush"
         };
@@ -1142,6 +1148,14 @@ public partial class GroupDashboardView : UserControl
         public decimal ReceiptsSort { get; init; }
 
         public string ReceiptsTooltip { get; init; } = string.Empty;
+
+        public string CollectionText { get; init; } = "—";
+
+        public decimal CollectionSort { get; init; }
+
+        public string CollectionBrushKey { get; init; } = "TextMutedBrush";
+
+        public string CollectionTooltip { get; init; } = string.Empty;
 
         public int UnclosedDayCount { get; init; }
 

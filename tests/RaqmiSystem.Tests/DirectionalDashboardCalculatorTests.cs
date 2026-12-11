@@ -428,6 +428,112 @@ public sealed class DirectionalDashboardCalculatorTests
         Assert.Equal(100m, Tile(dashboard, DirectionalTileCodes.Revenue).Value);
     }
 
+    // ------------------------------------------------------------------ Taux d'encaissement
+
+    [Fact]
+    public void Collection_rate_is_confirmed_receipts_over_validated_revenue_of_the_same_window()
+    {
+        var recent = Facts(
+            revenues: [Validated("H1", Date, 800m, 200m), Validated("H1", Date.AddDays(-7), 500m, 0m), Validated("H2", Date, 1000m, 0m)],
+            receipts:
+            [
+                new KpiReceiptFact("H1", Date, 900m, ReceiptStatus.Confirmed),
+                new KpiReceiptFact("H1", Date, 5000m, ReceiptStatus.Draft),
+                new KpiReceiptFact("H1", Date.AddDays(-7), 500m, ReceiptStatus.Confirmed),
+                new KpiReceiptFact("H2", Date, 400m, ReceiptStatus.Confirmed)
+            ]);
+
+        var dashboard = Calculate(recent, KpiFactSet.Empty, [Unit("H1"), Unit("H2")]);
+
+        // Perimetre : 1 300 encaisses pour 2 000 de CA valide ; J-7 : 500 pour 500.
+        var rate = dashboard.CollectionRate!;
+        Assert.Equal(65m, rate.Value);
+        Assert.Equal(1300m, rate.Numerator);
+        Assert.Equal(2000m, rate.Denominator);
+        Assert.Equal(100m, rate.ComparisonValue);
+        Assert.Null(rate.PreviousYearValue);
+
+        var h1 = Assert.Single(dashboard.Units, row => row.HotelUnitCode == "H1");
+        Assert.Equal(900m, h1.ConfirmedReceipts);
+        Assert.Equal(90m, h1.CollectionRatePercent);
+        var h2 = Assert.Single(dashboard.Units, row => row.HotelUnitCode == "H2");
+        Assert.Equal(40m, h2.CollectionRatePercent);
+
+        // Ecart > 25 % : H2 (60 %) et le perimetre (35 %) ; H1 (10 %) non.
+        var gaps = dashboard.Alerts.Where(alert => alert.Type == DirectionalAlertType.CollectionGap).ToArray();
+        Assert.Equal(2, gaps.Length);
+        Assert.Contains(gaps, alert => alert.HotelUnitCode == "H2" && alert.VariancePercent == 60m);
+        Assert.Contains(gaps, alert => alert.HotelUnitCode is null && alert.VariancePercent == 35m);
+    }
+
+    [Fact]
+    public void Without_validated_revenue_the_collection_rate_is_missing_and_raises_no_alert()
+    {
+        var recent = Facts(receipts: [new KpiReceiptFact("H1", Date, 900m, ReceiptStatus.Confirmed)]);
+
+        var dashboard = Calculate(recent, KpiFactSet.Empty, [Unit("H1")]);
+
+        Assert.Null(dashboard.CollectionRate!.Value);
+        Assert.NotEmpty(dashboard.CollectionRate.Notes);
+        Assert.Null(Assert.Single(dashboard.Units).CollectionRatePercent);
+        Assert.DoesNotContain(dashboard.Alerts, alert => alert.Type == DirectionalAlertType.CollectionGap);
+    }
+
+    [Theory]
+    [InlineData(75, false)]
+    [InlineData(74.9, true)]
+    [InlineData(125, false)]
+    [InlineData(125.1, true)]
+    [InlineData(100, false)]
+    public void The_gap_alert_fires_strictly_beyond_twenty_five_percent(double rate, bool expected)
+    {
+        Assert.Equal(expected, CollectionRateRules.IsGapAlert((decimal)rate));
+        Assert.False(CollectionRateRules.IsGapAlert(null));
+    }
+
+    [Fact]
+    public void Collection_rate_and_its_alert_are_withheld_without_treasury_read()
+    {
+        var recent = Facts(
+            revenues: [Validated("H1", Date, 1000m, 0m)],
+            receipts: [new KpiReceiptFact("H1", Date, 100m, ReceiptStatus.Confirmed)]);
+
+        var full = Calculate(recent, KpiFactSet.Empty, [Unit("H1")]);
+        Assert.Contains(full.Alerts, alert => alert.Type == DirectionalAlertType.CollectionGap);
+
+        var dashboard = new PilotageFigureAccess(CanReadTreasury: false, CanReadReceivables: true).Apply(full);
+
+        Assert.True(dashboard.CollectionRate!.Withheld);
+        Assert.Null(dashboard.CollectionRate.Value);
+        Assert.Null(dashboard.CollectionRate.Numerator);
+        var row = Assert.Single(dashboard.Units);
+        Assert.Null(row.ConfirmedReceipts);
+        Assert.Null(row.CollectionRatePercent);
+        Assert.DoesNotContain(dashboard.Alerts, alert => alert.Type == DirectionalAlertType.CollectionGap);
+    }
+
+    [Fact]
+    public void Budget_to_date_divides_by_the_objective_of_the_displayed_period_not_the_month()
+    {
+        // Mois a date au 9 decembre : objectif du mois 3 100 -> budget a date 3 100 x 9 / 31 = 900.
+        var recent = Facts(
+            revenues: [Validated("H1", new DateOnly(2026, 12, 1), 450m, 0m), Validated("H1", Date, 450m, 0m)],
+            budget: [new KpiBudgetTargetFact("H1", 2026, 12, 3100m)]);
+
+        var dashboard = Calculate(recent, KpiFactSet.Empty, [Unit("H1")], DirectionalPeriod.MonthToDate);
+
+        Assert.Equal(900m, dashboard.BudgetToDate!.Target);
+        Assert.Equal(900m, dashboard.BudgetToDate.Revenue);
+        Assert.Equal(100m, dashboard.BudgetToDate.AchievementPercent);
+        var row = Assert.Single(dashboard.Units);
+        Assert.Equal(900m, row.BudgetToDateTarget);
+        Assert.Equal(100m, row.BudgetToDateAchievementPercent);
+
+        var withoutPlan = Calculate(Facts(revenues: [Validated("H1", Date, 450m, 0m)]), KpiFactSet.Empty, [Unit("H1")]);
+        Assert.Null(withoutPlan.BudgetToDate!.AchievementPercent);
+        Assert.Contains(PilotageBudgetToDate.NoBudget, withoutPlan.BudgetToDate.Notes);
+    }
+
     // ------------------------------------------------------------------ Aides
 
     private static DirectionalDashboardResponse Calculate(
