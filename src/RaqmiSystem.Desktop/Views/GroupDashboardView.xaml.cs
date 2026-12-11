@@ -312,6 +312,41 @@ public partial class GroupDashboardView : UserControl
         });
     }
 
+    /// <summary>
+    /// La matrice jour x unite sur la periode LUE du cockpit (du debut de periode a la date
+    /// d'analyse : une periode en cours s'arrete a la veille), meme filtre d'unite.
+    /// </summary>
+    private async void DailyMatrixMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var current = context;
+
+        if (current is null || !current.ApiClient.IsAuthenticated || lastCockpit is not { } cockpit)
+        {
+            return;
+        }
+
+        var format = (sender as FrameworkElement)?.Tag as string == "Pdf"
+            ? DirectionalExportFormat.Pdf
+            : DirectionalExportFormat.Xlsx;
+
+        await current.RunAsync(async () =>
+        {
+            var file = await current.ApiClient.DownloadDailyMatrixAsync(
+                current.ApiBaseUrl,
+                cockpit.From,
+                cockpit.AnalysisTo < cockpit.From ? cockpit.From : cockpit.AnalysisTo,
+                SelectedUnitCode(),
+                format);
+
+            await SaveDownloadAsync(
+                current,
+                file,
+                format == DirectionalExportFormat.Pdf ? ".pdf" : ".xlsx",
+                format == DirectionalExportFormat.Pdf ? "Document PDF (*.pdf)|*.pdf" : "Classeur Excel (*.xlsx)|*.xlsx",
+                "Matrice enregistrée : ");
+        });
+    }
+
     private async Task SaveDownloadAsync(ModuleViewContext current, Api.DownloadedDocument file, string extension, string filter, string doneMessage)
     {
         var dialog = new SaveFileDialog

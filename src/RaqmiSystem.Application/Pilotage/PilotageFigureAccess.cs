@@ -272,6 +272,31 @@ public sealed record PilotageFigureAccess(
         };
     }
 
+    /// <summary>
+    /// Retire de la matrice jour x unite les encaissements sans lecture de la tresorerie : les
+    /// cellules d'encaissement passent a null et la matrice le dit (l'export omet les colonnes).
+    /// </summary>
+    public DailyMatrixResponse Apply(DailyMatrixResponse matrix)
+    {
+        ArgumentNullException.ThrowIfNull(matrix);
+
+        if (CanReadTreasury)
+        {
+            return matrix;
+        }
+
+        static DailyMatrixCell Strip(DailyMatrixCell cell) => cell with { Receipts = null };
+
+        return matrix with
+        {
+            ReceiptsWithheld = true,
+            Rows = matrix.Rows
+                .Select(row => row with { Cells = row.Cells.Select(Strip).ToArray(), ReceiptsTotal = null })
+                .ToArray(),
+            Totals = matrix.Totals with { Cells = matrix.Totals.Cells.Select(Strip).ToArray(), ReceiptsTotal = null }
+        };
+    }
+
     private static readonly string TreasuryWithheld =
         string.Format(System.Globalization.CultureInfo.InvariantCulture, WithheldReason, "trésorerie");
 

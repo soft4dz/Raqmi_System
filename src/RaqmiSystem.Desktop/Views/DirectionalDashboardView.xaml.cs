@@ -193,6 +193,76 @@ public partial class DirectionalDashboardView : UserControl
         });
     }
 
+    /// <summary>La matrice jour x unite du 1er du mois de la date choisie a cette date, meme filtre d'unite.</summary>
+    private async void DailyMatrixMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var current = context;
+
+        if (current is null || !current.ApiClient.IsAuthenticated)
+        {
+            return;
+        }
+
+        var pdf = (sender as FrameworkElement)?.Tag as string == "Pdf";
+        var date = SelectedDate();
+
+        await current.RunAsync(async () =>
+        {
+            var file = await current.ApiClient.DownloadDailyMatrixAsync(
+                current.ApiBaseUrl,
+                new DateOnly(date.Year, date.Month, 1),
+                date,
+                SelectedUnitCode(),
+                pdf ? DirectionalExportFormat.Pdf : DirectionalExportFormat.Xlsx);
+
+            await SaveAsync(current, file, pdf, "Matrice enregistrée : ");
+        });
+    }
+
+    /// <summary>Le rapport quotidien J-1 (PDF d'une page) de la date choisie, meme filtre d'unite.</summary>
+    private async void DailyReportButton_Click(object sender, RoutedEventArgs e)
+    {
+        var current = context;
+
+        if (current is null || !current.ApiClient.IsAuthenticated)
+        {
+            return;
+        }
+
+        await current.RunAsync(async () =>
+        {
+            var file = await current.ApiClient.DownloadDailyReportAsync(current.ApiBaseUrl, SelectedDate(), SelectedUnitCode());
+            await SaveAsync(current, file, pdf: true, "Rapport enregistré : ");
+        });
+    }
+
+    private async Task SaveAsync(ModuleViewContext current, Api.DownloadedDocument file, bool pdf, string doneMessage)
+    {
+        var dialog = new SaveFileDialog
+        {
+            FileName = file.FileName,
+            DefaultExt = pdf ? ".pdf" : ".xlsx",
+            AddExtension = true,
+            Filter = pdf ? "Document PDF (*.pdf)|*.pdf" : "Classeur Excel (*.xlsx)|*.xlsx",
+            OverwritePrompt = true
+        };
+
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            await File.WriteAllBytesAsync(dialog.FileName, file.Content);
+            current.SetStatus(doneMessage + dialog.FileName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            current.SetStatus("Fichier non enregistré : " + ex.Message, isError: true);
+        }
+    }
+
     private async void UnitsDataGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         // Seul un double-clic sur une LIGNE ouvre le detail (pas sur l'en-tete ni l'ascenseur).

@@ -209,6 +209,8 @@ public static class DependencyInjection
         // calcul par le moteur KPI, export Excel / PDF du meme modele.
         services.AddScoped<IDirectionalDashboardService, DirectionalDashboardService>();
         services.AddSingleton<IDirectionalDashboardExporter, DirectionalDashboardExporter>();
+        services.AddScoped<IDailyMatrixService, DailyMatrixService>();
+        services.AddSingleton<IDailyPilotageExporter, DailyPilotageExporter>();
 
         // Tableau de bord du PDG (module 24.2) : sections du moteur KPI, unites, series, alertes,
         // perimetre d'unites applique, export Excel / PDF du meme modele.

@@ -108,6 +108,13 @@
                             Margin="0,0,8,0"
                             VerticalAlignment="Center"
                             Click="RefreshButton_Click" />
+                    <Button x:Name="DailyReportButton"
+                            Content="Rapport J-1"
+                            Style="{StaticResource SecondaryButton}"
+                            Margin="0,0,8,0"
+                            VerticalAlignment="Center"
+                            ToolTip="Rapport quotidien d'une page (PDF) de la journée choisie : chiffres du jour, cumuls face au budget et à N-1, unités, alertes"
+                            Click="DailyReportButton_Click" />
                     <Button x:Name="ExportButton"
                             Content="Exporter ▾"
                             Style="{StaticResource PrimaryButton}"
@@ -118,6 +125,11 @@
                             <ContextMenu>
                                 <MenuItem Header="Excel (.xlsx)" Tag="Xlsx" Click="ExportMenuItem_Click" />
                                 <MenuItem Header="PDF" Tag="Pdf" Click="ExportMenuItem_Click" />
+                                <Separator />
+                                <MenuItem Header="Matrice jour × unité du mois — Excel (.xlsx)" Tag="Xlsx" Click="DailyMatrixMenuItem_Click"
+                                          ToolTip="CA validé et encaissements de chaque unité, jour par jour, du 1er du mois à la date choisie" />
+                                <MenuItem Header="Matrice jour × unité du mois — PDF" Tag="Pdf" Click="DailyMatrixMenuItem_Click"
+                                          ToolTip="CA validé et encaissements de chaque unité, jour par jour, du 1er du mois à la date choisie" />
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>

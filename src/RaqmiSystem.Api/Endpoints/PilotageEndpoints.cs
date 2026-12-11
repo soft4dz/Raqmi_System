@@ -78,6 +78,7 @@ internal static class PilotageEndpoints
         MapDirectionalDashboardEndpoints(pilotage);
         MapGroupOverviewEndpoints(pilotage);
         MapGroupCockpitEndpoints(pilotage);
+        MapDailyPilotageEndpoints(pilotage);
 
         return api;
     }
@@ -319,6 +320,92 @@ internal static class PilotageEndpoints
             // Le fichier est rendu a partir du modele DEJA filtre par droits : un export ne montre
             // jamais ce que l'ecran retient.
             var file = exporter.Export(BuildFigureAccess(user).Apply(result.Value), exportFormat, DateTimeOffset.UtcNow);
+            return Results.File(file.Content, file.ContentType, file.FileName);
+        }).RequireAuthorization(PermissionCatalog.DashboardRead);
+    }
+
+    /// <summary>
+    /// Les deux documents quotidiens portes de Hotel Metrics, sous dashboard.read et restreints au
+    /// perimetre d'unites (filtre de route : 403 pour un hotelUnitCode hors perimetre) :
+    /// - GET /pilotage/daily-matrix/export?format=xlsx|pdf&amp;from=&amp;to=&amp;hotelUnitCode=
+    ///   matrice jour x unite ; periode par defaut : du 1er du mois de la veille a la veille
+    ///   (jour metier d'Alger) ; 400 au-dela de 366 jours ;
+    /// - GET /pilotage/daily-report?date=&amp;hotelUnitCode= : rapport J-1 (PDF d'une page), date
+    ///   par defaut la veille. Compose de trois lectures du tableau directionnel (jour, mois a
+    ///   date, annee a date), chacune filtree par droits AVANT la composition.
+    /// Encaissements et taux d'encaissement retenus sans treasury.read.
+    /// </summary>
+    private static void MapDailyPilotageEndpoints(RouteGroupBuilder pilotage)
+    {
+        pilotage.MapGet("/daily-matrix/export", async (
+            string? format,
+            string? from,
+            string? to,
+            string? hotelUnitCode,
+            ClaimsPrincipal user,
+            IDailyMatrixService service,
+            IDailyPilotageExporter exporter,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryParseExportFormat(format, out var exportFormat))
+            {
+                return Results.BadRequest(new ErrorResponse("The export format must be 'xlsx' or 'pdf'."));
+            }
+
+            var window = DailyMatrixWindows.Default(BusinessClock.Today());
+            var periodFrom = window.From;
+            var periodTo = window.To;
+
+            if (!string.IsNullOrWhiteSpace(from) || !string.IsNullOrWhiteSpace(to))
+            {
+                if (!TryParsePeriod(from, to, out periodFrom, out periodTo, out var error))
+                {
+                    return Results.BadRequest(new ErrorResponse(error));
+                }
+            }
+
+            var result = await service.GetMatrixAsync(periodFrom, periodTo, hotelUnitCode, user.GetUnitScope(), cancellationToken);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                return result.ToHttpResult();
+            }
+
+            var file = exporter.ExportMatrix(BuildFigureAccess(user).Apply(result.Value), exportFormat, DateTimeOffset.UtcNow);
+            return Results.File(file.Content, file.ContentType, file.FileName);
+        }).RequireAuthorization(PermissionCatalog.DashboardRead);
+
+        pilotage.MapGet("/daily-report", async (
+            string? date,
+            string? hotelUnitCode,
+            ClaimsPrincipal user,
+            IDirectionalDashboardService service,
+            IDailyPilotageExporter exporter,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryParseDirectionalQuery(date, null, out var businessDate, out _, out var error))
+            {
+                return Results.BadRequest(new ErrorResponse(error));
+            }
+
+            var access = BuildFigureAccess(user);
+            var scope = user.GetUnitScope();
+            var readings = new List<DirectionalDashboardResponse>(3);
+
+            foreach (var period in new[] { DirectionalPeriod.Day, DirectionalPeriod.MonthToDate, DirectionalPeriod.YearToDate })
+            {
+                var result = await service.GetDashboardAsync(businessDate, period, hotelUnitCode, scope, cancellationToken);
+
+                if (!result.Succeeded || result.Value is null)
+                {
+                    return result.ToHttpResult();
+                }
+
+                readings.Add(access.Apply(result.Value));
+            }
+
+            var report = DailyReportBuilder.Build(readings[0], readings[1], readings[2]);
+            var file = exporter.RenderDailyReport(report, DateTimeOffset.UtcNow);
             return Results.File(file.Content, file.ContentType, file.FileName);
         }).RequireAuthorization(PermissionCatalog.DashboardRead);
     }

@@ -267,6 +267,11 @@
                                 <Separator />
                                 <MenuItem Header="Tableau complet — Excel (.xlsx)" Tag="Xlsx" Click="ExportMenuItem_Click" />
                                 <MenuItem Header="Tableau complet — PDF" Tag="Pdf" Click="ExportMenuItem_Click" />
+                                <Separator />
+                                <MenuItem Header="Matrice jour × unité — Excel (.xlsx)" Tag="Xlsx" Click="DailyMatrixMenuItem_Click"
+                                          ToolTip="CA validé et encaissements de chaque unité, jour par jour, sur la période lue" />
+                                <MenuItem Header="Matrice jour × unité — PDF" Tag="Pdf" Click="DailyMatrixMenuItem_Click"
+                                          ToolTip="CA validé et encaissements de chaque unité, jour par jour, sur la période lue" />
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
